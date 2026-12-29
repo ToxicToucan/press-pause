@@ -16,8 +16,8 @@ import { today, writesDayFirst } from '@/domain/basics/dates';
 import { ValidationError } from '@/domain/basics/errors';
 import type { ImportPlan, NewGame } from '@/domain/files/spreadsheet';
 import { useJournal } from '@/state/journal-context';
-import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/opened-files';
-import { pickSpreadsheet, shareSpreadsheet } from '@/state/spreadsheet-files';
+import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/files/opened-files';
+import { pickSpreadsheet, shareSpreadsheet } from '@/state/files/spreadsheet-files';
 import { createSpreadsheet } from '@/storage/spreadsheet';
 import { space } from '@/theme';
 

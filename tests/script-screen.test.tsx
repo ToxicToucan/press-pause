@@ -4,7 +4,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 
 import { toMarkdownFile, type SharedDocument } from '@/domain/writing/document';
 import { partTitles } from '@/domain/writing/script';
-import { shareDocument } from '@/state/share-document';
+import { shareDocument } from '@/state/files/share-document';
 import { openJournal, type Journal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -14,7 +14,7 @@ const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
-jest.mock('@/state/share-document', () => ({ shareDocument: jest.fn(async () => undefined) }));
+jest.mock('@/state/files/share-document', () => ({ shareDocument: jest.fn(async () => undefined) }));
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 
 const press = async (name: string | RegExp) =>

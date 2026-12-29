@@ -32,7 +32,7 @@ import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useScriptChoices, useScripts } from '@/state/preferences';
 import { useEntries, useGame, useInbox, useNotes, useOwnTabs, usePeople, usePlaces, useRevealed, useScript } from '@/state/records';
-import { holdPage } from '@/state/vault';
+import { holdPage } from '@/state/files/vault';
 import type { WrittenPage } from '@/storage/pages';
 import { space } from '@/theme';
 

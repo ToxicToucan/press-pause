@@ -2,7 +2,7 @@ import { router, usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
-import { lookForShared, onShareLink } from '@/state/share-box';
+import { lookForShared, onShareLink } from '@/state/files/share-box';
 
 const page = '/shared';
 

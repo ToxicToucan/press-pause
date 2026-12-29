@@ -2,9 +2,9 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { megabytes, voicePacks } from '@/domain/listen/voice-packs';
-import { getVoice } from '@/state/get-voice';
+import { getVoice } from '@/state/listen/get-voice';
 import { useJournal } from '@/state/journal-context';
-import { offeredPacks, stopDownload, usePackStates } from '@/state/voice-files';
+import { offeredPacks, stopDownload, usePackStates } from '@/state/listen/voice-files';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

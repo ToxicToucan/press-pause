@@ -17,7 +17,7 @@ import type { GamePhoto } from '@/domain/pictures/photo';
 import { photoCode } from '@/domain/pictures/picture';
 import { useJournal } from '@/state/journal-context';
 import { useGame, usePeople, usePhotos, useRevealed } from '@/state/records';
-import { usePhoto } from '@/state/photos';
+import { usePhoto } from '@/state/pictures/photos';
 
 export default function PhotoScreen() {
   const { id, photo: photoId } = useLocalSearchParams<{ id: string; photo: string }>();

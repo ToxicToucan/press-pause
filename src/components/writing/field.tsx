@@ -5,7 +5,7 @@ import { Keyboard, Platform, Pressable, StyleSheet, TextInput, View, type ViewIn
 import type { Selection } from '@/domain/writing/markdown-edit';
 import { pageKey, type PageRef } from '@/domain/writing/notepad';
 import { canDictate } from '@/state/dictation';
-import { holdPage } from '@/state/vault';
+import { holdPage } from '@/state/files/vault';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { useAboveKeys } from './above-keys';

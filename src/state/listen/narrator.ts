@@ -23,8 +23,8 @@ import {
   putVoiceAway,
   stopDownloadedVoice,
 } from './voice-player';
-import { hushSounds } from './sounds';
-import { within } from './within';
+import { hushSounds } from '@/state/sounds';
+import { within } from '@/state/within';
 
 type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
 

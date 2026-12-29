@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { Game } from '@/domain/games/game';
 import type { Size } from '@/domain/pictures/picture';
-import { usePhoto } from '@/state/photos';
+import { usePhoto } from '@/state/pictures/photos';
 import { useTheme } from '@/theme';
 import { usePageSize } from '@/theme/layout';
 

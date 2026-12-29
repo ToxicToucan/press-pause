@@ -6,7 +6,7 @@ import type { Game } from '@/domain/games/game';
 import { placePhoto, showsWhole, type Size } from '@/domain/pictures/picture';
 import { starsOf } from '@/domain/games/score';
 import { describeHours, fitTitle } from '@/domain/pictures/year-picture';
-import type { ShownPhoto } from '@/state/photos';
+import type { ShownPhoto } from '@/state/pictures/photos';
 import { useTheme, type Theme } from '@/theme';
 
 import { CoverScene } from './cover';

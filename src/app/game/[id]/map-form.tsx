@@ -23,8 +23,8 @@ import { foldName, placeTree } from '@/domain/world/place';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useGame, useMaps, usePlaces, useRevealed } from '@/state/records';
-import { alsoInAlbum } from '@/state/photo-album';
-import { mapSide, pastePhoto, pickPhoto, searchForPicture, type ShownPhoto } from '@/state/photos';
+import { alsoInAlbum } from '@/state/pictures/photo-album';
+import { mapSide, pastePhoto, pickPhoto, searchForPicture, type ShownPhoto } from '@/state/pictures/photos';
 import { space } from '@/theme';
 
 /** A photo that isn't saved yet. */

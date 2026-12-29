@@ -1,5 +1,5 @@
 import { megabytes, voicePacks, type PackId } from '@/domain/listen/voice-packs';
-import { usePackState, type PackState } from '@/state/voice-files';
+import { usePackState, type PackState } from '@/state/listen/voice-files';
 
 import { AppText } from '@/components/ui/app-text';
 import { ProgressBar } from '@/components/ui/progress-bar';

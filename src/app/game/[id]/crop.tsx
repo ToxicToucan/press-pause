@@ -28,7 +28,7 @@ import {
 import { useJournal } from '@/state/journal-context';
 import { useConsoleJokes } from '@/state/preferences';
 import { useGame, usePeople } from '@/state/records';
-import { turnPhoto, usePhoto } from '@/state/photos';
+import { turnPhoto, usePhoto } from '@/state/pictures/photos';
 import { space } from '@/theme';
 import { useLayout } from '@/theme/layout';
 

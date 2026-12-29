@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
 import type { Game } from '@/domain/games/game';
-import { usePhoto } from '@/state/photos';
+import { usePhoto } from '@/state/pictures/photos';
 import { borderWidth, edges, useTheme } from '@/theme';
 
 import { CroppedPhoto } from './cropped-photo';

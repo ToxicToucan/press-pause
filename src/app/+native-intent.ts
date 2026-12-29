@@ -1,5 +1,5 @@
-import { pageForFile } from '@/state/opened-files';
-import { takeShareLink } from '@/state/share-box';
+import { pageForFile } from '@/state/files/opened-files';
+import { takeShareLink } from '@/state/files/share-box';
 
 /**
  * Runs before a link opens a page. A file that was sent to the app has an address of its own kind.

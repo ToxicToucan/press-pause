@@ -3,12 +3,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { downloadedVoice, megabytes, toVoiceId, voicePacks, type PackId } from '@/domain/listen/voice-packs';
 import { voiceSpeeds } from '@/domain/listen/voice';
-import { getVoice } from '@/state/get-voice';
+import { getVoice } from '@/state/listen/get-voice';
 import { useJournal } from '@/state/journal-context';
-import { stopTalking } from '@/state/narrator';
-import { offeredPacks, removeVoice, stopDownload, usePackState } from '@/state/voice-files';
-import { playSample, stopSample } from '@/state/voice-samples';
-import { timeVoice, type VoiceSpeedResult } from '@/state/voice-speed';
+import { stopTalking } from '@/state/listen/narrator';
+import { offeredPacks, removeVoice, stopDownload, usePackState } from '@/state/listen/voice-files';
+import { playSample, stopSample } from '@/state/listen/voice-samples';
+import { timeVoice, type VoiceSpeedResult } from '@/state/listen/voice-speed';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

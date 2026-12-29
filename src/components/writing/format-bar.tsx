@@ -16,7 +16,7 @@ import { readTexts } from '@/domain/writing/reading';
 import { skipSeconds } from '@/domain/listen/skip';
 import { voiceSpeeds } from '@/domain/listen/voice';
 import { canDictate } from '@/state/dictation';
-import { lockScreenTitles } from '@/state/lock-screen';
+import { lockScreenTitles } from '@/state/listen/lock-screen';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

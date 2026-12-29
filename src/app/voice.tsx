@@ -26,9 +26,9 @@ import {
 import { downloadedVoice } from '@/domain/listen/voice-packs';
 import { useJournal } from '@/state/journal-context';
 import { useVoiceChoice } from '@/state/preferences';
-import { sayOnce, stopTalking, usePhoneVoices } from '@/state/narrator';
-import { stopSample } from '@/state/voice-samples';
-import { canDownloadVoices, useReadyPacks } from '@/state/voice-files';
+import { sayOnce, stopTalking, usePhoneVoices } from '@/state/listen/narrator';
+import { stopSample } from '@/state/listen/voice-samples';
+import { canDownloadVoices, useReadyPacks } from '@/state/listen/voice-files';
 import { space } from '@/theme';
 
 /** Made up, so trying a voice never says anything from the journal. */

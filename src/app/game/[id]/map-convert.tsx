@@ -30,7 +30,7 @@ import {
 import { inSteps } from '@/domain/basics/steps';
 import { useJournal } from '@/state/journal-context';
 import { useGame, useMaps } from '@/state/records';
-import { readPixels } from '@/state/map-pixels';
+import { readPixels } from '@/state/pictures/map-pixels';
 import { space } from '@/theme';
 import { usePageSize } from '@/theme/layout';
 

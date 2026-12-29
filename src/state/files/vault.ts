@@ -10,7 +10,7 @@ import type { Journal } from '@/storage/journal';
 import { keepInVault, type VaultDisk, type VaultNews } from '@/storage/vault';
 
 import { autoCopies } from './auto-copies';
-import { draftKeeperOf } from './drafts';
+import { draftKeeperOf } from '@/state/drafts';
 import { vaultFolder } from './vault-folder';
 
 /** How the switch "Keep notes in Obsidian" is doing. */

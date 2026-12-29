@@ -8,9 +8,9 @@ import { voiceSpeeds } from '@/domain/listen/voice';
 import { whenUnlocked } from '@/state/app-lock';
 import { useJournal } from '@/state/journal-context';
 import { useVoiceChoice } from '@/state/preferences';
-import type { LockScreenTitle } from '@/state/lock-screen';
-import { useNarrator } from '@/state/narrator';
-import { canDownloadVoices } from '@/state/voice-files';
+import type { LockScreenTitle } from '@/state/listen/lock-screen';
+import { useNarrator } from '@/state/listen/narrator';
+import { canDownloadVoices } from '@/state/listen/voice-files';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

@@ -7,7 +7,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 
 import appJson from '../app.json';
 import { redirectSystemPath } from '@/app/+native-intent';
-import { pageForFile } from '@/state/opened-files';
+import { pageForFile } from '@/state/files/opened-files';
 import { openJournal } from '@/storage/journal';
 import { createSpreadsheet } from '@/storage/spreadsheet';
 

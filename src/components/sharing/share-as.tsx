@@ -1,7 +1,7 @@
 import { setStringAsync } from 'expo-clipboard';
 
 import { documentKinds, toTextFile, type DocumentKind, type SharedDocument } from '@/domain/writing/document';
-import { shareDocument } from '@/state/share-document';
+import { shareDocument } from '@/state/files/share-document';
 
 import { AppText } from '@/components/ui/app-text';
 import { Menu } from '@/components/ui/menu';

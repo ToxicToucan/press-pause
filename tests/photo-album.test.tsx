@@ -3,7 +3,7 @@ import { Image, Linking } from 'react-native';
 
 import { appInfo } from '@/config/app-info';
 import type { Photo } from '@/domain/pictures/picture';
-import { alsoInAlbum, setOrigin } from '@/state/photo-album';
+import { alsoInAlbum, setOrigin } from '@/state/pictures/photo-album';
 import { openJournal, type Journal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

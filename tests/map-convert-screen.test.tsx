@@ -13,7 +13,7 @@ const mockOpen = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 const mockRead = jest.fn();
-jest.mock('@/state/map-pixels', () => ({ readPixels: () => mockRead() }));
+jest.mock('@/state/pictures/map-pixels', () => ({ readPixels: () => mockRead() }));
 
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 

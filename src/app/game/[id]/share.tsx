@@ -26,7 +26,7 @@ import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useFriendLeftOut } from '@/state/preferences';
 import { useAchievements, useGame, useRuns } from '@/state/records';
-import { usePhoto } from '@/state/photos';
+import { usePhoto } from '@/state/pictures/photos';
 import { useTheme } from '@/theme';
 
 /** A picture of one game to send to a friend. The player sees all of it first and picks what is on it. */

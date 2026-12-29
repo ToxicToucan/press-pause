@@ -15,7 +15,7 @@ import { listenModes, narrate, type ListenMode, type Statement } from '@/domain/
 import { useJournal } from '@/state/journal-context';
 import { useListenMode } from '@/state/preferences';
 import { useEntries, useGame, useGoings, usePlaces, useSessions } from '@/state/records';
-import { listenControls } from '@/state/lock-screen';
+import { listenControls } from '@/state/listen/lock-screen';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 const none: Statement[] = [];

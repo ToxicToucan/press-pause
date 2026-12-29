@@ -12,7 +12,7 @@ import { useTurn } from '@/components/ui/use-turn';
 import { appInfo } from '@/config/app-info';
 import { hasLookup } from '@/state/lookup';
 import { usePhotoAlbum } from '@/state/preferences';
-import { askForAlbum, canReachAlbum } from '@/state/photo-album';
+import { askForAlbum, canReachAlbum } from '@/state/pictures/photo-album';
 
 /** Whether pictures go to an album in the iPhone's Photos too. */
 export default function AlbumScreen() {

@@ -16,8 +16,8 @@ jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }))
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 const mockSearch = jest.fn();
 const mockPaste = jest.fn();
-jest.mock('@/state/photos', () => ({
-  ...jest.requireActual('@/state/photos'),
+jest.mock('@/state/pictures/photos', () => ({
+  ...jest.requireActual('@/state/pictures/photos'),
   searchForPicture: (words: string) => mockSearch(words),
   pastePhoto: (longest: number) => mockPaste(longest),
 }));

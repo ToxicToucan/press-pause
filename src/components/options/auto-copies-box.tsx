@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { describeDay } from '@/domain/basics/dates';
-import { autoCopies } from '@/state/auto-copies';
+import { autoCopies } from '@/state/files/auto-copies';
 import { copiesKept, type CopyReason, type JournalCopy } from '@/storage/copies';
 
 import { AppText } from '@/components/ui/app-text';

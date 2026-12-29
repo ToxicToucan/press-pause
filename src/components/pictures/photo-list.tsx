@@ -7,8 +7,8 @@ import { photoCode, type Photo } from '@/domain/pictures/picture';
 import { Held } from '@/components/touch/feel';
 import { useJournal } from '@/state/journal-context';
 import { useGame, usePeople, usePhotos } from '@/state/records';
-import { alsoInAlbum } from '@/state/photo-album';
-import { pastePhoto, pickPhoto, usePhoto } from '@/state/photos';
+import { alsoInAlbum } from '@/state/pictures/photo-album';
+import { pastePhoto, pickPhoto, usePhoto } from '@/state/pictures/photos';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

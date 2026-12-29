@@ -28,7 +28,7 @@ import {
   type Spot,
 } from '@/domain/maps/map';
 import { photoCode, type Size } from '@/domain/pictures/picture';
-import { usePhoto, type ShownPhoto } from '@/state/photos';
+import { usePhoto, type ShownPhoto } from '@/state/pictures/photos';
 import { buzz, isStill } from '@/state/feel';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 

@@ -30,7 +30,7 @@ import { shortPlatform } from '@/domain/games/platform';
 import type { Pose } from '@/domain/shelves/shelf';
 import { isStill } from '@/state/feel';
 import { useConsoleJokes, useShelfGlow } from '@/state/preferences';
-import { usePhoto } from '@/state/photos';
+import { usePhoto } from '@/state/pictures/photos';
 import { useTheme } from '@/theme';
 import { boxColors } from '@/theme/box-colors';
 

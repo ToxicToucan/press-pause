@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
 import { placePhoto, showsWhole, type Size } from '@/domain/pictures/picture';
-import type { ShownPhoto } from '@/state/photos';
+import type { ShownPhoto } from '@/state/pictures/photos';
 
 type Props = {
   photo: ShownPhoto;

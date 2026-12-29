@@ -2,11 +2,11 @@ import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypt
 import { AppState } from 'react-native';
 import { useEffect, useState, type PropsWithChildren, type ReactNode } from 'react';
 
-import { autoCopies } from './auto-copies';
-import { safetyCopies } from './backup-files';
+import { autoCopies } from '@/state/files/auto-copies';
+import { safetyCopies } from '@/state/files/backup-files';
 import { followJournal } from './glance';
-import { followVault } from './vault';
-import { dropOldVoices } from './voice-files';
+import { followVault } from '@/state/files/vault';
+import { dropOldVoices } from '@/state/listen/voice-files';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { openJournal, type Journal } from '@/storage/journal';
 import { JournalContext } from './journal-context';

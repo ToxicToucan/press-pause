@@ -90,7 +90,7 @@ import { useCoverGlow, useLibraryView, useNowPicked, useShelfStyle } from '@/sta
 import { useCollections, useOpenSessions, usePinned, useRunningGame, useShelvedGames } from '@/state/records';
 import { buzz } from '@/state/feel';
 import { look } from '@/state/one-at-a-time';
-import { useReadyPhotos } from '@/state/photos';
+import { useReadyPhotos } from '@/state/pictures/photos';
 import { useShelfPoses } from '@/state/shelf-poses';
 import { play } from '@/state/sounds';
 import type { TakeBack } from '@/storage/many';

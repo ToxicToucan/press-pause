@@ -13,7 +13,7 @@ const mockPick = jest.fn();
 const mockShare = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
-jest.mock('@/state/spreadsheet-files', () => ({
+jest.mock('@/state/files/spreadsheet-files', () => ({
   pickSpreadsheet: () => mockPick(),
   shareSpreadsheet: (...args: unknown[]) => mockShare(...args),
 }));

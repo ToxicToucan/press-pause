@@ -11,8 +11,8 @@ import { appInfo } from '@/config/app-info';
 import { toFileName } from '@/domain/files/obsidian';
 import { sayVault } from '@/domain/files/vault-words';
 import { useJournal } from '@/state/journal-context';
-import { shareAsZip } from '@/state/obsidian-files';
-import { canKeepVault, checkVault, turnVaultOff, turnVaultOn, useVault } from '@/state/vault';
+import { shareAsZip } from '@/state/files/obsidian-files';
+import { canKeepVault, checkVault, turnVaultOff, turnVaultOn, useVault } from '@/state/files/vault';
 
 /** Mitch asked for the app's name here. It is only a folder name, and nothing finds its files by it. */
 const folder = toFileName(appInfo.name);

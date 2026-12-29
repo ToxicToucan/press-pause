@@ -16,8 +16,8 @@ import { rate, starsOf } from '@/domain/games/score';
 import { describeShortTime } from '@/domain/sessions/session';
 import { useJournal } from '@/state/journal-context';
 import { useEntries, useGoings, useMaps, usePhotos, usePinned, useSessions } from '@/state/records';
-import { alsoInAlbum } from '@/state/photo-album';
-import { pickPhoto, usePhoto } from '@/state/photos';
+import { alsoInAlbum } from '@/state/pictures/photo-album';
+import { pickPhoto, usePhoto } from '@/state/pictures/photos';
 import { borderWidth, keyDepth, keyDown, keyUp, space, useTheme } from '@/theme';
 import { inkOn } from '@/theme/ink';
 

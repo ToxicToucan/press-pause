@@ -8,7 +8,7 @@ import { gameNotes, pageKey } from '@/domain/writing/notepad';
 import { useJournal } from '@/state/journal-context';
 import { useBoxOrder } from '@/state/preferences';
 import { useRuns } from '@/state/records';
-import { noteLetter, useArrivals } from '@/state/vault';
+import { noteLetter, useArrivals } from '@/state/files/vault';
 
 import { AppText } from '@/components/ui/app-text';
 import { useArranging } from '@/components/touch/arrange';

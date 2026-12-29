@@ -5,7 +5,7 @@ import type { Game } from '@/domain/games/game';
 import { placePhoto, showsWhole, type Size } from '@/domain/pictures/picture';
 import { monthName } from '@/domain/games/year';
 import { coverGrid, describeHours, type YearPicture } from '@/domain/pictures/year-picture';
-import { usePhoto } from '@/state/photos';
+import { usePhoto } from '@/state/pictures/photos';
 import { useTheme } from '@/theme';
 
 import { CoverScene } from './cover';

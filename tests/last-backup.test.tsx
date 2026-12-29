@@ -9,7 +9,7 @@ const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
 const mockShare = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
-jest.mock('@/state/backup-files', () => ({
+jest.mock('@/state/files/backup-files', () => ({
   hasSafetyCopy: () => false,
   safetyCopies: { staged: () => [] },
   shareFile: (...file: string[]) => mockShare(...file),

@@ -23,9 +23,9 @@ import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
 import type { Filed } from '@/state/filing';
 import { useJournal } from '@/state/journal-context';
-import { alsoInAlbum } from '@/state/photo-album';
-import { mapSide, readSharedPicture } from '@/state/photos';
-import { dropShared, putBack, useSharedIn } from '@/state/share-box';
+import { alsoInAlbum } from '@/state/pictures/photo-album';
+import { mapSide, readSharedPicture } from '@/state/pictures/photos';
+import { dropShared, putBack, useSharedIn } from '@/state/files/share-box';
 import type { Journal } from '@/storage/journal';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 

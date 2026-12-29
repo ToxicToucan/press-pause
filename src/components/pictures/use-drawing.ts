@@ -4,7 +4,7 @@ import type Svg from 'react-native-svg';
 
 import { ValidationError } from '@/domain/basics/errors';
 import type { Size } from '@/domain/pictures/picture';
-import { sharePicture } from '@/state/backup-files';
+import { sharePicture } from '@/state/files/backup-files';
 
 /** The drawing as a PNG in base64. iOS draws it as big as it is on the page, so another size leaves white edges. */
 const toPng = (svg: Svg | null, size: Size) =>

@@ -8,7 +8,7 @@ import UIKit
 // Both the app and its share extension compile this file. plugins/with-share-in.js copies it over.
 
 /// One thing that was shared, on its way from the extension to the app: a folder with `item.json` in it and
-/// the pictures beside that. src/state/share-box.ts reads it.
+/// the pictures beside that. src/state/files/share-box.ts reads it.
 enum Parcel {
   static let list = "item.json"
 

@@ -13,7 +13,7 @@ import { appInfo } from '@/config/app-info';
 import type { Photo } from '@/domain/pictures/picture';
 import type { Journal } from '@/storage/journal';
 
-import { within } from './within';
+import { within } from '@/state/within';
 
 /** The browser has no Photos app. */
 export const canUseAlbum = Platform.OS === 'ios';

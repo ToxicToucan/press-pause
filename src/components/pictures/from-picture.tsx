@@ -3,7 +3,7 @@ import type { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { ScreenKind } from '@/domain/pictures/screen-text';
-import { canReadScreens } from '@/state/read-screen';
+import { canReadScreens } from '@/state/pictures/read-screen';
 import { space } from '@/theme';
 
 import { Button } from '@/components/ui/button';

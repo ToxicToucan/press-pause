@@ -22,8 +22,8 @@ import {
   readSafetyCopy,
   safetyCopies,
   shareFile,
-} from '@/state/backup-files';
-import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/opened-files';
+} from '@/state/files/backup-files';
+import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/files/opened-files';
 import { useDraftKeeper } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useHiddenCount, useLastBackup } from '@/state/records';

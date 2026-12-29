@@ -43,8 +43,8 @@ import {
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useEntries, useGame, usePeople, usePlaces } from '@/state/records';
-import { dropRead, pasteToRead, pickToRead } from '@/state/photos';
-import { canReadScreens, readScreen } from '@/state/read-screen';
+import { dropRead, pasteToRead, pickToRead } from '@/state/pictures/photos';
+import { canReadScreens, readScreen } from '@/state/pictures/read-screen';
 import { space, useTheme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 

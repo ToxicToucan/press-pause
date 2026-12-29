@@ -17,8 +17,8 @@ import { photoCode, photoIdOf, type Photo } from '@/domain/pictures/picture';
 import { useJournal } from '@/state/journal-context';
 import { useShelfStyle } from '@/state/preferences';
 import { useGame } from '@/state/records';
-import { alsoInAlbum } from '@/state/photo-album';
-import { pastePhoto, pickPhoto, searchForPicture } from '@/state/photos';
+import { alsoInAlbum } from '@/state/pictures/photo-album';
+import { pastePhoto, pickPhoto, searchForPicture } from '@/state/pictures/photos';
 import { space } from '@/theme';
 
 const searchWords = { cover: 'cover', banner: 'wallpaper', spine: 'game spine' };

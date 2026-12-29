@@ -2,7 +2,7 @@ import { useRef, useState, type PropsWithChildren } from 'react';
 import { StyleSheet, View, type GestureResponderEvent, type ViewProps } from 'react-native';
 
 import { moveCrop, type Crop, type Size } from '@/domain/pictures/picture';
-import type { ShownPhoto } from '@/state/photos';
+import type { ShownPhoto } from '@/state/pictures/photos';
 import { borderWidth, useStyles, type Theme } from '@/theme';
 
 import { CroppedPhoto } from './cropped-photo';

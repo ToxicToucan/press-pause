@@ -2,7 +2,7 @@ import { appInfo } from '@/config/app-info';
 import { parseAnswer, type FoundGame } from '@/domain/games/lookup';
 import type { Journal } from '@/storage/journal';
 
-import { downloadPhoto } from './photos';
+import { downloadPhoto } from '@/state/pictures/photos';
 
 /** Off until there is a server to ask. */
 export const hasLookup = appInfo.lookupUrl !== '';

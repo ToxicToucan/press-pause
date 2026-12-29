@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import type { SharedDocument } from '@/domain/writing/document';
 import type { Statement } from '@/domain/listen/narration';
 import type { Line, Passage, Reading } from '@/domain/writing/reading';
-import { lockScreenTitles } from '@/state/lock-screen';
+import { lockScreenTitles } from '@/state/listen/lock-screen';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
