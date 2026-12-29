@@ -45,16 +45,16 @@ it('moves the tabs down with the clock when a live activity needs room, and back
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.close();
   await renderRouter('./src/app', { initialUrl: `/game/${id}` });
-  await fireEvent.press(await screen.findByRole('tab', { name: 'Items' }));
-  expect(topOf('Items')).toBe(176);
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Notes' }));
+  expect(topOf('Notes')).toBe(176);
   await act(async () => mockChange({ nativeEvent: { end: 264.3 } }));
-  expect(topOf('Items')).toBe(267);
+  expect(topOf('Notes')).toBe(267);
   // The same tab is still open.
-  expect(screen.getByRole('tab', { name: 'Items' }).props.accessibilityState).toMatchObject({
+  expect(screen.getByRole('tab', { name: 'Notes' }).props.accessibilityState).toMatchObject({
     selected: true,
   });
   await act(async () => mockChange({ nativeEvent: { end: 174 } }));
-  expect(topOf('Items')).toBe(176);
+  expect(topOf('Notes')).toBe(176);
 });
 
 it('opens the last game from the strip, and Back returns to Home', async () => {
@@ -67,10 +67,10 @@ it('opens the last game from the strip, and Back returns to Home', async () => {
   // Nothing was opened yet.
   expect(screen.queryByRole('button', { name: /^Last game/ })).toBeNull();
   await act(async () => router.push(`/game/${id}`));
-  await fireEvent.press(await screen.findByRole('tab', { name: 'Items' }));
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Notes' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Last game, Tidewatch' }));
-  expect(screen.getByRole('tab', { name: 'Items' }).props.accessibilityState).toMatchObject({
+  expect(screen.getByRole('tab', { name: 'Notes' }).props.accessibilityState).toMatchObject({
     selected: true,
   });
   await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
@@ -88,7 +88,8 @@ it('opens the last game from the strip, and Back returns to Home', async () => {
   }
 
   // Notepad mode has Back in the same spot.
-  await fireEvent.press(screen.getByRole('button', { name: 'Notepad mode' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'View' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Notepad mode' }));
   await screen.findByRole('button', { name: 'App mode' });
   await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
   await screen.findByRole('tab', { name: 'Home' });
@@ -104,7 +105,7 @@ it('has one Back on a game that was opened from its box, in the strip and nowher
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.close();
   await renderRouter('./src/app', { initialUrl: `/game/${id}?from=box` });
-  await screen.findByRole('tab', { name: 'Items' });
+  await screen.findByRole('tab', { name: 'Notes' });
   expect(screen.getAllByRole('button', { name: 'Back' })).toHaveLength(1);
   // Without the strip it is on the picture on top, as on any game's page.
   mockEdge = null;

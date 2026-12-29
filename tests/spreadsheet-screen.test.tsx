@@ -29,6 +29,7 @@ it('exports, shows what an import would do, does it and undoes it', async () => 
   await journal.games.add({ title: 'Lantern Hollow' });
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/more' });
+  await press(/^Other apps/);
   await press(/^Excel/);
   await press('Export to Excel');
   await waitFor(() => expect(mockShare).toHaveBeenCalled());

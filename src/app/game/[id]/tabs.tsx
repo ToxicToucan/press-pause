@@ -8,6 +8,7 @@ import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
 import { CheckRow } from '@/components/ui/check-row';
+import { Chips } from '@/components/ui/chip';
 import { useGameTabs } from '@/components/game/game-tabs';
 import { LinkRow } from '@/components/ui/link-row';
 import { writeTab } from '@/components/journal/own-tab';
@@ -16,7 +17,16 @@ import { PixelEmoji } from '@/components/ui/pixel-emoji';
 import { Screen } from '@/components/page/screen';
 import { backTo } from '@/components/journal/world-links';
 import { plainLook } from '@/domain/games/layouts';
-import { fromTabChoices, isTab, tabs, toTabChoices, turnTab, type TabChoices } from '@/domain/games/tabs';
+import {
+  fromTabChoices,
+  isTab,
+  tabs,
+  tabsOfGenre,
+  toTabChoices,
+  turnTab,
+  type TabChoices,
+  type TabId,
+} from '@/domain/games/tabs';
 import { useJournal } from '@/state/journal-context';
 import { useGame } from '@/state/records';
 import { useTheme } from '@/theme';
@@ -31,13 +41,30 @@ export default function TabsScreen() {
   const [failed, setFailed] = useState(false);
   if (!game || !shown) return <Screen />;
 
-  async function save(choices: TabChoices) {
+  async function save(next: TabChoices) {
     setFailed(false);
     try {
-      await games.setTabs(id, fromTabChoices(choices));
+      await games.setTabs(id, fromTabChoices(next));
+      return true;
     } catch {
       setFailed(true);
     }
+  }
+
+  const choices = toTabChoices(game.tabs);
+  const builtIn = shown.order
+    .map((part) => part.id)
+    .filter((tab) => isTab(tab) && tab !== 'journal') as TabId[];
+  const fits = tabsOfGenre(game.genre);
+  // Those that fit the genre first.
+  const waiting = builtIn
+    .filter((tab) => !shown.ids.includes(tab))
+    .sort((a, b) => Number(fits.includes(b)) - Number(fits.includes(a)));
+
+  /** Turns it on and opens it, since an empty tab is only wanted for writing in it. */
+  async function start(tab: TabId) {
+    if (await save(turnTab(choices, tab, true)))
+      router.dismissTo({ pathname: '/game/[id]', params: { id, tab } });
   }
 
   async function goBackToUsual(sections: string | null) {
@@ -56,6 +83,11 @@ export default function TabsScreen() {
         <AppText variant="screenTitle">Tabs</AppText>
         <AppText variant="small">{game.title}</AppText>
       </View>
+      {failed && (
+        <AppText tone="danger" accessibilityLiveRegion="polite">
+          That didn&apos;t save. Try again.
+        </AppText>
+      )}
       <Panel main label="Your own tabs" note={shown.own.length > 0 ? String(shown.own.length) : undefined}>
         {shown.own.length > 0 && (
           <View>
@@ -71,38 +103,41 @@ export default function TabsScreen() {
         )}
         <Button label="+ New tab" onPress={() => writeTab(id)} />
       </Panel>
-      <Panel label="Built-in tabs">
-        {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+      {waiting.length > 0 && (
+        <Panel label="Start a tab">
+          <AppText variant="small">
+            These come by themselves once something is in them. A tap starts one now.
+          </AppText>
+          <Chips>
+            {waiting.map((tab) => (
+              <Button key={tab} label={`+ ${tabs[tab]}`} kind="quiet" small onPress={() => void start(tab)} />
+            ))}
+          </Chips>
+        </Panel>
+      )}
+      <Panel label="On the page">
         <View>
-          {shown.order
-            .map((part) => part.id)
-            .filter((tab) => isTab(tab))
-            .filter((tab) => tab !== 'journal')
+          {builtIn
+            .filter((tab) => shown.ids.includes(tab))
             .map((tab) => {
-              const checked = shown.ids.includes(tab);
               const count = shown.counts[tab];
               return (
                 <CheckRow
                   key={tab}
                   label={tabs[tab]}
                   about={count > 0 ? `${count} saved` : undefined}
-                  checked={checked}
-                  onPress={() => void save(turnTab(toTabChoices(game.tabs), tab, !checked))}
+                  checked
+                  onPress={() => void save(turnTab(choices, tab, false))}
                 />
               );
             })}
         </View>
         {(game.tabs || game.tabOrder || game.startingTabs) && (
-          <Button
-            label="Use the usual tabs for its genre"
-            kind="quiet"
-            onPress={() => void goBackToUsual(game.sections)}
-          />
+          <Button label="Use the usual tabs" kind="quiet" onPress={() => void goBackToUsual(game.sections)} />
         )}
         <AppText variant="small">
           On the game&apos;s page, hold a tab to move it or take it away. Turning a tab off keeps everything
-          in it. It stays in Journal too. A tab you haven&apos;t turned off comes on when you save something
-          in it.
+          in it. It stays in Journal too.
         </AppText>
       </Panel>
     </Screen>

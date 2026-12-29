@@ -20,6 +20,7 @@ import {
   applyView,
   fromSections,
   pageViews,
+  placeSection,
   sections,
   toSections,
   viewOf,
@@ -79,7 +80,7 @@ export default function SectionsScreen() {
                 role="radio"
                 label={pageViews[id].label}
                 selected={view === id}
-                onPress={() => void save(applyView(list, id))}
+                onPress={() => void save(applyView(id))}
               />
             ))}
         </Chips>
@@ -98,15 +99,14 @@ export default function SectionsScreen() {
               <View key={section.id} style={styles.row}>
                 <View style={styles.name}>
                   {section.id === 'journal' ? (
-                    // Everything written lands here, so it can move but not hide.
+                    // Everything written lands here, so it can move but always stays on the page.
                     <AppText style={styles.fixed}>{name}</AppText>
                   ) : (
                     <CheckRow
                       label={name}
+                      about={section.waits ? 'Once there is something in it' : undefined}
                       checked={section.shown}
-                      onPress={() =>
-                        void save(list.map((old) => (old === section ? { ...old, shown: !old.shown } : old)))
-                      }
+                      onPress={() => void save(placeSection(list, section.id, !section.shown))}
                     />
                   )}
                 </View>
@@ -131,7 +131,8 @@ export default function SectionsScreen() {
           })}
         </View>
         <AppText variant="small">
-          Hiding a part keeps everything in it. The game page has a button that shows what is hidden.
+          What has no tick is a line in More, the last box of the page, with everything still in it. To move a
+          box you can also hold it on the game&apos;s page.
         </AppText>
       </Panel>
     </Screen>

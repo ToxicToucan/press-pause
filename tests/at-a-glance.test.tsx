@@ -35,6 +35,7 @@ it('says what a discovery needs, and leaves its clues inside', async () => {
 
 it('keeps rare lists behind a button, and in view after the last one is taken off', async () => {
   await show();
+  await fireEvent.press(await screen.findByRole('button', { name: /^Open Status/ }));
   await screen.findByRole('checkbox', { name: 'Up next' });
   expect(screen.queryByRole('checkbox', { name: 'Want to buy' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'More lists' }));
@@ -49,6 +50,7 @@ it('shows collections beside the common lists as soon as there is one', async ()
   await journal.collections.save(null, { name: 'Cozy', gameIds: [] });
   await journal.close();
   await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await fireEvent.press(await screen.findByRole('button', { name: /^Open Status/ }));
   await fireEvent.press(await screen.findByRole('checkbox', { name: 'Cozy', checked: false }));
   // In one, the rarer lists still wait behind their button.
   expect(await screen.findByRole('checkbox', { name: 'Cozy', checked: true })).toBeTruthy();

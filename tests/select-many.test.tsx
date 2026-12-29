@@ -49,6 +49,7 @@ it('picks games on their shelves and gives them all a status, with one Undo', as
   const { app } = await start((journal, ids) =>
     journal.games.setStatus(ids[0], { playState: 'playing', favorite: true }),
   );
+  await button('View');
   await button('Select games');
   expect(screen.getByText('0 selected')).toBeTruthy();
   await tap(/^Tidewatch/);
@@ -84,6 +85,7 @@ it('takes a whole shelf or list, says what is out of sight, and empties after De
   const { app } = await start((journal, ids) =>
     Promise.all(ids.slice(0, 2).map((id) => journal.games.setStatus(id, { playState: 'beaten' }))),
   );
+  await button('View');
   await button('Select games');
   await button('Select all in Beaten');
   expect(screen.getByText('2 selected')).toBeTruthy();
@@ -123,7 +125,7 @@ it('starts from the menu of a held game, in the list without covers', async () =
   // Another tab is other work.
   await fireEvent.press(screen.getByRole('tab', { name: 'Options' }));
   await fireEvent.press(await screen.findByRole('tab', { name: 'Home' }));
-  expect(await screen.findByRole('button', { name: 'Select games' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'View' })).toBeTruthy();
   expect(screen.queryByText(/selected$/)).toBeNull();
   await app.unmount();
 });
@@ -133,6 +135,7 @@ it('files them in collections, and leaves the ones alone that were not tapped', 
     await collections.save(null, { name: 'Cozy', gameIds: [tide] });
     await collections.save(null, { name: 'Short', gameIds: [glass] });
   });
+  await button('View');
   await button('Select games');
   await tap(/^Tidewatch/);
   await tap(/^Glass Orchard/);
@@ -169,6 +172,7 @@ it('files them in collections, and leaves the ones alone that were not tapped', 
 
 it('offers to try again when nothing could be saved', async () => {
   const { app } = await start(async () => undefined);
+  await button('View');
   await button('Select games');
   await button('Select all 4');
   const driver = await mockOpen.mock.results.at(-1)!.value;

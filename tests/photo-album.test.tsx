@@ -201,6 +201,7 @@ it('turns on only with full access, and says where to give it', async () => {
   Object.assign(mockPhotos, { access: 'none', answer: 'limited' });
   const settings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
   await renderRouter('./src/app', { initialUrl: '/more' });
+  await fireEvent.press(await screen.findByRole('button', { name: /^Writing and listening/ }));
   await fireEvent.press(await screen.findByRole('button', { name: /^Photos album/ }));
   // Nothing is wrong yet.
   expect(await theSwitch()).not.toBeChecked();

@@ -51,6 +51,7 @@ it('takes a rating typed in any way, and fills that share of the stars', async (
   const { id } = await journal.games.add({ title: 'Lantern Hollow' });
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await press(/^Open Progress and rating/);
   await press('Type a rating, now not rated');
   await type('Your rating', '4');
   expect(await screen.findByText('4 stars')).toBeTruthy();

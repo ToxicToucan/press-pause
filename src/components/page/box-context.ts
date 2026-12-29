@@ -17,8 +17,10 @@ export type BoxControls = {
   /** Left out where the box can't fill the page. */
   onFull?: (full: boolean) => void;
   isHidden?: boolean;
-  /** Hides the box called `title`, or brings it back. Left out where it always shows. */
+  /** Takes the box called `title` off the page, or brings it back. Left out where it always shows. */
   onHide?: (title: string) => void;
+  /** Off the page means in its More box. */
+  hasMore?: boolean;
   /** Up, down or to the top, for VoiceOver. */
   moves: MenuItem[];
   isArranging: boolean;

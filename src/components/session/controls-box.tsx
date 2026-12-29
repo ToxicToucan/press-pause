@@ -59,6 +59,16 @@ export function ControlsBox({ gameId }: { gameId: string }) {
   const lines = linesOf(useControls(gameId));
   const photos = photosAbout(usePhotos(gameId) ?? [], aboutControls);
   const change = () => writeControls(gameId);
+  if (lines.length === 0 && photos.length === 0) {
+    return (
+      <Panel label="Controls">
+        <AppText variant="small">
+          What each button does, one on each line. For coming back months later.
+        </AppText>
+        <Button label="+ Controls" kind="quiet" onPress={change} />
+      </Panel>
+    );
+  }
   return (
     <Panel
       label="Controls"

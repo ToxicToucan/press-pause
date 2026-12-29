@@ -35,6 +35,7 @@ import { space, useTheme } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { shorten, useEntryActions } from '@/components/journal/entry-actions';
 import { useGameMenu } from '@/components/library/game-menu';
+import { canFileIn } from '@/domain/games/tabs';
 import { useGameTabs, type GameTabs } from '@/components/game/game-tabs';
 import { MapMenu } from '@/components/maps/map-menu';
 import type { MenuItem } from '@/components/ui/menu';
@@ -203,7 +204,8 @@ function GameFolders({ game, records, tabs, script, scripts, ...shared }: GameFo
     gameId,
     records,
     tabs.order.map(({ id }) => id),
-    tabs.all.map(({ id }) => id),
+    // The folder is there for the first thing as well.
+    [...canFileIn(game, tabs.ids), ...own.map(({ id }) => id)],
     own,
     script?.parts,
   );
