@@ -75,6 +75,7 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
       'recap',
       'timeline',
       'going',
+      'goals',
       'listen',
       'start',
       'stop',

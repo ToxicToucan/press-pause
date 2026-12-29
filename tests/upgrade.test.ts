@@ -1,4 +1,5 @@
 import { cropOf, photoIdOf } from '@/domain/picture';
+import { goalsOf } from '@/domain/entry';
 import { sittingPlays } from '@/domain/play-time';
 import { openJournal } from '@/storage/journal';
 import { latestSchemaVersion, migrations } from '@/storage/migrations';
@@ -28,7 +29,7 @@ it('brings a journal from format 7 along, photos and counters included', async (
   await old.close();
 
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
-  expect(latestSchemaVersion).toBe(35);
+  expect(latestSchemaVersion).toBe(36);
   const [game] = await journal.games.list();
   expect(game).toMatchObject({
     platform: 'Switch',
@@ -44,6 +45,54 @@ it('brings a journal from format 7 along, photos and counters included', async (
   const [entry] = await journal.entries.listPinned();
   expect(entry).toMatchObject({ text: 'Shells', counter: { count: 17 }, steps: [], reminders: [] });
   expect((await journal.entries.addToCount('n', 1)).after.counter.count).toBe(18);
+});
+
+it('takes the goals of build 163 along: all of an open session, and what is left of the last one', async () => {
+  const old = openNodeDriver(path());
+  const day = (at: number) => `'2026-12-0${at}T10:00:00.000Z'`;
+  const todo = (id: string, game: string, done = 'NULL', deleted = 'NULL') =>
+    `INSERT INTO entries (id, game_id, playthrough_id, kind, text, original_text, done_at, deleted_at, created_at, updated_at)
+       VALUES ('${id}', '${game}', 'p-${game}', 'todo', '${id}', '${id}', ${done}, ${deleted}, ${day(1)}, ${day(1)});`;
+  const sitting = (id: string, game: string, start: number, end: string, goals: string[]) =>
+    `INSERT INTO sittings (id, game_id, playthrough_id, started_at, ended_at, created_at, updated_at)
+       VALUES ('${id}', '${game}', 'p-${game}', ${day(start)}, ${end}, ${at}, ${at});
+     ${goals.map((goal) => `INSERT INTO sitting_goals (sitting_id, entry_id) VALUES ('${id}', '${goal}');`).join('\n')}`;
+  await old.exec(`
+    ${migrations.slice(0, 35).join('\n')}
+    ${['open', 'ended', 'none']
+      .map(
+        (game) => `INSERT INTO games (id, title, created_at, updated_at) VALUES ('${game}', '${game}', ${at}, ${at});
+          INSERT INTO library_entries (game_id, created_at, updated_at) VALUES ('${game}', ${at}, ${at});
+          INSERT INTO editions (id, game_id, platform, created_at, updated_at) VALUES ('e-${game}', '${game}', 'PC', ${at}, ${at});
+          INSERT INTO playthroughs (id, game_id, edition_id, started_at, created_at, updated_at)
+            VALUES ('p-${game}', '${game}', 'e-${game}', ${at}, ${at}, ${at});`,
+      )
+      .join('\n')}
+    ${todo('open-now', 'open')} ${todo('done-now', 'open', day(5))} ${todo('from-before', 'open')} ${todo('never', 'open')}
+    ${sitting('s1', 'open', 2, day(3), ['from-before'])} ${sitting('s2', 'open', 4, 'NULL', ['open-now', 'done-now'])}
+    ${todo('left', 'ended')} ${todo('done', 'ended', day(3))} ${todo('older', 'ended')} ${todo('binned', 'ended', 'NULL', day(6))}
+    ${sitting('s3', 'ended', 1, day(2), ['older'])} ${sitting('s4', 'ended', 2, day(4), ['left', 'done', 'binned'])}
+    ${sitting('s5', 'ended', 5, day(6), [])}
+    ${todo('plain', 'none')}
+    PRAGMA user_version = 35;
+  `);
+  await old.close();
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const of = async (game: string, since?: string) =>
+    goalsOf(await journal.entries.list(game), since)
+      .map(({ id }) => id)
+      .sort();
+  const { sitting: now } = await journal.playTime.find('open');
+  expect(await of('open', now!.startedAt)).toEqual(['done-now', 'open-now']);
+  expect(await of('ended')).toEqual(['left']);
+  await journal.entries.restore('binned');
+  expect(await of('ended')).toEqual(['binned', 'left']);
+  expect(await of('none')).toEqual([]);
+  // Nothing went: every other one still is a to-do.
+  const texts = async (game: string) => (await journal.entries.list(game)).map(({ id }) => id).sort();
+  expect(await texts('open')).toEqual(['done-now', 'from-before', 'never', 'open-now']);
+  expect(await texts('ended')).toEqual(['binned', 'done', 'left', 'older']);
+  await journal.close();
 });
 
 it.each([

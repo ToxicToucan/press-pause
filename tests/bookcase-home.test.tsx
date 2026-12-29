@@ -57,7 +57,7 @@ it('brings the back of a box up close with a tap, where it can be played, change
   await fireEvent.press(await screen.findByRole('radio', { name: 'On hold' }));
   await settle();
   expect(await screen.findByLabelText('On hold, 1 game', { includeHiddenElements: true })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: /^Let's play!/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Start session/ })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Put it back' }));
   await waitFor(() => expect(screen.queryByTestId('up-close')).toBeNull());
   await fireEvent.press(await box('Tidewatch'));

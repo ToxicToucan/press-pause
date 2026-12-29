@@ -364,13 +364,6 @@ export const usePlayTime = (gameId: string) =>
 export const useSittingMinutes = (gameId: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.playTime.sittingMinutes(gameId), [gameId]));
 
-/** What the last session that ended set out to do. */
-export const useLastGoals = (gameId: string) =>
-  useJournalQuery(
-    useCallback((journal: Journal) => journal.playTime.lastGoals(gameId), [gameId]),
-    `lastGoals/${gameId}`,
-  );
-
 const openGames = (journal: Journal) => journal.playTime.openGames();
 
 /** The ids of games with a session that hasn't ended, newest first. */

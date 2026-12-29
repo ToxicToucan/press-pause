@@ -71,16 +71,19 @@ it('goes through a whole evening of playing and is all there after a restart', a
 
   // Stopping for tonight.
   // A session with one new goal and one from the journal.
-  await press(/Start a session of Lantern Hollow/);
+  await press('Add a goal');
+  await waitFor(() => expect(app.getPathname()).toMatch(/goals$/));
   await type('New goal', 'Talk to Spider Faces');
   await press('Add another goal');
   await fireEvent.press((await screen.findAllByRole('checkbox', { name: 'Bring gold spiders' })).at(-1)!);
-  await press("Let's play!");
+  await press('Save goals');
   await back();
+  // It starts at once, and stays on the page.
+  await press(/Start a session of Lantern Hollow/);
   await press(/Pause the session of Lantern Hollow/);
   await press(/Resume the session of Lantern Hollow/);
   // Goals can still be added while it is open.
-  await press('Add a goal for this session');
+  await press('Add a goal');
   await type('New goal', 'Count the lanterns');
   await press('Save goals');
   await back();
@@ -487,7 +490,6 @@ it('moves a game that was on hold to Playing when a session starts, and back wit
 
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
   await press(/Start a session of Tidewatch/);
-  await press("Let's play!");
   expect(await screen.findByText('Tidewatch: Playing')).toBeTruthy();
   expect(await screen.findByLabelText('Status, Playing')).toBeTruthy();
   await press('Undo');

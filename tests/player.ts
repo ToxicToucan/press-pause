@@ -617,16 +617,19 @@ export class Player {
     play: async () => {
       const { id: gameId } = await this.game();
       const { playTime, sessions } = this.journal;
-      const act = this.dice_.pick(['start', 'start', 'pause', 'end', 'stop', 'time', 'timer'] as const);
-      if (act === 'start') {
+      const act = this.dice_.pick(['start', 'start', 'goals', 'pause', 'end', 'stop', 'time', 'timer'] as const);
+      if (act === 'start' || act === 'goals') {
         const picked = this.dice_.some(
           (await this.journal.entries.list(gameId)).filter(
             ({ kind, parentId }) => kind === 'todo' && !parentId,
           ),
         );
         const added = this.dice_.roll() < 0.3 ? [this.word()] : [];
-        const result = await playTime.start(gameId, { picked: picked.map(({ id }) => id), added });
-        if (!result.started) await playTime.setSitting(result.forgotten.gameId, 30);
+        const goals = { picked: picked.map(({ id }) => id), added };
+        const isStart = act === 'start' && this.dice_.roll() < 0.5;
+        if (!isStart) await this.journal.entries.setGoals(gameId, goals);
+        const result = act === 'start' && (await playTime.start(gameId, isStart ? goals : undefined));
+        if (result && !result.started) await playTime.setSitting(result.forgotten.gameId, 30);
         const texts = (await this.journal.entries.list(gameId)).filter(({ text }) => added.includes(text));
         for (const { id, text } of texts) this.wrote('entry', id, { text: [text] });
       } else if (act === 'pause') await playTime.pause(gameId);

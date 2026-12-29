@@ -9,7 +9,6 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { Entries, writeEntry, type WriteParams } from './entries';
 import { Panel } from './panel';
-import { JournalGoals } from './session-goals';
 import { WriteChoice } from './write-choice';
 
 /** The two ways to write something down, already linked to a person, place or tab. */
@@ -55,7 +54,6 @@ export function EntryList({ game }: { game: Game }) {
         },
         { label: 'Search', onPress: search },
       ]}>
-      <JournalGoals gameId={game.id} entries={entries} />
       <WriteButtons id={game.id} />
       {entries.length > 5 && <Button label="Search this game" kind="quiet" small onPress={search} />}
       {entries.length === 0 && <AppText tone="textMuted">Nothing written yet.</AppText>}
