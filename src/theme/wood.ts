@@ -1,3 +1,5 @@
+import type { PlayState } from '@/domain/game';
+
 import type { Theme } from './theme';
 
 /** The bookcase on Home, in the colors of the theme. */
@@ -20,6 +22,12 @@ const mix = (from: string, to: string, much: number) => {
   const [a, b] = [parts(from), parts(to)];
   return `#${a.map((part, at) => Math.round(part + (b[at] - part) * much).toString(16).padStart(2, '0')).join('')}`;
 };
+
+/** The wall behind a shelf, lightly in the color of what is on it. */
+export function wallOf(theme: Theme, wall: string, shelf?: PlayState | 'upNext' | 'favorite'): string {
+  if (!shelf || shelf === 'notStarted' || theme.plainShelves) return wall;
+  return mix(wall, theme.status[shelf].fill, theme.dark ? 0.14 : 0.17);
+}
 
 /** Real wood in light themes. In dark ones the boards are painted, or they would be all one sees. */
 export function woodOf({ dark, colors }: Pick<Theme, 'dark' | 'colors'>): Wood {

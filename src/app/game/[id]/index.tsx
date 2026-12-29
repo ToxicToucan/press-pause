@@ -42,6 +42,7 @@ import { Rating } from '@/components/rating';
 import { RecapBox } from '@/components/recap-box';
 import { RunRow } from '@/components/run-row';
 import { SampleRow } from '@/components/sample-row';
+import { GoalsBox } from '@/components/session-goals';
 import { Screen } from '@/components/screen';
 import { ScriptTab } from '@/components/script-tab';
 import { ShareAs } from '@/components/share-as';
@@ -358,6 +359,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     void set(change);
   };
   const parts: Record<SectionId, ReactNode> = {
+    goals: <GoalsBox gameId={id} />,
     journal: <EntryList game={game} />,
     photos: <PhotoList gameId={id} owner={wholeGame} />,
     links: <GameLinks gameId={id} />,

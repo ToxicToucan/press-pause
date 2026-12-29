@@ -193,8 +193,8 @@ const styles = StyleSheet.create({
   riser: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   grain: { position: 'absolute', height: 1 },
   plate: {
-    maxWidth: '92%',
-    paddingHorizontal: 6,
+    maxWidth: '100%',
+    paddingHorizontal: 4,
     backgroundColor: '#d8b45c',
     borderWidth: 1,
     borderColor: '#7a5f24',

@@ -14,7 +14,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 13;
+export const sampleVersion = 14;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -399,6 +399,7 @@ Opens when the *second* bell rings, behind the [[Docks]].
   await journal.goings.setNotHere(gameId, key.id, noteSpot(box));
   const ask = await add({ kind: 'todo', text: 'Ask the ferryman about the moon symbol', place: 'Docks' });
   await journal.goings.set(gameId, { text: null, todoId: ask.id });
+  await journal.entries.setGoal(ask.id, true);
 
   // Shown once scripts are turned on.
   const { scripts } = journal;
@@ -437,6 +438,7 @@ I spent ten minutes just looking at the lamps. Then I noticed that the only pers
     name: 'No lanterns',
     keepLinks: true,
   });
-  await add({ kind: 'todo', text: 'Reach the castle without lighting a lantern' });
+  const dark = await add({ kind: 'todo', text: 'Reach the castle without lighting a lantern' });
+  await journal.entries.setGoal(dark.id, true);
   await journal.playthroughs.switchTo(before);
 }

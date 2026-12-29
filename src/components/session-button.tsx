@@ -2,9 +2,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { describeBreak } from '@/domain/dates';
 import type { Game } from '@/domain/game';
 import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-provider';
+import type { Goals } from '@/storage/entries';
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
@@ -13,13 +15,55 @@ import { useEndSession } from './end-session';
 import { openGame } from './game-card';
 import { MemoButton } from './memo-button';
 import { StartMark } from './pause-mark';
+import { openWelcomeBack } from './session-list';
 import { sessionWords } from './session-words';
 import { openTime, useSessionClock } from './timer';
 import { badgeOverhang, TimerBadge } from './timer-badge';
 import { TourSpot } from './tour-spot';
 import { useUndo } from './undo';
 
-export const startSession = (id: string) => router.push({ pathname: '/game/[id]/start', params: { id } });
+/** Where to-dos are picked as goals and new ones are written. */
+export const openGoals = (id: string) => router.push({ pathname: '/game/[id]/goals', params: { id } });
+
+/**
+ * Starts a session and does nothing else, as the owner asked. After weeks away the message leads to
+ * Welcome back. Says whether it started: another game's timer can have been left on for hours.
+ */
+export function useStartSession() {
+  const { games, playTime } = useJournal();
+  const offer = useUndo();
+  return async (id: string, goals?: Goals): Promise<boolean> => {
+    const game = await games.find(id);
+    const result = await playTime.start(id, goals);
+    if (!result.started) {
+      openTime(result.forgotten.gameId);
+      return false;
+    }
+    buzz('done');
+    if (!game) return true;
+    const { paused } = result;
+    const also = paused ? `. Paused ${paused.title}` : '';
+    const away = !goals && game.lastPlayedAt ? describeBreak(game.lastPlayedAt) : null;
+    const catchUp = async () => openWelcomeBack(id);
+    // A game that was put aside is being played again.
+    if (game.playState === 'onHold') {
+      try {
+        await games.setStatus(id, { playState: 'playing' });
+        offer(
+          `${game.title}: Playing${also}${away ? `. It's been ${away}` : ''}`,
+          () => games.undoState(id, 'onHold'),
+          away ? { open: catchUp } : undefined,
+        );
+        return true;
+      } catch {
+        // The session is on, and the status can still be changed by hand.
+      }
+    }
+    if (away) offer(`It's been ${away}${also}`, catchUp, 'Catch up');
+    else if (paused) offer(`Paused ${paused.title}`, async () => openGame(paused.gameId), 'Open');
+    return true;
+  };
+}
 
 /** Turns the timer of an open session off and on. Neither one ends the session. */
 export function usePauseSession() {
@@ -42,7 +86,7 @@ export function usePauseSession() {
 type Props = { game: Pick<Game, 'id' | 'title'>; small?: boolean; memo?: boolean };
 
 /**
- * Let's play! until a session is on. Then the same button is the timer: tap it anywhere to pause and
+ * Start session until one is on. Then the same button is the timer: tap it anywhere to pause and
  * unpause, or hold it to correct the time. I'm done sits beside it, and with `memo` the microphone.
  * VoiceOver says what a tap does and which session it is. Without a clock there is only I'm done.
  */
@@ -50,6 +94,7 @@ export function SessionButtons({ game: { id, title }, small, memo }: Props) {
   const session = useSessionClock(id);
   const { pause, resume } = usePauseSession();
   const endSession = useEndSession();
+  const start = useStartSession();
   const [failed, setFailed] = useState(false);
   // With large text they go under each other, so the words stay on one line. The microphone still fits.
   const large = useWindowDimensions().fontScale > 1.2;
@@ -62,11 +107,10 @@ export function SessionButtons({ game: { id, title }, small, memo }: Props) {
   };
   const { state, clock } = session;
   const main = {
-    // The last note and the goals come first. The timer starts from there.
     none: {
       label: sessionWords.start,
-      about: `${sessionWords.start} Start a session of ${title}`,
-      press: () => startSession(id),
+      about: `${sessionWords.start}. Start a session of ${title}`,
+      press: () => attempt(start(id)),
     },
     playing: {
       label: clock,

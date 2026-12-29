@@ -83,13 +83,21 @@ it('welcomes the player back after weeks away, and not before', async () => {
   expect(screen.queryByText('Hold L2 to parry')).toBeNull();
   await press('Open Controls');
   expect(await screen.findByText('Hold L2 to parry')).toBeOnTheScreen();
-  await press("Let's play!");
+  await press('Start session');
   expect(await screen.findByRole('button', { name: /I'm done/ })).toBeOnTheScreen();
   await screen.unmount();
 
-  await renderRouter('./src/app', { initialUrl: `/game/${recent}/start` });
-  expect(await screen.findByText('Plant a seed')).toBeOnTheScreen();
-  expect(screen.queryByText('Welcome back')).toBeNull();
+  // Starting one always starts at once. Only after weeks away the message leads there.
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${recent}` });
+  await press(/Start a session of Glass Orchard/);
+  expect(await screen.findByRole('button', { name: /I'm done/ })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Catch up' })).toBeNull();
+  await screen.unmount();
+  const again = await open();
+  await again.playTime.end(id);
+  await again.sessions.remove('s2');
+  await again.close();
+  expect(app).toBeTruthy();
 });
 
 it('writes controls from Wiki and guides, then keeps them in a box that starts shut', async () => {
@@ -132,7 +140,7 @@ it('opens from Recap at any time, and says when the last session was', async () 
   await press('Welcome back');
   expect(await screen.findByText(/^You last played yesterday\./)).toBeOnTheScreen();
   expect(screen.getByText("Who's who")).toBeOnTheScreen();
-  await press("Let's play!");
+  await press('Start session');
   expect(await screen.findByRole('button', { name: /I'm done/ })).toBeOnTheScreen();
   expect(app.getPathname()).toBe(`/game/${id}`);
 });

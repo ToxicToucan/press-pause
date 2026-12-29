@@ -164,6 +164,7 @@ function Navigation() {
               <Stack.Screen name="game/[id]/write" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/tab-form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/start" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="game/[id]/goals" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/stop" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/going" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/recap" />

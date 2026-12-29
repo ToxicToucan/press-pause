@@ -208,6 +208,21 @@ export function useEntryActions(
                     );
                   }),
               },
+              ...(held.kind === 'todo' && !held.parentId && !held.doneAt
+                ? [
+                    {
+                      label: held.goalAt ? 'Not a goal any more' : 'Make it a goal',
+                      onPress: () =>
+                        void attempt(async () => {
+                          const { id, goalAt, text } = held;
+                          await journal.setGoal(id, !goalAt);
+                          offerUndo(`“${shorten(text)}” is ${goalAt ? 'no goal any more' : 'a goal now'}`, () =>
+                            journal.setGoal(id, Boolean(goalAt), goalAt),
+                          );
+                        }),
+                    },
+                  ]
+                : []),
               ...movesOf(held),
               ...(filings.length > 0
                 ? [

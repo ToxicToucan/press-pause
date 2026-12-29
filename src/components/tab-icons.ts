@@ -28,6 +28,7 @@ export type TabIcon =
   | 'box'
   | 'undo'
   | 'turn'
+  | 'bin'
   | 'close'
   | 'select'
   | 'dots';
@@ -58,6 +59,7 @@ export const tabIcons: Record<TabIcon, string> = {
   forward: 'M10 4h1v2h-1zM9 3h1v4h-1zM8 2h1v6h-1zM7 1h1v8h-1zM0 4h7v2h-7z',
   manage:
     'M4 1h3v1h-3zM4 2h3v1h-3zM4 3h3v1h-3zM1 4h9v1h-9zM1 5h9v1h-9zM1 6h9v1h-9zM4 7h3v1h-3zM4 8h3v1h-3zM4 9h3v1h-3z',
+  bin: 'M4 0h3v1h3v1H1V1h3zM2 3h7v7H2zM3 4v5h1V4zM5 4v5h1V4zM7 4v5h1V4z',
   turn: 'M3 1h5v1h1v1h1v2h1v1h-1v1H9V6H8V5h1V4H8V3H3v1H2v3h1v1h4v1h1v1H3V9H2V8H1V3h1V2h1z',
   select:
     'M0 0h11v1h-11zM0 1h1v1h-1zM10 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM7 3h2v1h-2zM10 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM6 4h2v1h-2zM10 4h1v1h-1zM0 5h1v1h-1zM2 5h2v1h-2zM5 5h2v1h-2zM10 5h1v1h-1zM0 6h1v1h-1zM3 6h3v1h-3zM10 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM10 8h1v1h-1zM0 9h11v1h-11z',
