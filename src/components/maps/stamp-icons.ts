@@ -10,6 +10,7 @@ export const stampPaths: Record<StampIcon, string> = {
   item: 'M5 0h1v1h1v2h1v1h2v1h1v1h-1v1h-2v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-2v-1h-1v-1h1v-1h2v-1h1v-2h1z',
   chest: 'M1 1h9v3h-9zM0 5h4v2h3v-2h4v4h-11zM5 5h1v1h-1z',
   save: 'M0 0h9v1h1v1h1v8h-11zM3 1v3h5v-3zM2 6v3h7v-3z',
+  arrow: 'M1 4h5v-3h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v-3h-5z',
 };
 
 /** Each state has its own shape as well, so nobody has to tell the colors apart. The colors are the same in every theme. */

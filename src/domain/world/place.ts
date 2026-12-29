@@ -9,13 +9,21 @@ export type Place = {
   /** Parts the player hid, which the rest leaves out. */
   hidden: string[];
   name: string;
+  /** Other names for it, such as the one a guide uses. */
+  aliases: string[];
   parentId: string | null;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
 };
 
-export type PlaceDetails = { name: string; parentId: string | null; notes: string | null };
+/** Without `aliases` its other names stay as they are. */
+export type PlaceDetails = {
+  name: string;
+  aliases?: string[];
+  parentId: string | null;
+  notes: string | null;
+};
 
 export const pathSeparator = ' › ';
 
@@ -82,6 +90,11 @@ export function parsePlaceName(typed: string): string {
 export function findPlaces(names: string[], places: Place[]): Place[] {
   return places.filter((place) => {
     const chain = placeChain(place.id, places).slice(-names.length);
-    return chain.length === names.length && chain.every(({ name }, level) => sameName(name, names[level]));
+    return (
+      chain.length === names.length &&
+      chain.every(({ name, aliases }, level) =>
+        [name, ...aliases].some((known) => sameName(known, names[level])),
+      )
+    );
   });
 }

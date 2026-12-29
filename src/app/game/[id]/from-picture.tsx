@@ -18,6 +18,7 @@ import { ScreenAreas } from '@/components/pictures/screen-areas';
 import { ScreenPicture } from '@/components/pictures/screen-picture';
 import { useUndo } from '@/components/ui/undo';
 import { icons, WayButton } from '@/components/ui/way-button';
+import { withSpots } from '@/components/journal/may-help';
 import { backTo, openTab } from '@/components/journal/world-links';
 import { ValidationError } from '@/domain/basics/errors';
 import { groupOf } from '@/domain/journal/finds';
@@ -144,7 +145,8 @@ type FormProps = {
 };
 
 function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
-  const { screenNames } = useJournal();
+  const journal = useJournal();
+  const { screenNames } = journal;
   const offerUndo = useUndo();
   const { one, many } = kinds[kind];
   const [reading, setReading] = useState(start);
@@ -324,12 +326,13 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
       const added = saves.names.length;
       const changed = saves.amounts.length;
       const say = (count: number) => `${count} ${count === 1 ? one : many}`;
-      offerUndo(
-        [added > 0 && `Added ${say(added)}`, changed > 0 && `Changed ${added > 0 ? changed : say(changed)}`]
-          .filter(Boolean)
-          .join('. '),
-        () => screenNames.undo(done),
-      );
+      const message = [
+        added > 0 && `Added ${say(added)}`,
+        changed > 0 && `Changed ${added > 0 ? changed : say(changed)}`,
+      ]
+        .filter(Boolean)
+        .join('. ');
+      offerUndo(await withSpots(message, journal, id, done.added), () => screenNames.undo(done));
       leave();
     });
   const row = (item: ListRow) => (

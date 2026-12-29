@@ -16,6 +16,7 @@ import { Menu, type MenuItem } from '@/components/ui/menu';
 import { useScriptUse } from '@/components/scripts/script-notes';
 import { ShareEntry } from '@/components/sketch/share-entry';
 import { useUndo } from '@/components/ui/undo';
+import { countSpots, inSpots, withSpots } from './may-help';
 import { openRead } from './world-links';
 
 export type WriteParams = {
@@ -55,6 +56,10 @@ export function describeReached(before: Pick<Entry, 'reminders'>, after: Entry):
   return `You reached ${at}${todos.length > 0 ? `. Added ${todos.join(' and ')} to your to-dos` : ''}`;
 }
 
+const openIt = ({ id, gameId }: Pick<Entry, 'id' | 'gameId'>) => ({
+  open: () => openRead({ id: gameId, entry: id }),
+});
+
 export function doneWord({ kind }: Entry): string {
   return kind === 'discovery' ? 'Solved' : 'Finished';
 }
@@ -68,7 +73,8 @@ export function useEntryActions(
   isInNotepad = false,
   movesOf: (entry: Entry) => MenuItem[] = () => [],
 ) {
-  const { entries: journal } = useJournal();
+  const everything = useJournal();
+  const { entries: journal } = everything;
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
 
@@ -88,10 +94,19 @@ export function useEntryActions(
       const verb = done ? doneWord(entry) : 'Opened again';
       // Finishing one never finishes the other, so say what is still open.
       const [related] = done ? openRelatives(entry, all) : [];
+      const helps = done ? await countSpots(everything, entry.gameId, [entry.id]) : 0;
+      // Two names have to fit in the bar.
+      const said = `${verb} “${shorten(entry.text, related || helps > 0 ? 24 : 40)}”`;
+      const more =
+        helps > 0
+          ? `. It may help ${inSpots(helps)}`
+          : related
+            ? `. “${shorten(related.text, 24)}” is still open`
+            : '';
       offerUndo(
-        // Two names have to fit in the bar.
-        `${verb} “${shorten(entry.text, related ? 24 : 40)}”${related ? `. “${shorten(related.text, 24)}” is still open` : ''}`,
+        said + more,
         () => journal.putBack(entry.id, entry),
+        helps > 0 && !isInNotepad ? openIt(entry) : undefined,
       );
     });
 
@@ -106,7 +121,13 @@ export function useEntryActions(
         describeReached(before, after),
       ].filter(Boolean);
       // The opposite button undoes a plain count, so only these get a message.
-      if (messages.length > 0) offerUndo(messages.join('. '), () => journal.putBack(entry.id, before));
+      if (messages.length === 0) return;
+      const said = messages.join('. ');
+      offerUndo(
+        after.doneAt && moved ? await withSpots(said, everything, entry.gameId, [entry.id]) : said,
+        () => journal.putBack(entry.id, before),
+        isInNotepad ? undefined : openIt(entry),
+      );
     });
 
   const toggleStep = ({ id, text, doneAt }: Step) =>
@@ -148,9 +169,9 @@ export function useEntryActions(
     attempt(async () => {
       await journal.file(id, filing);
       offerUndo(
-        `Moved “${shorten(text, 24)}” to ${label}`,
+        await withSpots(`Moved “${shorten(text, 24)}” to ${label}`, everything, gameId, [id]),
         () => journal.file(id, { kind, discoveryType, tabId }, position),
-        isInNotepad ? undefined : { open: () => openRead({ id: gameId, entry: id }) },
+        isInNotepad ? undefined : openIt({ id, gameId }),
       );
     });
   const menu = held && (

@@ -41,7 +41,7 @@ export default function PlaceFormScreen() {
   }
   if (saved && !place) return <Screen />;
   const start: PlaceDetails = place
-    ? { name: place.name, parentId: place.parentId, notes: place.notes }
+    ? { name: place.name, aliases: place.aliases, parentId: place.parentId, notes: place.notes }
     : { name: '', parentId: parent ?? null, notes: null };
   // A place can't go inside itself or anything it holds.
   const parents = placeTree(places)
@@ -108,6 +108,14 @@ function PlaceForm({ heading, page, isNew, start, parents, onDraft, onCancel, on
             onChange={(parentId) => change({ parentId })}
           />
         )}
+        <Field
+          label="Other names, one per line"
+          placeholder="What a guide or another language calls it"
+          autoCapitalize="words"
+          lines={2}
+          value={(details.aliases ?? []).join('\n')}
+          onChangeText={(aliases) => change({ aliases: aliases.split('\n') })}
+        />
         <Field
           label="Notes"
           autoCorrect

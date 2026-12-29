@@ -14,6 +14,7 @@ import { FilingRows, type Filing } from './filing-rows';
 import { Problem, useSave } from '@/components/page/form-screen';
 import { Menu } from '@/components/ui/menu';
 import { useUndo } from '@/components/ui/undo';
+import { withSpots } from './may-help';
 import { openRead } from './world-links';
 
 type Props = {
@@ -25,14 +26,16 @@ type Props = {
 
 /** Files a note without a game in one, and offers Undo. Notepad mode shows it already, so it gives `onMoved`. */
 export function useGiveGame(onMoved?: Props['onMoved']) {
-  const { inbox, ownTabs } = useJournal();
+  const journal = useJournal();
+  const { inbox, ownTabs } = journal;
   const offerUndo = useUndo();
   return async (noteId: string, game: Pick<Game, 'id' | 'title'>, category: string) => {
     const own = await ownTabs.list(game.id);
     const entryId = await inbox.move(noteId, game.id, fileAs(category, own));
+    // In the folders, General is what the Notes folder holds.
+    const message = `Moved to ${game.title}, ${(onMoved ? folderLabel : filedIn)(category, own)}`;
     offerUndo(
-      // In the folders, General is what the Notes folder holds.
-      `Moved to ${game.title}, ${(onMoved ? folderLabel : filedIn)(category, own)}`,
+      onMoved ? message : await withSpots(message, journal, game.id, [entryId]),
       () => inbox.undoMove(noteId, entryId),
       onMoved ? undefined : { open: () => openRead({ id: game.id, entry: entryId }) },
     );

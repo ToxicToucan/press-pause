@@ -1,0 +1,41 @@
+name: Website
+
+# Puts website/site online with GitHub Pages, at https://toxictoucan.github.io/press-pause/.
+# Runs when the finished site changes on main, or by hand.
+on:
+  push:
+    branches: [main]
+    paths:
+      - website/site/**
+      - .github/workflows/website.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish the website
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: website/site
+      - uses: actions/deploy-pages@v4
+        id: site

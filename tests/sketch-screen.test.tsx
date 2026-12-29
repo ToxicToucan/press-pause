@@ -182,3 +182,27 @@ it('lets a pencil draw while the hand rests, and only moves with fingers from th
   expect(done).toEqual(['sheet 10,0']);
   clock.mockRestore();
 });
+
+it('draws from Quick add on what was written there, once a game is picked', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
+  await journal.games.setStatus(gameId, { playState: 'playing' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/inbox' });
+  const draw = await screen.findByRole('button', { name: 'Add a drawing' });
+  expect(draw).toBeDisabled();
+  await fireEvent.changeText(screen.getByLabelText('Note'), 'Pipes under the mill');
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Lantern Hollow' }));
+  await press('Add a drawing');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${gameId}/draw`));
+  expect(await screen.findByText('Pipes under the mill')).toBeTruthy();
+  await layOut();
+  await drag([10, 10], [90, 60]);
+  await press('Done');
+  await act(async () => app.unmount());
+  const after = await open();
+  const [note] = await after.entries.list(gameId);
+  expect(note.text).toBe('Pipes under the mill');
+  await waitFor(async () => expect(await after.sketches.reveal(note.id)).toHaveLength(1));
+  await after.close();
+});

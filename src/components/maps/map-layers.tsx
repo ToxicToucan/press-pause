@@ -8,7 +8,7 @@ import { floorPlan, layerOf, penLine, type Drawing, type Grid, type Shape } from
 import { floorOf, floorsOf } from '@/domain/maps/floors';
 import { fogShape, type Fog } from '@/domain/maps/fog';
 import { spotUnder, type MapLayout, type OffLayer } from '@/domain/maps/map';
-import { stateOf, type Stamp } from '@/domain/maps/stamps';
+import { arrowTurn, stateOf, type Stamp } from '@/domain/maps/stamps';
 import type { Size } from '@/domain/pictures/picture';
 import { useTheme } from '@/theme';
 
@@ -44,7 +44,9 @@ function StampMark({ stamp, scale, turn }: { stamp: Stamp; scale: number; turn: 
         stroke={colors.text}
         strokeWidth={box.line}
       />
-      <G transform={`scale(${iconScale}) translate(-5.5 -5)`}>
+      {/* The plate stays upright on a turned map, but an arrow has to point the same way on it. */}
+      <G
+        transform={`rotate(${icon === 'arrow' ? arrowTurn(stamp) * 90 + turn : 0}) scale(${iconScale}) translate(-5.5 -5)`}>
         <Path d={door?.path ?? stampPaths[icon] ?? ''} fillRule="evenodd" fill={ink} />
       </G>
     </G>

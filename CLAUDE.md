@@ -37,7 +37,7 @@ M1, essentials. All of M0 and M1 is built. Mitch checked most of it on the iPhon
 - `server` is the small web service that looks games up in IGDB. It has its own packages and `npm run check`. `docs/GAME-LOOKUP.md` has its answer format, limits and setup. The app must work without it.
 - `sync` is another small web service, for the journal on several devices. It keeps locked boxes and can't read them. It is off while `syncUrl` in `app.json` is empty. `docs/SYNC.md` has the design and setup.
 - `desktop` is the Windows app: the same journal in a window, and a timer that watches games. Read `docs/WINDOWS.md` before touching it, `play-watch.ts`, `pc-timer.tsx`, any `.web.ts` file, or anything that is dragged.
-- `website` is the site, not online yet. Read its `README.md`. After changing `docs/PRIVACY.md`, the site's words or a theme's colors, run `python3 website/build.py`.
+- `website` is the site. What is in `website/site` on `main` goes online by itself, through `.github/workflows/website.yml`, so anyone can read it. Read its `README.md`. After changing `docs/PRIVACY.md`, the site's words or a theme's colors, run `python3 website/build.py`.
 - `src/state` connects screens to the journal and refreshes them after each save. `records.ts` has the hooks for records and `preferences.ts` those for settings.
 
 ## Decisions so far

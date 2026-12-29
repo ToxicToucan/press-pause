@@ -399,6 +399,10 @@ def an_older_journal():
         newest = db.execute("PRAGMA user_version").fetchone()[0]
         db.executescript("""
             DROP TABLE sketches;
+            ALTER TABLE entries DROP COLUMN aliases;
+            ALTER TABLE places DROP COLUMN aliases;
+            ALTER TABLE sessions DROP COLUMN save_slot;
+            ALTER TABLE photos DROP COLUMN is_controls;
             ALTER TABLE links DROP COLUMN is_manual;
             ALTER TABLE links DROP COLUMN place;
             ALTER TABLE games DROP COLUMN description;

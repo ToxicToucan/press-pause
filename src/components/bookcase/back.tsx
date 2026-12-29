@@ -224,7 +224,9 @@ export function BoxBack({
   /** Then it is among the goals already, with a box to tick. */
   const isGoal = Boolean(going?.todo?.goalAt);
   const quote = pinned?.find((entry) => entry.gameId === id && entry.kind !== 'todo');
-  const shots = (photos ?? []).filter(({ pictureId }) => pictureId).slice(0, isWide ? 3 : 2);
+  const shots = (photos ?? [])
+    .filter(({ pictureId, isControls }) => pictureId && !isControls)
+    .slice(0, isWide ? 3 : 2);
   const heading = next
     ? 'Where you were going'
     : did

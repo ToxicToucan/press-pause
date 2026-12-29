@@ -1,4 +1,4 @@
-/** Guesses which doors and notes an item could be for, by the words they share. */
+/** Guesses which doors and notes an item, or something that was done, could be for, by the words they share. */
 
 import { usedFor } from './clues';
 import type { Entry } from './entry';
@@ -21,9 +21,15 @@ export type NotHere = TrySpot & { id: string; itemId: string };
 const filler = new Set(
   (
     'a an the of for to from with without and or some something someone somewhere anything one more my your his ' +
-    'her its their this that in on at by it is be i you need needs have get find use can way thing kind open opens opening door doors'
+    'her its their this that in on at by it is be i you need needs have get find use can way thing kind open opens opening door doors ' +
+    'after before when once until then beat beaten defeat defeated kill killed finish finished done go going went back ' +
+    'talk talked speak meet met reach again'
   ).split(' '),
 );
+
+/** They say that something has to happen first, such as "after I beat the priest". */
+const happens =
+  /\b(after|when|once|until|beat|beaten|beating|defeat|defeated|defeating|kill|killed|killing|finish|finished|finishing)\b/;
 
 const wordsIn = (text: string) =>
   fold(toWords(text))
@@ -34,24 +40,43 @@ const wordsIn = (text: string) =>
       word.length > 3 && word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word,
     );
 
-/** Whether both name the same thing in at least one word. A guess, so it is only ever a suggestion. */
-export function mightFit(name: string, needs: string | null | undefined): boolean {
-  const own = new Set(wordsIn(name));
-  return wordsIn(needs ?? '').some((word) => own.has(word));
-}
-
 /** Things a player can have. */
 const isTool = ({ kind, discoveryType }: Entry) =>
   kind === 'discovery' && ['item', 'power', 'code'].includes(discoveryType ?? '');
+
+/** A finished to-do or a solved note, which may be what something else was waiting for. */
+const isDone = ({ kind, doneAt }: Entry) => kind !== 'note' && doneAt !== null;
+
+const mayHelp = (entry: Entry) => isTool(entry) || isDone(entry);
 
 /**
  * Its name when that isn't hidden. The name in its place would match by accident, or tell on it. A code
  * is only signs, so what it is for counts too.
  */
-const nameOf = ({ text, details, discoveryType, hidden }: Entry) => {
+const nameOf = ({ text, details, discoveryType, hidden, aliases }: Entry) => {
   if (hidden.includes('text')) return null;
-  return discoveryType === 'code' ? [text, details].filter(Boolean).join(' ') : text;
+  return [text, ...(aliases ?? []), discoveryType === 'code' && details].filter(Boolean).join(' ');
 };
+
+/** Every note is held against everything the player has, so the words of a name are taken apart only once. */
+const known = new WeakMap<Entry, Set<string>>();
+function wordsOfName(entry: Entry): Set<string> {
+  let words = known.get(entry);
+  if (!words) known.set(entry, (words = new Set(wordsIn(nameOf(entry) ?? ''))));
+  return words;
+}
+
+/**
+ * Whether it may be what is asked for. One word is enough for a thing. What was done is a longer text, so it
+ * has to say all of it, unless the need itself is about something that has to happen.
+ */
+function answers(entry: Entry, needs: string | null | undefined): boolean {
+  if (!needs) return false;
+  const name = wordsOfName(entry);
+  const asked = wordsIn(needs);
+  if (isTool(entry) || happens.test(fold(needs))) return asked.some((word) => name.has(word));
+  return asked.length > 0 && asked.every((word) => name.has(word));
+}
 
 const tidy = (squares: number) => String(Number(squares.toFixed(2)));
 
@@ -76,27 +101,23 @@ const isSpot = (one: TrySpot, other: TrySpot) =>
 const isWaved = (item: Entry, spot: TrySpot, notHere: NotHere[]) =>
   notHere.some((one) => one.itemId === item.id && isSpot(one, spot));
 
-const fitsDoor = (item: Entry, shut: ShutDoor, notHere: NotHere[]) => {
-  const name = nameOf(item);
-  return name !== null && mightFit(name, shut.door.needs) && !isWaved(item, doorSpot(shut), notHere);
-};
+const fitsDoor = (item: Entry, shut: ShutDoor, notHere: NotHere[]) =>
+  answers(item, shut.door.needs) && !isWaved(item, doorSpot(shut), notHere);
 
 const fitsNote = (item: Entry, note: Entry, notHere: NotHere[]) => {
   if (note.id === item.id || note.kind !== 'discovery' || isWaved(item, noteSpot(note), notHere))
     return false;
-  if (note.discoveryIds.includes(item.id)) return true;
-  const name = nameOf(item);
-  return name !== null && mightFit(name, note.needs);
+  return note.discoveryIds.includes(item.id) || answers(item, note.needs);
 };
 
-/** What the player wrote down that this item, power or code may be good for. Nothing is ever opened by it. */
+/** What the player wrote down that this item, power or code may be good for, or that what was done may have changed. Nothing is ever opened by it. */
 export function triesFor(
   item: Entry,
   all: Entry[],
   maps: GameMap[],
   notHere: NotHere[] = [],
 ): { doors: ShutDoor[]; notes: Entry[] } {
-  if (!isTool(item)) return { doors: [], notes: [] };
+  if (!mayHelp(item)) return { doors: [], notes: [] };
   return {
     doors: shutDoors(maps).filter((shut) => fitsDoor(item, shut, notHere)),
     notes: all.filter((note) => !note.doneAt && fitsNote(item, note, notHere)),
@@ -105,9 +126,9 @@ export function triesFor(
 
 /** Whether the player has something that may do for this. */
 export const mayOpen = (shut: ShutDoor, all: Entry[], notHere: NotHere[]) =>
-  all.some((item) => isTool(item) && fitsDoor(item, shut, notHere));
+  all.some((item) => mayHelp(item) && fitsDoor(item, shut, notHere));
 export const maySolve = (note: Entry, all: Entry[], notHere: NotHere[]) =>
-  all.some((item) => isTool(item) && fitsNote(item, note, notHere));
+  all.some((item) => mayHelp(item) && fitsNote(item, note, notHere));
 
 /** Linked notes that aren't in the box, such as solved ones. */
 export const linkedElsewhere = (item: Entry, all: Entry[], shown: Entry[]) =>

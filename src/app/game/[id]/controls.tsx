@@ -8,9 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
+import { PhotoList } from '@/components/pictures/photo-list';
 import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
 import { backTo } from '@/components/journal/world-links';
+import { aboutControls } from '@/domain/pictures/photo';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useControls, useGame } from '@/state/records';
@@ -36,6 +38,7 @@ export default function ControlsScreen() {
           close();
         }}
       />
+      <PhotoList gameId={id} owner={aboutControls} label="Photos of the controls" />
     </FormScreen>
   );
 }

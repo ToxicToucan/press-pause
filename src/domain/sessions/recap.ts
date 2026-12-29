@@ -30,6 +30,7 @@ export type RecapSection = {
     | 'accomplished'
     | 'doing'
     | 'stopped'
+    | 'save'
     | 'finished'
     | 'next'
     | 'todos'
@@ -61,6 +62,7 @@ export const didSections: readonly RecapSection['id'][] = [
   'accomplished',
   'doing',
   'stopped',
+  'save',
   'finished',
 ];
 
@@ -157,6 +159,10 @@ export function buildRecap(
   fromSession('accomplished', 'You got done', session?.accomplished ?? null);
   fromSession('doing', 'You were doing', session?.doing ?? null);
   fromSession('stopped', 'Where you stopped', session?.place ?? null);
+  // The last one they named stays right until they name another. A hidden one is never passed over in silence for an older one.
+  const savedIn =
+    withWords(sessions).find(({ saveSlot, hidden }) => saveSlot || hidden.includes('saveSlot')) ?? null;
+  fromSession('save', 'Which save', savedIn?.saveSlot ?? null, savedIn);
   add('finished', 'Done since then', fromEntries(doneSince(session, sessions, goings, entries)));
   if (going?.todo && !going.todo.doneAt) add('next', goingLabel, fromEntries([going.todo]));
   if (going?.text) {

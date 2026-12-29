@@ -149,7 +149,7 @@ type AboutProps = {
 
 /** Where and who it is about, and the notes and to-dos that go with it. Each one opens. */
 function About({ entry, all, people, places, tried }: AboutProps) {
-  const { gameId, placeId, otherPlaceIds, stage, needsReturn } = entry;
+  const { gameId, placeId, otherPlaceIds, stage, needsReturn, aliases } = entry;
   const placeIds = [...new Set([placeId, ...otherPlaceIds])].filter(
     (id): id is string => id !== null && places.some((place) => place.id === id),
   );
@@ -172,10 +172,12 @@ function About({ entry, all, people, places, tried }: AboutProps) {
     entry.pinned && 'Pinned to the top',
     needsReturn && 'You want to go back',
   ].filter((words) => typeof words === 'string');
-  if (placeIds.length + who.length + linked.length + status.length === 0 && !entry.place) return null;
+  if (placeIds.length + who.length + linked.length + status.length + aliases.length === 0 && !entry.place)
+    return null;
   return (
     <Panel label="About it">
       {status.length > 0 && <AppText>{status.join(' · ')}</AppText>}
+      {aliases.length > 0 && <Fact label="Also called" value={aliases.join(', ')} />}
       {placeIds.length === 0 && entry.place && <Fact label="Place" value={entry.place} />}
       {placeIds.map((id) => (
         <LinkRow

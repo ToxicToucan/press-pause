@@ -147,6 +147,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
       ...under(rest.join('\n')),
       ...(entry.details ? under(entry.details) : []),
       ...(needs ? [`  Needs: ${words(needs)}`] : []),
+      ...(entry.aliases.length > 0 ? [`  Also called: ${line(entry.aliases.join(', '))}`] : []),
       ...entry.clues.map((clue) => `  ${words(describeClue(clue))}`),
       ...(entry.solution ? [`  It turned out: ${words(entry.solution)}`] : []),
       ...entry.steps
@@ -197,9 +198,16 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
   add(
     'Where I left off',
     sessions.flatMap((session) => {
-      const { playedAt, place, doing, accomplished, notes } = session;
+      const { playedAt, place, doing, accomplished, notes, saveSlot } = session;
       const next = nextOf(session, visible);
-      const said = [place, doing, accomplished, notes, next && `Next: ${next}`]
+      const said = [
+        place,
+        doing,
+        accomplished,
+        notes,
+        saveSlot && `Save: ${saveSlot}`,
+        next && `Next: ${next}`,
+      ]
         .filter((text): text is string => Boolean(text))
         .map(words);
       return said.length > 0 ? [`- ${day(playedAt)}: ${said.join('. ')}`] : [];
