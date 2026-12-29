@@ -292,6 +292,9 @@ def link(path, label):
             on = elements()
         if find(label, on):
             return
+        if find("Back to the page", on):  # The tap below landed on a large text box, which now covers its page.
+            back_to_the_page()
+            continue
         asked = find("Open", [e for e in on if e[0] == "Open"])
         # The question belongs to iOS, so it may not be listed. This is where it sits.
         ui("tap", *(middle(asked) if asked else (265, 345)))
@@ -1384,6 +1387,7 @@ def turning_a_map():
     new_pin("Turned stone")
     expect("Map: Cellar")
     before = saved_pin("Turned stone")
+    tap("Close")  # The card of the new pin lies over the buttons.
     tap("Turn the map right")
     time.sleep(1)
     shot("34-turned")
@@ -1530,6 +1534,7 @@ def notepad():
 
 def notepad_folders():
     """A swipe shows the folders instead of leaving, and a page in them is held for its menu or dragged."""
+    link("game/id-1", "Choose tabs")  # App mode goes back to what was under it.
     link("notepad?game=id-1&tab=notes", "New note")
     if find("Close the folders"):  # A closed iPhone Duo starts with them over the page.
         ui("swipe", "--duration", 0.3, 280, 330, 60, 335)
@@ -2066,6 +2071,7 @@ def moving_a_tab():
     if any(name == "Puzzles" for _, name in strip()):  # The check of the tabs turns that one on.
         names.insert(names.index("Codes"), "Puzzles")
     seen = [tab for tab in strip() if tab[1] in names]
+    print("the tabs now:", seen)
     assert [name for _, name in seen] == names and is_whole(seen), "a tab is not where it was put"
     tap("Turn off Maps")
     # A tap on anything else ends the moving, and the button under it does nothing.
@@ -2087,8 +2093,11 @@ def live_activity():
     time.sleep(4)
     if find("Continue"):
         tap("Continue")
-    tap("Timers")
     shot("28-clock-app")
+    if find("Choose tabs"):
+        print("NOT CHECKED: the simulator has no Clock app to open, so no other app has a live activity")
+        return
+    tap("Timers")
     tap("Start")
     time.sleep(2)
     link("game/id-1", "Journal")
