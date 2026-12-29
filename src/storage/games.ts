@@ -709,6 +709,15 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         return row?.description ?? '';
       }),
 
+    /** The games that nothing says what they are about. */
+    listUndescribed: (): Promise<string[]> =>
+      db.read(async (sql) => {
+        const rows = await sql.all<{ id: string }>(
+          'SELECT id FROM games WHERE description IS NULL AND deleted_at IS NULL',
+        );
+        return rows.map(({ id }) => id);
+      }),
+
     /** Adds what the lookup knows. What is there already stays. */
     fillAbout: (
       id: string,
@@ -719,7 +728,7 @@ export function createGameRepository(db: Database, tools: RecordTools) {
           `UPDATE games SET description = coalesce(description, ?), developer = coalesce(developer, ?),
              publisher = coalesce(publisher, ?), players = coalesce(players, ?),
              updated_at = ?, version = version + 1
-           WHERE id = ?`,
+           WHERE id = ? AND deleted_at IS NULL`,
           about.description,
           about.developer,
           about.publisher,

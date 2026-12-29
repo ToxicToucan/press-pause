@@ -163,6 +163,7 @@ const mainPages = [
     '/up-next',
     '/to-dos',
     '/photos',
+    '/descriptions',
   ],
   ...[
     '/collections',

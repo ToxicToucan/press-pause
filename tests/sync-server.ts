@@ -1,4 +1,5 @@
 /** The real sync server, on SQLite in memory in place of Cloudflare. */
+import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 
 type Answer = (request: Request, storage: unknown, invite?: string) => Promise<Response>;
@@ -7,6 +8,13 @@ export const invite = 'let me in';
 
 export function openSyncServer() {
   const { answer } = jest.requireActual<{ answer: Answer }>('../sync/src/answer.ts');
+  // At once, like the locks in webcrypto.ts, and for the same reason.
+  jest.spyOn(globalThis.crypto.subtle, 'digest').mockImplementation(async (_, bytes) => {
+    const hash = createHash('sha256')
+      .update(new Uint8Array(bytes as ArrayBuffer))
+      .digest();
+    return new Uint8Array(hash).buffer;
+  });
   const journals = new Map<string, DatabaseSync>();
   const server = {
     isOnline: true,

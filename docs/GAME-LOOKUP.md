@@ -48,7 +48,7 @@ The values above are an example, not real IGDB data. `server/src/format.ts` is t
 - `releases` has each platform once with its earliest year. When there are several, let the player pick.
 - `genre` is one of the app's own genre keys.
 - `description` is IGDB's summary, or null. One over 1,200 characters ends after a whole sentence. The server never asks for IGDB's `storyline`, because that tells the whole plot.
-- `developers` and `publishers` have at most two names each and can be empty. `players` is text such as "1-4" or "1, 16 online", or null. IGDB often knows only that it is more than one, and then it says "1 or more".
+- `developers` and `publishers` have at most two names each and can be empty. IGDB doesn't say who published a game first, so the server puts companies that began after its release last, and those that also made it or are named in the summary first. `players` is text such as "1-4" or "1, 16 online", or null. IGDB often knows only that it is more than one, and then it says "1 or more".
 - Installed apps depend on this format. Add to it, but never rename or remove anything under `/v1`.
 
 Errors look like `{ "error": "busy" }`. The app can treat them all the same as being offline.

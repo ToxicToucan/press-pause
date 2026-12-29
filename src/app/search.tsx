@@ -28,6 +28,7 @@ import { findPages } from '@/domain/app/app-pages';
 import { pageKey } from '@/domain/writing/notepad';
 import { lately, search, type RecordKind, type SearchHit } from '@/domain/journal/search';
 import { useGames, useSearchRecords } from '@/state/records';
+import { hasLookup } from '@/state/lookup';
 import { canSync } from '@/state/sync/sync';
 
 const sections: [RecordKind, string][] = [
@@ -114,7 +115,12 @@ export default function SearchScreen() {
   // Most of the time it is something from a moment ago, so nothing has to be typed for that.
   const recent = words.trim() === '' ? lately(inReach, shownLately) : [];
   // Pages of the app, such as the lock, for someone who looks for one here.
-  const pages = onlyThis && gameId ? [] : findPages(words).filter(({ path }) => canSync || path !== '/sync');
+  const pages =
+    onlyThis && gameId
+      ? []
+      : findPages(words).filter(
+          ({ path }) => (canSync || path !== '/sync') && (hasLookup || path !== '/descriptions'),
+        );
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />

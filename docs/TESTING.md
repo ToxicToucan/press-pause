@@ -764,6 +764,7 @@ It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom 
 3. Tap Edit, change the words and save. Look the game up again: your words stay.
 4. In Search, type the name of a developer.
 5. Turn on airplane mode and tap Look up a description on another game. A line says that the lookup isn't working.
+6. In Options, tap Descriptions. Tap the button and leave the iPhone alone: it counts up and the screen stays on. Tap Stop, then go on. Your own words stay, and games it can't tell are listed at the end.
 
 ### Search the web from a note
 
