@@ -433,7 +433,7 @@ const ManageTab = ({ gameId, fixed }: { gameId: string; fixed?: boolean }) => (
   <ActionBox
     icon="manage"
     label="Tabs"
-    accessibilityLabel="Choose tabs"
+    accessibilityLabel="Add or choose tabs"
     dashed
     fixed={fixed}
     onPress={() => router.push({ pathname: '/game/[id]/tabs', params: { id: gameId } })}

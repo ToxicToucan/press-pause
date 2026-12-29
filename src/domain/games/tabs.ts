@@ -32,7 +32,7 @@ export const isTab = (id: string | undefined): id is TabId => Boolean(id && id i
 
 const usual: readonly TabId[] = ['mystery', 'item', 'place', 'person'];
 
-/** Genres that start with other tabs than the usual ones. */
+/** Genres that other tabs fit than the usual ones. */
 const byGenre: Partial<Record<Genre, readonly TabId[]>> = {
   action: [...usual, 'power'],
   adventure: [...usual, 'puzzle'],
@@ -48,7 +48,7 @@ const byGenre: Partial<Record<Genre, readonly TabId[]>> = {
 };
 
 /**
- * Only what the player turned on or off. The genre decides the rest, so changing it can't undo a choice.
+ * Only what the player turned on or off. The rest depends on what is in them.
  * General was a tab of its own once, and is part of Notes now.
  */
 export type TabChoices = Partial<Record<TabId | 'misc', boolean>>;
@@ -89,13 +89,16 @@ export function toTabOrder(saved: string | null, own: readonly string[]): Part[]
   return toParts<string>(isNew ? `${saved},${own[0]}` : saved, [...tabIds, ...own]);
 }
 
+/** The tabs that fit a genre. They wait behind + Tabs until something is in them. */
+export const tabsOfGenre = (genre: Genre | null): readonly TabId[] => (genre && byGenre[genre]) ?? usual;
+
 /**
- * The tabs a game has before anything is in it. `saved` comes from its layout, such as
+ * The tabs a game has before anything is in it: only Notes, or those of its layout. `saved` is such as
  * "person,notes,genre", where `genre` stands for what the genre has besides the usual ones.
  */
 export function startsWith(genre: Genre | null, saved: string | null): TabId[] {
-  const ofGenre = (genre && byGenre[genre]) ?? usual;
-  if (saved === null) return ['notes', ...ofGenre];
+  if (saved === null) return ['notes'];
+  const ofGenre = tabsOfGenre(genre);
   const listed = saved.split(',');
   const more = listed.includes('genre') ? ofGenre.filter((id) => !usual.includes(id)) : [];
   return [...new Set([...listed.filter((id) => isTab(id)), ...more])];
@@ -134,7 +137,7 @@ export function countTabs(
 }
 
 /**
- * The player's choice first, then anything with something in it, then what its layout or genre starts with.
+ * The player's choice first, then anything with something in it, then what its layout starts with.
  * Notes is on until it is turned off, and so is Script for someone who `writesScripts`. Someone who did that while General was a tab beside it keeps General.
  */
 export function isTabOn(

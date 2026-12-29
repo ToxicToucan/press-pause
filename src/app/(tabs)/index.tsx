@@ -27,7 +27,6 @@ import type { Slide } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
 import { useFilterMark } from '@/components/library/collection-mark';
 import { coverHeight, coverWidth } from '@/components/pictures/cover-scenes';
-import { Dropdown } from '@/components/ui/dropdown';
 import { PinnedEntries } from '@/components/journal/pinned-entries';
 import { Snap } from '@/components/touch/feel';
 import { coveredBy, FullWindow } from '@/components/page/full-window';
@@ -37,6 +36,7 @@ import { DropArea, GameSpot, useDragging, useGameDragger } from '@/components/li
 import { where, type ShelfId } from '@/components/library/drag/game-dragger';
 import { HomeHeader } from '@/components/library/home-header';
 import { HomeDragArea } from '@/components/library/home-moves';
+import { ShowAndSort } from '@/components/library/view-menu';
 import { Welcome } from '@/components/library/welcome';
 import { useGameMenu } from '@/components/library/game-menu';
 import { fitsOnShelf, GameShelf, glowRoom, ShelfHeading } from '@/components/library/game-shelf';
@@ -58,7 +58,6 @@ import { playStates, type Game } from '@/domain/games/game';
 import {
   collectionOf,
   filterGames,
-  librarySorts,
   nowPlaying,
   shelfOrder,
   sortGames,
@@ -66,7 +65,6 @@ import {
   upNext,
   usefulFilters,
   type LibraryFilter,
-  type LibrarySort,
   type NowPicked,
 } from '@/domain/games/library';
 import type { Pose } from '@/domain/shelves/shelf';
@@ -84,11 +82,6 @@ import { play } from '@/state/sounds';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxContentWidth, useLayout, useScreenInsets } from '@/theme/layout';
 import { gapFor, rowGap, shelfFor } from '@/theme/shelf';
-
-const sorts = (Object.keys(librarySorts) as LibrarySort[]).map((id) => ({
-  id,
-  label: librarySorts[id].label,
-}));
 
 function toRows(games: Game[], columns: number): Game[][] {
   const rows: Game[][] = [];
@@ -326,6 +319,12 @@ export default function HomeScreen() {
       emoji,
     })),
   ];
+  const filters = usefulFilters(games, filter, collections);
+  const filterName = filters.find(({ id }) => id === filter)?.label ?? '';
+  const isNamed = isBookcase && bookcases.length > 1 && bookcases.some(({ id }) => id === filter);
+  /** Not every game is listed, and nothing else on the page says so. */
+  const isSomeOnly = !isWhole && !isNamed;
+  const viewChoices = { isList, filter, filters, markFor, onFilter: visit, sort };
   const bottom = insets.bottom + space.md + covered;
   const sides = {
     paddingLeft: space.lg + insets.left,
@@ -333,8 +332,7 @@ export default function HomeScreen() {
   };
   const grid = shelfFor({
     width: contentWidth,
-    // The two choices scroll with the covers and take some of the room.
-    height: (listHeight ?? windowHeight - insets.top - (rail ? 80 : 160)) - bottom + covered - glowRoom - 52,
+    height: (listHeight ?? windowHeight - insets.top - (rail ? 80 : 160)) - bottom + covered - glowRoom,
     columns,
     titles: shown.map((game) => game.title),
     fontScale,
@@ -734,30 +732,31 @@ export default function HomeScreen() {
           {!isNowShut && <ShowsSession gameId={playing[0].id} />}
         </View>
       )}
-      <View
-        style={[
-          styles.width,
-          styles.choices,
-          isStacked && styles.stacked,
-          isBookcase && !hasStand && (!hasNow || isNowHidden) && styles.underNames,
-          sides,
-        ]}>
-        <Dropdown
-          label="Show"
-          options={usefulFilters(games, filter, collections)}
-          value={filter}
-          onChange={visit}
-          markFor={markFor}
-        />
-        <Dropdown
-          label="Sort"
-          options={sorts}
-          value={sort}
-          onChange={(next) => settings.set('librarySort', next)}
-        />
-        {twoPane && more}
-      </View>
-      {!twoPane && more && <View style={[styles.width, styles.choices, sides]}>{more}</View>}
+      {(isPicking || isSomeOnly) && (
+        <View
+          style={[
+            styles.width,
+            styles.choices,
+            isStacked && styles.stacked,
+            isBookcase && !hasStand && (!hasNow || isNowHidden) && styles.underNames,
+            sides,
+          ]}>
+          {isPicking ? (
+            <ShowAndSort {...viewChoices} />
+          ) : (
+            // The names of the bookcases say it themselves.
+            <Button
+              label={`Only ${filterName} ×`}
+              accessibilityLabel={`Only ${filterName}. Show all games`}
+              kind="quiet"
+              small
+              onPress={() => visit('all')}
+            />
+          )}
+          {twoPane && more}
+        </View>
+      )}
+      {(!twoPane || !isSomeOnly) && more && <View style={[styles.width, styles.choices, sides]}>{more}</View>}
       {isFront &&
         pinned &&
         pinned.length > 0 &&
@@ -858,7 +857,7 @@ export default function HomeScreen() {
           games={games}
           shown={shown}
           picking={picking}
-          isList={isList}
+          view={viewChoices}
           isStacked={isStacked}
           sides={sides}
           // It has its place beside the names of the bookcases, when there are any.

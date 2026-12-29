@@ -22,12 +22,11 @@ import { describeSize } from '@/domain/pictures/photo';
 import { useLockIsOn } from '@/state/app-lock';
 import { canDictate } from '@/state/dictation';
 import { glance } from '@/state/glance';
-import { canUseAlbum } from '@/state/pictures/photo-album';
 import { canShareIn } from '@/state/files/share-files';
 import { useJournal } from '@/state/journal-context';
 import { hasLookup } from '@/state/lookup';
 import { canSync } from '@/state/sync/sync';
-import { usePhotoAlbum, useSavedTheme, useScripts, useTimed } from '@/state/preferences';
+import { useSavedTheme, useTimed } from '@/state/preferences';
 import {
   useGames,
   useKeptCount,
@@ -59,8 +58,6 @@ export default function MoreScreen() {
   const undescribed = useUndescribed();
   const choice = useSavedTheme();
   const timed = useTimed();
-  const writesScripts = useScripts();
-  const album = usePhotoAlbum();
   const lockName = useLockName();
   const isLocked = useLockIsOn();
   const sample = useSampleGame();
@@ -114,38 +111,17 @@ export default function MoreScreen() {
                 value={timed === undefined ? undefined : timed ? 'On' : 'Off'}
                 onPress={() => router.push('/timer')}
               />
-              {canUseAlbum && (
-                <LinkRow
-                  label="Photos album"
-                  about="Pictures in the Photos app too"
-                  value={album === undefined ? undefined : album ? 'On' : 'Off'}
-                  onPress={() => router.push('/album')}
-                />
-              )}
+              <LinkRow
+                label="Writing and listening"
+                about={canDictate ? 'Voice, memos, scripts, album' : 'Voice, scripts'}
+                onPress={() => router.push('/writing')}
+              />
               <LinkRow
                 label="Lock and privacy"
                 about={lockName ? `Lock with ${lockName}` : 'Where your journal is kept'}
                 value={lockName && (isLocked ? 'On' : 'Off')}
                 onPress={() => router.push('/lock')}
               />
-              <LinkRow
-                label="Listen's voice"
-                about="Voice, speed, saying names"
-                onPress={() => router.push('/voice')}
-              />
-              <LinkRow
-                label="Scripts"
-                about="For a review or a video essay"
-                value={writesScripts === undefined ? undefined : writesScripts ? 'On' : 'Off'}
-                onPress={() => router.push('/scripts')}
-              />
-              {canDictate && (
-                <LinkRow
-                  label="Voice memos"
-                  about="Start one with a shortcut"
-                  onPress={() => router.push('/voice-memos')}
-                />
-              )}
             </View>
           </Panel>
         ),
@@ -196,11 +172,10 @@ export default function MoreScreen() {
                 />
               )}
               <LinkRow
-                label="Excel"
-                about="Export and import, also from Steam"
-                onPress={() => router.push('/spreadsheet')}
+                label="Other apps"
+                about="Excel, Steam, Playnite, Obsidian"
+                onPress={() => router.push('/other-apps')}
               />
-              <LinkRow label="Obsidian" onPress={() => router.push('/obsidian')} />
               {deleted && deleted.length > 0 && (
                 <LinkRow
                   label="Deleted"

@@ -93,9 +93,12 @@ export function Panel({ label, note, main, lined, menu, list = 0, fills, childre
       item.onPress();
     },
   }));
-  const hide = box?.onHide
-    ? [{ label: box.isHidden ? 'Stop hiding' : 'Hide', onPress: () => box.onHide?.(label) }]
-    : [];
+  const words = !box?.hasMore
+    ? ['Hide', `Hide ${label}`]
+    : box.isHidden
+      ? ['Keep on the page', `Keep ${label} on the page`]
+      : ['Put in More', `Put ${label} in More`];
+  const hide = box?.onHide ? [{ label: words[0], onPress: () => box.onHide?.(label) }] : [];
   const actions = box ? [...own, ...box.moves, ...hide] : [];
   const quietLines = !main && lined && titleBar === 'striped';
   const striped = quietLines || (main && titleBar === 'striped');
@@ -116,6 +119,8 @@ export function Panel({ label, note, main, lined, menu, list = 0, fills, childre
   const minimize = () => {
     // Out of full size first, so what is minimized is seen among the others.
     if (isFull) box?.onFull?.(false);
+    // Back to its line in More, which has nothing to shut.
+    if (isFull && box?.isHidden) return;
     if (props.fold) props.fold.onToggle();
     else if (box?.isClosed) box.onOpen();
     else box?.onClose();
@@ -250,6 +255,7 @@ export function Panel({ label, note, main, lined, menu, list = 0, fills, childre
               onMinimize={minimize}
               onMaximize={maximize}
               isHidden={box.isHidden}
+              hideLabel={words[1]}
               onHide={box.onHide && (() => box.onHide?.(label))}
             />
           )}

@@ -27,6 +27,16 @@ function Lines({ lines }: { lines: string[] }) {
 export function ControlsBox({ gameId }: { gameId: string }) {
   const lines = linesOf(useControls(gameId));
   const change = () => writeControls(gameId);
+  if (lines.length === 0) {
+    return (
+      <Panel label="Controls">
+        <AppText variant="small">
+          What each button does, one on each line. For coming back months later.
+        </AppText>
+        <Button label="+ Controls" kind="quiet" onPress={change} />
+      </Panel>
+    );
+  }
   return (
     <Panel label="Controls" note={String(lines.length)} menu={[{ label: 'Change', onPress: change }]}>
       <Lines lines={lines} />

@@ -115,6 +115,8 @@ type Props = Look & {
   /** Left out where the box can't be hidden. */
   onHide?: () => void;
   isHidden?: boolean;
+  /** What VoiceOver calls that button. */
+  hideLabel: string;
   /** Only hiding makes sense while the boxes are shut to be moved. */
   isArranging?: boolean;
 };
@@ -125,6 +127,7 @@ export function WindowButtons({
   isClosed,
   isFull,
   isHidden,
+  hideLabel,
   isArranging,
   onMinimize,
   onMaximize,
@@ -156,7 +159,7 @@ export function WindowButtons({
           {...look}
           side="apart"
           glyph={isHidden ? 'bringBack' : 'hide'}
-          label={isHidden ? `Stop hiding ${title}` : `Hide ${title}`}
+          label={hideLabel}
           onPress={onHide}
         />
       )}
