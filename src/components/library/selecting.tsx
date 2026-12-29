@@ -13,6 +13,7 @@ import { useJournal } from '@/state/journal-context';
 import type { ManyChange, TakeBack } from '@/storage/many';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
+import { useBackKey } from '@/components/tabs/back-key';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { CheckBox } from '@/components/ui/check-row';
@@ -73,6 +74,7 @@ export function usePicking(games: Game[] | undefined, shown: Game[], collections
   const [menu, setMenu] = useState<'main' | 'collections' | null>(null);
   const [barHeight, setBarHeight] = useState(0);
   const isOn = ids !== null;
+  useBackKey(() => setIds(null), isOn);
   useRaisedUndo(isOn ? barHeight : 0);
 
   // The other tabs are other work. A page on top of this one comes back to the same picks.

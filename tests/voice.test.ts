@@ -1,4 +1,12 @@
-import { addSayAs, toSayAs, toSpeech, toVoiceSpeed, voicesFor, accentsOf } from '@/domain/listen/voice';
+import {
+  addSayAs,
+  androidVoices,
+  toSayAs,
+  toSpeech,
+  toVoiceSpeed,
+  voicesFor,
+  accentsOf,
+} from '@/domain/listen/voice';
 
 const list = [
   { word: 'Nyx', say: 'Nicks' },
@@ -52,5 +60,27 @@ it('puts English and better voices first, and joke voices last', () => {
     'American English',
     'British English',
     'Japanese',
+  ]);
+});
+
+test('Android voices get a number, and those that use the internet are left out', () => {
+  const ids = [
+    'en-us-x-iom-local',
+    'en-US-language',
+    'en-us-x-iob-network',
+    'en-us-x-iob-local',
+    'de-de-x-deb-local',
+  ];
+  const voices = ids.map((id) => ({
+    id,
+    name: id,
+    language: id.startsWith('de') ? 'de-DE' : 'en-US',
+    better: true,
+  }));
+  expect(androidVoices(voices).map(({ id, name }) => `${name} ${id}`)).toEqual([
+    'Voice 1 de-de-x-deb-local',
+    'Voice 1 en-US-language',
+    'Voice 2 en-us-x-iob-local',
+    'Voice 3 en-us-x-iom-local',
   ]);
 });

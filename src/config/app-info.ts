@@ -2,6 +2,8 @@
 
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 
+import { isAndroid } from './phone';
+
 /**
  * The display name lives in app.json so a rename is a one-line change.
  * Never use it in file names, storage keys, record IDs or backup formats.
@@ -20,7 +22,10 @@ export const appInfo = {
   /** Who YouTube is told is showing its player. It asks apps for this. */
   appId: Constants.expoConfig?.ios?.bundleIdentifier ?? 'app',
   version: Constants.expoConfig?.version ?? 'unknown',
-  /** Written into app.json by the workflow that makes the iPhone build. */
-  build: Constants.expoConfig?.ios?.buildNumber ?? null,
+  /** Written into app.json by the workflow that makes the build. */
+  build:
+    (isAndroid
+      ? Constants.expoConfig?.android?.versionCode?.toString()
+      : Constants.expoConfig?.ios?.buildNumber) ?? null,
   isExpoGo: Constants.executionEnvironment === ExecutionEnvironment.StoreClient,
 };
