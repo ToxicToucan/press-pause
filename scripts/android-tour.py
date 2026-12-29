@@ -114,14 +114,16 @@ def bring(label, seconds=10):
     return expect(label, 1)
 
 
-def tap(label, seconds=10):
-    box = bring(label, seconds)
+def tap(label, seconds=10, scrolls=True):
+    """Leave `scrolls` out for what stands still at the bottom, or the page under it moves instead."""
+    box = bring(label, seconds) if scrolls else expect(label, seconds)
     # A page that just opened can still move, and then the tap would land on something else.
-    for _ in range(5):
+    for _ in range(8):
         time.sleep(0.3)
-        if (now := find(label)) in (box, None):
+        now = find(label)
+        if now == box:
             break
-        box = now
+        box = now or box
     x, y = middle(box)
     shell(f"input tap {x} {y}")
     time.sleep(1.2)
@@ -526,7 +528,13 @@ def website_as_pdf():
     open_page("game/id-1/guide?link=tour-site", 8)
     tap("More for Tour site")
     tap("Save as a PDF")
-    tap("Open it", 60)
+    # The message with "Open it" is gone before uiautomator has read a page this long.
+    time.sleep(25)
+    stop()
+    saved = read_journal("SELECT id, label FROM links WHERE url LIKE 'pdf:%' AND id != 'tour-pdf'")
+    print("     saved:", saved, flush=True)
+    assert saved, "the website did not become a PDF"
+    open_page(f"game/id-1/guide?link={saved[0][0]}", 5)
     expect("1 of ", 20)
     screen("63-site-as-pdf")
 
@@ -549,17 +557,17 @@ def pdf_guide():
     time.sleep(2)
     if find("1 of 9") and not find("2 of 9"):
         raise AssertionError("the pages did not scroll")
-    tap("Page ")
+    tap("Page ", scrolls=False)
     type_words("6")
     tap("Go")
     expect("6 of 9")
-    tap("Larger")
-    tap("Larger")
+    tap("Larger", scrolls=False)
+    tap("Larger", scrolls=False)
     time.sleep(1.5)
     screen("66-pdf-larger")
-    tap("Smaller")
-    tap("Smaller")
-    tap("Find a word")
+    tap("Smaller", scrolls=False)
+    tap("Smaller", scrolls=False)
+    tap("Find a word", scrolls=False)
     type_words("ferryman")
     shell("input keyevent KEYCODE_ENTER")
     expect("2 of 2")  # The one on page 7 comes first from page 6.

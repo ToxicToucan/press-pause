@@ -965,7 +965,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M2-33
   - **Build** — Reuse portable code. Test Android navigation, permissions, voice, file access, signing, device storage and current store testing requirements.
   - **Verify** — Restore an iPhone fixture on Android and back. Record platform-specific exceptions and physical device results before publishing.
-  - **Evidence** — Built and checked on an Android 15 emulator on 2026-12-29 with `scripts/android-tour.py`: writing, Back, the keyboard, Markdown, the timer's notification, the lock, the widget, sharing in, dragging games, about 20 pages and a folding screen. `docs/code/android.md` lists what differs from the iPhone. Open: a real phone, a backup from the iPhone and back, talking instead of typing, and a signing key for Google Play.
+  - **Evidence** — Built and checked on an Android 15 emulator on 2026-12-29 with `scripts/android-tour.py`: writing, Back, the keyboard, Markdown, the timer's notification, the lock, the widget, sharing in, dragging games, about 20 pages, a folding screen, and manuals and guides: a website that keeps its place and becomes a PDF, a video, and a PDF with zoom and finding a word. `docs/code/android.md` lists what differs from the iPhone. Open: a real phone, a backup from the iPhone and back, talking instead of typing, and a signing key for Google Play.
 
 - [ ] **M5-54 · Windows, macOS and optional Linux clients**
   - **Needs** — M1-24, M2-33
