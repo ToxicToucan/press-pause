@@ -1,5 +1,5 @@
-import { describeCopy, parseDay } from '@/domain/game';
-import { filterGames, moveBy, sortGames, upNext, usefulFilters } from '@/domain/library';
+import { describeCopy, parseDay } from '@/domain/games/game';
+import { filterGames, moveBy, sortGames, upNext, usefulFilters } from '@/domain/games/library';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

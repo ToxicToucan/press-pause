@@ -1,4 +1,4 @@
-import { readDay, tryDay } from '@/domain/day-words';
+import { readDay, tryDay } from '@/domain/basics/day-words';
 
 // A Tuesday.
 const now = new Date(2026, 11, 29, 9);
@@ -43,14 +43,24 @@ it('takes a month or a year only where that is enough', () => {
 });
 
 it('never guesses at what isn’t a day', () => {
-  for (const typed of ['Feb 30', '13/13/2025', 'soon', 'ma', '24', '1811-12-24', '2026-13', 'dec 24 25', '4/31'])
+  for (const typed of [
+    'Feb 30',
+    '13/13/2025',
+    'soon',
+    'ma',
+    '24',
+    '1811-12-24',
+    '2026-13',
+    'dec 24 25',
+    '4/31',
+  ])
     expect(read(typed, { coarse: true })).toBeNull();
   expect(readDay('  ')).toBeNull();
   expect(() => readDay('soon')).toThrow('Write a day such as yesterday');
 });
 
 it('reads back every day it wrote', () => {
-  for (let day = new Date(Date.UTC(2023, 11, 1)); day < new Date(Date.UTC(2025, 1, 1)); ) {
+  for (let day = new Date(Date.UTC(2023, 11, 1)); day < new Date(Date.UTC(2025, 1, 1));) {
     const written = day.toISOString().slice(0, 10);
     expect(readDay(written, { now, dayFirst: true })).toBe(written);
     day = new Date(day.getTime() + 86_400_000);

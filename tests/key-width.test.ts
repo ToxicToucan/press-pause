@@ -1,4 +1,4 @@
-import { keyWidth, leastKey } from '@/domain/key-width';
+import { keyWidth, leastKey } from '@/domain/basics/key-width';
 
 it('always cuts a key in sight when there are more than fit', () => {
   for (let room = 150; room < 370; room += 1) {

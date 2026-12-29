@@ -1,5 +1,5 @@
-import { countTabs, fromTabChoices, isTabOn, tabIds, toTabChoices } from '@/domain/tabs';
-import { genres, type Genre } from '@/domain/game';
+import { countTabs, fromTabChoices, isTabOn, tabIds, toTabChoices } from '@/domain/games/tabs';
+import { genres, type Genre } from '@/domain/games/game';
 
 const none = countTabs([], 0, 0, 0);
 const on = (genre: Genre | null, saved: string | null = null, counts = none) =>

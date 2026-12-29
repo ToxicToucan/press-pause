@@ -10,7 +10,7 @@ const mockOpen = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 // The list opens where the button is on the screen, and there is no screen here. This one is always open.
-jest.mock('@/components/dropdown', () => {
+jest.mock('@/components/ui/dropdown', () => {
   const { Pressable, View } = jest.requireActual('react-native');
   return {
     Dropdown: ({

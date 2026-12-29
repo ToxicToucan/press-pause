@@ -1,20 +1,22 @@
+/** Making a backup, and restoring one. */
+
 import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { AutoCopiesBox } from '@/components/auto-copies-box';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Panel } from '@/components/panel';
-import { PopUp } from '@/components/pop-up';
-import { Row } from '@/components/row';
-import { Screen } from '@/components/screen';
-import { ShareAs } from '@/components/share-as';
-import { useUndo } from '@/components/undo';
-import { describeDay } from '@/domain/dates';
-import { textDocument } from '@/domain/document';
-import { NewerJournalError, ValidationError } from '@/domain/errors';
+import { AppText } from '@/components/ui/app-text';
+import { AutoCopiesBox } from '@/components/options/auto-copies-box';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Panel } from '@/components/page/panel';
+import { PopUp } from '@/components/ui/pop-up';
+import { Row } from '@/components/ui/row';
+import { Screen } from '@/components/page/screen';
+import { ShareAs } from '@/components/sharing/share-as';
+import { useUndo } from '@/components/ui/undo';
+import { describeDay } from '@/domain/basics/dates';
+import { textDocument } from '@/domain/writing/document';
+import { NewerJournalError, ValidationError } from '@/domain/basics/errors';
 import {
   dropSafetyCopy,
   hasSafetyCopy,
@@ -22,10 +24,11 @@ import {
   readSafetyCopy,
   safetyCopies,
   shareFile,
-} from '@/state/backup-files';
-import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/opened-files';
+} from '@/state/files/backup-files';
+import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/files/opened-files';
 import { useDraftKeeper } from '@/state/drafts';
-import { useHiddenCount, useJournal, useLastBackup } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useHiddenCount, useLastBackup } from '@/state/records';
 import type { BackupPreview, SafetyCopies } from '@/storage/backup';
 import { readableCopy } from '@/storage/readable';
 
@@ -363,8 +366,8 @@ export default function BackupScreen() {
             onPress={() => setIsSharing(true)}
           />
           <AppText variant="small">
-            For a single game, tap ... at the top of its page, then Share notes. A single note has Share at its
-            top.
+            For a single game, tap ... at the top of its page, then Share notes. A single note has Share at
+            its top.
           </AppText>
         </Panel>
 

@@ -1,22 +1,24 @@
+/** Turn picture into rooms. */
+
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { FloorRow } from '@/components/floor-row';
-import { MapColors } from '@/components/map-colors';
-import { MapView, type MapZoom } from '@/components/map-view';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { StillSheet } from '@/components/still-sheet';
-import { useUndo } from '@/components/undo';
-import { backTo, openMap, openPlaces } from '@/components/world-links';
-import { floorsOf, mapOn } from '@/domain/floors';
-import { drawnName, readSheet, sheetFor, type GameMap, type MapView as Where } from '@/domain/map';
-import type { ColorTag } from '@/domain/map-colors';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Chip, Chips } from '@/components/ui/chip';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { FloorRow } from '@/components/maps/floor-row';
+import { MapColors } from '@/components/maps/map-colors';
+import { MapView, type MapZoom } from '@/components/maps/map-view';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { StillSheet } from '@/components/page/still-sheet';
+import { useUndo } from '@/components/ui/undo';
+import { backTo, openMap, openPlaces } from '@/components/journal/world-links';
+import { floorsOf, mapOn } from '@/domain/maps/floors';
+import { drawnName, readSheet, sheetFor, type GameMap, type MapView as Where } from '@/domain/maps/map';
+import type { ColorTag } from '@/domain/maps/map-colors';
 import {
   isFloorAt,
   layGrid,
@@ -26,10 +28,11 @@ import {
   type Laid,
   type MapTap,
   type Survey,
-} from '@/domain/map-reader';
-import { inSteps } from '@/domain/steps';
-import { useGame, useJournal, useMaps } from '@/state/journal-provider';
-import { readPixels } from '@/state/map-pixels';
+} from '@/domain/maps/map-reader';
+import { inSteps } from '@/domain/basics/steps';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useMaps } from '@/state/records';
+import { readPixels } from '@/state/pictures/map-pixels';
 import { space } from '@/theme';
 import { usePageSize } from '@/theme/layout';
 

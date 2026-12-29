@@ -1,4 +1,10 @@
-import { NewerJournalError } from '@/domain/errors';
+/**
+ * How the database came to be what it is. Each entry changes it by one step, and a phone runs those
+ * it hasn't had yet, in order. A step that has shipped never changes again, because phones have run
+ * it already. To change the tables, add a new step at the end.
+ */
+
+import { NewerJournalError } from '@/domain/basics/errors';
 
 import type { Database, Sql } from './database';
 
@@ -1014,7 +1020,7 @@ export const migrations: readonly string[] = [
   ALTER TABLE library_entries ADD COLUMN starting_tabs TEXT;
     `,
 
-    `
+  `
   -- 1 for a game that lies beside the stack before it instead of on it, and starts one of its own.
   ALTER TABLE placements ADD COLUMN apart INTEGER;
   `,
@@ -1045,6 +1051,12 @@ export const migrations: readonly string[] = [
   ALTER TABLE entries ADD COLUMN goal_at TEXT;
   ${goalsFromSittings}
   `,
+
+  `
+  -- The colors of a picture beside its ID, apart from the picture itself. In the table they come after
+  -- the photo, so SQLite had to read through every cover to list the games.
+  CREATE INDEX picture_colors ON pictures (id, colors);
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;
@@ -1054,16 +1066,16 @@ async function schemaVersion(sql: Sql): Promise<number> {
   return row?.user_version ?? 0;
 }
 
-/**
- * Brings the journal up to date. Each step and its version number are saved
- * together, so an interrupted upgrade resumes from the last finished step.
- */
 /** Has something in it, in an older format. */
 export async function isBehind(db: Database): Promise<boolean> {
   const found = await db.read(schemaVersion);
   return found > 0 && found < latestSchemaVersion;
 }
 
+/**
+ * Brings the journal up to date. Each step and its version number are saved
+ * together, so an interrupted upgrade resumes from the last finished step.
+ */
 export async function migrate(db: Database, steps: readonly string[] = migrations): Promise<void> {
   const found = await db.read(schemaVersion);
   if (found > steps.length) {

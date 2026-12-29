@@ -1,18 +1,20 @@
+/** What should I play? */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Choices } from '@/components/choices';
-import { Cover } from '@/components/cover';
-import { Dropdown } from '@/components/dropdown';
-import { describeGame, openGame } from '@/components/game-card';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { filterMark } from '@/components/status-tag';
-import { genres, type Game, type Genre } from '@/domain/game';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Choices } from '@/components/ui/choices';
+import { Cover } from '@/components/pictures/cover';
+import { Dropdown } from '@/components/ui/dropdown';
+import { describeGame, openGame } from '@/components/library/game-card';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { filterMark } from '@/components/library/status-tag';
+import { genres, type Game, type Genre } from '@/domain/games/game';
 import {
   anyGame,
   candidates,
@@ -21,9 +23,10 @@ import {
   reasonsFor,
   type PickRules,
   type PickSource,
-} from '@/domain/pick';
+} from '@/domain/games/pick';
 import { buzz } from '@/state/feel';
-import { useGames, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGames } from '@/state/records';
 import { space } from '@/theme';
 
 /** Picks a game by chance, from the ones the player still wants to get to. */

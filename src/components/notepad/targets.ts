@@ -1,7 +1,9 @@
+/** What `[[links]]` can lead to in a game. */
+
 import { useMemo } from 'react';
 
-import { targetsOf, type Target } from '@/domain/notepad';
-import { useEntries, usePeople, usePlaces } from '@/state/journal-provider';
+import { targetsOf, type Target } from '@/domain/writing/notepad';
+import { useEntries, usePeople, usePlaces } from '@/state/records';
 
 /** What a link in a game's notes can go to. Null while it loads. */
 export function useTargets(gameId: string | null): Target[] | null {

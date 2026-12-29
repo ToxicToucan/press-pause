@@ -1,13 +1,15 @@
+/** The wood of the bookcase: its boards, signs and dividers. */
+
 import type { PropsWithChildren, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { borderWidth, useTheme } from '@/theme';
 import { wallOf, woodOf, type Wood } from '@/theme/wood';
 
-import { AppText } from '../app-text';
+import { AppText } from '@/components/ui/app-text';
 
 /** The board games stand on. */
-export const boardTop = 15;
+const boardTop = 15;
 export const boardFront = 26;
 /** From the middle of the board, where boxes stand, to its lower edge. */
 export const underBox = boardFront + 8;
@@ -33,7 +35,17 @@ export function BoardFront({ height = boardFront }: { height?: number }) {
   return (
     <View style={[styles.front, { height, backgroundColor: wood.front, borderColor: wood.edge }]}>
       {grain.map(({ left, width, top }) => (
-        <View key={left} style={{ position: 'absolute', left, width, top: Math.min(top, height - 8), height: 2, backgroundColor: wood.grain }} />
+        <View
+          key={left}
+          style={{
+            position: 'absolute',
+            left,
+            width,
+            top: Math.min(top, height - 8),
+            height: 2,
+            backgroundColor: wood.grain,
+          }}
+        />
       ))}
     </View>
   );
@@ -46,7 +58,14 @@ export function Board({ shelf, children }: PropsWithChildren<{ shelf?: Parameter
   return (
     <View style={{ backgroundColor: wallOf(theme, wood.wall, shelf) }}>
       <View pointerEvents="none" style={styles.board}>
-        <View style={{ height: boardTop, backgroundColor: wood.top, borderBottomWidth: 2, borderColor: wood.light }} />
+        <View
+          style={{
+            height: boardTop,
+            backgroundColor: wood.top,
+            borderBottomWidth: 2,
+            borderColor: wood.light,
+          }}
+        />
         <BoardFront />
       </View>
       {children}
@@ -55,7 +74,17 @@ export function Board({ shelf, children }: PropsWithChildren<{ shelf?: Parameter
 }
 
 /** The name of a shelf on a card, right up against the board above. */
-export function Sign({ mark, name, count, label }: { mark: ReactNode; name: string; count: number | null; label: string }) {
+export function Sign({
+  mark,
+  name,
+  count,
+  label,
+}: {
+  mark: ReactNode;
+  name: string;
+  count: number | null;
+  label: string;
+}) {
   const wood = useWood();
   return (
     <View
@@ -64,7 +93,12 @@ export function Sign({ mark, name, count, label }: { mark: ReactNode; name: stri
       accessibilityLabel={label}
       style={[styles.sign, { backgroundColor: wood.paper }]}>
       {mark}
-      <AppText variant="label" accessibilityRole={undefined} maxFontSizeMultiplier={1.3} numberOfLines={2} style={[styles.name, { color: wood.ink }]}>
+      <AppText
+        variant="label"
+        accessibilityRole={undefined}
+        maxFontSizeMultiplier={1.3}
+        numberOfLines={2}
+        style={[styles.name, { color: wood.ink }]}>
         {name}
       </AppText>
       {count !== null && (
@@ -86,8 +120,21 @@ export function Divider({ name, height }: { name: string; height: number }) {
       accessibilityLabel={name}
       style={[styles.divider, { height, backgroundColor: wood.front, borderColor: wood.edge }]}>
       <View style={[styles.flank, { backgroundColor: wood.grain }]} />
-      <View style={[styles.strip, { backgroundColor: wood.paper, width: height - 24, left: (22 - (height - 24)) / 2, top: (height - 20) / 2 }]}>
-        <AppText variant="small" maxFontSizeMultiplier={1} numberOfLines={1} style={{ color: wood.ink, textAlign: 'center', lineHeight: 20 }}>
+      <View
+        style={[
+          styles.strip,
+          {
+            backgroundColor: wood.paper,
+            width: height - 24,
+            left: (22 - (height - 24)) / 2,
+            top: (height - 20) / 2,
+          },
+        ]}>
+        <AppText
+          variant="small"
+          maxFontSizeMultiplier={1}
+          numberOfLines={1}
+          style={{ color: wood.ink, textAlign: 'center', lineHeight: 20 }}>
           {name}
         </AppText>
       </View>

@@ -1,26 +1,27 @@
 import { strToU8 } from 'fflate';
 
-import { picturesOf } from '@/domain/game';
-import { growDrawing } from '@/domain/canvas';
-import { applyLayout, layoutChoices, readOwnLayouts } from '@/domain/layouts';
-import { toSections } from '@/domain/sections';
-import { shutDoors, withLabel } from '@/domain/map-words';
-import { linkFloors, linkStairs, stampAt, withStamp, type Stamp } from '@/domain/stamps';
-import { withFloor } from '@/domain/floors';
-import { emptyDrawing, roomBetween } from '@/domain/drawing';
-import { fullFog, rubFog } from '@/domain/fog';
-import { readSheet, sheet, sheetFor, sheetSize } from '@/domain/map';
-import { blankAchievement } from '@/domain/achievement';
-import { blankConnection } from '@/domain/connection';
-import { blankEntry, canStartOver, type EntryKind } from '@/domain/entry';
-import { ValidationError } from '@/domain/errors';
-import { hideableParts, type HideableKind } from '@/domain/hidden';
-import { blankPerson } from '@/domain/person';
-import { wholeGame } from '@/domain/photo';
-import { isInside } from '@/domain/place';
-import { mainKinds, moreKinds } from '@/domain/script';
-import { doorSpot, noteSpot } from '@/domain/try-here';
-import { toYears } from '@/domain/year';
+import { picturesOf } from '@/domain/games/game';
+import { growDrawing } from '@/domain/maps/canvas';
+import { applyLayout, layoutChoices, readOwnLayouts } from '@/domain/games/layouts';
+import { toSections } from '@/domain/games/sections';
+import { shutDoors, withLabel } from '@/domain/maps/map-words';
+import { linkFloors, linkStairs, stampAt, withStamp, type Stamp } from '@/domain/maps/stamps';
+import { withFloor } from '@/domain/maps/floors';
+import { emptyDrawing, roomBetween } from '@/domain/maps/drawing';
+import { fullFog, rubFog } from '@/domain/maps/fog';
+import { readSheet, sheet, sheetFor, sheetSize } from '@/domain/maps/map';
+import { blankAchievement } from '@/domain/journal/achievement';
+import { blankConnection } from '@/domain/world/connection';
+import { blankEntry, canStartOver } from '@/domain/journal/entry';
+import { type EntryKind } from '@/domain/journal/entry-kinds';
+import { ValidationError } from '@/domain/basics/errors';
+import { hideableParts, type HideableKind } from '@/domain/journal/hidden';
+import { blankPerson } from '@/domain/world/person';
+import { wholeGame } from '@/domain/pictures/photo';
+import { isInside } from '@/domain/world/place';
+import { mainKinds, moreKinds } from '@/domain/writing/script';
+import { doorSpot, noteSpot } from '@/domain/journal/try-here';
+import { toYears } from '@/domain/games/year';
 import type { Journal } from '@/storage/journal';
 
 /** The same numbers every time for the same seed. */
@@ -622,7 +623,16 @@ export class Player {
     play: async () => {
       const { id: gameId } = await this.game();
       const { playTime, sessions } = this.journal;
-      const act = this.dice_.pick(['start', 'start', 'goals', 'pause', 'end', 'stop', 'time', 'timer'] as const);
+      const act = this.dice_.pick([
+        'start',
+        'start',
+        'goals',
+        'pause',
+        'end',
+        'stop',
+        'time',
+        'timer',
+      ] as const);
       if (act === 'start' || act === 'goals') {
         const picked = this.dice_.some(
           (await this.journal.entries.list(gameId)).filter(
@@ -924,7 +934,7 @@ const withoutTimes = (value: unknown) =>
     JSON.stringify(value, (key, inner) => (key === 'updatedAt' || key === 'at' ? undefined : inner)),
   ) as unknown;
 
-export const kindsOfList = {
+const kindsOfList = {
   entry: 'entries',
   person: 'people',
   place: 'places',

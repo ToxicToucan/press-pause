@@ -1,6 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { describeStep, nextStep, stepAfterSession, tourSteps, tourWords } from '@/domain/tour';
+import { describeStep, nextStep, stepAfterSession, tourSteps, tourWords } from '@/domain/app/tour';
 import { addSampleGame } from '@/storage/sample';
 import { openJournal } from '@/storage/journal';
 

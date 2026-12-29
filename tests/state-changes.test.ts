@@ -1,6 +1,6 @@
-import { today } from '@/domain/dates';
-import type { PlayState } from '@/domain/game';
-import { nowPlaying } from '@/domain/library';
+import { today } from '@/domain/basics/dates';
+import type { PlayState } from '@/domain/games/game';
+import { nowPlaying } from '@/domain/games/library';
 import { openJournal, type Journal } from '@/storage/journal';
 import { migrations } from '@/storage/migrations';
 

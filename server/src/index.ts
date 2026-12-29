@@ -14,7 +14,9 @@ type Env = {
 /** The browser preview runs on localhost. The iPhone app doesn't need this. */
 function browserHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('Origin') ?? '';
-  return /^http:\/\/localhost(:\d+)?$/.test(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
+  return /^http:\/\/localhost(:\d+)?$/.test(origin)
+    ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' }
+    : {};
 }
 
 const refuse = (problem: Problem) => Response.json({ error: problem }, { status: problems[problem] });
@@ -25,7 +27,9 @@ export default {
     const known = request.method === 'GET' && (pathname === '/' || pathname === '/v1/games');
     // One object for everyone, because IGDB's limit is shared by everyone.
     const answer = known
-      ? await env.LOOKUP.get(env.LOOKUP.idFromName('all')).fetch(request).catch(() => refuse('unavailable'))
+      ? await env.LOOKUP.get(env.LOOKUP.idFromName('all'))
+          .fetch(request)
+          .catch(() => refuse('unavailable'))
       : refuse('not_found');
     return new Response(answer.body, {
       status: answer.status,

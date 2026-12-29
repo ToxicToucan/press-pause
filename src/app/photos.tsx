@@ -1,23 +1,26 @@
+/** All pictures, and how much room they take. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { CheckBox } from '@/components/check-row';
-import { Problem, useSave } from '@/components/form-screen';
-import { LinkRow } from '@/components/link-row';
-import { Panel } from '@/components/panel';
-import { Thumbnail } from '@/components/photo-list';
-import { Row } from '@/components/row';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { useMore } from '@/components/use-more';
-import { openMap, openPerson, openRuns } from '@/components/world-links';
-import { describeSize, type StoredPicture } from '@/domain/photo';
-import { photoCode } from '@/domain/picture';
-import { useJournal, useStoredPictures } from '@/state/journal-provider';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { CheckBox } from '@/components/ui/check-row';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { LinkRow } from '@/components/ui/link-row';
+import { Panel } from '@/components/page/panel';
+import { Thumbnail } from '@/components/pictures/photo-list';
+import { Row } from '@/components/ui/row';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { useMore } from '@/components/ui/use-more';
+import { openMap, openPerson, openRuns } from '@/components/journal/world-links';
+import { describeSize, type StoredPicture } from '@/domain/pictures/photo';
+import { photoCode } from '@/domain/pictures/picture';
+import { useJournal } from '@/state/journal-context';
+import { useStoredPictures } from '@/state/records';
 import { space } from '@/theme';
 
 const shownAtFirst = 30;

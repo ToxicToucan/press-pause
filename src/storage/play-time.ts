@@ -1,4 +1,9 @@
-import type { Finish, TimeSpent } from '@/domain/numbers';
+/**
+ * The timer. A stretch of playing is a row in `plays`, and a session from start to end is a row in
+ * `sittings`.
+ */
+
+import type { Finish, TimeSpent } from '@/domain/games/numbers';
 import {
   isForgotten,
   lengthOf,
@@ -9,20 +14,15 @@ import {
   type Play,
   type PlayTime,
   type Sitting,
-} from '@/domain/play-time';
+} from '@/domain/sessions/play-time';
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
 import type { EntryRepository, Goals } from './entries';
-import {
-  ensurePlaythrough,
-  notInDeletedRun,
-  otherExtraMinutes,
-  type RecordTools,
-} from './games';
+import { ensurePlaythrough, notInDeletedRun, otherExtraMinutes, type RecordTools } from './games';
 import { noteChange } from './state-changes';
 
-export type RunningGame = { gameId: string; title: string };
+type RunningGame = { gameId: string; title: string };
 
 /** The stopping point a session became. Without minutes, its time stays where it was. */
 type Kept = { id: string; minutes: number | null };
@@ -38,6 +38,7 @@ async function openSitting(sql: Sql, gameId: string): Promise<Sitting | null> {
   );
 }
 
+/** Everything that counts toward the time in a game. */
 export async function readPlayTime(sql: Sql, gameId: string): Promise<PlayTime> {
   const plays = await sql.all<Play>(
     `SELECT id, started_at AS startedAt, ended_at AS endedAt, confirmed_at AS confirmedAt,
@@ -122,6 +123,7 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
   const end = (sql: Sql, id: string, at: string) =>
     sql.run('UPDATE plays SET ended_at = ?, updated_at = ?, version = version + 1 WHERE id = ?', at, at, id);
 
+  /** Adds a stretch of playing. Without an end it is still running. */
   const insert = async (
     sql: Sql,
     { gameId, sittingId }: { gameId: string; sittingId: string },

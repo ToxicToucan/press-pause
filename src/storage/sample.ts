@@ -1,14 +1,16 @@
-import { gridOf, type Cell } from '@/domain/drawing';
-import { fullFog, rubFog } from '@/domain/fog';
-import { sheet, sheetSize } from '@/domain/map';
-import { blankAchievement } from '@/domain/achievement';
-import { blankConnection } from '@/domain/connection';
-import { today } from '@/domain/dates';
-import { blankEntry, type EntryDetails } from '@/domain/entry';
-import type { Game } from '@/domain/game';
-import { plainLook } from '@/domain/layouts';
-import { blankPerson } from '@/domain/person';
-import { noteSpot } from '@/domain/try-here';
+/** Fills the sample game, Lantern Hollow, with one small example of everything the app can keep. */
+
+import { gridOf, type Cell } from '@/domain/maps/drawing';
+import { fullFog, rubFog } from '@/domain/maps/fog';
+import { sheet, sheetSize } from '@/domain/maps/map';
+import { blankAchievement } from '@/domain/journal/achievement';
+import { blankConnection } from '@/domain/world/connection';
+import { today } from '@/domain/basics/dates';
+import { blankEntry, type EntryDetails } from '@/domain/journal/entry';
+import type { Game } from '@/domain/games/game';
+import { plainLook } from '@/domain/games/layouts';
+import { blankPerson } from '@/domain/world/person';
+import { noteSpot } from '@/domain/journal/try-here';
 
 import type { Journal } from './journal';
 import { sampleMap } from './sample-map';

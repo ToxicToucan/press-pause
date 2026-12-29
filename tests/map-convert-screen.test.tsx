@@ -1,8 +1,8 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { gridOn, growDrawing } from '@/domain/canvas';
-import type { Pixels } from '@/domain/map-reader';
-import { readSheet, sheet } from '@/domain/map';
+import { gridOn, growDrawing } from '@/domain/maps/canvas';
+import type { Pixels } from '@/domain/maps/map-reader';
+import { readSheet, sheet } from '@/domain/maps/map';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -13,7 +13,7 @@ const mockOpen = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 const mockRead = jest.fn();
-jest.mock('@/state/map-pixels', () => ({ readPixels: () => mockRead() }));
+jest.mock('@/state/pictures/map-pixels', () => ({ readPixels: () => mockRead() }));
 
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 

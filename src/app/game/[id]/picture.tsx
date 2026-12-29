@@ -1,22 +1,26 @@
+/** Picks a cover or a banner. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Cover } from '@/components/cover';
-import { builtInCovers, defaultCover } from '@/components/cover-art';
-import { ShelfPicture } from '@/components/game-bookshelf';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { PageColorChoices } from '@/components/page-colors';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { backTo } from '@/components/world-links';
-import { picturesOf, type GamePictures } from '@/domain/game';
-import { photoCode, photoIdOf, type Photo } from '@/domain/picture';
-import { useGame, useJournal, useShelfStyle } from '@/state/journal-provider';
-import { alsoInAlbum } from '@/state/photo-album';
-import { pastePhoto, pickPhoto, searchForPicture } from '@/state/photos';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Cover } from '@/components/pictures/cover';
+import { builtInCovers, defaultCover } from '@/components/pictures/cover-art';
+import { ShelfPicture } from '@/components/library/game-bookshelf';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { PageColorChoices } from '@/components/game/page-colors';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { backTo } from '@/components/journal/world-links';
+import { picturesOf, type GamePictures } from '@/domain/games/game';
+import { photoCode, photoIdOf, type Photo } from '@/domain/pictures/picture';
+import { useJournal } from '@/state/journal-context';
+import { useShelfStyle } from '@/state/preferences';
+import { useGame } from '@/state/records';
+import { alsoInAlbum } from '@/state/pictures/photo-album';
+import { pastePhoto, pickPhoto, searchForPicture } from '@/state/pictures/photos';
 import { space } from '@/theme';
 
 const searchWords = { cover: 'cover', banner: 'wallpaper', spine: 'game spine' };
@@ -85,9 +89,7 @@ export default function PictureScreen() {
               kind="quiet"
               accessibilityLabel={`Search web for a ${use}`}
               disabled={saving}
-              onPress={() =>
-                run(() => searchForPicture(`${game.title} ${searchWords[use]}`))
-              }
+              onPress={() => run(() => searchForPicture(`${game.title} ${searchWords[use]}`))}
             />
           </View>
           <View style={styles.pair}>
@@ -168,7 +170,9 @@ export default function PictureScreen() {
               <ShelfPicture game={game} pose="spine" width={84} />
             </View>
             <AppText variant="small" style={styles.words}>
-              {spine ? 'The side with your own picture.' : 'The side of the box on your shelves. It shows the title.'}
+              {spine
+                ? 'The side with your own picture.'
+                : 'The side of the box on your shelves. It shows the title.'}
             </AppText>
           </View>
           {photoButtons('spine')}

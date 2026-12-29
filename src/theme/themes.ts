@@ -1,3 +1,5 @@
+/** The list of themes to choose from, and which one is on. */
+
 import { themes } from './palettes';
 import type { Palette } from './theme';
 

@@ -1,3 +1,5 @@
+/** Lets long titles slide by one after another, never all at once. */
+
 import { isStill } from './feel';
 
 /** A text that is cut off and could slide by. */

@@ -1,6 +1,11 @@
-import { ValidationError } from '@/domain/errors';
-import { playStates, type PlayState } from '@/domain/game';
-import { parseRun, runKinds, type Run, type RunDetails, type RunKind } from '@/domain/playthrough';
+/**
+ * Starting another run through a game, and going back to an earlier one. The one that is open keeps
+ * its state on the game itself, and switching trades the two.
+ */
+
+import { ValidationError } from '@/domain/basics/errors';
+import { playStates, type PlayState } from '@/domain/games/game';
+import { parseRun, runKinds, type Run, type RunDetails, type RunKind } from '@/domain/games/playthrough';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
@@ -34,7 +39,7 @@ type RunRow = {
   play_minutes: number;
 };
 
-export type NewRun = RunDetails & {
+type NewRun = RunDetails & {
   /** Copies the wikis, guides and videos saved for the whole game. */
   keepLinks: boolean;
 };
@@ -64,6 +69,7 @@ const toRun = (row: RunRow): Run => ({
   playMinutes: Math.max(0, Math.floor(row.play_minutes)),
 });
 
+/** Everything the app can do with playthroughs. */
 export function createPlaythroughRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
 
@@ -102,6 +108,7 @@ export function createPlaythroughRepository(db: Database, tools: RecordTools) {
     );
   }
 
+  /** Switches to another playthrough: the game's state goes to the one before, and this one's comes in. */
   async function makeCurrent(sql: Sql, to: Run): Promise<void> {
     const { gameId } = to;
     const from = await sql.first<{ id: string }>(

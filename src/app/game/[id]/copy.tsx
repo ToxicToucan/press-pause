@@ -1,15 +1,18 @@
+/** The form for a copy the player owns. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { Button } from '@/components/button';
-import { CopyFields, typedCopy } from '@/components/copy-fields';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { backTo } from '@/components/world-links';
-import { parseReleaseYear, type Copy } from '@/domain/game';
-import { useCopies, useGame, useJournal } from '@/state/journal-provider';
+import { Button } from '@/components/ui/button';
+import { CopyFields, typedCopy } from '@/components/game/copy-fields';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { backTo } from '@/components/journal/world-links';
+import { parseReleaseYear, type Copy } from '@/domain/games/game';
+import { useJournal } from '@/state/journal-context';
+import { useCopies, useGame } from '@/state/records';
 
 export default function CopyScreen() {
   const { id, copy: copyId } = useLocalSearchParams<{ id: string; copy?: string }>();

@@ -1,7 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankPerson } from '@/domain/person';
-import { rememberQuestions, toQuestions } from '@/domain/session-questions';
+import { blankPerson } from '@/domain/world/person';
+import { rememberQuestions, toQuestions } from '@/domain/sessions/session-questions';
 import { openJournal } from '@/storage/journal';
 import { addSampleGame } from '@/storage/sample';
 

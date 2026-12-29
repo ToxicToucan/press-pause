@@ -1,6 +1,6 @@
-import { noCounter } from '@/domain/counter';
-import type { Entry } from '@/domain/entry';
-import { knownProgress } from '@/domain/known-progress';
+import { noCounter } from '@/domain/journal/counter';
+import type { Entry } from '@/domain/journal/entry';
+import { knownProgress } from '@/domain/journal/known-progress';
 
 const goal = (change: Partial<Entry> = {}) =>
   ({

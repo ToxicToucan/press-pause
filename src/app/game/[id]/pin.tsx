@@ -1,37 +1,32 @@
+/** Says what a new pin stands for. */
+
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Chip, Chips, SideChips } from '@/components/chip';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { LinkRow } from '@/components/link-row';
-import { describePin, PinGlyph } from '@/components/map-pin';
-import { MapPeek } from '@/components/map-view';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { backTo, openMap } from '@/components/world-links';
-import { blankEntry } from '@/domain/entry';
-import { findGroups, groupOf, type FindGroup } from '@/domain/finds';
-import { parseSpot, type GameMap, type PinTarget, type Spot } from '@/domain/map';
-import { toWords } from '@/domain/markdown';
-import { fileAs } from '@/domain/memo';
-import { fold, namesOf } from '@/domain/person';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Chip, Chips, SideChips } from '@/components/ui/chip';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { LinkRow } from '@/components/ui/link-row';
+import { describePin, PinGlyph } from '@/components/maps/map-pin';
+import { MapPeek } from '@/components/maps/map-view';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { backTo, openMap } from '@/components/journal/world-links';
+import { blankEntry } from '@/domain/journal/entry';
+import { findGroups, groupOf, type FindGroup } from '@/domain/journal/finds';
+import { parseSpot, type GameMap, type PinTarget, type Spot } from '@/domain/maps/map';
+import { toWords } from '@/domain/writing/markdown';
+import { fileAs } from '@/domain/writing/memo';
+import { fold, namesOf } from '@/domain/world/person';
 import { useDraft } from '@/state/drafts';
-import { fileCharacter, filePlace } from '@/state/filing';
+import { fileCharacter, filePlace } from '@/components/journal/filing';
 import { keepDropped } from '@/state/last-map';
-import {
-  useEntries,
-  useGame,
-  useJournal,
-  useMaps,
-  usePeople,
-  usePlaces,
-  useRevealed,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries, useGame, useMaps, usePeople, usePlaces, useRevealed } from '@/state/records';
 import { space } from '@/theme';
 
 type Kind = 'place' | 'person' | FindGroup;

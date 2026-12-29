@@ -6,8 +6,8 @@ import {
   parseStart,
   parseUrl,
   searchFor,
-} from '@/domain/link';
-import { blankPerson } from '@/domain/person';
+} from '@/domain/journal/link';
+import { blankPerson } from '@/domain/world/person';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

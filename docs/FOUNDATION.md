@@ -8,7 +8,7 @@
 
 1. **One code, one journal format.** A second app comes from this repository, with its own bundle ID and its own journal. It uses the same list in `src/storage/migrations.ts`, so numbers never split and it can open a Press Pause backup. The backup format has no app name in it for that reason.
 2. **A thing on a shelf is a row in `games`.** The name is history. Everything written about it points there with `game_id`, whatever kind it is. Renaming the table would touch every query and every backup and give the player nothing.
-3. **`games.kind` says what sort of thing it is.** `src/domain/kinds.ts` has the kinds this app knows, and that is only `game`. A kind it doesn't know shows as a game and keeps its own kind in the journal and in backups.
+3. **`games.kind` says what sort of thing it is.** `src/domain/games/kinds.ts` has the kinds this app knows, and that is only `game`. A kind it doesn't know shows as a game and keeps its own kind in the journal and in backups.
 4. **States have the same saved IDs for every kind.** Only the words change. A book that is `playing` would say Reading, and `beaten` would say Finished. Ask `stateOf(game)` for the words when there is a game at hand, and use `playStates` only for lists that are about games anyway.
 5. **What is about games stays apart.** In `src/domain`, only the files named in `tests/foundation.test.ts` may know what a game is. Notes, Markdown, links, pictures, maps, people, counters, ratings, recaps, reading aloud and spoilers don't, and the test fails when that changes. Think twice before adding a name to its list.
 6. **The code that draws shelves takes an item**, not a game: an ID, a title, a picture, colors, two short facts and a pose.

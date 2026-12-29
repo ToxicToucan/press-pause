@@ -1,3 +1,5 @@
+/** Dragging lines in the folders. */
+
 import {
   createContext,
   use,
@@ -17,15 +19,15 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { dropSpot, makeRoom, type Frame, type Shift } from '@/domain/boxes';
-import { landingAt, type Around, type Landing, type TreeLine } from '@/domain/notepad';
+import { dropSpot, makeRoom, type Frame, type Shift } from '@/domain/basics/boxes';
+import { landingAt, type Around, type Landing, type TreeLine } from '@/domain/writing/notepad';
 import { buzz } from '@/state/feel';
 import { play } from '@/state/sounds';
 
-import { MakesRoom, stayMs } from '../feel';
-import { Ghost, GhostLine, useLeaving } from '../ghost';
-import { rectOf, type Rect } from '../rect';
-import { Bin, TrashBin, type Binning } from '../trash-bin';
+import { MakesRoom, stayMs } from '@/components/touch/feel';
+import { Ghost, GhostLine, useLeaving } from '@/components/touch/ghost';
+import { rectOf, type Rect } from '@/components/ui/rect';
+import { Bin, TrashBin, type Binning } from '@/components/touch/trash-bin';
 
 type Point = { x: number; y: number };
 type Held = { line: TreeLine; label: string; rect: Rect | null };
@@ -145,6 +147,7 @@ export class TreeDragger {
   touch = (event: GestureResponderEvent) => {
     this.finger = where(event);
   };
+  /** The finger moved. A few points don't count yet. */
   move = (event: GestureResponderEvent) => {
     this.finger = where(event);
     const { held } = this.state;
@@ -193,6 +196,10 @@ export class TreeDragger {
     if (this.state.isLanding) this.stop();
   }
 
+  /**
+   * Runs many times a second while a line is dragged, to scroll the folders and open the one under
+   * the finger.
+   */
   private tick() {
     const area = rectOf(this.area);
     if (area && !this.bin.get().isOver && this.isOnList(area)) {

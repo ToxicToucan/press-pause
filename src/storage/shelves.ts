@@ -1,5 +1,7 @@
-import type { LibraryFilter } from '@/domain/library';
-import { toPose, type Placement, type Pose } from '@/domain/shelf';
+/** Which way a game stands in the bookcase, and what is on top of what. */
+
+import type { LibraryFilter } from '@/domain/games/library';
+import { toPose, type Placement, type Pose } from '@/domain/shelves/shelf';
 
 import type { Database } from './database';
 import type { RecordTools } from './games';
@@ -25,7 +27,11 @@ export function createShelfRepository(db: Database, { now }: Pick<RecordTools, '
            JOIN games ON games.id = game_id AND games.deleted_at IS NULL
            ORDER BY shelf, position, game_id`,
         );
-        return rows.map(({ apart, ...row }) => ({ ...row, pose: toPose(row.pose), ...(apart ? { apart: true } : {}) }));
+        return rows.map(({ apart, ...row }) => ({
+          ...row,
+          pose: toPose(row.pose),
+          ...(apart ? { apart: true } : {}),
+        }));
       }),
 
     /** Turns one game, or a whole shelf in one go. */

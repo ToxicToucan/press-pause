@@ -1,26 +1,28 @@
+/** What every page in Notepad mode has around it. */
+
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import type { SharedDocument } from '@/domain/document';
-import { toggleTask } from '@/domain/markdown';
-import { editBetween, type Selection } from '@/domain/markdown-edit';
-import { findTarget, type Target } from '@/domain/notepad';
-import { nothingToRead, type Reading } from '@/domain/reading';
+import type { SharedDocument } from '@/domain/writing/document';
+import { toggleTask } from '@/domain/writing/markdown';
+import { editBetween, type Selection } from '@/domain/writing/markdown-edit';
+import { findTarget, type Target } from '@/domain/writing/notepad';
+import { nothingToRead, type Reading } from '@/domain/writing/reading';
 import { space } from '@/theme';
 import { maxReadingWidth } from '@/theme/layout';
 
-import { AppText } from '../app-text';
-import { FormatBar } from '../format-bar';
-import { IconButton } from '../icon-button';
-import { openUrl } from '../links-in-text';
-import { MarkdownText, type MarkdownTaps } from '../markdown';
-import { Menu, type MenuItem } from '../menu';
-import { NoteEditor, useRaiseKeys, type Editor } from '../note-editor';
-import { Passages, ReadingHelp, useReading } from '../reading';
-import { ShareAs, withoutHidden } from '../share-as';
-import { usePageBottom } from '../undo';
-import { SmallControls } from '../read-aloud';
-import { SlidingText } from '../sliding-text';
+import { AppText } from '@/components/ui/app-text';
+import { FormatBar } from '@/components/writing/format-bar';
+import { IconButton } from '@/components/ui/icon-button';
+import { openUrl } from '@/components/writing/links-in-text';
+import { MarkdownText, type MarkdownTaps } from '@/components/writing/markdown';
+import { Menu, type MenuItem } from '@/components/ui/menu';
+import { NoteEditor, useRaiseKeys, type Editor } from '@/components/writing/note-editor';
+import { Passages, ReadingHelp, useReading } from '@/components/read/reading';
+import { ShareAs, withoutHidden } from '@/components/sharing/share-as';
+import { usePageBottom } from '@/components/ui/undo';
+import { SmallControls } from '@/components/listen/read-aloud';
+import { SlidingText } from '@/components/ui/sliding-text';
 import type { Opened } from './opened';
 import { usePageText, type Store } from './page-text';
 

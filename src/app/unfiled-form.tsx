@@ -1,17 +1,20 @@
+/** Changes a note that has no game yet. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { Button } from '@/components/button';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Gone } from '@/components/missing-game';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useCancel } from '@/components/use-cancel';
-import { backTo } from '@/components/world-links';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Gone } from '@/components/ui/missing-game';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useCancel } from '@/components/page/use-cancel';
+import { backTo } from '@/components/journal/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { useDraft } from '@/state/drafts';
-import { useInbox, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useInbox } from '@/state/records';
 import { play } from '@/state/sounds';
 
 /** Changes the words of a note that has no game yet. */

@@ -1,11 +1,13 @@
+/** Starts another script. */
+
 import { useLocalSearchParams } from 'expo-router';
 
-import { AppText } from '@/components/app-text';
-import { FormScreen } from '@/components/form-screen';
-import { Screen } from '@/components/screen';
-import { StartScript } from '@/components/script-tab';
-import { backTo, openTab } from '@/components/world-links';
-import { useGame } from '@/state/journal-provider';
+import { AppText } from '@/components/ui/app-text';
+import { FormScreen } from '@/components/page/form-screen';
+import { Screen } from '@/components/page/screen';
+import { StartScript } from '@/components/scripts/script-tab';
+import { backTo, openTab } from '@/components/journal/world-links';
+import { useGame } from '@/state/records';
 
 /** Another script for a game that has one. */
 export default function ScriptNewScreen() {

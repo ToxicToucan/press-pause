@@ -1,15 +1,15 @@
-import { growDrawing, growCanvas } from '@/domain/canvas';
-import { emptyDrawing, gridOf } from '@/domain/drawing';
-import { blankEntry, type Entry, type EntryDetails } from '@/domain/entry';
-import { fullFog } from '@/domain/fog';
-import { goingOf, wordsOfGoing } from '@/domain/going';
-import { glanceNext } from '@/domain/glance';
-import { sheet, sheetSize, type GameMap } from '@/domain/map';
-import { shutDoors } from '@/domain/map-words';
-import { narrate } from '@/domain/narration';
-import { buildRecap } from '@/domain/recap';
-import type { SessionDetails } from '@/domain/session';
-import { doorSpot, maySolve, mightFit, noteSpot, triesFor } from '@/domain/try-here';
+import { growDrawing, growCanvas } from '@/domain/maps/canvas';
+import { emptyDrawing, gridOf } from '@/domain/maps/drawing';
+import { blankEntry, type Entry, type EntryDetails } from '@/domain/journal/entry';
+import { fullFog } from '@/domain/maps/fog';
+import { goingOf, wordsOfGoing } from '@/domain/sessions/going';
+import { glanceNext } from '@/domain/app/glance';
+import { sheet, sheetSize, type GameMap } from '@/domain/maps/map';
+import { shutDoors } from '@/domain/maps/map-words';
+import { narrate } from '@/domain/listen/narration';
+import { buildRecap } from '@/domain/sessions/recap';
+import type { SessionDetails } from '@/domain/sessions/session';
+import { doorSpot, maySolve, mightFit, noteSpot, triesFor } from '@/domain/journal/try-here';
 import { openJournal, type Journal } from '@/storage/journal';
 import { readableCopy } from '@/storage/readable';
 

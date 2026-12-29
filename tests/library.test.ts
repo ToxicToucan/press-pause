@@ -1,4 +1,4 @@
-import { parseReleaseYear } from '@/domain/game';
+import { parseReleaseYear } from '@/domain/games/game';
 import {
   describeLibrary,
   filterGames,
@@ -7,7 +7,7 @@ import {
   toShelves,
   usefulFilters,
   type LibrarySort,
-} from '@/domain/library';
+} from '@/domain/games/library';
 import { openJournal } from '@/storage/journal';
 import { migrations } from '@/storage/migrations';
 

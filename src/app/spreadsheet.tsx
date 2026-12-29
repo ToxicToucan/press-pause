@@ -1,23 +1,25 @@
+/** Excel: writing a file and bringing one in. */
+
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { LinkRow } from '@/components/link-row';
-import { openUrl } from '@/components/links-in-text';
-import { NewGames } from '@/components/new-games';
-import { Panel } from '@/components/panel';
-import { Row } from '@/components/row';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { today, writesDayFirst } from '@/domain/dates';
-import { ValidationError } from '@/domain/errors';
-import type { ImportPlan, NewGame } from '@/domain/spreadsheet';
-import { useJournal } from '@/state/journal-provider';
-import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/opened-files';
-import { pickSpreadsheet, shareSpreadsheet } from '@/state/spreadsheet-files';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { LinkRow } from '@/components/ui/link-row';
+import { openUrl } from '@/components/writing/links-in-text';
+import { NewGames } from '@/components/library/new-games';
+import { Panel } from '@/components/page/panel';
+import { Row } from '@/components/ui/row';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { today, writesDayFirst } from '@/domain/basics/dates';
+import { ValidationError } from '@/domain/basics/errors';
+import type { ImportPlan, NewGame } from '@/domain/files/spreadsheet';
+import { useJournal } from '@/state/journal-context';
+import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/files/opened-files';
+import { pickSpreadsheet, shareSpreadsheet } from '@/state/files/spreadsheet-files';
 import { createSpreadsheet } from '@/storage/spreadsheet';
 import { space } from '@/theme';
 

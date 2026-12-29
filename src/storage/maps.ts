@@ -1,7 +1,9 @@
-import { growCanvas, growFog, growSpot, readCanvas, writeCanvas, type Growth } from '@/domain/canvas';
-import { readDrawing, type Drawing } from '@/domain/drawing';
-import { ValidationError } from '@/domain/errors';
-import { isExplored, readFog, rubFog, writeFog, type Fog } from '@/domain/fog';
+/** Maps, their pins, their drawing and their fog. */
+
+import { growCanvas, growFog, growSpot, readCanvas, writeCanvas, type Growth } from '@/domain/maps/canvas';
+import { readDrawing, type Drawing } from '@/domain/maps/drawing';
+import { ValidationError } from '@/domain/basics/errors';
+import { isExplored, readFog, rubFog, writeFog, type Fog } from '@/domain/maps/fog';
 import {
   parseMapName,
   parseSpot,
@@ -13,9 +15,9 @@ import {
   type Pin,
   type PinTarget,
   type Spot,
-} from '@/domain/map';
-import type { Photo } from '@/domain/picture';
-import type { Redrawn } from '@/domain/stamps';
+} from '@/domain/maps/map';
+import type { Photo } from '@/domain/pictures/picture';
+import type { Redrawn } from '@/domain/maps/stamps';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
@@ -66,6 +68,7 @@ const targetOf = (row: PinRow): PinTarget => {
 const givesAway = (hides: Hider['hides'], { kind, id }: PinTarget) =>
   kind !== 'place' && hides(kind, id, 'place');
 
+/** Adds the pins to maps, without those that are hidden or under fog. */
 async function withPins(sql: Sql, maps: MapRow[], hides: Hider['hides']): Promise<GameMap[]> {
   const all: GameMap[] = [];
   for (const map of maps) {
@@ -114,6 +117,7 @@ export const dropOldMarker = (sql: Sql, id: string) =>
     id,
   );
 
+/** Everything the app can do with maps and pins. */
 export function createMapRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
 

@@ -1,3 +1,5 @@
+/** The journal as a ZIP of notes for Obsidian. */
+
 import { strToU8, Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 
 import { recordFile, recordOf, type SyncTools } from './folder-sync';

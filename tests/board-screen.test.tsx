@@ -1,7 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankConnection } from '@/domain/connection';
-import { blankPerson } from '@/domain/person';
+import { blankConnection } from '@/domain/world/connection';
+import { blankPerson } from '@/domain/world/person';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

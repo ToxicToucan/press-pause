@@ -1,6 +1,6 @@
-import { hideableParts, type HideableKind } from '@/domain/hidden';
-import { blankPerson } from '@/domain/person';
-import { buildRecap } from '@/domain/recap';
+import { hideableParts, type HideableKind } from '@/domain/journal/hidden';
+import { blankPerson } from '@/domain/world/person';
+import { buildRecap } from '@/domain/sessions/recap';
 import type { Journal } from '@/storage/journal';
 import { openJournal } from '@/storage/journal';
 import { obsidianExport } from '@/storage/obsidian';

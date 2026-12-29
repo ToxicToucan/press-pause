@@ -7,7 +7,7 @@ import {
   namesOnScreen,
   type ScreenKind,
   type ScreenLine,
-} from '@/domain/screen-text';
+} from '@/domain/pictures/screen-text';
 
 /** What Apple's text recognition read in pictures of made-up menus, on a Mac with macOS 15. */
 import pieces from './fixtures/screen-pieces.json';

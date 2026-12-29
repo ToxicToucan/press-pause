@@ -7,7 +7,7 @@ import {
   toBoard,
   toScreen,
   type BoardView,
-} from '@/domain/board';
+} from '@/domain/world/board';
 import {
   blankConnection,
   describeConnection,
@@ -15,11 +15,11 @@ import {
   stringLabel,
   twinOf,
   type ConnectionDetails,
-} from '@/domain/connection';
-import { blankEntry } from '@/domain/entry';
-import { hideableParts } from '@/domain/hidden';
-import { blankPerson } from '@/domain/person';
-import { search } from '@/domain/search';
+} from '@/domain/world/connection';
+import { blankEntry } from '@/domain/journal/entry';
+import { hideableParts } from '@/domain/journal/hidden';
+import { blankPerson } from '@/domain/world/person';
+import { search } from '@/domain/journal/search';
 import { openJournal } from '@/storage/journal';
 import { readableCopy } from '@/storage/readable';
 

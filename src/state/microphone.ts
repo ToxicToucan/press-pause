@@ -1,3 +1,5 @@
+/** The speech recognizer of the phone. */
+
 import { requireOptionalNativeModule } from 'expo';
 import type { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 

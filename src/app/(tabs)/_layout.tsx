@@ -1,9 +1,11 @@
+/** The four main tabs. */
+
 import { TopTabs } from 'expo-router/js-top-tabs';
 import { View } from 'react-native';
 
-import { AboveTabsBar } from '@/components/session-bar';
-import { TabBackPage, TabBacks } from '@/components/strip-back';
-import { TabBar } from '@/components/tab-bar';
+import { AboveTabsBar } from '@/components/session/session-bar';
+import { TabBackPage, TabBacks } from '@/components/tabs/strip-back';
+import { TabBar } from '@/components/tabs/tab-bar';
 import { mainTabs } from '@/config/main-tabs';
 import { useTheme } from '@/theme';
 import { useLayout, useRailWidth } from '@/theme/layout';

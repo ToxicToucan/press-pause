@@ -1,12 +1,14 @@
+/** The licenses of what others made. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import credits from '@/assets/credits.json';
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
 import { space } from '@/theme';
 
 type Item = { name: string; license: string; text?: number };

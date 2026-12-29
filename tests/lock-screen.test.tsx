@@ -2,7 +2,7 @@ import * as Speech from 'expo-speech';
 import { AppState } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import type { ListenCommand } from '@/state/lock-screen';
+import type { ListenCommand } from '@/state/listen/lock-screen';
 import { openJournal } from '@/storage/journal';
 
 import app from '../app.json';
@@ -14,7 +14,7 @@ const mockOpen = jest.fn();
 const mockCalls: string[] = [];
 let mockCommand: ((event: { command: ListenCommand }) => void) | undefined;
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
-jest.mock('@/state/lock-screen', () => ({
+jest.mock('@/state/listen/lock-screen', () => ({
   lockScreenTitles: { recap: 'Recap', page: 'Journal' },
   listenControls: {
     playing: async (title: string) => void mockCalls.push(`playing ${title}`),

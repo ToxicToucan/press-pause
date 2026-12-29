@@ -1,7 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankEntry } from '@/domain/entry';
-import { blankPerson } from '@/domain/person';
+import { blankEntry } from '@/domain/journal/entry';
+import { blankPerson } from '@/domain/world/person';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -129,10 +129,7 @@ it('brings a form back with what was typed after Cancel, and says nothing when n
 
   // Without a tap on the message, a new form is empty.
   await press('+ To-do');
-  await fireEvent.changeText(
-    (await screen.findAllByLabelText('To-do text')).at(-1)!,
-    'Never mind',
-  );
+  await fireEvent.changeText((await screen.findAllByLabelText('To-do text')).at(-1)!, 'Never mind');
   await press('Cancel');
   await back();
   await press('+ To-do');

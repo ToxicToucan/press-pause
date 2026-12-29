@@ -1,47 +1,49 @@
+/** Welcome back. */
+
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BoxPage } from '@/components/box-page';
-import { Button } from '@/components/button';
-import { ComeBackTo, comeBackTo } from '@/components/come-back-to';
-import { ControlsBox } from '@/components/controls-box';
-import { FormTop } from '@/components/form-screen';
-import { GoalsForm, type GoalPlan } from '@/components/goals-form';
-import { LinkRow } from '@/components/link-row';
-import { Panel } from '@/components/panel';
-import { Thumbnail } from '@/components/photo-list';
-import { ListenButton } from '@/components/read-aloud';
-import { RecapLines } from '@/components/recap';
-import { Screen } from '@/components/screen';
-import { useStartSession } from '@/components/session-button';
-import { openListen, SessionRows } from '@/components/session-list';
-import { sessionWords } from '@/components/session-words';
-import { useMore } from '@/components/use-more';
-import { useCancel } from '@/components/use-cancel';
-import { openPerson } from '@/components/world-links';
-import { describeBreak, describeDay } from '@/domain/dates';
-import { canSolve } from '@/domain/finds';
-import { shutDoors } from '@/domain/map-words';
-import type { Entry } from '@/domain/entry';
-import type { Game } from '@/domain/game';
-import type { Person } from '@/domain/person';
-import { buildRecap, didSections, type Recap } from '@/domain/recap';
-import { describePlayTime, type Session } from '@/domain/session';
+import { AppText } from '@/components/ui/app-text';
+import { BoxPage } from '@/components/page/box-page';
+import { Button } from '@/components/ui/button';
+import { ComeBackTo, comeBackTo } from '@/components/journal/come-back-to';
+import { ControlsBox } from '@/components/session/controls-box';
+import { FormTop } from '@/components/page/form-screen';
+import { GoalsForm, type GoalPlan } from '@/components/session/goals-form';
+import { LinkRow } from '@/components/ui/link-row';
+import { Panel } from '@/components/page/panel';
+import { Thumbnail } from '@/components/pictures/photo-list';
+import { ListenButton } from '@/components/listen/read-aloud';
+import { RecapLines } from '@/components/session/recap';
+import { Screen } from '@/components/page/screen';
+import { useStartSession } from '@/components/session/session-button';
+import { openListen, SessionRows } from '@/components/session/session-list';
+import { sessionWords } from '@/components/session/session-words';
+import { useMore } from '@/components/ui/use-more';
+import { useCancel } from '@/components/page/use-cancel';
+import { openPerson } from '@/components/journal/world-links';
+import { describeBreak, describeDay } from '@/domain/basics/dates';
+import { canSolve } from '@/domain/journal/finds';
+import { shutDoors } from '@/domain/maps/map-words';
+import type { Entry } from '@/domain/journal/entry';
+import type { Game } from '@/domain/games/game';
+import type { Person } from '@/domain/world/person';
+import { buildRecap, didSections, type Recap } from '@/domain/sessions/recap';
+import { describePlayTime, type Session } from '@/domain/sessions/session';
 import { useDraft } from '@/state/drafts';
+import { useJournal } from '@/state/journal-context';
 import {
   useControls,
   useEntries,
   useGame,
   useGoings,
-  useJournal,
   useMaps,
   usePeople,
   usePlaces,
   usePlayTime,
   useSessions,
-} from '@/state/journal-provider';
+} from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { maxReadingWidth, useScreenInsets } from '@/theme/layout';
 
@@ -98,9 +100,7 @@ export default function StartScreen() {
         close();
       }}>
       {(goals, button) => (
-        <WelcomeBack
-          {...{ game, since, earlier, people, entries, goals, button }}
-          onCancel={cancel}>
+        <WelcomeBack {...{ game, since, earlier, people, entries, goals, button }} onCancel={cancel}>
           {{ sections: lastTime, going }}
         </WelcomeBack>
       )}

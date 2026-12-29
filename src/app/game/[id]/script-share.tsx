@@ -1,19 +1,30 @@
+/** Shares a script. */
+
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { CheckRow } from '@/components/check-row';
-import { Problem, useSave } from '@/components/form-screen';
-import { Gone } from '@/components/missing-game';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { ShareAs, withoutHidden } from '@/components/share-as';
-import { backTo, openTab } from '@/components/world-links';
-import { notesOf, scriptDocument, scriptKinds, shareParts, sizeOfAll, type SharePart } from '@/domain/script';
-import { useGame, useJournal, useScript, useScriptChoices } from '@/state/journal-provider';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { CheckRow } from '@/components/ui/check-row';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { Gone } from '@/components/ui/missing-game';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { ShareAs, withoutHidden } from '@/components/sharing/share-as';
+import { backTo, openTab } from '@/components/journal/world-links';
+import {
+  notesOf,
+  scriptDocument,
+  scriptKinds,
+  shareParts,
+  sizeOfAll,
+  type SharePart,
+} from '@/domain/writing/script';
+import { useJournal } from '@/state/journal-context';
+import { useScriptChoices } from '@/state/preferences';
+import { useGame, useScript } from '@/state/records';
 
 const count = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`;
 

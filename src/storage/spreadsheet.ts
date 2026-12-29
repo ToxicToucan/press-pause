@@ -1,14 +1,17 @@
-import { describeClue, stages, whatItNeeds } from '@/domain/clues';
-import { linesOf } from '@/domain/controls';
-import { today } from '@/domain/dates';
-import { discoveryTypes, entryKinds, placeIdsOf, withoutHiddenText, type Entry } from '@/domain/entry';
-import type { Game } from '@/domain/game';
-import { goingLabel, goingOf, nextOf, wordsOfGoing } from '@/domain/going';
-import { addressOf, linkKinds, nameOfLink } from '@/domain/link';
-import { personKinds } from '@/domain/person';
-import { placeChain, placePath, placeTree } from '@/domain/place';
-import { toMinutes, totalLength } from '@/domain/play-time';
-import { thoughtKinds } from '@/domain/review';
+/** The journal as an Excel file, and bringing such a file back in. */
+
+import { describeClue, stages, whatItNeeds } from '@/domain/journal/clues';
+import { linesOf } from '@/domain/journal/controls';
+import { today } from '@/domain/basics/dates';
+import { discoveryTypes, entryKinds } from '@/domain/journal/entry-kinds';
+import { placeIdsOf, withoutHiddenText, type Entry } from '@/domain/journal/entry';
+import type { Game } from '@/domain/games/game';
+import { goingLabel, goingOf, nextOf, wordsOfGoing } from '@/domain/sessions/going';
+import { addressOf, linkKinds, nameOfLink } from '@/domain/journal/link';
+import { personKinds } from '@/domain/world/person';
+import { placeChain, placePath, placeTree } from '@/domain/world/place';
+import { toMinutes, totalLength } from '@/domain/sessions/play-time';
+import { thoughtKinds } from '@/domain/games/review';
 import {
   gameSheets,
   planImport,
@@ -18,7 +21,7 @@ import {
   type ImportPlan,
   type LibraryGame,
   type NewGame,
-} from '@/domain/spreadsheet';
+} from '@/domain/files/spreadsheet';
 import {
   longestCell,
   readWorkbook,
@@ -26,7 +29,7 @@ import {
   type Sheet,
   type SheetColumn,
   type SheetValue,
-} from '@/domain/xlsx';
+} from '@/domain/files/xlsx';
 
 import type { Database, Sql } from './database';
 import { gameWriter, readCopies, readGames, type RecordTools } from './games';
@@ -206,6 +209,7 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
   }
 }
 
+/** Every game with its copies and collections, as a spreadsheet shows them. */
 async function readLibrary(sql: Sql): Promise<LibraryGame[]> {
   const games = await readGames(sql);
   const copies = new Map<string, LibraryGame['copies']>();
@@ -286,10 +290,12 @@ const addMinutes = (sql: Sql, gameId: string, minutes: number, at: string) =>
     gameId,
   );
 
+/** Writing the Excel file, and bringing one in as a single change with one Undo. */
 export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
   const writer = gameWriter(tools);
 
+  /** Puts a game in the collections named in the list, and makes the ones that are new. */
   async function setCollections(sql: Sql, gameId: string, wanted: string[], undo: Undo) {
     const known = await sql.all<{ id: string; name: string }>(
       'SELECT id, name FROM collections WHERE deleted_at IS NULL',
@@ -327,8 +333,7 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
     const at = now();
     // Can be less than 0, when a total was typed in and a session was deleted after that. Games show 0 then.
     const time = { sitting, plays: plays.filter(({ endedAt }) => endedAt !== null), otherMinutes: 0 };
-    const minutes =
-      Math.round((hours ?? 0) * 60) - toMinutes(totalLength(time, at.getTime())) - otherMinutes;
+    const minutes = Math.round((hours ?? 0) * 60) - toMinutes(totalLength(time, at.getTime())) - otherMinutes;
     await addMinutes(sql, id, minutes, at.toISOString());
     return minutes;
   }
@@ -358,6 +363,7 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
     undo.games.push(id);
   }
 
+  /** Changes one game, and notes how it was. */
   async function change(
     sql: Sql,
     { id, set, copies, title }: GameChange,

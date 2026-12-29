@@ -1,4 +1,4 @@
-import { addSayAs, toSayAs, toSpeech, toVoiceSpeed, voicesFor, accentsOf } from '@/domain/voice';
+import { addSayAs, toSayAs, toSpeech, toVoiceSpeed, voicesFor, accentsOf } from '@/domain/listen/voice';
 
 const list = [
   { word: 'Nyx', say: 'Nicks' },

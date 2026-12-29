@@ -1,3 +1,5 @@
+/** Plays sounds on the phone. The browser has a file of its own, sound-player.web.ts. */
+
 import { Asset } from 'expo-asset';
 import { requireOptionalNativeModule } from 'expo';
 

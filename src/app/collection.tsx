@@ -1,22 +1,25 @@
+/** One collection: its name, its emoji and its games. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { CheckRow } from '@/components/check-row';
-import { plainCollection } from '@/components/collection-mark';
-import { EmojiField } from '@/components/emoji-field';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, SaveBelow, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { backTo } from '@/components/world-links';
-import type { Collection } from '@/domain/collection';
-import type { Game } from '@/domain/game';
-import { sortGames } from '@/domain/library';
-import { useCollections, useGames, useJournal } from '@/state/journal-provider';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { CheckRow } from '@/components/ui/check-row';
+import { plainCollection } from '@/components/library/collection-mark';
+import { EmojiField } from '@/components/writing/emoji-field';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, SaveBelow, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { backTo } from '@/components/journal/world-links';
+import type { Collection } from '@/domain/games/collection';
+import type { Game } from '@/domain/games/game';
+import { sortGames } from '@/domain/games/library';
+import { useJournal } from '@/state/journal-context';
+import { useCollections, useGames } from '@/state/records';
 
 const suggestions = Array.from('🎮⭐❤☕🌙👻👥👾🏆🔥💎🎯🧩📖🎵🏠🚀⚔🐉🍄🎣👑💰📷');
 

@@ -6,8 +6,8 @@ import {
   toHtml,
   toMarkdownFile,
   toTextFile,
-} from '@/domain/document';
-import { blankPerson } from '@/domain/person';
+} from '@/domain/writing/document';
+import { blankPerson } from '@/domain/world/person';
 import { openJournal } from '@/storage/journal';
 import { readableCopy } from '@/storage/readable';
 

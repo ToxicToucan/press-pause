@@ -1,3 +1,5 @@
+/** The timeline of a game. */
+
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -8,16 +10,16 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Chip, SideChips } from '@/components/chip';
-import { MissingGame } from '@/components/missing-game';
-import { Screen } from '@/components/screen';
-import { Day } from '@/components/timeline-day';
-import { TimelineStrip } from '@/components/timeline-strip';
-import { useUndo } from '@/components/undo';
-import { backTo } from '@/components/world-links';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Chip, SideChips } from '@/components/ui/chip';
+import { MissingGame } from '@/components/ui/missing-game';
+import { Screen } from '@/components/page/screen';
+import { Day } from '@/components/game/timeline-day';
+import { TimelineStrip } from '@/components/game/timeline-strip';
+import { useUndo } from '@/components/ui/undo';
+import { backTo } from '@/components/journal/world-links';
 import {
   breakBetween,
   breaksIn,
@@ -26,9 +28,11 @@ import {
   strip,
   timelineFilters,
   type TimelineFilter,
-} from '@/domain/timeline';
+} from '@/domain/games/timeline';
 import { buzz } from '@/state/feel';
-import { useGame, useJournal, useNewestFirst, useTimeline } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useNewestFirst } from '@/state/preferences';
+import { useGame, useTimeline } from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 
@@ -199,7 +203,9 @@ export default function TimelineScreen() {
         onScroll={onScroll}
         top={
           <>
-            <BackLink onPress={() => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }))} />
+            <BackLink
+              onPress={() => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }))}
+            />
             <View style={styles.top}>
               <View style={styles.title}>
                 <AppText variant="screenTitle">Timeline</AppText>

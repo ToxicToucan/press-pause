@@ -1,6 +1,6 @@
 /** What the app receives. `docs/GAME-LOOKUP.md` describes it. Installed apps rely on it, so only add to it. */
 
-/** The same keys as `genres` in the app's `src/domain/game.ts`. */
+/** The same keys as `genres` in the app's `src/domain/games/game.ts`. */
 export type Genre =
   | 'action'
   | 'adventure'

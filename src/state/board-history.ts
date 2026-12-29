@@ -1,7 +1,9 @@
+/** Undo and Redo on the board, while the app is open. */
+
 import { useSyncExternalStore } from 'react';
 
 /** One change, and how to go back and forth over it. */
-export type Step = { undo: () => Promise<unknown>; redo: () => Promise<unknown> };
+type Step = { undo: () => Promise<unknown>; redo: () => Promise<unknown> };
 
 type History = { done: Step[]; undone: Step[] };
 
@@ -32,6 +34,7 @@ export function recordStep(gameId: string, step: Step): () => Promise<unknown> {
   };
 }
 
+/** One step back or forward. Steps wait for each other, or two quick taps would undo the same one. */
 function go(gameId: string, way: 'undo' | 'redo'): Promise<void> {
   const next = queue.then(async () => {
     const { done, undone } = of(gameId);
@@ -49,6 +52,7 @@ function go(gameId: string, way: 'undo' | 'redo'): Promise<void> {
   return next;
 }
 
+/** For the buttons Undo and Redo. */
 export function useBoardHistory(gameId: string) {
   const { done, undone } = useSyncExternalStore(
     (listener) => {

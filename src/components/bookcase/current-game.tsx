@@ -1,27 +1,29 @@
+/** The Current game shelf at the top of Home, with the game that is being played on a stand. */
+
 import { router } from 'expo-router';
 import { useMemo, useState, type Ref } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 
-import { describeDay } from '@/domain/dates';
-import type { Game } from '@/domain/game';
-import { layStand, monitor, monitorOf, type StandLayout } from '@/domain/stand';
-import { useConsoleJokes } from '@/state/journal-provider';
+import { describeDay } from '@/domain/basics/dates';
+import type { Game } from '@/domain/games/game';
+import { layStand, monitor, monitorOf, type StandLayout } from '@/domain/shelves/stand';
+import { useConsoleJokes } from '@/state/preferences';
 import { space, useTheme } from '@/theme';
 
-import { Button } from '../button';
-import { writeEntry } from '../entries';
-import { useMovement } from '../feel';
-import { ShelvedGame, useLooks } from '../game-bookshelf';
-import { openGame } from '../game-card';
-import { DropArea, useShelfPlanner } from '../game-drag';
-import { Menu } from '../menu';
-import { LeftOff, SwitchGame } from '../now-playing';
-import { rectOf } from '../rect';
-import { Selecting } from '../selecting';
-import { SessionButtons } from '../session-button';
-import { openRecap } from '../session-list';
-import { StatusTag } from '../status-tag';
-import { useSessionClock } from '../timer';
+import { Button } from '@/components/ui/button';
+import { writeEntry } from '@/components/journal/entry-actions';
+import { useMovement } from '@/components/touch/feel';
+import { ShelvedGame, useLooks } from '@/components/library/game-bookshelf';
+import { openGame } from '@/components/library/game-card';
+import { DropArea, useShelfPlanner } from '@/components/library/drag/drag-area';
+import { Menu } from '@/components/ui/menu';
+import { LeftOff, SwitchGame } from '@/components/session/now-playing';
+import { rectOf } from '@/components/ui/rect';
+import { Selecting } from '@/components/library/selecting';
+import { SessionButtons } from '@/components/session/session-button';
+import { openRecap } from '@/components/session/session-list';
+import { StatusTag } from '@/components/library/status-tag';
+import { useSessionClock } from '@/components/session/timer';
 import { Board, BoardFront, underBox } from './board';
 import { consoleOf } from './console-of';
 import { ConsolePicture, DotPicture, screenPixel } from './console-picture';
@@ -53,7 +55,20 @@ type Props = {
 };
 
 /** The first shelf: the game that is played now, on a stand beside its console, with everything for picking it up again. */
-export function CurrentGame({ ref, playing, coverWidth, width, sides, isClosed, onToggle, isPicking, console, onPlay, onMenu, onHide }: Props) {
+export function CurrentGame({
+  ref,
+  playing,
+  coverWidth,
+  width,
+  sides,
+  isClosed,
+  onToggle,
+  isPicking,
+  console,
+  onPlay,
+  onMenu,
+  onHide,
+}: Props) {
   const jokes = useConsoleJokes();
   const [menu, setMenu] = useState<'more' | 'switch' | null>(null);
   const game = playing.length > 0 ? playing[0] : null;
@@ -85,18 +100,44 @@ export function CurrentGame({ ref, playing, coverWidth, width, sides, isClosed, 
       ) : (
         <>
           <DropArea shelf="stand" part="row">
-          <Board>
-            <View pointerEvents={isPicking ? 'none' : 'auto'} style={{ paddingLeft: sides.paddingLeft + inset, paddingTop: headroom, paddingBottom: underBox - 2 }}>
-              {game ? (
-                // It isn't there to be ticked. That is what its own shelf is for.
-                <Selecting value={null}>
-                <OnStand key={game.id} ref={ref} game={game} layout={layout} width={coverWidth} console={console} onPlay={() => onPlay(game)} onMenu={onMenu} />
-                </Selecting>
-              ) : (
-                <Stand ref={ref} layout={layout} art={null} title={null} picture={null} isIn={false} isOn={false} plate="Nothing yet" onPlay={() => undefined} onPick={() => router.push('/pick')} />
-              )}
-            </View>
-          </Board>
+            <Board>
+              <View
+                pointerEvents={isPicking ? 'none' : 'auto'}
+                style={{
+                  paddingLeft: sides.paddingLeft + inset,
+                  paddingTop: headroom,
+                  paddingBottom: underBox - 2,
+                }}>
+                {game ? (
+                  // It isn't there to be ticked. That is what its own shelf is for.
+                  <Selecting value={null}>
+                    <OnStand
+                      key={game.id}
+                      ref={ref}
+                      game={game}
+                      layout={layout}
+                      width={coverWidth}
+                      console={console}
+                      onPlay={() => onPlay(game)}
+                      onMenu={onMenu}
+                    />
+                  </Selecting>
+                ) : (
+                  <Stand
+                    ref={ref}
+                    layout={layout}
+                    art={null}
+                    title={null}
+                    picture={null}
+                    isIn={false}
+                    isOn={false}
+                    plate="Nothing yet"
+                    onPlay={() => undefined}
+                    onPick={() => router.push('/pick')}
+                  />
+                )}
+              </View>
+            </Board>
           </DropArea>
           {game && !isPicking && <Actions game={game} sides={sides} onMore={() => setMenu('more')} />}
         </>
@@ -126,6 +167,7 @@ type OnStandProps = Pick<Props, 'ref' | 'console' | 'onMenu'> & {
   onPlay: () => void;
 };
 
+/** The box on the stand, with its console and monitor. */
 function OnStand({ ref, game, layout, width, console, onPlay, onMenu }: OnStandProps) {
   const jokes = useConsoleJokes();
   const looks = useLooks(game);
@@ -135,7 +177,12 @@ function OnStand({ ref, game, layout, width, console, onPlay, onMenu }: OnStandP
   const [place, setPlace] = useState<ViewInstance | null>(null);
   const middle = { x: layout.boxX, up: layout.boxUp };
   useShelfPlanner('stand', {
-    plan: (held) => ({ spot: null, shifts: {}, seats: held.map(() => ({ x: 0, up: 0, level: 0 })), apart: false }),
+    plan: (held) => ({
+      spot: null,
+      shifts: {},
+      seats: held.map(() => ({ x: 0, up: 0, level: 0 })),
+      apart: false,
+    }),
     leave: () => ({}),
     poseOf: () => 'cover',
     show: () => undefined,
@@ -203,10 +250,22 @@ function Actions({ game, sides, onMore }: { game: Game; sides: Props['sides']; o
       </View>
       <View style={styles.row}>
         <View style={styles.grows}>
-          <Button label="+ Note" kind="quiet" small accessibilityLabel={`Write a note for ${title}`} onPress={() => writeEntry({ id, kind: 'note' })} />
+          <Button
+            label="+ Note"
+            kind="quiet"
+            small
+            accessibilityLabel={`Write a note for ${title}`}
+            onPress={() => writeEntry({ id, kind: 'note' })}
+          />
         </View>
         <View style={styles.grows}>
-          <Button label="+ To-do" kind="quiet" small accessibilityLabel={`Write a to-do for ${title}`} onPress={() => writeEntry({ id, kind: 'todo' })} />
+          <Button
+            label="+ To-do"
+            kind="quiet"
+            small
+            accessibilityLabel={`Write a to-do for ${title}`}
+            onPress={() => writeEntry({ id, kind: 'todo' })}
+          />
         </View>
         <View style={styles.grows}>
           <Button label="More" kind="quiet" small accessibilityLabel={`More for ${title}`} onPress={onMore} />
@@ -221,7 +280,9 @@ export function MiniConsole({ game }: { game: Game }) {
   const { colors } = useTheme();
   const art = consoleOf(game, useConsoleJokes());
   return (
-    <View pointerEvents="none" style={[styles.mini, { borderColor: colors.line, backgroundColor: colors.surfaceRaised }]}>
+    <View
+      pointerEvents="none"
+      style={[styles.mini, { borderColor: colors.line, backgroundColor: colors.surfaceRaised }]}>
       <DropArea shelf="stand" part="mini">
         <View style={styles.miniIn}>
           {art ? (

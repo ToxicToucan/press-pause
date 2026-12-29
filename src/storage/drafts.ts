@@ -1,3 +1,5 @@
+/** Text that is being written and isn't saved yet, so closing the app loses nothing. */
+
 import type { Database, Sql } from './database';
 
 /** Inside the save of what was written, so a draft can't come back after it. */

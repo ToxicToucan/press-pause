@@ -1,10 +1,12 @@
-import { clueKinds, toClues } from '@/domain/clues';
-import { formatDate, today } from '@/domain/dates';
-import { discoveryTypes, type DiscoveryType, type EntryKind } from '@/domain/entry';
-import { ValidationError } from '@/domain/errors';
-import { nameWhenHidden, type HideableKind } from '@/domain/hidden';
-import { titleOf } from '@/domain/markdown';
-import { thoughtKinds } from '@/domain/review';
+/** Scripts for a review or a video, their parts, and which notes are kept for them. */
+
+import { clueKinds, toClues } from '@/domain/journal/clues';
+import { formatDate, today } from '@/domain/basics/dates';
+import { discoveryTypes, type DiscoveryType, type EntryKind } from '@/domain/journal/entry-kinds';
+import { ValidationError } from '@/domain/basics/errors';
+import { nameWhenHidden, type HideableKind } from '@/domain/journal/hidden';
+import { titleOf } from '@/domain/writing/markdown';
+import { thoughtKinds } from '@/domain/games/review';
 import {
   nameForNew,
   parsePartTitle,
@@ -17,7 +19,7 @@ import {
   type ScriptKind,
   type ScriptNote,
   type ScriptPage,
-} from '@/domain/script';
+} from '@/domain/writing/script';
 
 import type { Database, Sql } from './database';
 import { notInDeletedRun, type RecordTools } from './games';
@@ -51,7 +53,7 @@ const queries: Record<Exclude<NoteSource, 'game'>, string> = {
 };
 
 type Told = Pick<ScriptNote, 'title' | 'about' | 'texts' | 'isHidden'> & { pictureId?: string | null };
-/** Whether a part may show, by its name in src/domain/hidden.ts. */
+/** Whether a part may show, by its name in src/domain/journal/hidden.ts. */
 type Shows = (part: string) => boolean;
 
 const written = (texts: (NoteText | null | false)[]): NoteText[] =>
@@ -133,7 +135,9 @@ const tellers: Record<
   review: (row) => ({
     title: titleOf(row.text!),
     about: `${
-      Object.hasOwn(thoughtKinds, row.kind!) ? thoughtKinds[row.kind as keyof typeof thoughtKinds] : 'Thoughts'
+      Object.hasOwn(thoughtKinds, row.kind!)
+        ? thoughtKinds[row.kind as keyof typeof thoughtKinds]
+        : 'Thoughts'
     }, ${formatDate(row.day!)}`,
     isHidden: false,
     texts: [{ label: null, text: row.text! }],
@@ -237,7 +241,9 @@ async function readNotes(
   // What was deleted isn't there until it comes back.
   return rows.flatMap(({ id, part_id: partId, source, source_id: sourceId, is_used: used }) => {
     const words = told.get(`${source}/${sourceId}`);
-    return words ? [{ ...words, pictureId: words.pictureId ?? null, id, partId, source, sourceId, isUsed: used === 1 }] : [];
+    return words
+      ? [{ ...words, pictureId: words.pictureId ?? null, id, partId, source, sourceId, isUsed: used === 1 }]
+      : [];
   });
 }
 
@@ -283,7 +289,7 @@ async function readPage(
 
 export type NoteRef = Pick<ScriptNote, 'source' | 'sourceId'>;
 /** Everything Undo needs to put a note back. */
-export type TakenNote = { id: string; row: Record<string, string | number | null> };
+type TakenNote = { id: string; row: Record<string, string | number | null> };
 
 /** Scripts for videos, and links to what the player wants to use in them. */
 export function createScriptRepository(db: Database, { now, newId }: RecordTools) {
@@ -399,7 +405,8 @@ export function createScriptRepository(db: Database, { now, newId }: RecordTools
     /** The parts in this order. One that isn't named keeps its place. */
     orderParts: (ids: string[]): Promise<void> =>
       db.transaction(async (sql) => {
-        for (const [index, id] of ids.entries()) await touch(sql, 'script_parts', `position = ${index + 1}`, id);
+        for (const [index, id] of ids.entries())
+          await touch(sql, 'script_parts', `position = ${index + 1}`, id);
       }),
     /** Its notes wait with the others until it comes back. */
     removePart: (id: string): Promise<void> =>

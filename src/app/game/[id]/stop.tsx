@@ -1,31 +1,32 @@
+/** The end of a session, or changing an earlier one. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { HiddenGate } from '@/components/hidden';
-import { MarkSpot } from '@/components/maps-box';
-import { Screen } from '@/components/screen';
-import { SessionForm, toDraft, type SessionDraft } from '@/components/session-form';
-import { SessionGoals } from '@/components/session-goals';
-import { useUndo } from '@/components/undo';
-import { useCancel } from '@/components/use-cancel';
-import { goingOf, wordsOfGoing } from '@/domain/going';
-import { nothingNew, toTimeFields } from '@/domain/session';
-import { happenedSince } from '@/domain/this-session';
-import { rememberQuestions, toQuestions } from '@/domain/session-questions';
+import { HiddenGate } from '@/components/journal/hidden';
+import { MarkSpot } from '@/components/maps/maps-box';
+import { Screen } from '@/components/page/screen';
+import { SessionForm, toDraft, type SessionDraft } from '@/components/session/session-form';
+import { SessionGoals } from '@/components/session/session-goals';
+import { useUndo } from '@/components/ui/undo';
+import { useCancel } from '@/components/page/use-cancel';
+import { goingOf, wordsOfGoing } from '@/domain/sessions/going';
+import { nothingNew, toTimeFields } from '@/domain/sessions/session';
+import { happenedSince } from '@/domain/sessions/this-session';
+import { rememberQuestions, toQuestions } from '@/domain/sessions/session-questions';
 import { useDraft } from '@/state/drafts';
+import { useJournal } from '@/state/journal-context';
+import { useSessionQuestions, useTimed } from '@/state/preferences';
 import {
   useEntries,
   useGame,
   useGoings,
-  useJournal,
   usePlayTime,
   useRevealed,
   useSession,
-  useSessionQuestions,
   useSessions,
   useSittingMinutes,
-  useTimed,
-} from '@/state/journal-provider';
+} from '@/state/records';
 
 /** Whether a draft from last time was saved after all. Undefined while looking. */
 function useRecognized(draft: SessionDraft | null | undefined) {

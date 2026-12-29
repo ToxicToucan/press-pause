@@ -1,12 +1,14 @@
+/** One line in the folders. */
+
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import type { TreeLine } from '@/domain/notepad';
+import type { TreeLine } from '@/domain/writing/notepad';
 import { borderWidth, heavyBorder, space, useStyles, useTheme, type Theme } from '@/theme';
 
-import { AppText } from '../app-text';
-import { holdMs, useHeld } from '../feel';
-import type { MenuItem } from '../menu';
+import { AppText } from '@/components/ui/app-text';
+import { holdMs, useHeld } from '@/components/touch/feel';
+import type { MenuItem } from '@/components/ui/menu';
 import { TreeSpot } from './tree-drag';
 
 type RowProps = {
@@ -49,6 +51,7 @@ export function Row(props: RowProps) {
   );
 }
 
+/** What a line looks like. */
 function RowFace({
   depth,
   label,

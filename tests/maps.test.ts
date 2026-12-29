@@ -1,4 +1,4 @@
-import { blankEntry } from '@/domain/entry';
+import { blankEntry } from '@/domain/journal/entry';
 import {
   isSmallMap,
   mapSearch,
@@ -14,10 +14,10 @@ import {
   startView,
   turnView,
   type MapView,
-} from '@/domain/map';
-import { roomBetween } from '@/domain/drawing';
-import { fullFog, isExplored, rubFog } from '@/domain/fog';
-import { blankPerson } from '@/domain/person';
+} from '@/domain/maps/map';
+import { roomBetween } from '@/domain/maps/drawing';
+import { fullFog, isExplored, rubFog } from '@/domain/maps/fog';
+import { blankPerson } from '@/domain/world/person';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

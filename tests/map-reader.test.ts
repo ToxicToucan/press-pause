@@ -1,6 +1,6 @@
-import { floorPlan, type Cell } from '@/domain/drawing';
-import { layGrid, readMap, survey, type Pixels, type ReadMap } from '@/domain/map-reader';
-import { allSteps } from '@/domain/steps';
+import { floorPlan, type Cell } from '@/domain/maps/drawing';
+import { layGrid, readMap, survey, type Pixels, type ReadMap } from '@/domain/maps/map-reader';
+import { allSteps } from '@/domain/basics/steps';
 
 type Rgb = [number, number, number];
 const side = 24;
@@ -118,7 +118,9 @@ test('rooms that fill the picture are not taken for a sheet of paper', () => {
   const { drawing } = read({ width, height, data });
   const cells = filled(floorPlan(drawing.shapes).floor);
   const isIn = (x: number, y: number) => cells.some((at) => at[0] === x && at[1] === y);
-  expect(fullPlan.map((row, y) => [...row].map((_, x) => (isIn(x, y) ? '#' : '.')).join(''))).toEqual(fullPlan);
+  expect(fullPlan.map((row, y) => [...row].map((_, x) => (isIn(x, y) ? '#' : '.')).join(''))).toEqual(
+    fullPlan,
+  );
 });
 
 test('a wall with an opening keeps the wall and gets a door', () => {

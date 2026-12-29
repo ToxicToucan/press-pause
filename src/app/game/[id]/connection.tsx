@@ -1,20 +1,22 @@
+/** The form for a connection. */
+
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, SaveBelow, useSave } from '@/components/form-screen';
-import { HiddenGate, HideButton } from '@/components/hidden';
-import { Panel } from '@/components/panel';
-import { PickField } from '@/components/pick-field';
-import { Screen } from '@/components/screen';
-import { SwitchRow } from '@/components/switch-row';
-import { useUndo } from '@/components/undo';
-import { useCancel } from '@/components/use-cancel';
-import { backTo, openConnections } from '@/components/world-links';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Chip, Chips } from '@/components/ui/chip';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, SaveBelow, useSave } from '@/components/page/form-screen';
+import { HiddenGate, HideButton } from '@/components/journal/hidden';
+import { Panel } from '@/components/page/panel';
+import { PickField } from '@/components/writing/pick-field';
+import { Screen } from '@/components/page/screen';
+import { SwitchRow } from '@/components/ui/switch-row';
+import { useUndo } from '@/components/ui/undo';
+import { useCancel } from '@/components/page/use-cancel';
+import { backTo, openConnections } from '@/components/journal/world-links';
 import {
   blankConnection,
   certainties,
@@ -27,20 +29,14 @@ import {
   type ConnectionDetails,
   type ConnectionKind,
   type StringColor,
-} from '@/domain/connection';
-import type { Entry } from '@/domain/entry';
-import { titleOf } from '@/domain/markdown';
-import { searchPeople, type Person } from '@/domain/person';
+} from '@/domain/world/connection';
+import type { Entry } from '@/domain/journal/entry';
+import { titleOf } from '@/domain/writing/markdown';
+import { searchPeople, type Person } from '@/domain/world/person';
 import { recordStep } from '@/state/board-history';
 import { useDraft } from '@/state/drafts';
-import {
-  useConnections,
-  useEntries,
-  useGame,
-  useJournal,
-  usePeople,
-  useRevealed,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useConnections, useEntries, useGame, usePeople, useRevealed } from '@/state/records';
 import { space } from '@/theme';
 
 type Params = { id: string; connection?: string; from?: string; to?: string; board?: string };

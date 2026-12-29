@@ -1,6 +1,7 @@
-import type { LooseTime, TimelineChange, TimelineDay } from '@/domain/timeline';
-import { toTimeline } from '@/domain/timeline';
-import { today } from '@/domain/dates';
+/** Gathers everything in a game that has a day, for its timeline. */
+
+import { toTimeline, type LooseTime, type TimelineChange, type TimelineDay } from '@/domain/games/timeline';
+import { today } from '@/domain/basics/dates';
 
 import type { Database, Sql } from './database';
 import { currentRunOf } from './games';

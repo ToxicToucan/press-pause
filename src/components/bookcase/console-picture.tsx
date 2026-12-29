@@ -1,15 +1,29 @@
+/** Draws a console from its dots. */
+
 import { useEffect, useState } from 'react';
 import { PixelRatio, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { burnPaths, consolePaths, type ConsoleArt } from '@/domain/console-art';
+import { burnPaths, consolePaths, type ConsoleArt } from '@/domain/shelves/console-art';
 import { isStill } from '@/state/feel';
 
 /** One whole pixel of the screen, or more, for each dot keeps the edges sharp. */
 export const screenPixel = () => 1 / PixelRatio.get();
 
 /** Something drawn as dots. Only to look at: what matters is said in words next to it. */
-export function DotPicture({ paths, wide, high, dot, style }: { paths: [string, string][]; wide: number; high: number; dot: number; style?: StyleProp<ViewStyle> }) {
+export function DotPicture({
+  paths,
+  wide,
+  high,
+  dot,
+  style,
+}: {
+  paths: [string, string][];
+  wide: number;
+  high: number;
+  dot: number;
+  style?: StyleProp<ViewStyle>;
+}) {
   return (
     <View
       pointerEvents="none"
@@ -38,7 +52,14 @@ type Props = {
   isIn?: boolean;
 };
 
-export function ConsolePicture({ art, width, isOn = false, isLidUp = false, burns = false, isIn = false }: Props) {
+export function ConsolePicture({
+  art,
+  width,
+  isOn = false,
+  isLidUp = false,
+  burns = false,
+  isIn = false,
+}: Props) {
   const [wide, high] = [art.picture[0].length, art.picture.length];
   const pixel = screenPixel();
   const dot = Math.max(1, Math.floor(width / wide / pixel + 0.001)) * pixel;
@@ -60,6 +81,12 @@ function Burning({ art, dot, plays }: { art: ConsoleArt; dot: number; plays: boo
     return () => clearTimeout(next);
   }, [frame, last, ms]);
   return (
-    <DotPicture paths={burnPaths(art, frame)} wide={w} high={h} dot={dot} style={{ position: 'absolute', left: x * dot, top: y * dot }} />
+    <DotPicture
+      paths={burnPaths(art, frame)}
+      wide={w}
+      high={h}
+      dot={dot}
+      style={{ position: 'absolute', left: x * dot, top: y * dot }}
+    />
   );
 }

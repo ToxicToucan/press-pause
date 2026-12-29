@@ -1,3 +1,5 @@
+/** What the browser preview uses in place of sound-player.ts. The bundler picks it because of `.web` in its name. */
+
 import { Asset } from 'expo-asset';
 
 let sounds: string[] = [];

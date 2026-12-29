@@ -1,8 +1,8 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import type { Game } from '@/domain/game';
-import { findGames } from '@/domain/library';
-import { search } from '@/domain/search';
+import type { Game } from '@/domain/games/game';
+import { findGames } from '@/domain/games/library';
+import { search } from '@/domain/journal/search';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

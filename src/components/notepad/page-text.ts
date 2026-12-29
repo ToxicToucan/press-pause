@@ -1,7 +1,9 @@
+/** The words of the open page, saved with every letter. */
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { noteLetter, useArrivals } from '@/state/vault';
+import { noteLetter, useArrivals } from '@/state/files/vault';
 
 /** Where the words of a page go. */
 export type Store = {

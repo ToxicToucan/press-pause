@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs';
 
-import { today } from '@/domain/dates';
-import { blankEntry } from '@/domain/entry';
+import { today } from '@/domain/basics/dates';
+import { blankEntry } from '@/domain/journal/entry';
 import { openJournal } from '@/storage/journal';
 import { addSampleBasics } from '@/storage/sample';
 

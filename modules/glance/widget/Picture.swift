@@ -4,7 +4,7 @@ import UIKit
 /// The game's own cover, or the pixel art that stands in for one.
 struct GamePicture {
   var cover: UIImage?
-  /// Across. src/components/widget-art.ts makes 122 by 57 shades, with the subject on the right.
+  /// Across. src/components/pictures/widget-art.ts makes 122 by 57 shades, with the subject on the right.
   private static let columns = 122
 
   var art: UIImage?

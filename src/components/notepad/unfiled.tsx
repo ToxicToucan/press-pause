@@ -1,14 +1,17 @@
+/** The folder with notes that have no game yet. */
+
 import { useState } from 'react';
 
-import { textDocument } from '@/domain/document';
-import type { Game } from '@/domain/game';
-import { titleOf } from '@/domain/markdown';
-import { inFolder, samePage, type PageRef, type TreePage } from '@/domain/notepad';
-import { useInbox, useJournal } from '@/state/journal-provider';
+import { textDocument } from '@/domain/writing/document';
+import type { Game } from '@/domain/games/game';
+import { titleOf } from '@/domain/writing/markdown';
+import { inFolder, samePage, type PageRef, type TreePage } from '@/domain/writing/notepad';
+import { useJournal } from '@/state/journal-context';
+import { useInbox } from '@/state/records';
 import type { Thought } from '@/storage/inbox';
 
-import { MoveMenu, useGiveGame } from '../move-menu';
-import { useUndo } from '../undo';
+import { MoveMenu, useGiveGame } from '@/components/journal/move-menu';
+import { useUndo } from '@/components/ui/undo';
 import { noGame, type TreeControls } from './opened';
 import { useHeldMenu } from './page-menus';
 import { useTreeSource } from './tree-drag';

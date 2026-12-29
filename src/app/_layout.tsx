@@ -1,3 +1,9 @@
+/**
+ * The app starts here. It loads the fonts, opens the journal, puts on the theme, and lists every
+ * page with how it opens. A file in this folder is a page, and its name is the page's address:
+ * game/[id]/recap.tsx is /game/<some id>/recap.
+ */
+
 import { IBMPlexMono_400Regular } from '@expo-google-fonts/ibm-plex-mono/400Regular';
 import { IBMPlexMono_400Regular_Italic } from '@expo-google-fonts/ibm-plex-mono/400Regular_Italic';
 import { IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono/600SemiBold';
@@ -17,30 +23,24 @@ import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
 import FusionPixel12_Regular from '@/assets/fonts/fusion-pixel/fusion-pixel-12px-proportional-ja.ttf';
 import SlantPixel12_Regular from '@/assets/fonts/slant-pixel/slant-pixel-12px.ttf';
 
-import { ClockStripProvider } from '@/components/clock-strip';
-import { SheetContext } from '@/components/above-keys';
-import { ErrorScreen } from '@/components/error-screen';
-import { NeedsGame } from '@/components/missing-game';
-import { InPageColors } from '@/components/page-colors';
-import { AboveSessionBar } from '@/components/session-bar';
-import { ShareOpener } from '@/components/share-opener';
-import { ShownSessionProvider } from '@/components/shown-session';
-import { StripBackPage } from '@/components/strip-back';
-import { TourCard } from '@/components/tour';
-import { TourProvider } from '@/components/tour-spot';
-import { useBinSwitch } from '@/components/trash-bin';
-import { UndoProvider } from '@/components/undo';
-import { NewerJournalError } from '@/domain/errors';
+import { ClockStripProvider } from '@/components/tabs/clock-strip';
+import { SheetContext } from '@/components/writing/above-keys';
+import { ErrorScreen } from '@/components/ui/error-screen';
+import { NeedsGame } from '@/components/ui/missing-game';
+import { InPageColors } from '@/components/game/page-colors';
+import { AboveSessionBar } from '@/components/session/session-bar';
+import { ShareOpener } from '@/components/sharing/share-opener';
+import { ShownSessionProvider } from '@/components/session/shown-session';
+import { StripBackPage } from '@/components/tabs/strip-back';
+import { TourCard } from '@/components/tour/tour';
+import { TourProvider } from '@/components/tour/tour-spot';
+import { useBinSwitch } from '@/components/touch/trash-bin';
+import { UndoProvider } from '@/components/ui/undo';
+import { NewerJournalError } from '@/domain/basics/errors';
 import { useLockColors } from '@/state/app-lock';
 import { useFeel } from '@/state/feel';
-import {
-  JournalProvider,
-  useBuzz,
-  useEasyText,
-  useSavedTheme,
-  useSoundsOn,
-  useTrashBinOn,
-} from '@/state/journal-provider';
+import { JournalProvider } from '@/state/journal-provider';
+import { useBuzz, useEasyText, useSavedTheme, useSoundsOn, useTrashBinOn } from '@/state/preferences';
 import { useSounds } from '@/state/sounds';
 import { easyText, pixelText, resolveTheme, ThemeContext } from '@/theme';
 

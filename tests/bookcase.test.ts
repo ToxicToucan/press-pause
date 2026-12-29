@@ -18,7 +18,7 @@ import {
   toSlots,
   upClose,
   type Shelved,
-} from '@/domain/bookcase';
+} from '@/domain/shelves/bookcase';
 
 const size = boxSize(90);
 const shelf = (...words: string[]): Shelved[] =>
@@ -52,7 +52,11 @@ it('makes sections of two or more, only on a shelf with enough on it', () => {
   const few = shelf('a:cover:RPG', 'b:cover:RPG');
   expect(toSlots(inParts(few), size).slots.some(({ divider }) => divider)).toBe(false);
   const many = shelf('a:cover:RPG', 'b:cover:Puzzle', 'c:cover:RPG', 'd', 'e:cover:Puzzle', 'f:cover:Racing');
-  expect(inParts(many).map(({ id }) => id).join('')).toBe('acbedf');
+  expect(
+    inParts(many)
+      .map(({ id }) => id)
+      .join(''),
+  ).toBe('acbedf');
   const { slots } = toSlots(inParts(many), size);
   expect(slots.flatMap(({ divider }) => divider ?? [])).toEqual(['RPG', 'Puzzle', 'Other']);
 });
@@ -70,7 +74,10 @@ it('opens a gap where the held one would stand, and closes the one it left', () 
   expect(planLeave(planning)).toEqual(far.shifts);
   // Onto an empty shelf.
   const [held] = shelf('new');
-  expect(planDrop({ items: [], held: [held], size, divided: false }, 300)).toMatchObject({ spot: null, shifts: {} });
+  expect(planDrop({ items: [], held: [held], size, divided: false }, 300)).toMatchObject({
+    spot: null,
+    shifts: {},
+  });
 });
 
 it('puts a lying one on a stack', () => {
@@ -79,7 +86,10 @@ it('puts a lying one on a stack', () => {
   const planning = { items, held: [held], size, divided: false };
   expect(planDrop(planning, 100)).toMatchObject({ seats: [{ level: 2 }], shifts: {}, apart: false });
   // Put in front, it goes under them.
-  expect(planDrop(planning, 0)).toMatchObject({ seats: [{ level: 0 }], shifts: { a: { x: 0, y: -size.depth } } });
+  expect(planDrop(planning, 0)).toMatchObject({
+    seats: [{ level: 0 }],
+    shifts: { a: { x: 0, y: -size.depth } },
+  });
 });
 
 it('starts a new stack to the right of the last one, and keeps it there', () => {
@@ -114,7 +124,10 @@ it('shows only the back up close, flat and the right way around', () => {
   expect(back[5]).toBeCloseTo(1);
   expect([back[1], back[2], back[4], back[6]].every((part) => Math.abs(part) < 1e-9)).toBe(true);
   // A corner of it is drawn at the same spot without the depth.
-  const corner = ([a, , , , , e, , , , , , , x, y, , far]: number[]) => [(a * 40 + x) / far, (e * 60 + y) / far];
+  const corner = ([a, , , , , e, , , , , , , x, y, , far]: number[]) => [
+    (a * 40 + x) / far,
+    (e * 60 + y) / far,
+  ];
   const flat = laidFlat(back);
   expect(corner(flat)[0]).toBeCloseTo(corner(back)[0]);
   expect(corner(flat)[1]).toBeCloseTo(corner(back)[1]);
@@ -143,5 +156,10 @@ it('lands a little harder when it was let go in a hurry, and never too hard', ()
 });
 
 it('gives everyone the one lively bookcase, unless they chose none', () => {
-  expect([null, 'shelves', 'cozy', 'simple'].map(toShelfLook)).toEqual(['shelves', 'shelves', 'shelves', 'simple']);
+  expect([null, 'shelves', 'cozy', 'simple'].map(toShelfLook)).toEqual([
+    'shelves',
+    'shelves',
+    'shelves',
+    'simple',
+  ]);
 });

@@ -12,10 +12,10 @@ import { dirname, join, posix } from 'node:path';
 
 import { unzipSync } from 'fflate';
 
-import { blankConnection } from '@/domain/connection';
-import { blankEntry } from '@/domain/entry';
-import { createNamer, properties, prose, toFileName, wikiLink } from '@/domain/obsidian';
-import { blankPerson } from '@/domain/person';
+import { blankConnection } from '@/domain/world/connection';
+import { blankEntry } from '@/domain/journal/entry';
+import { createNamer, properties, prose, toFileName, wikiLink } from '@/domain/files/obsidian';
+import { blankPerson } from '@/domain/world/person';
 import { recordFile, syncFolder, type Disk } from '@/storage/folder-sync';
 import { openJournal, type Journal } from '@/storage/journal';
 import { obsidianExport, type ObsidianExport } from '@/storage/obsidian';

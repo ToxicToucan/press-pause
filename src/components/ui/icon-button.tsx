@@ -1,0 +1,59 @@
+/** A square button with a drawing in place of words. */
+
+import { Pressable, StyleSheet } from 'react-native';
+
+import { borderWidth, keyDepth, keyDown, keyUp, space, useStyles, useTheme, type Theme } from '@/theme';
+
+import { AppText } from './app-text';
+import { TabGlyph } from '@/components/tabs/tab-box';
+import type { TabIcon } from '@/components/tabs/tab-icons';
+
+type Props = {
+  icon: TabIcon;
+  label: string;
+  hint?: string;
+  /** A letter or two beside the drawing. */
+  note?: string;
+  noteFirst?: boolean;
+  onPress: () => void;
+};
+
+/** A small button with only a drawing. `label` is for VoiceOver. */
+export function IconButton({ icon, label, hint, note, noteFirst, onPress }: Props) {
+  const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
+  const words = note && (
+    <AppText variant="control" tone="onSurfaceRaised">
+      {note}
+    </AppText>
+  );
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.button, note !== undefined && styles.wide, pressed && styles.pressed]}>
+      {noteFirst && words}
+      <TabGlyph name={icon} color={colors.onSurfaceRaised} />
+      {!noteFirst && words}
+    </Pressable>
+  );
+}
+
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    button: {
+      width: 46,
+      minHeight: 46,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth,
+      ...keyUp(theme, keyDepth),
+      backgroundColor: theme.colors.surfaceRaised,
+    },
+    wide: { width: 'auto', flexDirection: 'row', gap: space.sm, paddingHorizontal: space.sm },
+    pressed: { opacity: 0.6, ...keyDown(theme, keyDepth) },
+  });

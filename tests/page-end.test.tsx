@@ -1,14 +1,20 @@
 import { act, render, screen, within } from '@testing-library/react-native';
 import { useState, type ReactNode } from 'react';
 
-import { Field } from '@/components/field';
-import { PageEnd } from '@/components/page-end';
-import { Panel } from '@/components/panel';
+import { Field } from '@/components/writing/field';
+import { PageEnd } from '@/components/page/page-end';
+import { Panel } from '@/components/page/panel';
 
 // These boxes stand by themselves, without a page of the app around them.
 jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useIsFocused: () => true }));
-jest.mock('@/components/use-dictation', () => ({
-  useDictation: () => ({ state: 'off', problem: null, toggle: () => {}, onTyped: () => {}, onCursor: () => {} }),
+jest.mock('@/components/writing/use-dictation', () => ({
+  useDictation: () => ({
+    state: 'off',
+    problem: null,
+    toggle: () => {},
+    onTyped: () => {},
+    onCursor: () => {},
+  }),
 }));
 
 const ends = () =>

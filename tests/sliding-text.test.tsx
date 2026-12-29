@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { SlidingTextOverPages } from '@/components/sliding-text';
+import { SlidingTextOverPages } from '@/components/ui/sliding-text';
 import { lineUp, look, slideNow, type Slider } from '@/state/one-at-a-time';
 
 beforeEach(() => jest.useFakeTimers());

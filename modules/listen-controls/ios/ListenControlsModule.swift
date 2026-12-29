@@ -66,7 +66,7 @@ public final class ListenControlsModule: Module {
       (center.skipForwardCommand, "forward"),
       (center.skipBackwardCommand, "back"),
     ]
-    // iOS draws the number in the arrows. The same as skipSeconds in src/domain/skip.ts.
+    // iOS draws the number in the arrows. The same as skipSeconds in src/domain/listen/skip.ts.
     center.skipForwardCommand.preferredIntervals = [5]
     center.skipBackwardCommand.preferredIntervals = [5]
     // With these on, iOS can show them in place of the arrows.

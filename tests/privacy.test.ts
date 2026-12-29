@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import credits from '@/assets/credits.json';
-import { privacy, privacyFor } from '@/domain/privacy';
+import { privacy, privacyFor } from '@/domain/app/privacy';
 
 import app from '../app.json';
 import { dependencies } from '../package.json';

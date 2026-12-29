@@ -1,3 +1,5 @@
+/** Opens anything the player wrote, to read. What it shows is in src/components/read. */
+
 import { useLocalSearchParams } from 'expo-router';
 
 import { ReadEntry } from '@/components/read/entry';
@@ -10,9 +12,9 @@ import {
   ReadSession,
   ReadThought,
 } from '@/components/read/others';
-import { Screen } from '@/components/screen';
-import type { ReadParams } from '@/components/world-links';
-import { useGame } from '@/state/journal-provider';
+import { Screen } from '@/components/page/screen';
+import type { ReadParams } from '@/components/journal/world-links';
+import { useGame } from '@/state/records';
 
 /** One thing the player wrote, whole, with Listen and Edit at the top. See `openRead`. */
 export default function ReadScreen() {

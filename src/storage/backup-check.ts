@@ -1,5 +1,10 @@
-import { readSheet } from '@/domain/map';
-import { photoIdOf } from '@/domain/picture';
+/**
+ * Which tables a backup has and in what order, and a check for rows that point at nothing.
+ * backup.ts uses both before a file is trusted.
+ */
+
+import { readSheet } from '@/domain/maps/map';
+import { photoIdOf } from '@/domain/pictures/picture';
 
 import type { SqlValue } from './database';
 import { migrations } from './migrations';

@@ -1,20 +1,23 @@
+/** The form for a playthrough. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { CheckRow } from '@/components/check-row';
-import { Chip, Chips } from '@/components/chip';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { SessionOpen } from '@/components/session-open';
-import { useUndo } from '@/components/undo';
-import { backTo } from '@/components/world-links';
-import { runKinds, type Run, type RunKind } from '@/domain/playthrough';
-import { useGame, useJournal, useLinks, useRuns } from '@/state/journal-provider';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { CheckRow } from '@/components/ui/check-row';
+import { Chip, Chips } from '@/components/ui/chip';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { SessionOpen } from '@/components/session/session-open';
+import { useUndo } from '@/components/ui/undo';
+import { backTo } from '@/components/journal/world-links';
+import { runKinds, type Run, type RunKind } from '@/domain/games/playthrough';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useLinks, useRuns } from '@/state/records';
 import { space } from '@/theme';
 
 export default function RunFormScreen() {

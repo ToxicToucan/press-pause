@@ -1,18 +1,20 @@
+/** The photos album. */
+
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { SwitchRow } from '@/components/switch-row';
-import { useTurn } from '@/components/use-turn';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { SwitchRow } from '@/components/ui/switch-row';
+import { useTurn } from '@/components/ui/use-turn';
 import { appInfo } from '@/config/app-info';
 import { hasLookup } from '@/state/lookup';
-import { usePhotoAlbum } from '@/state/journal-provider';
-import { askForAlbum, canReachAlbum } from '@/state/photo-album';
+import { usePhotoAlbum } from '@/state/preferences';
+import { askForAlbum, canReachAlbum } from '@/state/pictures/photo-album';
 
 /** Whether pictures go to an album in the iPhone's Photos too. */
 export default function AlbumScreen() {

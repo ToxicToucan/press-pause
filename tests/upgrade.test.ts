@@ -1,6 +1,6 @@
-import { cropOf, photoIdOf } from '@/domain/picture';
-import { goalsOf } from '@/domain/entry';
-import { sittingPlays } from '@/domain/play-time';
+import { cropOf, photoIdOf } from '@/domain/pictures/picture';
+import { goalsOf } from '@/domain/journal/entry';
+import { sittingPlays } from '@/domain/sessions/play-time';
 import { openJournal } from '@/storage/journal';
 import { latestSchemaVersion, migrations } from '@/storage/migrations';
 
@@ -29,7 +29,7 @@ it('brings a journal from format 7 along, photos and counters included', async (
   await old.close();
 
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
-  expect(latestSchemaVersion).toBe(36);
+  expect(latestSchemaVersion).toBe(37);
   const [game] = await journal.games.list();
   expect(game).toMatchObject({
     platform: 'Switch',
@@ -61,7 +61,9 @@ it('takes the goals of build 163 along: all of an open session, and what is left
     ${migrations.slice(0, 35).join('\n')}
     ${['open', 'ended', 'none']
       .map(
-        (game) => `INSERT INTO games (id, title, created_at, updated_at) VALUES ('${game}', '${game}', ${at}, ${at});
+        (
+          game,
+        ) => `INSERT INTO games (id, title, created_at, updated_at) VALUES ('${game}', '${game}', ${at}, ${at});
           INSERT INTO library_entries (game_id, created_at, updated_at) VALUES ('${game}', ${at}, ${at});
           INSERT INTO editions (id, game_id, platform, created_at, updated_at) VALUES ('e-${game}', '${game}', 'PC', ${at}, ${at});
           INSERT INTO playthroughs (id, game_id, edition_id, started_at, created_at, updated_at)

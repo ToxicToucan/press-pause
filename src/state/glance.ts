@@ -1,9 +1,17 @@
+/** Tells the widget, the Island and the Lock Screen what is new after each save. */
+
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 
-import { widgetArt } from '@/components/widget-art';
-import { glanceClock, glanceColors, glanceContent, glanceNext, type GlanceContent } from '@/domain/glance';
-import { nowPlaying, toNowPicked } from '@/domain/library';
-import { cropOf, photoIdOf, type Crop } from '@/domain/picture';
+import { widgetArt } from '@/components/pictures/widget-art';
+import {
+  glanceClock,
+  glanceColors,
+  glanceContent,
+  glanceNext,
+  type GlanceContent,
+} from '@/domain/app/glance';
+import { nowPlaying, toNowPicked } from '@/domain/games/library';
+import { cropOf, photoIdOf, type Crop } from '@/domain/pictures/picture';
 import type { Journal } from '@/storage/journal';
 import { resolveTheme, toThemeChoice } from '@/theme/themes';
 
@@ -26,6 +34,7 @@ export type Sent = {
   isNamedWhenLocked: boolean;
 };
 
+/** Gathers what the widget and the Island show now. */
 export async function readGlance(journal: Journal, now = Date.now()): Promise<Sent> {
   const { games, playTime, sessions, goings, entries, places, photos, settings } = journal;
   const [all, running, open, picked, theme, island, named, timer] = await Promise.all([

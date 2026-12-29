@@ -1,13 +1,15 @@
+/** About the app. */
+
 import { router } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Line } from '@/components/line';
-import { LinkRow } from '@/components/link-row';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Line } from '@/components/ui/line';
+import { LinkRow } from '@/components/ui/link-row';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
 import { appInfo } from '@/config/app-info';
 import { hasLookup } from '@/state/lookup';
 import { latestSchemaVersion } from '@/storage/migrations';

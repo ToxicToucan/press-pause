@@ -1,5 +1,5 @@
 import app from '../app.json';
-import { kindOfLink, toParcel, toSharedIn } from '@/domain/shared-in';
+import { kindOfLink, toParcel, toSharedIn } from '@/domain/files/shared-in';
 
 const read = (parts: object) => {
   const parcel = toParcel({ id: 'a-1', at: 5, pictures: [], ...parts });

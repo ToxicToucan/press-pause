@@ -1,3 +1,8 @@
+/**
+ * Picks colors from a cover that can still be read: every pair of words and background is checked
+ * for contrast.
+ */
+
 import type { Palette } from './theme';
 
 /** What a cover says about color. Small enough to save next to the cover it came from. */

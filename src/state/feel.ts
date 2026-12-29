@@ -1,3 +1,5 @@
+/** The small buzzes in the hand, and whether things may move. */
+
 import {
   ImpactFeedbackStyle,
   impactAsync,

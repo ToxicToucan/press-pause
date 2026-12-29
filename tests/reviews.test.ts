@@ -1,9 +1,9 @@
-import type { Game } from '@/domain/game';
-import { addUp } from '@/domain/numbers';
-import { parseParts, partsToOffer, toParts } from '@/domain/review';
-import { search } from '@/domain/search';
-import { toYears } from '@/domain/year';
-import { describeHours, describeYearPicture, fitTitle, yearPicture } from '@/domain/year-picture';
+import type { Game } from '@/domain/games/game';
+import { addUp } from '@/domain/games/numbers';
+import { parseParts, partsToOffer, toParts } from '@/domain/games/review';
+import { search } from '@/domain/journal/search';
+import { toYears } from '@/domain/games/year';
+import { describeHours, describeYearPicture, fitTitle, yearPicture } from '@/domain/pictures/year-picture';
 import { openJournal } from '@/storage/journal';
 import { readableCopy } from '@/storage/readable';
 
