@@ -125,7 +125,7 @@ const discoveryParts = (kind: EntryKind, { stage, needs, clues, solution }: Entr
 /** What the player wants to get done: to-dos they already have, and new ones. */
 export type Goals = { picked: string[]; added: string[] };
 
-export type NewEntry = Partial<EntryDetails> & {
+type NewEntry = Partial<EntryDetails> & {
   gameId: string;
   kind: EntryKind;
   text: string;

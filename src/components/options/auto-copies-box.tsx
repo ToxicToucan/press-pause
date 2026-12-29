@@ -20,7 +20,7 @@ const clock = (instant: string) =>
   new Date(instant).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
 /** What a copy is called in the list. */
-export const describeCopy = ({ madeAt, reason, games, entries }: JournalCopy) => ({
+const describeCopy = ({ madeAt, reason, games, entries }: JournalCopy) => ({
   label: `${describeDay(madeAt)}, ${clock(madeAt)}`,
   about: `${reasons[reason]}. ${games === 1 ? '1 game' : `${games} games`}, ${
     entries === 1 ? '1 note' : `${entries} notes`

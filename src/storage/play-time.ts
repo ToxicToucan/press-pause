@@ -22,7 +22,7 @@ import {
 } from './games';
 import { noteChange } from './state-changes';
 
-export type RunningGame = { gameId: string; title: string };
+type RunningGame = { gameId: string; title: string };
 
 /** The stopping point a session became. Without minutes, its time stays where it was. */
 type Kept = { id: string; minutes: number | null };

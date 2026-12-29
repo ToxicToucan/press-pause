@@ -3,7 +3,7 @@ import { inkOn } from './ink';
 import type { Palette, Theme } from './theme';
 
 /** The four colors of a box: its paper, a bright one, a light one and a dark one. */
-export type BoxColors = Palette['covers'][keyof Palette['covers']];
+type BoxColors = Palette['covers'][keyof Palette['covers']];
 
 /** From the player's own cover once its colors are known, or else those of the drawing on it. */
 export const boxColors = (own: string | null, drawn: BoxColors, dark: boolean): BoxColors => {

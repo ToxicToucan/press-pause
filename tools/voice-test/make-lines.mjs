@@ -5,9 +5,9 @@
 import { Buffer } from "node:buffer";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-import { letterSounds, unpackNumbers } from "../../src/domain/letter-sounds.ts";
-import { readAloud } from "../../src/domain/read-aloud.ts";
-import { toVoiceNumbers } from "../../src/domain/voice-sounds.ts";
+import { letterSounds, unpackNumbers } from "../../src/domain/listen/letter-sounds.ts";
+import { readAloud } from "../../src/domain/listen/read-aloud.ts";
+import { toVoiceNumbers } from "../../src/domain/listen/voice-sounds.ts";
 
 const here = (path) => new URL(path, import.meta.url);
 const voices = "../../assets/voices/";

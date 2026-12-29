@@ -22,7 +22,7 @@ import { PageScroll } from '@/components/page/page-scroll';
 import { SlidingText } from '@/components/ui/sliding-text';
 import { useMore } from '@/components/ui/use-more';
 
-export type RowPick = {
+type RowPick = {
   /** What it decides, for VoiceOver. */
   label: string;
   value: string;

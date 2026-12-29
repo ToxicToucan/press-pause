@@ -8,7 +8,7 @@ import { atOneDepth } from './opening-case';
 import { pieceOf } from './stand';
 
 export type Rect = { x: number; y: number; width: number; height: number };
-export type Moment = { dim: number; box: { x: number; y: number; scale: number; opacity: number; lid: number }; thing: { x: number; y: number; scaleX: number; scaleY: number; turn: number; opacity: number } };
+type Moment = { dim: number; box: { x: number; y: number; scale: number; opacity: number; lid: number }; thing: { x: number; y: number; scaleX: number; scaleY: number; turn: number; opacity: number } };
 
 /** When each part begins and how long it takes, in ms. */
 const comes = 210;
@@ -21,7 +21,7 @@ const openLid = 158;
 /** A box that was opened before it came. */
 const openedLid = 134;
 
-export type IntoPlan = {
+type IntoPlan = {
   /** The box, laid out where it waits over the console. */
   box: Rect;
   thing: { width: number; height: number };

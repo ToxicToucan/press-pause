@@ -83,7 +83,7 @@ export function consoleArtOf(platform: string | null, hasJokes: boolean): Consol
   return id !== null && Object.hasOwn(files, id) ? (files[id]() as ConsoleArt) : null;
 }
 
-export type ConsoleLook = { isOn: boolean; isLidUp?: boolean };
+type ConsoleLook = { isOn: boolean; isLidUp?: boolean };
 
 function dotsOf(art: ConsoleArt, { isOn, isLidUp }: ConsoleLook): Dots {
   const dots: Dots = ((isLidUp && art.open) || art.picture).map((row) => [...row].map((dot) => art.colors[dot] ?? null));

@@ -8,8 +8,8 @@ export type BoardView = BoardSpot & { zoom: number };
 export type Board = { cards: BoardCard[]; view: BoardView | null };
 
 export const cardSize = { width: 108, height: 122 };
-export const leastZoom = 0.35;
-export const mostZoom = 1.6;
+const leastZoom = 0.35;
+const mostZoom = 1.6;
 /** Far enough for hundreds of cards, and near enough that nobody gets lost. */
 const farthest = 6000;
 
@@ -116,7 +116,7 @@ export type StringShape = {
   middle: BoardSpot;
 };
 
-export function shapeString(from: BoardSpot, to: BoardSpot, away = 0): StringShape {
+function shapeString(from: BoardSpot, to: BoardSpot, away = 0): StringShape {
   const long = Math.hypot(to.x - from.x, to.y - from.y) || 1;
   const bend = {
     x: (from.x + to.x) / 2 - ((to.y - from.y) / long) * away * 2,

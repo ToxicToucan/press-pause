@@ -1,7 +1,7 @@
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
 /** So long that a player may not remember where they were. */
-export const longBreak = 21;
+const longBreak = 21;
 
 /** Nobody counts in days after a while. */
 const roughly = (days: number): [count: number, unit: string] =>

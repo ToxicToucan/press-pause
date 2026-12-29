@@ -30,7 +30,7 @@ const formatVersion = 2;
 
 type BackupTools = Pick<RecordTools, 'now' | 'digest'>;
 
-export type Backup = {
+type Backup = {
   format: typeof formatName;
   formatVersion: number;
   /** The journal format the rows came from. */

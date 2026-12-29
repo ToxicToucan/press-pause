@@ -108,7 +108,7 @@ export const readSession = (session: Session, entries: Entry[]): Reading =>
     ['next', goingLabel, nextOf(session, entries)],
   ]);
 
-export type Facts = [label: string, value: string][];
+type Facts = [label: string, value: string][];
 
 /** What is known about someone in a word or two each. */
 export const factsOf = ({ affiliation, status, firstMet, lastSeen }: Person): Facts =>

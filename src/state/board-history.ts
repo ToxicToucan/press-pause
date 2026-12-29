@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** One change, and how to go back and forth over it. */
-export type Step = { undo: () => Promise<unknown>; redo: () => Promise<unknown> };
+type Step = { undo: () => Promise<unknown>; redo: () => Promise<unknown> };
 
 type History = { done: Step[]; undone: Step[] };
 

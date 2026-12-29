@@ -1,7 +1,7 @@
 import { space, type TextStyles } from './style';
 
 /** Leaves room for the glow around each cover. */
-export const coverGap = 20;
+const coverGap = 20;
 export const rowGap = space.lg;
 
 /** Covers and titles get hard to make out below this. */
@@ -10,7 +10,7 @@ const minCover = 88;
 const minFullCover = 130;
 const heightPerWidth = 75 / 56;
 
-export type Shelf = {
+type Shelf = {
   columns: number;
   coverWidth: number;
   /** One small title line, to leave the height to the covers. */

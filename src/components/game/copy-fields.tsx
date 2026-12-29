@@ -5,7 +5,7 @@ import { Field } from '@/components/writing/field';
 import { PlatformField } from './platform-field';
 
 /** A copy as typed. The year becomes a number on Save. */
-export type TypedCopy = Omit<CopyDetails, 'releaseYear'> & { releaseYear: string };
+type TypedCopy = Omit<CopyDetails, 'releaseYear'> & { releaseYear: string };
 
 export const typedCopy = (copy?: CopyDetails): TypedCopy => ({
   platform: copy?.platform ?? null,

@@ -10,7 +10,7 @@ import { Chip, Chips } from '@/components/ui/chip';
 import { Field } from '@/components/writing/field';
 import { usePickedFirst } from '@/components/ui/picked-first';
 
-export type PlaceValue = { place: string | null; placeId: string | null };
+type PlaceValue = { place: string | null; placeId: string | null };
 
 type Props = PlaceValue & {
   gameId: string;

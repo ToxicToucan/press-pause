@@ -35,7 +35,7 @@ export type KeptFile = {
 export type RawPage = { name: string; text: string; gameId: string | null };
 
 /** What came in from the folder for one page. */
-export type Arrival = {
+type Arrival = {
   ref: WrittenPage;
   /** What the app said when both were compared. Anything newer is left alone until next time. */
   before: RawPage;
@@ -44,7 +44,7 @@ export type Arrival = {
 };
 
 /** Something that has no page in the app yet. */
-export type Newcomer = {
+type Newcomer = {
   kind: 'entry' | 'person' | 'place' | 'thought';
   gameId: string | null;
   name: string;

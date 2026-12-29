@@ -115,7 +115,7 @@ function GlowingCover({
 }
 
 /** Holding a game picks it up, and holding it still opens its menu. VoiceOver has actions for both. */
-export type Holding = {
+type Holding = {
   onMenu: () => void;
   onHold: () => void;
   moves: { label: string; onPress: () => void }[];

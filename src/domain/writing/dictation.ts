@@ -1,5 +1,5 @@
 /** What was heard so far. `live` can still change while the player talks. */
-export type Heard = { done: string; live: string };
+type Heard = { done: string; live: string };
 
 export const nothingHeard: Heard = { done: '', live: '' };
 

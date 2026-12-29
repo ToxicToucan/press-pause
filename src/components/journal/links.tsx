@@ -28,10 +28,10 @@ import { buttonRow } from '@/components/session/session-button';
 /** Only the ids that matter, for the address of the link page. */
 export type LinkParams = { id: string; link?: string; person?: string; place?: string; entry?: string };
 
-export const writeLink = (params: LinkParams) => router.push({ pathname: '/game/[id]/link', params });
+const writeLink = (params: LinkParams) => router.push({ pathname: '/game/[id]/link', params });
 
 /** Opens web pages over the app, so closing one comes back to the same spot. */
-export function useBrowser() {
+function useBrowser() {
   const [failed, setFailed] = useState(false);
   const open = (address: string) => {
     setFailed(false);

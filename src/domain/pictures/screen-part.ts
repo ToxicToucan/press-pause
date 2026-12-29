@@ -23,10 +23,10 @@ export function boxBetween(from: Point, to: Point, shown: Size, picture: Size): 
 }
 
 /** How the picture lies in the room there is: its scale, and where its left top corner is. */
-export type Lying = { scale: number; left: number; top: number };
+type Lying = { scale: number; left: number; top: number };
 /** How far the player zoomed in, and the point of the picture in the middle. */
 export type Look = { zoom: number; x: number; y: number };
-export const mostZoom = 6;
+const mostZoom = 6;
 /** Room around the whole picture, so a finger reaches the corners of a box at its edge. */
 const edge = 14;
 export const wholePicture = (picture: Size): Look => ({

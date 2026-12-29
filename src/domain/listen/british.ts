@@ -109,7 +109,7 @@ const lighterEnd = (word: string, phones: string[]) =>
     ? phones.map((phone, at) => (/^(?:EH|AO)[02]$/.test(phone) && phones[at + 1] === 'R' ? 'AH0' : phone))
     : phones;
 
-export function toBritish(word: string, american: string[]): string[] {
+function toBritish(word: string, american: string[]): string[] {
   const phones = lighterEnd(word, american);
   const said: string[] = [];
   phones.forEach((phone, at) => {

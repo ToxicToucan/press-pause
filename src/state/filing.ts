@@ -3,7 +3,7 @@ import { ValidationError } from '@/domain/basics/errors';
 import { blankPerson, findPerson } from '@/domain/world/person';
 import type { Journal } from '@/storage/journal';
 
-export type Named = { name: string; about: string | null; place?: string | null; placeId?: string | null };
+type Named = { name: string; about: string | null; place?: string | null; placeId?: string | null };
 /** What happened, how to take it back, and how to look at it. */
 export type Filed = { message: string; undo: () => Promise<unknown>; open: () => void };
 

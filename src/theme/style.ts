@@ -1,5 +1,5 @@
 /** Each weight is its own font file, so never combine these with fontWeight. */
-export const fonts = {
+const fonts = {
   /** Titles, buttons and tabs. */
   title: 'DepartureMono_400Regular',
   /** Everything else, unless the player asks for text that is easier to read. */

@@ -126,7 +126,7 @@ export const touches = ({ fromId, toId }: Pick<ConnectionDetails, 'fromId' | 'to
 export const otherEnd = ({ fromId, toId }: Pick<ConnectionDetails, 'fromId' | 'toId'>, personId: string) =>
   fromId === personId ? toId : fromId;
 
-export const sameEnds = (
+const sameEnds = (
   a: Pick<ConnectionDetails, 'fromId' | 'toId'>,
   b: Pick<ConnectionDetails, 'fromId' | 'toId'>,
 ) => touches(a, b.fromId) && touches(a, b.toId) && b.fromId !== b.toId;

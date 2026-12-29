@@ -7,7 +7,7 @@ import { readFinishes } from './play-time';
 
 /** `at` is only there to put one back as it was. */
 type MonthRow = Pick<HandMonth, 'month' | 'isIn'> & { at?: string };
-export type YearChange = {
+type YearChange = {
   gameId: string;
   year: number;
   months: MonthRow[];

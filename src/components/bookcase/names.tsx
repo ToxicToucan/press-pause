@@ -13,7 +13,7 @@ import { useSteadyScroll } from '@/components/page/steady-scroll';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { useWood } from './board';
 
-export type BookcaseName<Id extends string> = {
+type BookcaseName<Id extends string> = {
   id: Id;
   name: string;
   /** For a collection, which may have none. */

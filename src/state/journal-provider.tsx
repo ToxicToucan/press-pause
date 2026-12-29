@@ -456,7 +456,7 @@ const savedEasyText = async (journal: Journal) => (await journal.settings.get('e
 export const useEasyText = () => useLooksOf(savedEasyText);
 
 /** Covers, or a plain list. */
-export type LibraryView = 'covers' | 'list';
+type LibraryView = 'covers' | 'list';
 
 const savedLibraryView = async (journal: Journal): Promise<LibraryView> =>
   (await journal.settings.get('libraryView')) === 'list' ? 'list' : 'covers';

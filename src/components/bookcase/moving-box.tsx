@@ -1,5 +1,5 @@
 import { useEffect, type PropsWithChildren } from 'react';
-import { StyleSheet, View, type Animated as RNAnimated, type ViewStyle } from 'react-native';
+import { View, type Animated as RNAnimated, type ViewStyle } from 'react-native';
 import Moving, {
   useAnimatedStyle,
   useFrameCallback,

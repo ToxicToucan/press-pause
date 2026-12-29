@@ -33,7 +33,7 @@ export type TimelineChange = Pick<ChangeMark, 'was' | 'state' | 'at' | 'source'>
 };
 
 /** What the journal knows about one playthrough, with the hidden parts already taken out. */
-export type TimelineRecords = {
+type TimelineRecords = {
   game: Game;
   runs: Run[];
   entries: Entry[];
@@ -404,7 +404,7 @@ const noon = (day: string) => {
 };
 const isWholeDay = (day: string) => day.length === 10;
 
-export type Break = { from: string; to: string };
+type Break = { from: string; to: string };
 
 /**
  * Every long time without anything. It takes every day of the game and not the filtered ones, or a

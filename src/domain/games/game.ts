@@ -145,7 +145,7 @@ export type Playthrough = {
   startedAt: string;
 };
 
-export const maxTitleLength = 200;
+const maxTitleLength = 200;
 export const maxDetailLength = 60;
 const maxReviewLength = 20_000;
 

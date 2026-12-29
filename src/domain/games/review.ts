@@ -37,7 +37,7 @@ export const longestPartName = 30;
 const mostParts = 12;
 
 /** Offered to someone who has no parts of their own yet. */
-export const partIdeas = ['Story', 'Gameplay', 'Music', 'Looks'];
+const partIdeas = ['Story', 'Gameplay', 'Music', 'Looks'];
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 

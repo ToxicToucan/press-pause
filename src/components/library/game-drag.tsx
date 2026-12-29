@@ -84,7 +84,7 @@ const slowTapMs = 340;
 const dragsAt = 6;
 
 /** A shelf of the bookcase, which knows where its games go better than a row of covers does. */
-export type ShelfPlanner = {
+type ShelfPlanner = {
   /** What a drop with the middle of the held box there would do. `pose` is for each of them. */
   plan: (held: Game[], poses: Pose[], at: Point) => Plan;
   /** How the others close up without them. */
@@ -176,7 +176,7 @@ const nameStep = 8;
 /** A finger that hasn't moved for this long is at rest. */
 const restsMs = 90;
 /** Another shelf takes a box only after this long, or it would land on some shelf by accident. */
-export const takesMs = 400;
+const takesMs = 400;
 /** The little console draws a box in from here. */
 const miniReach = { over: 16, near: 60 };
 /** Close to an edge things start to scroll. The heading of the page takes up more at the top. */

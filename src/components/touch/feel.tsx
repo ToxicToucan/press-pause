@@ -43,7 +43,7 @@ export const boxHoldMs = 260;
 /** A tap is over before it starts to grow. */
 const growsAfterMs = 80;
 /** How much larger it is by then. */
-export const grownBy = 0.09;
+const grownBy = 0.09;
 
 /** Grows while a finger is on it, until it is held for long enough. */
 export function useGrowing(by = grownBy) {

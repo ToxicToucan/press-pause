@@ -26,7 +26,7 @@ import {
 import { hushSounds } from './sounds';
 import { within } from './within';
 
-export type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
+type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
 
 /** Voices live on the phone, so nothing is sent anywhere. */
 const phoneVoices = async (): Promise<PhoneVoice[]> =>

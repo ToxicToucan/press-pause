@@ -677,7 +677,7 @@ export function isLikeName(a: string, b: string): boolean {
 
 export type Known = { id: string; names: string[] };
 /** Whether the journal has it already. `like` has to be asked, because two names can be that close. */
-export type Match<T> = { is: 'new' } | { is: 'same' | 'like'; known: T };
+type Match<T> = { is: 'new' } | { is: 'same' | 'like'; known: T };
 
 export function findKnown<T extends Known>(name: string, known: T[]): Match<T> {
   const same = known.find(({ names }) => names.some((other) => isSameName(other, name)));

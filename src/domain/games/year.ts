@@ -240,7 +240,7 @@ export function busiestMonth(list: GameYear[]): { month: number; count: number }
   return { month: months[0].month, count: first };
 }
 
-export type LookBack = {
+type LookBack = {
   /** The best rated, three at most. */
   favorites: GameYear[];
   firstBeaten: { game: Game; month: number } | null;

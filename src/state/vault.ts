@@ -14,7 +14,7 @@ import { draftKeeperOf } from './drafts';
 import { vaultFolder } from './vault-folder';
 
 /** How the switch "Keep notes in Obsidian" is doing. */
-export type VaultState =
+type VaultState =
   | { is: 'off' }
   /** Nothing is known yet, or it is looking right now. */
   | { is: 'working' }

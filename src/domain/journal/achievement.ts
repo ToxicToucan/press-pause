@@ -63,7 +63,7 @@ export function progressOf(entry: Pick<Entry, 'text' | 'counter' | 'steps' | 'do
 }
 
 /** Its to-do is done, so all that is left is saying so. */
-export const isReady = (achievement: Achievement, entries: Entry[]): boolean => {
+const isReady = (achievement: Achievement, entries: Entry[]): boolean => {
   const entry = entries.find(({ id }) => id === achievement.entryId);
   return !achievement.earnedOn && entry !== undefined && progressOf(entry).isDone;
 };

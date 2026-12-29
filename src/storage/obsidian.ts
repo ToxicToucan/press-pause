@@ -74,7 +74,7 @@ export type KeptPage = {
 };
 
 /** How the folder looks right now, so that a page stays where the player put it. */
-export type KeptFolder = {
+type KeptFolder = {
   /** Where a page is, without .md, for as long as it is still called that in the app. */
   find: (id: string, name: string) => string | null;
   /** Where it was last, whatever it is called now. */

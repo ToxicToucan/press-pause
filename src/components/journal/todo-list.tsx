@@ -17,7 +17,7 @@ import { openGame } from "@/components/library/game-card";
 import { openRead } from "./world-links";
 
 /** What can be done to any of them, by whoever shows the page. */
-export type TodoActions = {
+type TodoActions = {
   onToggle: (todo: Entry) => void;
   onCount: (todo: Entry, amount: number) => void;
   onHold: (todo: Entry) => void;

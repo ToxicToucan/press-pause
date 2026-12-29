@@ -86,7 +86,7 @@ export async function checkPeople(sql: Sql, gameId: string, ids: string[]): Prom
 }
 
 /** `place` is what was typed, when `placeId` isn't set. */
-export type PersonInput = PersonDetails & { place?: string | null };
+type PersonInput = PersonDetails & { place?: string | null };
 
 export function createPersonRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;

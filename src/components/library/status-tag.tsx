@@ -5,7 +5,7 @@ import type { PlayState } from '@/domain/games/game';
 import { borderWidth, useTheme } from '@/theme';
 
 /** A play state, or a list a game can be on besides it. */
-export type Tag = PlayState | 'favorite' | 'upNext';
+type Tag = PlayState | 'favorite' | 'upNext';
 
 /** The triangle that means go. Only a button has it, or a tag would look like one. */
 export const goIcon = 'M1 1H3v1H5v1H7v1H9v1H10v1H9v1H7v1H5v1H3v1H1z';

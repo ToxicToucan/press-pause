@@ -7,7 +7,7 @@ import { wallOf, woodOf, type Wood } from '@/theme/wood';
 import { AppText } from '@/components/ui/app-text';
 
 /** The board games stand on. */
-export const boardTop = 15;
+const boardTop = 15;
 export const boardFront = 26;
 /** From the middle of the board, where boxes stand, to its lower edge. */
 export const underBox = boardFront + 8;

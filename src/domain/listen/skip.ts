@@ -2,7 +2,7 @@
 export const skipSeconds = 5;
 
 /** A moment in what is read: a line, and the seconds into it. */
-export type Spot = { index: number; seconds: number };
+type Spot = { index: number; seconds: number };
 
 /** The spot `by` seconds further on, or back when it is below 0. Null when that is past the last line. */
 export function jump(from: Spot, by: number, lengthOf: (index: number) => number, count: number): Spot | null {

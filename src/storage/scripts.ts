@@ -283,7 +283,7 @@ async function readPage(
 
 export type NoteRef = Pick<ScriptNote, 'source' | 'sourceId'>;
 /** Everything Undo needs to put a note back. */
-export type TakenNote = { id: string; row: Record<string, string | number | null> };
+type TakenNote = { id: string; row: Record<string, string | number | null> };
 
 /** Scripts for videos, and links to what the player wants to use in them. */
 export function createScriptRepository(db: Database, { now, newId }: RecordTools) {

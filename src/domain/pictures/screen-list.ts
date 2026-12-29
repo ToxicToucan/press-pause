@@ -28,7 +28,7 @@ export type ListRow = {
   change: number | null;
 };
 
-export type ScreenList = {
+type ScreenList = {
   /** The journal has one with nearly the same name, which only the player can tell apart. */
   ask: ListRow[];
   fresh: ListRow[];
@@ -70,7 +70,7 @@ export function listOf(names: ScreenName[], had: Had[], choices: Choices): Scree
   return list;
 }
 
-export type ToSave = {
+type ToSave = {
   names: { name: string; amount: number | null; about: string | null }[];
   amounts: { id: string; amount: number }[];
   /** Questions without an answer. These are left out. */

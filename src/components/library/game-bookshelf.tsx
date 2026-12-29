@@ -28,7 +28,7 @@ import { photoIdOf } from '@/domain/pictures/picture';
 import { boxKinds, highestBox } from '@/domain/shelves/box-kinds';
 import { shortPlatform } from '@/domain/games/platform';
 import type { Pose } from '@/domain/shelves/shelf';
-import { buzz, isStill } from '@/state/feel';
+import { isStill } from '@/state/feel';
 import { useConsoleJokes, useShelfGlow } from '@/state/journal-provider';
 import { usePhoto } from '@/state/photos';
 import { useTheme } from '@/theme';

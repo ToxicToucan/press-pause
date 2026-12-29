@@ -13,7 +13,7 @@ export const openUrl = (url: string) =>
   void (/^https?:/i.test(url) ? openBrowserAsync(url) : openURL(url)).catch(() => undefined);
 
 /** Everything in a game that a [[link]] can go to. Empty while it loads, and without a game. */
-export function useTargets(gameId: string): Target[] | null {
+function useTargets(gameId: string): Target[] | null {
   const entries = useEntries(gameId);
   const people = usePeople(gameId);
   const places = usePlaces(gameId);

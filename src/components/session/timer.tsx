@@ -35,7 +35,7 @@ const useNow = (ticking: boolean) => useSyncExternalStore(ticking ? everySecond 
  * Where a game's session stands. `forgotten` means the timer was left on for hours, and `untimed`
  * is a session without a clock, for players who turned it off in Options.
  */
-export type SessionState = 'none' | 'playing' | 'paused' | 'forgotten' | 'untimed';
+type SessionState = 'none' | 'playing' | 'paused' | 'forgotten' | 'untimed';
 
 /** The session of a game and its clock, kept up to date. Undefined while it loads. */
 export function useSessionClock(gameId: string) {

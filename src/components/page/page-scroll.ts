@@ -7,7 +7,7 @@ import { useArranging, type Arranger } from '@/components/touch/arrange';
 import type { Bin, Binning } from '@/components/touch/trash-bin';
 
 /** The page something is on, for lists in it that can be reordered. */
-export type PageScrollControls = {
+type PageScrollControls = {
   scroller: RefObject<ScrollViewInstance | null>;
   /** How far it is scrolled. */
   place: () => number;

@@ -8,7 +8,7 @@ import { SlidingText } from '@/components/ui/sliding-text';
 import { tabIcons, type TabIcon } from './tab-icons';
 
 /** The side of a tab that has the line. The open tab is the gap in it. */
-export type Edge = 'top' | 'bottom' | 'left' | 'right';
+type Edge = 'top' | 'bottom' | 'left' | 'right';
 
 /** Between one tab and the next. The line runs on through it. */
 export const tabGap = 4;

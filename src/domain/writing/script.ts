@@ -271,7 +271,7 @@ export const secondsToSay = (text: string, speed: TalkSpeed): number =>
   Math.round((countWords(text) / talkSpeeds[speed].words) * 60);
 
 /** How many things there are to say: every line with words on it. */
-export const countPoints = (text: string): number =>
+const countPoints = (text: string): number =>
   text.split('\n').filter((line) => countWords(line) > 0).length;
 
 /** Such as 3:36. */

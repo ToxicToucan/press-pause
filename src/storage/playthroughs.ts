@@ -34,7 +34,7 @@ type RunRow = {
   play_minutes: number;
 };
 
-export type NewRun = RunDetails & {
+type NewRun = RunDetails & {
   /** Copies the wikis, guides and videos saved for the whole game. */
   keepLinks: boolean;
 };

@@ -72,7 +72,7 @@ export const stances: Record<Pose, Stance> = {
 };
 
 /** Things further away look smaller, as if seen from this many points. */
-export const eyeAt = 700;
+const eyeAt = 700;
 
 /**
  * The whole box, seen a little from above. It swings around a point near its top when it is carried. One
@@ -128,7 +128,7 @@ export function isSeen(matrix: Matrix, zoom = 1): boolean {
 }
 
 /** How far the front swings open around the spine, like the lid of a case. */
-export const lidOpens = 148;
+const lidOpens = 148;
 /** The front of a box as a lid, open from 0 to 1, or the inside of it. */
 export function lidMatrix(box: Matrix, { width, depth }: BoxSize, open: number, isInside: boolean): Matrix {
   'worklet';
@@ -137,7 +137,7 @@ export function lidMatrix(box: Matrix, { width, depth }: BoxSize, open: number, 
 }
 
 /** Where a point of a flat view is seen, from the middle of the box. */
-export function seenAt(m: Matrix, x: number, y: number) {
+function seenAt(m: Matrix, x: number, y: number) {
   'worklet';
   const far = m[3] * x + m[7] * y + m[15];
   return { x: (m[0] * x + m[4] * y + m[12]) / far, y: (m[1] * x + m[5] * y + m[13]) / far };
@@ -156,9 +156,6 @@ export const sideSize = (side: Side, { width, height, depth }: BoxSize) =>
       ? { width, height: depth }
       : { width: depth, height };
 
-/** What a picture on a spine has to fill, at any size. */
-export const spineShape = sideSize('spine', boxSize(100));
-
 /** The room a resting box takes, from left to right and from the board up. */
 export function roomOf({ width, height, depth }: BoxSize, pose: Pose) {
   if (pose === 'lying') return { wide: height + 4, tall: depth };
@@ -170,11 +167,11 @@ export function roomOf({ width, height, depth }: BoxSize, pose: Pose) {
 }
 
 /** How many lying ones make one stack. */
-export const stackSize = 3;
+const stackSize = 3;
 /** How much longer than the one under it a lying box can be. */
 const overhang = 6;
 /** Fewer than this need no dividers. */
-export const leastDivided = 6;
+const leastDivided = 6;
 const dividerWidth = 30;
 
 export type Shelved = {

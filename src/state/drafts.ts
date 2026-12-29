@@ -166,7 +166,7 @@ export function createDraftKeeper(drafts: DraftRepository) {
   };
 }
 
-export type DraftKeeper = ReturnType<typeof createDraftKeeper>;
+type DraftKeeper = ReturnType<typeof createDraftKeeper>;
 
 const keepers = new WeakMap<DraftRepository, DraftKeeper>();
 

@@ -15,7 +15,7 @@ const twoPages = 640;
 /** How wide a box is next to its height, and how deep one half of its case next to its width. */
 export type CaseBuild = { shape: number; depth: number };
 /** An everyday case. The player picked how thick it is. */
-export const everydayCase: CaseBuild = { shape: 56 / 75, depth: 0.15 };
+const everydayCase: CaseBuild = { shape: 56 / 75, depth: 0.15 };
 /** A thinner one couldn't show where its halves meet, and a thicker one looks like a box. */
 export const caseBuildOf = ([wide, high, deep]: readonly [number, number, number]): CaseBuild => ({
   shape: wide / high,

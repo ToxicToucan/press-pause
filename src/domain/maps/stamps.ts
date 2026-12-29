@@ -37,7 +37,7 @@ export function stampAt(icon: StampIcon, { across, down }: Drawing, { x, y }: Sp
 /** One saved without a state is closed. */
 export const stateOf = ({ state }: Stamp): DoorState => (state && state in doors ? state : 'closed');
 
-export const nextState = (door: Stamp): DoorState =>
+const nextState = (door: Stamp): DoorState =>
   doorStates[(doorStates.indexOf(stateOf(door)) + 1) % doorStates.length];
 
 /** What it is called, such as "door, locked". */
@@ -75,7 +75,7 @@ export const spotOf = (
   y: y / down,
 });
 
-export type Stairs = {
+type Stairs = {
   stamp: Stamp;
   spot: Spot;
   to: GameMap | null;

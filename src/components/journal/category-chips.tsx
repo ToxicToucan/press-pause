@@ -8,7 +8,7 @@ import { Chip, SideChips } from '@/components/ui/chip';
 import { usePickedFirst } from '@/components/ui/picked-first';
 
 export const categoryIds = ['misc', 'mystery', 'item', 'place', 'person', 'puzzle', 'code', 'power'] as const;
-export type Category = (typeof categoryIds)[number];
+type Category = (typeof categoryIds)[number];
 
 type Props = {
   /** A category, or the id of one of the player's own tabs. */

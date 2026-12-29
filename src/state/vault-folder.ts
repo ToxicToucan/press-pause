@@ -2,7 +2,7 @@ import { requireOptionalNativeModule, type NativeModule } from 'expo';
 
 import type { VaultFile } from '@/storage/vault';
 
-export type OpenedFolder = {
+type OpenedFolder = {
   isOpen: boolean;
   /** What the picked folder is called. */
   name?: string;

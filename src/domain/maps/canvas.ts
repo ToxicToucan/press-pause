@@ -45,7 +45,7 @@ export const firstPart = ({ across, down, left, top, wide, tall }: Canvas) => ({
   height: tall / down,
 });
 
-export const grownGrid = ({ across, down }: Grid, by: Growth): Grid => ({
+const grownGrid = ({ across, down }: Grid, by: Growth): Grid => ({
   across: across + by.left + by.right,
   down: down + by.top + by.bottom,
 });

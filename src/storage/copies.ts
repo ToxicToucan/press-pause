@@ -16,7 +16,7 @@ export type CopyReason = 'day' | 'update' | 'asked';
 export type JournalCopy = { id: number; madeAt: string; reason: CopyReason; games: number; entries: number };
 
 /** Files next to each other in a folder only the app sees. */
-export type CopyFiles = {
+type CopyFiles = {
   /** Where the journal itself is. */
   journal: string;
   /** Where a file in the folder is. */

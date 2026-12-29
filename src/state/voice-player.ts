@@ -106,7 +106,7 @@ export function putVoiceAway(): void {
 /** Seconds before the phone's voice steps in. A slow phone can need longer for a line than it takes to say. */
 export const longestWait = (text: string) => 30 + text.length / 10;
 
-export type DownloadedSpeaker = {
+type DownloadedSpeaker = {
   /** False when the line has letters these voices can't read, so the phone's voice should. */
   canSay: (text: string) => boolean;
   /** `from` is how many seconds of it to leave out. */

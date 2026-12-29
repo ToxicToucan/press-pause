@@ -22,7 +22,7 @@ export type BannerOverlay = {
   shadeUnderClock: string;
 };
 
-export type BannerArt = CoverArt & BannerOverlay;
+type BannerArt = CoverArt & BannerOverlay;
 
 const painted = new Map<string, Shade[][]>();
 

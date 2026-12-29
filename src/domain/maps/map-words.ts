@@ -4,7 +4,7 @@ import { isExplored } from './fog';
 import type { GameMap, Spot } from './map';
 import { spotOf, stateOf, type Stamp } from './stamps';
 
-export type Label = Extract<Shape, { kind: 'label' }>;
+type Label = Extract<Shape, { kind: 'label' }>;
 
 /** Longer ones would cover the map. */
 export const longestLabel = 40;

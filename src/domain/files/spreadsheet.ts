@@ -64,7 +64,7 @@ export type GameValues = Pick<
     /** The names of its collections. */
     collections: string[];
   };
-export type GameField = keyof GameValues;
+type GameField = keyof GameValues;
 type Value = GameValues[GameField];
 
 export type LibraryGame = Game & {

@@ -23,7 +23,7 @@ export type Pixels = {
 /** Where the squares lie on the picture, in its pixels. */
 type Lattice = { left: number; top: number; wide: number; tall: number };
 
-export type ReadChoices = {
+type ReadChoices = {
   /** Spots the player tapped, from 0 to 1 across and down, and what each makes of its area. */
   taps?: MapTap[];
   /** What the player says a color is, by its place in the palette. */

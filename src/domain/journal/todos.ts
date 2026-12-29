@@ -3,7 +3,7 @@ import type { Game } from "@/domain/games/game";
 import { filterGames, sortGames } from "@/domain/games/library";
 
 /** How many a game shows at once, so that a page of them never feels like a list of chores. */
-export const todosAtFirst = 3;
+const todosAtFirst = 3;
 
 /** The to-dos of one game: its goals in the order they were set, then as on its own page. A ticked one stays put. */
 function sortTodos(entries: Entry[]): Entry[] {

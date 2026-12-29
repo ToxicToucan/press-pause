@@ -1,5 +1,5 @@
 /** What a report says about the app and the phone. Nothing here may ever come from the journal. */
-export type ReportFacts = {
+type ReportFacts = {
   app: string;
   version: string;
   /** Null in Expo Go and the browser, which have no build of their own. */

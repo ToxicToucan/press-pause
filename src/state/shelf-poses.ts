@@ -60,5 +60,3 @@ export function useShelfPoses(onFailed: (again: () => void) => void) {
       change(shelf, [id], { apart }, () => shelves.setApart(shelf, id, apart)),
   };
 }
-
-export type ShelfPoses = NonNullable<ReturnType<typeof useShelfPoses>>;

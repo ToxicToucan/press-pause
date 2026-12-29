@@ -52,7 +52,7 @@ export const showCards = (cards: BoardCard[], people: Person[]): ShownCard[] =>
     return person ? [{ ...card, person }] : [];
   });
 
-export const inkOf = ({ colors, status }: Theme): Record<StringColor, string> => ({
+const inkOf = ({ colors, status }: Theme): Record<StringColor, string> => ({
   text: colors.onBackground,
   green: status.playing.fill,
   yellow: status.favorite.fill,

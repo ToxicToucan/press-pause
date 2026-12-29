@@ -10,7 +10,7 @@ export type KokoroSpeaker = 'heart' | 'michael' | 'emma' | 'isabella' | 'george'
 export type PhononSpeaker = 'zoey' | 'easton' | 'bryony' | 'imogen' | 'maeve' | 'hugh' | 'spencer' | 'edwin';
 export type PocketSpeaker = 'caro' | 'vera' | 'peter' | 'charles' | 'paul' | 'eve' | 'bill';
 export type SpeakerId = KokoroSpeaker | PhononSpeaker | PocketSpeaker;
-export type PackSpeaker = {
+type PackSpeaker = {
   id: SpeakerId;
   name: string;
   /** The accent, and if it sounds like a woman or a man. */
@@ -28,7 +28,7 @@ export type VoiceFile = {
   /** For the few that come from somewhere else. */
   url?: string;
 };
-export type VoicePack = {
+type VoicePack = {
   label: string;
   about: string;
   /** How the app writes down sounds for it. Null for one that reads the words by itself. */
