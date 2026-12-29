@@ -42,6 +42,8 @@ import { QuickNote } from './quick-note';
 
 /** From here on the pictures stand beside the words. */
 const twoColumns = 640;
+/** From here on the play state fits beside its icon and the buttons. */
+const roomForState = 400;
 
 /** The same lines for the same title, only to look like the back of a box. */
 function barsOf(title: string) {
@@ -291,8 +293,9 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
   /** How far along it is, and the lists it can be on. Its icon changes the first. */
   const marks = (
     <View style={styles.marks}>
+      {/* On a narrow back the icon says it alone, because one letter and dots say nothing. */}
       <AppText numberOfLines={1} style={[styles.words, { color: accent }]}>
-        {stateOf(game)}
+        {width >= roomForState ? stateOf(game) : ''}
       </AppText>
       <StatusBadge game={game} />
       <Mark

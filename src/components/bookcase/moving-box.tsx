@@ -348,6 +348,7 @@ export function HeldBox({
     speed.set(v);
     if (v.isDone) scheduleOnRN(onHome);
   });
+  const reach = Math.round(size.width + size.height);
   const place = useAnimatedStyle(() => {
     const now = at.get();
     return {
@@ -366,8 +367,9 @@ export function HeldBox({
       pointerEvents="none"
       accessibilityElementsHidden
       aria-hidden
-      style={[{ position: 'absolute', left: 0, top: 0 }, place]}>
-      <View>
+      // With a size and around the same middle. Without one, iOS can leave out what is above or left of it while it moves.
+      style={[{ position: 'absolute', left: -reach, top: -reach, width: 2 * reach, height: 2 * reach }, place]}>
+      <View style={{ position: 'absolute', left: reach, top: reach }}>
         {/* A layer of its own, or iOS lets the box's depth cut into what is drawn on it. */}
         <View collapsable={false}>
           <Sides looks={looks} size={size} stance={stance} />
