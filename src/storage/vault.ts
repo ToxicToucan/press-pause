@@ -259,6 +259,8 @@ async function syncOnce(
     );
     news.doubled++;
   };
+  /** Pages whose words from Obsidian have a place of their own by now. */
+  const keptBoth = new Set<string>();
   /** Keeps the words from Obsidian as a note of their own, or as a file where the app can't. */
   const keepBoth = async (one: Found, raw: RawPage, words: string) => {
     const name = `${raw.name || gameNotes} (from Obsidian)`;
@@ -268,6 +270,7 @@ async function syncOnce(
     );
     if (page) news.doubled++;
     else await keepCopy(one.file.path, await read(one.file.path));
+    keptBoth.add(one.page);
     hasMore = true;
   };
 
@@ -528,6 +531,11 @@ async function syncOnce(
       const words = wordsOf(parts);
       const game = gameOf(file.path);
       let canGo = isBlockOurs && (writtenRef(page) ? markOf(words) === row.wordsMark : !words);
+      if (!canGo && keptBoth.has(page)) {
+        // Such as a note of another playthrough. Its file would be taken for new words every time.
+        if (parts.block && !isBlockOurs) await keepCopy(file.path, await read(file.path));
+        canGo = true;
+      }
       if (!canGo && isBlockOurs && !writtenRef(page) && game && page !== 'home/all') {
         // A list that is hidden now can't stay for what the player wrote on it. Those words become a note.
         const text = `Written in Obsidian\n\n${wordsIn(parts, file.path)}`;

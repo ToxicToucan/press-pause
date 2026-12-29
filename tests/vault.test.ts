@@ -234,6 +234,21 @@ it('keeps both versions of a note that changed on both sides', async () => {
   expect(await sync()).toEqual(quiet);
 });
 
+it('keeps a note that changed on both sides twice, and not again each time, after another playthrough began', async () => {
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  const { id: lamp } = await note(id, 'The lamp');
+  const vault = makeVault(() => journal);
+  await vault.sync();
+  const at = vault.names().find((name) => name.endsWith('/The lamp.md'))!;
+  vault.put(at, `${vault.files.get(at)!.text}\nIt is lit\n`);
+  await journal.entries.edit(lamp, { ...blankEntry, text: 'The lamp\n\nIt is out' });
+  await journal.playthroughs.start(id, { kind: 'replay', name: 'Again', keepLinks: false });
+  expect(await vault.sync()).toMatchObject({ doubled: 1 });
+  expect(await vault.sync()).toEqual(quiet);
+  expect(await textsOf(id)).toEqual(['The lamp (from Obsidian)\n\nIt is lit']);
+  expect((await journal.keptFiles.find({ kind: 'entry', id: lamp }))?.text).toBe('The lamp\n\nIt is out');
+});
+
 it('makes notes, characters and places of new files', async () => {
   const { game } = await fill();
   const { sync, vault } = makeVault(() => journal);
