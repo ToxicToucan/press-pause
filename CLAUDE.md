@@ -21,6 +21,7 @@ M1, essentials. All of M0 and M1 is built. Mitch checked most of it on the iPhon
 - `npm run web` opens a browser preview. It is for quick checks and never counts as an iPhone test.
 - `.github/workflows/iphone-build.yml` makes the unsigned IPA Mitch sideloads. It runs only by hand or from a `build-ipa` or `simulator-check` label, so it never builds without being asked. Mac runners are free while the repo is public. `publish-ipa` then puts the newest build in a draft release, which only people with write access see, and needs no Mac. Mitch decides what goes on the public Releases page. The `app-store` task signs and uploads to App Store Connect, only from `main` and never for review. Its key is in the `app-store` environment on GitHub, which no other job may use. `docs/APP-STORE.md` has the setup.
 - `.github/workflows/simulator-tour.yml` taps through the app on an iPhone Duo simulator with `scripts/tour.py`, and prints its screens in the log. Start it with the `simulator-tour` label. Add a check there when a feature needs something only iOS has. It never counts as a check on Mitch's iPhone.
+- `.github/workflows/android-build.yml` does the same for Android, with the labels `android-check` and `build-apk`. The iPhone comes first: nothing for Android may change it.
 - Never change `bundleIdentifier` in `app.json`. An app with a new ID starts with an empty journal.
 - Add packages with `npx expo install` so they match the SDK. Expo Go only runs native modules it already includes.
 - Expo changes a lot between versions. Check https://docs.expo.dev/versions/v58.0.0/ before using an Expo API.
@@ -53,6 +54,7 @@ Decisions about one part of the app are on a page of their own. **Read the page 
 | [listen.md](docs/code/listen.md) | Changing anything that is read aloud |
 | [files.md](docs/code/files.md) | Changing how the journal leaves the app or comes back |
 | [iphone.md](docs/code/iphone.md) | Changing the widget, the lock, the share sheet, the lookup server, or what the app says about privacy |
+| [android.md](docs/code/android.md) | Changing what is only for Android, or adding a module in Swift |
 
 These hold everywhere:
 
