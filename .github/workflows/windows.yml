@@ -1,0 +1,33 @@
+name: Windows
+
+# The timer for games on a PC is tried on a real Windows machine whenever it changes. Not a required
+# check, because the iPhone app doesn't wait for it.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['desktop/**', '.github/workflows/windows.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  timer:
+    name: Windows timer
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: desktop/watch
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: cargo test --locked
+      - run: cargo build --locked --release --examples
+      - name: Watch a pretend game
+        run: target/release/examples/try-watch.exe target/release/examples/pretend-game.exe

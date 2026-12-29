@@ -37,3 +37,7 @@ Thumbs.db
 
 # Python
 __pycache__/
+
+# Windows app
+desktop/**/target/
+desktop/dist/
