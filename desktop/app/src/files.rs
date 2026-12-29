@@ -168,12 +168,14 @@ pub fn look_up(address: &str) -> Said<Response> {
         .timeout_global(Some(Duration::from_secs(12)))
         // An answer that sends us on could lead anywhere.
         .max_redirects(0)
+        .http_status_as_error(false)
         .user_agent("")
         .build()
         .into();
     let mut answer = agent.get(address).call().map_err(say)?;
     if !answer.status().is_success() {
-        return Err(format!("The lookup answered {}.", answer.status().as_u16()));
+        // `web-answer.web.ts` waits and asks again when the number says that the server is busy.
+        return Err(answer.status().as_u16().to_string());
     }
     let mut bytes = Vec::new();
     answer

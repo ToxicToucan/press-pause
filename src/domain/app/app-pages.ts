@@ -42,6 +42,11 @@ const appPages = [
   { path: '/numbers', label: 'Your year', words: 'numbers stats statistics hours time played months recap' },
   { path: '/collections', label: 'Collections', words: 'lists shelves categories groups' },
   { path: '/up-next', label: 'Up next', words: 'queue backlog order' },
+  {
+    path: '/descriptions',
+    label: 'Descriptions',
+    words: 'look up fill in every game about developer publisher players igdb library',
+  },
   { path: '/photos', label: 'Photos', words: 'pictures images space storage' },
   { path: '/backup', label: 'Backup and restore', words: 'save copy file export import' },
   { path: '/spreadsheet', label: 'Excel', words: 'spreadsheet export import steam playnite library' },

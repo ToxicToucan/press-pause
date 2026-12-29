@@ -26,6 +26,7 @@ import { glance } from '@/state/glance';
 import { canUseAlbum } from '@/state/pictures/photo-album';
 import { canShareIn } from '@/state/files/share-files';
 import { useJournal } from '@/state/journal-context';
+import { hasLookup } from '@/state/lookup';
 import { canSync } from '@/state/sync/sync';
 import { usePhotoAlbum, useSavedTheme, useScripts, useTimed } from '@/state/preferences';
 import {
@@ -36,6 +37,7 @@ import {
   usePhotoRoom,
   useSampleGame,
   useTrash,
+  useUndescribed,
 } from '@/state/records';
 import { addSampleGame } from '@/storage/sample';
 import { choiceName } from '@/theme';
@@ -55,6 +57,7 @@ export default function MoreScreen() {
   const syncs = useSyncLink();
   const kept = useKeptCount();
   const room = usePhotoRoom();
+  const undescribed = useUndescribed();
   const choice = useSavedTheme();
   const timed = useTimed();
   const writesScripts = useScripts();
@@ -153,6 +156,14 @@ export default function MoreScreen() {
               <LinkRow label="What should I play?" onPress={() => router.push('/pick')} />
               <LinkRow label="Your year" onPress={() => router.push('/numbers')} />
               <LinkRow label="Collections" onPress={() => router.push('/collections')} />
+              {hasLookup && undescribed && undescribed.length > 0 && (
+                <LinkRow
+                  label="Descriptions"
+                  about="What your games are about"
+                  value={`${undescribed.length} missing`}
+                  onPress={() => router.push('/descriptions')}
+                />
+              )}
               {room && room.count > 0 && (
                 <LinkRow
                   label="Photos"
