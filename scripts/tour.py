@@ -3418,7 +3418,7 @@ def manual_as_pdf():
         shot("38-pdf-larger")
         tap("Smaller")
         tap("Find a word")
-        ui("text", "windmill")
+        write("windmill", starts_empty=True)
         ui("key", 40)
         expect("1 of 2")
         tap("Next one")
