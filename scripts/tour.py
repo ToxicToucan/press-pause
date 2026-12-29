@@ -758,8 +758,14 @@ def jump_in_sound(name):
     # The longer text, and paused: a slow simulator would get to the end before it taps.
     tap("Full recap")
     tap("Play")
-    expect("Pause", 60)
-    time.sleep(8)
+    # Only the button itself: “Press Pause”, the app, would do for the others, and its middle is the way to the voices.
+    playing = lambda: any(label == "Pause" for label, _ in elements())
+    for _ in range(2):
+        end = time.time() + 60
+        while time.time() < end and not playing():
+            time.sleep(0.5)
+        time.sleep(4)
+    assert playing(), f"it is not reading. On screen: {[label for label, _ in elements()][:30]}"
     tap("Pause")
     tap("Back 5 seconds")
     tap("Forward 5 seconds")
@@ -1310,6 +1316,7 @@ def maps():
     print("held at (0.3, 0.6), saved at", spot)
     assert abs(spot[0] - 0.3) < 0.015 and abs(spot[1] - 0.6) < 0.015, "the pin was saved somewhere else"
     lands_on("Moon on the gate. ", spot)
+    tap("Close")  # The card of the new pin lies over the buttons.
     tap("Zoom in")
     lands_on("Moon on the gate. ", spot, 1.5)
     shot("33-pinned")
@@ -2933,7 +2940,8 @@ def dragging_a_game():
     saved = lambda key: (journal(f"SELECT value FROM settings WHERE key = '{key}'") or [{"value": None}])[0]["value"]
     link("", "Show, ")
     put_year_away()
-    before, sort = states(), saved("librarySort")
+    sorted_by = lambda: saved("librarySort") or "lastPlayed"  # Nothing is saved until the player picks one.
+    before, sort = states(), sorted_by()
     # Far enough up that the next shelf shows too.
     x, y = clear_of_heading("Lantern Hollow (sample), ")
     # Onto another shelf that is on the screen as well. Its own is the last one above it.
@@ -2951,7 +2959,7 @@ def dragging_a_game():
             time.sleep(1.2)
             break
         print("no Undo in time:", states())
-        before, sort = states(), saved("librarySort")
+        before, sort = states(), sorted_by()
         link("", "Show, ")
         x, y = clear_of_heading("Lantern Hollow (sample), ")
         heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
@@ -2961,7 +2969,7 @@ def dragging_a_game():
         raise AssertionError("Undo never showed in time")
     shot("26-back-on-shelf")
     assert states() == before, "Undo did not put it back"
-    assert saved("librarySort") == sort, "Undo did not bring the sort back"
+    assert sorted_by() == sort, "Undo did not bring the sort back"
     link("", "Show, ")
     row = two_on_a_shelf()
     for go in range(3):
@@ -2984,7 +2992,7 @@ def dragging_a_game():
     assert row, "no shelf with two games is on the screen"
     was_saved = False
     for _ in range(3):  # A slow Mac can miss a drag here too, or be too late for Undo.
-        kept = saved("librarySort"), saved("libraryOrder")
+        kept = sorted_by(), saved("libraryOrder") or ""
         hold_and_drag(row[0], (row[1][0] + 25, row[1][1]), 3)
         undo = find("Undo")
         print("sort:", saved("librarySort"), saved("libraryOrder"))
@@ -2993,7 +3001,7 @@ def dragging_a_game():
             continue
         ui("tap", *middle(undo))
         time.sleep(1.2)
-        if (saved("librarySort"), saved("libraryOrder")) == kept:
+        if (sorted_by(), saved("libraryOrder") or "") == kept:
             shot("26-back-in-shelf")
             return
     raise AssertionError("Undo did not bring the sort back" if was_saved else "the order was not saved")
