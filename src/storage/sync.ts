@@ -389,8 +389,11 @@ export function createSyncRepository(db: Database, tools: RecordTools) {
               if (twin) {
                 const { here: _, deleted_at: __, ...rest } = twin;
                 const id = newId();
-                await write(sql, shape, id, { ...rest, name: `${rest.name} (other version)` }, true);
-                twins.push({ kind: kindOf(shape.table)!, key, id });
+                const name = shape.columns.includes('name') && { name: `${rest.name} (other version)` };
+                await write(sql, shape, id, { ...rest, ...name }, true);
+                const kind = kindOf(shape.table);
+                // A drawing has nothing to hide of its own. It follows its note.
+                if (kind) twins.push({ kind, key, id });
               }
             }
             // Once everything has come in, or the other version would tell what is hidden on the first.

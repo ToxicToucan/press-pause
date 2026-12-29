@@ -1,6 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { toMarkdownFile, type SharedDocument } from '@/domain/writing/document';
+import { toHtml, toMarkdownFile, type SharedDocument } from '@/domain/writing/document';
 import { shareDocument } from '@/state/files/share-document';
 import { openJournal, type Journal } from '@/storage/journal';
 
@@ -100,6 +100,25 @@ it('leaves hidden parts out of the file, also while they show', async () => {
   await press('PDF');
   await waitFor(() => expect(share).toHaveBeenCalled());
   expect(written()).toBe('The old king\n');
+  await act(async () => app.unmount());
+});
+
+it.each([false, true])('puts a drawing in the PDF, unless it is hidden: %s', async (isHidden) => {
+  const app = await start(async (journal, gameId) => {
+    const { id, entryId } = await journal.sketches.start(
+      { gameId, entryId: null },
+      { paper: 'dots', strokes: [{ ink: 'red', width: 4, points: [0, 0, 90, 40] }] },
+    );
+    await journal.sketches.finish(id, { name: 'Mill door', isNew: true, isOwnNote: true });
+    if (isHidden) await journal.hidden.set(gameId, 'entry', entryId, { parts: ['drawings'], label: null });
+    return `/game/${gameId}/read?entry=${entryId}`;
+  });
+  await press('Share');
+  expect(Boolean(screen.queryByText('Drawings only come along in a PDF.'))).toBe(!isHidden);
+  await press('PDF');
+  await waitFor(() => expect(share).toHaveBeenCalled());
+  const page = toHtml(share.mock.calls[0][0] as SharedDocument);
+  expect(page.includes('<path d="M0 0L90 40"')).toBe(!isHidden);
   await act(async () => app.unmount());
 });
 

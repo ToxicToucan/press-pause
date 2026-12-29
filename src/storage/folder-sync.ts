@@ -61,7 +61,7 @@ const pictureMark = (id: string, bytes: number) => `picture:${id}:${bytes}`;
 
 export type SyncTools = {
   digest: (text: string) => Promise<string>;
-  /** A JPEG in base64, or null when it is gone. */
+  /** A JPEG or a drawing's SVG in base64, or null when it is gone. */
   findPicture: (id: string) => Promise<string | null>;
 };
 

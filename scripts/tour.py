@@ -398,6 +398,7 @@ def an_older_journal():
     with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
         newest = db.execute("PRAGMA user_version").fetchone()[0]
         db.executescript("""
+            DROP TABLE sketches;
             ALTER TABLE entries DROP COLUMN aliases;
             ALTER TABLE places DROP COLUMN aliases;
             ALTER TABLE sessions DROP COLUMN save_slot;
@@ -1330,6 +1331,45 @@ def draw():
     shot("37-fog")
     assert "1" in saved()["fog"].split(":")[1], "the fog did not go away under the finger"
     tap("Done")
+
+
+def draw_in_a_note():
+    """Lines by finger next to our own Pencil code, a neat one, and a sheet that two fingers don't draw on."""
+    link("game/id-1/draw", "Drawing options")
+    time.sleep(1)
+    shot("38-sheet")
+    drag((60, 260), (260, 300))
+    tap("Marker")
+    drag((60, 340), (260, 340))
+    tap("Line")
+    drag((60, 200), (260, 130))
+    # Held still at its end, a slanted line becomes level.
+    tap("Pen")
+    hold_still = Path(shutil.which("idb")).parent / "python3"
+    run(hold_still, "-c", held_swipe, "ui", "swipe", "--duration", "1", "60", "420", "260", "426", "--udid", udid)
+    time.sleep(1.5)
+    shot("38-drawn")
+    saved = lambda: journal("SELECT id, entry_id, drawing FROM sketches ORDER BY created_at DESC")[0]
+    before = json.loads(saved()["drawing"])["strokes"]
+    print([(stroke.get("marker"), len(stroke["points"]) // 2) for stroke in before])
+    assert len(before) == 4, f"drew {len(before)} lines"
+    assert before[1].get("marker") and not before[0].get("marker"), "the marker is not the second line"
+    tap("Undo")
+    time.sleep(0.5)
+    assert len(before[2]["points"]) == 4, "Line drew something else than a straight line"
+    neat = before[3]["points"]
+    assert len(neat) == 4 and neat[1] == neat[3], f"holding still left {neat}"
+    assert len(json.loads(saved()["drawing"])["strokes"]) == 3, "Undo took nothing back"
+    write_name = expect("Name of the drawing")
+    assert write_name["width"] > 90, f"no room for a name: {write_name}"
+    ui("tap", *middle(write_name))
+    write("Bell tower")
+    tap("Done")
+    time.sleep(1.5)
+    name = journal("SELECT text FROM entries WHERE id = ?", saved()["entry_id"])[0]["text"]
+    assert name == "Bell tower", f"the note is called {name}"
+    link(f"game/id-1/read?entry={saved()['entry_id']}", "Drawings")
+    shot("38-in-its-note")
 
 
 def maps():
@@ -3967,6 +4007,7 @@ check("Last game", last_game)
 check("Maps", maps)
 check("Turning a map", turning_a_map)
 check("Draw a map", draw)
+check("Draw in a note", draw_in_a_note)
 check("Picture into rooms", picture_into_rooms)
 check("Board", board)
 check("Own tab", own_tab)

@@ -6,6 +6,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 
+import { readPenCase } from '@/domain/sketch/sketch';
 import type { HideableKind, HideableRecords } from '@/domain/journal/hidden';
 import { linesOf } from '@/domain/journal/controls';
 import { aboutControls, photosAbout } from '@/domain/pictures/photo';
@@ -107,6 +108,22 @@ const listTodos = (journal: Journal) => journal.entries.listTodos();
 
 /** The open to-dos of every game. */
 export const useTodos = () => useKept(listTodos);
+
+/** The drawings of a game, small. */
+export const useSketches = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.sketches.list(gameId), [gameId]),
+    `sketches/${gameId}`,
+  );
+
+/** The whole drawings of one note. Only for a note with nothing hidden, or once the player asked. */
+export const useNoteSketches = (entryId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.sketches.reveal(entryId), [entryId]));
+
+const savedPenCase = async (journal: Journal) => readPenCase(await journal.settings.get('pen'));
+
+/** The pen, the paper and whether there is a Pencil, as they were left. */
+export const usePenCase = () => useKept(savedPenCase);
 
 export const useEntry = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.entries.find(id), [id]));

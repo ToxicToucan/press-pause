@@ -37,6 +37,7 @@ import { createSearchRepository, type SearchRepository } from './search';
 import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
 import { createSpreadsheetRepository, type SpreadsheetRepository } from './spreadsheet';
+import { createSketchRepository, type SketchRepository } from './sketches';
 import { createShelfRepository, type ShelfRepository } from './shelves';
 import { createSyncRepository, type SyncRepository } from './sync';
 import { createTimelineRepository, type TimelineRepository } from './timeline';
@@ -59,6 +60,7 @@ export type Journal = {
   shelves: ShelfRepository;
   inbox: InboxRepository;
   photos: PhotoRepository;
+  sketches: SketchRepository;
   maps: MapRepository;
   connections: ConnectionRepository;
   achievements: AchievementRepository;
@@ -130,6 +132,7 @@ export async function openJournal(
     shelves: createShelfRepository(db, tools),
     inbox,
     photos: createPhotoRepository(db, tools),
+    sketches: createSketchRepository(db, tools, entries),
     maps: createMapRepository(db, tools),
     connections: createConnectionRepository(db, tools),
     achievements: createAchievementRepository(db, tools),
