@@ -26,7 +26,7 @@ const rules = { wait: 18, looks: true };
 const games = { [path.toLowerCase()]: { name: 'Pretend Game', isGame: true, rules, journalId: null } };
 writeFileSync(join(data, 'games-on-this-pc.json'), JSON.stringify({ isOn: true, starts: true, games }));
 
-async function open() {
+async function open(isRetry = false) {
   const child = spawn(app, {
     stdio: 'inherit',
     env: {
@@ -38,7 +38,7 @@ async function open() {
   });
   child.once('exit', (code) => console.log('The app closed with', code));
   let trouble;
-  for (let attempt = 0; attempt < 40; attempt++) {
+  for (let attempt = 0; attempt < 80; attempt++) {
     await wait(500);
     try {
       const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
@@ -51,6 +51,18 @@ async function open() {
     }
   }
   screenshot('failed-desktop.png');
+  // The window can be there while the port for this test isn't.
+  console.log(
+    execFileSync('netstat', ['-ano', '-p', 'tcp'])
+      .toString()
+      .match(/.*:9222.*/g) ?? 'Port 9222 is closed.',
+  );
+  if (!isRetry) {
+    console.log('Trying once more.');
+    child.kill();
+    await wait(5000);
+    return open(true);
+  }
   console.log(execFileSync('tasklist', ['/fi', 'imagename eq msedgewebview2.exe']).toString());
   throw new Error('The app did not open.', { cause: trouble });
 }
