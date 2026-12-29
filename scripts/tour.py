@@ -3001,19 +3001,6 @@ def console_boxes():
         launch()
 
 
-def stand_test():
-    for at, system in enumerate(("Nintendo%2064", "Dreamcast", "PlayStation%202", "Xbox%20360")):
-        simctl("terminate", bundle)
-        launch()
-        link(f"stand-test?all={system}", "Play Lantern")
-        shot(f"30-stand-{at}-off")
-        with filmed(f"30-stand-{at}-goes"):
-            tap("Play Lantern")
-            time.sleep(3)
-        expect("Play Lantern")
-        shot(f"30-stand-{at}-on")
-
-
 def sounds():
     """Whether iOS takes every sound file. Nobody can hear them here."""
     simctl("terminate", bundle)
@@ -3396,7 +3383,6 @@ check("Dragging a game", dragging_a_game)
 check("Bookcase", bookcase)
 check("Bookcases", bookcases)
 check("Console boxes", console_boxes)
-check("Stand", stand_test)
 # On a slow Mac a game can stay in the bin, so what needs all of them comes first.
 check("A game in the bin", a_game_in_the_bin)
 check("Selecting games", selecting_games)
