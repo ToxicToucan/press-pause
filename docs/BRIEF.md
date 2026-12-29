@@ -941,7 +941,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M5-126
   - **Build** — The journal in a file of its own on the PC, with daily copies, backups, look-up and the Obsidian folder. It works with a mouse, a keyboard and a window of any size. A companion beside the game: its page with notes comes up by itself. A Play button starts the game, for the ones it knows. Windows first, then Linux and Mac. See WINDOWS.md.
   - **Verify** — On the owner's PC, restore a backup from the phone, write notes beside a real game, restart the PC and find everything again.
-  - **Evidence** — 2026-12-29 · Rust and Jest, and the whole app on Linux · games, a backup file, full screen and an Obsidian folder work and are there after a restart · Left: the owner's PC
+  - **Evidence** — 2026-12-29 · Rust and Jest, and the whole app on Linux and on GitHub's Windows machine (run 17) · a made-up game timed and paused, its page came up by itself, Play started it, a backup was saved and restored, and all of it was there after a restart · Left: the owner's PC, a real game and the live look-up
 
 - [ ] **M5-55 · Optional cloud sync and backup**
   - **Needs** — M1-24, M3-34, M2-33, M5-127
