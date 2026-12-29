@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { stages } from '@/domain/clues';
@@ -7,6 +8,7 @@ import { isAbout, isFrom, type Entry, type Step } from '@/domain/entry';
 import { entryDocument } from '@/domain/document';
 import { nameOfKind } from '@/domain/finds';
 import { titleOf, toWords } from '@/domain/markdown';
+import { wordsToSearch } from '@/domain/note-search';
 import type { Person } from '@/domain/person';
 import { placePath, type Place } from '@/domain/place';
 import { readEntry } from '@/domain/reading';
@@ -91,6 +93,15 @@ export function ReadEntry({ game, record: id, ...props }: ReadProps) {
               label="Make a to-do from this"
               kind="quiet"
               onPress={() => writeEntry({ id: game.id, source: id })}
+            />
+          )}
+          {wordsToSearch(game.title, saved!) && (
+            <Button
+              label="Search web"
+              kind="quiet"
+              onPress={() =>
+                router.push({ pathname: '/game/[id]/web-search', params: { id: game.id, entry: id } })
+              }
             />
           )}
           <HideButton kind="entry" record={saved!} />

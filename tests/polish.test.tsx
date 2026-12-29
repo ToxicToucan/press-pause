@@ -10,6 +10,8 @@ import { openNodeDriver } from './node-driver';
 const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
+const mockBrowse = jest.fn(async (_url: string) => ({}));
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: (url: string) => mockBrowse(url) }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 
@@ -210,5 +212,37 @@ it('offers what was finished in a session for its note', async () => {
   screen.getByDisplayValue('Find the key');
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Find the key' }));
   expect(screen.queryByDisplayValue('Find the key')).toBeNull();
+  await act(async () => app.unmount());
+});
+
+it('shows the words of a web search first, and sends only what is in the box', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
+  const { id } = await journal.entries.add({
+    ...blankEntry,
+    gameId,
+    kind: 'note',
+    text: 'Old mill',
+    details: 'The king did it',
+  });
+  await journal.hidden.set(gameId, 'entry', id, { parts: ['details'], label: null });
+
+  let app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/read?entry=${id}` });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Search web' }));
+  const box = await screen.findByLabelText('Words to search for');
+  expect(box.props.value).toBe('Lantern Hollow Old mill');
+  expect(mockBrowse).not.toHaveBeenCalled();
+  await fireEvent.changeText(box, 'old mill & bells');
+  await fireEvent.press(screen.getByRole('button', { name: 'Search Google' }));
+  expect(mockBrowse.mock.calls).toEqual([['https://www.google.com/search?q=old%20mill%20%26%20bells']]);
+  await act(async () => app.unmount());
+
+  // Shown once is still hidden, so its words don't leave the app.
+  await journal.hidden.set(gameId, 'entry', id, { parts: ['text'], label: null });
+  await journal.close();
+  app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/read?entry=${id}` });
+  await fireEvent.press(await screen.findByRole('button', { name: /^Show once/ }));
+  await screen.findAllByText('Old mill');
+  expect(screen.queryByRole('button', { name: 'Search web' })).toBeNull();
   await act(async () => app.unmount());
 });

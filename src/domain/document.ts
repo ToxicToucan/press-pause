@@ -3,6 +3,7 @@ import { formatDate, today } from './dates';
 import { withoutHiddenText, type Entry } from './entry';
 import { nameOfKind } from './finds';
 import { fileName } from './game';
+import { staysInApp } from './hidden';
 import { readMarkdown, titleOf, type MarkdownLine, type Style } from './markdown';
 import type { OwnTab } from './own-tab';
 import type { Person } from './person';
@@ -66,11 +67,6 @@ export function readingDocument({ passages }: Reading, about: About = {}): Share
     })),
   };
 }
-
-/** The parts that say what something is. While one is hidden nothing about it leaves the app, as in every export. */
-const namingParts = ['text', 'name', 'title', 'label', 'all'];
-export const staysInApp = ({ hidden }: { hidden: string[] }) =>
-  hidden.some((part) => namingParts.includes(part));
 
 type Around = {
   /** Every entry of its game. */
