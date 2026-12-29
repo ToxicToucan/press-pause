@@ -15,8 +15,8 @@ export type Stage = keyof typeof stages;
 export const toStage = (saved: string | null): Stage | null =>
   saved !== null && Object.hasOwn(stages, saved) ? (saved as Stage) : null;
 
-/** What the player knows, saw, or only thinks. They always look different, so a guess stays a guess. */
-export const clueKinds = { fact: 'Fact', clue: 'Clue', theory: 'Theory' } as const;
+/** What the player knows, saw, only thinks, or did without luck. They always look different, so a guess stays a guess. */
+export const clueKinds = { fact: 'Fact', clue: 'Clue', theory: 'Theory', tried: 'Tried' } as const;
 export type ClueKind = keyof typeof clueKinds;
 export type Clue = { kind: ClueKind; text: string };
 

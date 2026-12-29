@@ -1,5 +1,11 @@
 /** What a photo is about. All null means the game itself. */
-export type PhotoOwner = { personId: string | null; placeId: string | null; entryId: string | null };
+export type PhotoOwner = {
+  personId: string | null;
+  placeId: string | null;
+  entryId: string | null;
+  /** It shows what the buttons do. Every playthrough of the game has the same ones. */
+  isControls?: boolean;
+};
 
 export type GamePhoto = PhotoOwner & {
   id: string;
@@ -14,9 +20,15 @@ export type GamePhoto = PhotoOwner & {
 
 export const wholeGame: PhotoOwner = { personId: null, placeId: null, entryId: null };
 
-export const photosAbout = (photos: GamePhoto[], { personId, placeId, entryId }: PhotoOwner) =>
+export const aboutControls: PhotoOwner = { ...wholeGame, isControls: true };
+
+export const photosAbout = (photos: GamePhoto[], { personId, placeId, entryId, isControls }: PhotoOwner) =>
   photos.filter(
-    (photo) => photo.personId === personId && photo.placeId === placeId && photo.entryId === entryId,
+    (photo) =>
+      photo.personId === personId &&
+      photo.placeId === placeId &&
+      photo.entryId === entryId &&
+      Boolean(photo.isControls) === Boolean(isControls),
   );
 
 /** A picture that is in use somewhere, for the page about room. */

@@ -39,7 +39,7 @@ const ownRules: Partial<Record<Table, MergeRules>> = {
   playthroughs: { together: [rating], words: ['name', 'review'], pages: ['review'] },
   collections: { words: ['name'] },
   placements: { together: [['pose', 'position', 'apart']] },
-  places: { words: ['name', 'notes'], pages: ['notes'] },
+  places: { words: ['name', 'aliases', 'notes'], pages: ['notes'] },
   people: {
     words: [
       'name',
@@ -62,7 +62,7 @@ const ownRules: Partial<Record<Table, MergeRules>> = {
       ['place', 'place_id'],
     ],
     // Two counts are never added up: nobody knows whether both devices counted the same thing.
-    words: ['text', 'details', 'needs', 'clues', 'solution', 'count', 'unit', 'place'],
+    words: ['text', 'aliases', 'details', 'needs', 'clues', 'solution', 'count', 'unit', 'place'],
     pages: ['text', 'details', 'solution'],
   },
   reminders: { words: ['text'] },
@@ -70,7 +70,7 @@ const ownRules: Partial<Record<Table, MergeRules>> = {
   boards: { together: [['x', 'y', 'zoom']] },
   board_cards: { together: [['x', 'y']] },
   thoughts: { words: ['text'], pages: ['text'] },
-  photos: { together: [aboutOne], words: ['description'] },
+  photos: { together: [[...aboutOne, 'is_controls']], words: ['description'] },
   maps: {
     // All of these are counted in the same squares.
     together: [['picture_id', 'drawing', 'fog', 'canvas', 'here']],
@@ -83,7 +83,7 @@ const ownRules: Partial<Record<Table, MergeRules>> = {
   scripts: { words: ['name'] },
   script_parts: { words: ['title', 'text'], pages: ['text'] },
   sessions: {
-    words: ['place', 'doing', 'next_step', 'accomplished', 'notes'],
+    words: ['place', 'doing', 'next_step', 'accomplished', 'notes', 'save_slot'],
     pages: ['notes', 'accomplished'],
   },
   goings: { together: [['text', 'entry_id']], words: ['text'] },

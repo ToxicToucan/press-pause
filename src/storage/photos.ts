@@ -13,8 +13,50 @@ const longestDescription = 1_000;
 
 const selectPhotos = `
   SELECT id, game_id AS gameId, person_id AS personId, place_id AS placeId, entry_id AS entryId,
-    picture_id AS pictureId, description, created_at AS createdAt
+    is_controls, picture_id AS pictureId, description, created_at AS createdAt
   FROM photos WHERE deleted_at IS NULL AND ${inCurrentRun('photos')}`;
+
+type PhotoRow = Omit<GamePhoto, 'hidden' | 'isControls'> & { is_controls: number };
+const toPhoto = ({ is_controls: isControls, ...photo }: PhotoRow): GamePhoto => ({
+  ...photo,
+  ...(isControls === 1 && { isControls: true }),
+  hidden: [],
+});
+
+/** Adds a photo inside a transaction that is open already. */
+export async function insertPhoto(
+  sql: Sql,
+  { now, newId }: RecordTools,
+  gameId: string,
+  owner: PhotoOwner,
+  photo: Photo,
+): Promise<string> {
+  const id = newId();
+  const pictureId = newId();
+  const at = now().toISOString();
+  await sql.run(
+    'INSERT INTO pictures (id, data, width, height, created_at) VALUES (?, ?, ?, ?, ?)',
+    pictureId,
+    photo.data,
+    photo.width,
+    photo.height,
+    at,
+  );
+  await sql.run(
+    `INSERT INTO photos (id, game_id, person_id, place_id, entry_id, picture_id, created_at, updated_at,
+       is_controls, playthrough_id)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, CASE ?8 WHEN 0 THEN ${currentRunOf('?2')} END)`,
+    id,
+    gameId,
+    owner.personId,
+    owner.placeId,
+    owner.entryId,
+    pictureId,
+    at,
+    Number(owner.isControls ?? false),
+  );
+  return id;
+}
 
 /**
  * How large a picture is. `octet_length` knows it from the start of the row, where `length` would read
@@ -162,7 +204,8 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
 }
 
 /** Everything the app can do with photos. */
-export function createPhotoRepository(db: Database, { now, newId }: RecordTools) {
+export function createPhotoRepository(db: Database, tools: RecordTools) {
+  const { now } = tools;
   const setAllDeleted = (ids: string[], deleted: boolean): Promise<void> =>
     db.transaction(async (sql) => {
       const at = now().toISOString();
@@ -180,46 +223,22 @@ export function createPhotoRepository(db: Database, { now, newId }: RecordTools)
     list: (gameId: string): Promise<GamePhoto[]> =>
       db.read(async (sql) => {
         const hider = await readHider(sql, gameId);
-        const photos = await sql.all<Omit<GamePhoto, 'hidden'>>(
+        const photos = await sql.all<PhotoRow>(
           `${selectPhotos} AND game_id = ? ORDER BY created_at DESC, id`,
           gameId,
         );
-        return photos.map((photo) => hider('photo', { ...photo, hidden: [] }));
+        return photos.map((photo) => hider('photo', toPhoto(photo)));
       }),
 
     /** With the picture, once the player asks to see it. */
     reveal: (id: string): Promise<GamePhoto | null> =>
       db.read(async (sql) => {
-        const photo = await sql.first<Omit<GamePhoto, 'hidden'>>(`${selectPhotos} AND id = ?`, id);
-        return photo && { ...photo, hidden: [] };
+        const photo = await sql.first<PhotoRow>(`${selectPhotos} AND id = ?`, id);
+        return photo && toPhoto(photo);
       }),
 
     add: (gameId: string, owner: PhotoOwner, photo: Photo): Promise<string> =>
-      db.transaction(async (sql) => {
-        const id = newId();
-        const pictureId = newId();
-        const at = now().toISOString();
-        await sql.run(
-          'INSERT INTO pictures (id, data, width, height, created_at) VALUES (?, ?, ?, ?, ?)',
-          pictureId,
-          photo.data,
-          photo.width,
-          photo.height,
-          at,
-        );
-        await sql.run(
-          `INSERT INTO photos (id, game_id, person_id, place_id, entry_id, picture_id, created_at, updated_at,
-             playthrough_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ${currentRunOf('?2')})`,
-          id,
-          gameId,
-          owner.personId,
-          owner.placeId,
-          owner.entryId,
-          pictureId,
-          at,
-        );
-        return id;
-      }),
+      db.transaction((sql) => insertPhoto(sql, tools, gameId, owner, photo)),
 
     describe: (id: string, typed: string): Promise<void> =>
       db.transaction((sql) => {

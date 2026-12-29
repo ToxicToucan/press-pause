@@ -177,6 +177,7 @@ export function narrate(
     ...from('accomplished', (text) => sentence(`You got done: ${text}`)),
     ...from('doing', (text) => sentence(`You were doing this: ${text}`)),
     ...stopped,
+    ...from('save', (text) => sentence(`Your save: ${text}`)),
     ...finished,
     ...next,
     ...listed('todos', sayTodo),

@@ -82,9 +82,13 @@ function SessionRow({ session, next, goalLines, first }: RowProps) {
   const { colors } = useTheme();
   const about = describeWhen(session);
   const hold = useHold();
-  const [main, ...rest] = [session.notes, session.accomplished, session.doing, session.place].flatMap(
-    (text) => (text ? [toWords(text)] : []),
-  );
+  const [main, ...rest] = [
+    session.notes,
+    session.accomplished,
+    session.doing,
+    session.place,
+    session.saveSlot && `Save: ${session.saveSlot}`,
+  ].flatMap((text) => (text ? [toWords(text)] : []));
   const title = main ?? (session.hidden.length > 0 ? 'Hidden stopping point' : 'Played, no note');
   return (
     <Pressable

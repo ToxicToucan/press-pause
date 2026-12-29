@@ -38,6 +38,7 @@ const sections: [RecordKind, string][] = [
   ['map', 'Maps'],
   ['connection', 'Connections'],
   ['achievement', 'Achievements'],
+  ['photo', 'Photos'],
   ['review', 'Thoughts'],
   ['script', 'Scripts'],
   ['session', 'Stopping points'],
@@ -79,6 +80,7 @@ function open({ kind, id, gameId, texts }: SearchHit) {
   else if (kind === 'map') openMap(gameId, id);
   else if (kind === 'connection') openRead({ id: gameId, connection: id });
   else if (kind === 'achievement') openRead({ id: gameId, achievement: id });
+  else if (kind === 'photo') router.push({ pathname: '/game/[id]/photo', params: { id: gameId, photo: id } });
   else if (kind === 'review') openRead({ id: gameId, thought: id });
   else if (kind === 'script') openPart(gameId, id);
   else if (kind === 'session') openRead({ id: gameId, session: id });

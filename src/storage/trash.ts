@@ -123,7 +123,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       )?.label ?? null;
     if (kind === 'session') {
       const session = await sql.first<Record<string, string | null>>(
-        `SELECT place, next_step AS nextStep, doing, accomplished, notes FROM sessions WHERE id = ?`,
+        `SELECT place, next_step AS nextStep, doing, accomplished, notes, save_slot AS saveSlot FROM sessions WHERE id = ?`,
         row.id,
       );
       const words = Object.entries(session ?? {}).find(([part, text]) => text && !hides(kind, row.id, part));

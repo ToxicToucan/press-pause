@@ -151,6 +151,7 @@ export const drawAbout: Record<DrawTool, string> = {
 export const stampAbout: Partial<Record<StampIcon, string>> = {
   door: 'Tap to put one. Tap it again for open, locked or can’t get in.',
   stairs: 'Tap to put them. Once you’re done, tap them to choose where they lead.',
+  arrow: 'For a drop or a door that only goes one way. Tap it again to turn it.',
 };
 const shapeNames: Record<Exclude<Shape['kind'], 'stamp'>, string> = {
   label: 'text',

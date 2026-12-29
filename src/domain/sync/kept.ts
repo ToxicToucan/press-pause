@@ -28,6 +28,7 @@ const parts: Record<string, string> = {
   doing: 'What you were doing',
   next_step: 'What’s next',
   accomplished: 'What you got done',
+  save_slot: 'Which save',
 };
 
 /** What the record is, where its part alone would leave you guessing. */

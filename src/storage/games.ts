@@ -284,6 +284,8 @@ export async function ensurePlaythrough(
     at,
   );
   await sql.exec(photosAndLinksToRuns);
+  // Those of the controls stay with the game, whichever playthrough is on.
+  await sql.run('UPDATE photos SET playthrough_id = NULL WHERE game_id = ? AND is_controls = 1', gameId);
   await giveChangesToRun(sql, gameId, playthrough.id);
   return playthrough;
 }

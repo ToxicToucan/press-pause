@@ -41,6 +41,7 @@ import { UndoProvider } from '@/components/ui/undo';
 import { NewerJournalError } from '@/domain/basics/errors';
 import { useLockColors } from '@/state/app-lock';
 import { useFeel } from '@/state/feel';
+import { useAwakeWhilePlaying } from '@/state/keep-awake';
 import { JournalProvider } from '@/state/journal-provider';
 import { useBuzz, useEasyText, useSavedTheme, useSoundsOn, useTrashBinOn } from '@/state/preferences';
 import { useSounds } from '@/state/sounds';
@@ -90,6 +91,7 @@ function Navigation() {
   useFeel(useBuzz());
   useSounds(useSoundsOn());
   useBinSwitch(useTrashBinOn());
+  useAwakeWhilePlaying();
   const theme = useMemo(
     () => choice && { ...resolveTheme(choice, phoneIsDark), ...(easy ? easyText : pixelText) },
     [choice, phoneIsDark, easy],

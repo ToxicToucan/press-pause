@@ -11,6 +11,8 @@ export type RecordKind =
   | 'map'
   | 'connection'
   | 'achievement'
+  /** By what it shows, in the player's words. */
+  | 'photo'
   | 'review'
   /** One part of a script. */
   | 'script'

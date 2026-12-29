@@ -13,6 +13,8 @@ import {
   type PlaceDetails,
 } from '@/domain/world/place';
 
+import { parseAliases, readList } from '@/domain/world/person';
+
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
 import { readHider } from './hidden';
@@ -22,6 +24,7 @@ type PlaceRow = {
   id: string;
   game_id: string;
   name: string;
+  aliases: string;
   parent_id: string | null;
   notes: string | null;
   created_at: string;
@@ -33,6 +36,7 @@ const toPlace = (row: PlaceRow): Place => ({
   gameId: row.game_id,
   hidden: [],
   name: row.name,
+  aliases: readList(row.aliases),
   parentId: row.parent_id,
   notes: row.notes,
   createdAt: row.created_at,
@@ -60,17 +64,18 @@ async function insertPlace(
   sql: Sql,
   { now, newId }: RecordTools,
   owner: { gameId: string; playthroughId: string },
-  { name, parentId, notes }: PlaceDetails,
+  { name, aliases = [], parentId, notes }: PlaceDetails,
 ): Promise<string> {
   const id = newId();
   const at = now().toISOString();
   await sql.run(
-    `INSERT INTO places (id, game_id, playthrough_id, name, parent_id, notes, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO places (id, game_id, playthrough_id, name, aliases, parent_id, notes, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
     owner.gameId,
     owner.playthroughId,
     name,
+    JSON.stringify(aliases),
     parentId,
     notes,
     at,
@@ -143,7 +148,12 @@ export function createPlaceRepository(db: Database, tools: RecordTools) {
     input: PlaceDetails,
     self: string | null,
   ): Promise<PlaceDetails> {
-    const details = { ...input, name: parsePlaceName(input.name), notes: input.notes?.trim() || null };
+    const details = {
+      ...input,
+      name: parsePlaceName(input.name),
+      ...(input.aliases && { aliases: parseAliases(input.aliases) }),
+      notes: input.notes?.trim() || null,
+    };
     const places = await readPlaces(sql, gameId);
     const { parentId } = details;
     // Something inside a deleted place still points at it, so that restoring that place brings all of it back.
@@ -207,9 +217,11 @@ export function createPlaceRepository(db: Database, tools: RecordTools) {
         const details = await check(sql, gameId, input, id);
         const before = await sql.first<{ name: string }>('SELECT name FROM places WHERE id = ?', id);
         await sql.run(
-          `UPDATE places SET name = ?, parent_id = ?, notes = ?, updated_at = ?, version = version + 1
+          `UPDATE places SET name = ?, aliases = coalesce(?, aliases), parent_id = ?, notes = ?, updated_at = ?,
+             version = version + 1
            WHERE id = ? AND game_id = ?`,
           details.name,
+          details.aliases ? JSON.stringify(details.aliases) : null,
           details.parentId,
           details.notes,
           now().toISOString(),
