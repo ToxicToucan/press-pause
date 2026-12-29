@@ -37,6 +37,7 @@ export function LayoutPicture({ layout, shared }: { layout: Layout; shared: read
       ],
     ],
     photos: [12, [shape(4, 1, 13, 9, link), shape(20, 1, 13, 9, mark)]],
+    guides: [10, [shape(4, 1, 7, 9, accent), shape(15, 1, 28, 2, words), shape(15, 6, 20, 2, link)]],
     links: [10, [shape(4, 1, 34, 2, link), shape(4, 6, 26, 2, link)]],
     rating: [
       14,

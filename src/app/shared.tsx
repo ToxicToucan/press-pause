@@ -13,12 +13,14 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { noGameYet, useGameChoices, WhichGame } from '@/components/journal/which-game';
+import { openGuide } from '@/components/guides/ways';
 import { openMap, openRead, openTab, openUnfiled } from '@/components/journal/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { blankEntry } from '@/domain/journal/entry';
 import { ValidationError } from '@/domain/basics/errors';
 import type { Game } from '@/domain/games/game';
-import { linkKinds, parseLink, type LinkKind } from '@/domain/journal/link';
+import { isGuide, linkKinds, parseLink, type LinkKind } from '@/domain/journal/link';
+import { pdfIn } from '@/domain/journal/link-address';
 import { wholeGame } from '@/domain/pictures/photo';
 import { describeSharedIn, kindOfLink, type SharedIn } from '@/domain/files/shared-in';
 import { useDraft } from '@/state/drafts';
@@ -27,6 +29,7 @@ import type { Filed } from '@/components/journal/filing';
 import { useJournal } from '@/state/journal-context';
 import { alsoInAlbum } from '@/state/pictures/photo-album';
 import { mapSide, readSharedPicture } from '@/state/pictures/photos';
+import { addPdf } from '@/state/files/guide-files';
 import { dropShared, putBack, useSharedIn } from '@/state/files/share-box';
 import type { Journal } from '@/storage/journal';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
@@ -45,7 +48,9 @@ const isMap = (shared: SharedIn, draft: Draft): boolean =>
 const firstDraft = (shared: SharedIn): Draft =>
   shared.kind === 'link'
     ? { words: shared.name, kind: kindOfLink(shared.url) }
-    : { words: shared.kind === 'text' ? shared.text : '', kind: 'guide' };
+    : shared.kind === 'pdf'
+      ? { words: shared.name, kind: 'manual' }
+      : { words: shared.kind === 'text' ? shared.text : '', kind: 'guide' };
 
 /** A sentence for a picture that can't be read, in place of what went wrong. */
 const readPicture = (address: string, longest?: number, name?: string) =>
@@ -106,13 +111,13 @@ async function saveLink(journal: Journal, game: Game, url: string, { words, kind
     start: '',
   });
   if ((await journal.links.list(game.id)).some((link) => link.url === details.url)) {
-    throw new ValidationError(`${game.title} already has this link.`);
+    throw new ValidationError(`${game.title} already has this ${pdfIn(url) ? 'PDF' : 'link'}.`);
   }
   const id = await journal.links.add(game.id, details, wholeGame, false);
   return {
-    message: `Saved to ${game.title}, Links`,
+    message: `Saved to ${game.title}, ${isGuide(details) ? 'Guides' : 'Links'}`,
     undo: () => journal.links.remove(id),
-    open: () => openTab(game.id, 'journal'),
+    open: () => (isGuide(details) ? openGuide(game.id, id) : openTab(game.id, 'journal')),
   };
 }
 
@@ -145,6 +150,9 @@ function save(journal: Journal, shared: SharedIn, game: Game | null, draft: Draf
       : savePictures(journal, game!, shared, draft.words);
   }
   if (shared.kind === 'text') return saveNote(journal, game, draft.words);
+  if (shared.kind === 'pdf') {
+    return addPdf(shared.file).then((url) => saveLink(journal, game!, url, draft));
+  }
   // Without a game there is no list of links, so it waits in Quick add with its address.
   return game
     ? saveLink(journal, game, shared.url, draft)
@@ -226,7 +234,8 @@ function Sort({ shared, more, onCancel, onSaved }: SortProps) {
   // A game that was just added for this, then the one being played, until the player says otherwise.
   const gameId = picked === undefined ? (added ?? inSession) : picked;
   const game = games.find(({ id }) => id === gameId) ?? null;
-  const canSkip = shared.kind !== 'pictures';
+  // A file has nowhere to wait without a game.
+  const canSkip = shared.kind === 'link' || shared.kind === 'text';
   return (
     <FormScreen title="From another app" onCancel={onCancel}>
       {more > 0 && (
@@ -310,8 +319,12 @@ type DetailsProps = {
 const boxes = {
   pictures: 'What it shows, if you like',
   link: 'Name',
+  pdf: 'Name',
   text: 'Note',
 } as const;
+const kinds = { pictures: 'Photo', link: 'Link', pdf: 'PDF', text: 'Note' } as const;
+/** What a PDF can be. A link has more. */
+const pdfKinds = { manual: linkKinds.manual, guide: linkKinds.guide };
 
 function Details({ shared, game, start, onDraft, onChangeGame, onSaved }: DetailsProps) {
   const styles = useStyles(makeStyles);
@@ -335,7 +348,7 @@ function Details({ shared, game, start, onDraft, onChangeGame, onSaved }: Detail
         </AppText>
         <Button label="Change" kind="quiet" small accessibilityLabel="Change game" onPress={onChangeGame} />
       </View>
-      <Panel main label={asMap ? 'Map' : kind === 'pictures' ? 'Photo' : kind === 'link' ? 'Link' : 'Note'}>
+      <Panel main label={asMap ? 'Map' : kinds[kind]}>
         {kind !== 'text' && <Preview shared={shared} />}
         {kind === 'pictures' && shared.pictures.length === 1 && (
           <Choices
@@ -355,10 +368,10 @@ function Details({ shared, game, start, onDraft, onChangeGame, onSaved }: Detail
           value={draft.words}
           onChangeText={(words) => change({ words })}
         />
-        {kind === 'link' && game && (
-          <Choices
+        {(kind === 'link' || kind === 'pdf') && game && (
+          <Choices<LinkKind>
             label="What it is"
-            options={linkKinds}
+            options={kind === 'pdf' ? (pdfKinds as typeof linkKinds) : linkKinds}
             value={draft.kind}
             onChange={(to) => change({ kind: to ?? draft.kind })}
           />

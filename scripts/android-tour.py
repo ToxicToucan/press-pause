@@ -9,8 +9,11 @@ allows adb root, which .github/workflows/android-build.yml starts. Screens go to
 import io
 import os
 import re
+import shutil
+import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -146,13 +149,13 @@ def stop():
     shell(f"am force-stop {app}")
 
 
-def put_journal():
+def put_journal(journal=seed):
     """Starts with the made-up journal, whatever a check before did to it."""
     stop()
     shell("cmd statusbar collapse")
     folder = f"/data/data/{app}/files/SQLite"
     shell(f"mkdir -p {folder} && rm -f {folder}/*")
-    adb("push", seed, f"{folder}/journal.db")
+    adb("push", journal, f"{folder}/journal.db")
     shell(f"chown -R $(stat -c %u:%g /data/data/{app}) /data/data/{app}/files && restorecon -R /data/data/{app}/files")
 
 
@@ -420,6 +423,67 @@ def every_page():
             raise AssertionError(f"{path} closed the app")
 
 
+def guides():
+    """A website keeps its place, a video shows, and a PDF without a reader offers another app."""
+    long_page = "https://www.gnu.org/licenses/gpl-3.0.html"
+    name = "ab" * 32
+    with tempfile.TemporaryDirectory() as folder:
+        journal = Path(folder) / "journal.db"
+        shutil.copy(seed, journal)
+        with sqlite3.connect(journal) as db:
+            for id, manual, url, label in (
+                ("tour-site", 0, long_page, "Tour site"),
+                ("tour-video", 0, "https://www.youtube.com/watch?v=jNQXAC9IVRw", "Tour video"),
+                ("tour-pdf", 1, f"pdf:{name}", "Tour manual"),
+            ):
+                at = "2026-01-01T10:00:00.000Z"
+                db.execute(
+                    "INSERT INTO links (id, game_id, kind, is_manual, url, label, created_at, updated_at)"
+                    " VALUES (?, 'id-1', 'guide', ?, ?, ?, ?, ?)",
+                    (id, manual, url, label, at, at),
+                )
+        db.close()
+        put_journal(journal)
+        pdf = Path(folder) / "manual.pdf"
+        Image.new("RGB", (400, 600), "white").save(pdf)
+        files = f"/data/data/{app}/files"
+        shell(f"mkdir -p {files}/guides")
+        adb("push", pdf, f"{files}/guides/{name}.pdf")
+        shell(f"chown -R $(stat -c %u:%g /data/data/{app}) {files} && restorecon -R {files}")
+
+        open_page("game/id-1/guide?link=tour-site", 6)
+        expect("More for Tour site")
+        screen("60-site")
+        width, height = size()
+        for _ in range(4):
+            swipe(width // 2, height * 7 // 10, width // 2, height * 3 // 10)
+        time.sleep(7)
+        screen("61-site-further")
+        back()
+        time.sleep(2)
+        stop()
+        for end in ("", "-wal"):
+            kept = adb("exec-out", f"cat {files}/SQLite/journal.db{end}", binary=True)
+            Path(f"{journal}{end}").write_bytes(kept)
+        with sqlite3.connect(journal) as db:
+            place = db.execute("SELECT place FROM links WHERE id = 'tour-site'").fetchone()[0]
+        db.close()
+        print("    place kept:", place, flush=True)
+        if not place:
+            raise AssertionError("the place in the website was not kept")
+        open_page("game/id-1/guide?link=tour-site", 8)
+        screen("62-site-again")
+    open_page("game/id-1/guide?link=tour-video", 6)
+    expect("More for Tour video")
+    screen("63-video")
+    open_page("game/id-1/guide?link=tour-pdf", 4)
+    screen("64-pdf")
+    expect("Open in another app")
+    tap("Open in another app")
+    time.sleep(2)
+    screen("65-pdf-shared")
+
+
 def wide():
     """About the size of a folding phone that is open."""
     shell("wm size 2076x2152")
@@ -451,6 +515,7 @@ check("Sharing in", sharing_in)
 check("Dragging", dragging)
 check("Widget", widget)
 check("Every page", every_page)
+check("Guides", guides)
 check("Wide", wide)
 
 print(f"{len(failures)} failed: {', '.join(failures)}" if failures else "All fine", flush=True)

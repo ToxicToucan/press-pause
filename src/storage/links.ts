@@ -1,6 +1,8 @@
 /** Web links the player keeps with a game, a person or a place. */
 
 import type { Link, LinkDetails, LinkKind, LinkOwner } from '@/domain/journal/link';
+import { pdfIn } from '@/domain/journal/link-address';
+import { parsePlace, writePlace, type ReadingPlace } from '@/domain/journal/reading-place';
 
 import type { Database, Sql } from './database';
 import { currentRunOf, inCurrentRun, type RecordTools } from './games';
@@ -18,6 +20,8 @@ type LinkRow = {
   language: string | null;
   start: number | null;
   is_main: number;
+  is_manual: number;
+  place: string | null;
 };
 
 const toLink = (row: LinkRow): Link => ({
@@ -27,12 +31,20 @@ const toLink = (row: LinkRow): Link => ({
   personId: row.person_id,
   placeId: row.place_id,
   entryId: row.entry_id,
-  kind: row.kind as LinkKind,
+  kind: row.is_manual === 1 ? 'manual' : (row.kind as LinkKind),
   url: row.url,
   label: row.label,
   language: row.language,
   start: row.start,
   isMain: row.is_main === 1,
+  place: parsePlace(row.place)?.place ?? null,
+  readAt: parsePlace(row.place)?.at ?? 0,
+});
+
+/** The table came before manuals and only takes the kinds of that time, so a manual is a guide with a mark. */
+const toColumns = (kind: LinkKind) => ({
+  kind: kind === 'manual' ? 'guide' : kind,
+  isManual: Number(kind === 'manual'),
 });
 
 /** Everything the app can do with links. */
@@ -80,19 +92,20 @@ export function createLinkRepository(db: Database, { now, newId }: RecordTools) 
         const at = now().toISOString();
         await sql.run(
           `INSERT INTO links (id, game_id, person_id, place_id, entry_id, kind, url, label, language, start,
-             created_at, updated_at, playthrough_id)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ${currentRunOf('?2')})`,
+             created_at, updated_at, is_manual, playthrough_id)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?12, ${currentRunOf('?2')})`,
           id,
           gameId,
           owner.personId,
           owner.placeId,
           owner.entryId,
-          details.kind,
+          toColumns(details.kind).kind,
           details.url,
           details.label,
           details.language,
           details.start,
           at,
+          toColumns(details.kind).isManual,
         );
         if (isMain) await setMain(sql, gameId, id, true);
         return id;
@@ -101,9 +114,12 @@ export function createLinkRepository(db: Database, { now, newId }: RecordTools) 
     edit: (gameId: string, id: string, details: LinkDetails, isMain: boolean): Promise<void> =>
       db.transaction(async (sql) => {
         await sql.run(
-          `UPDATE links SET kind = ?, url = ?, label = ?, language = ?, start = ?, updated_at = ?,
-             version = version + 1 WHERE id = ?`,
-          details.kind,
+          // Another address is another page, so the place in the old one means nothing there.
+          `UPDATE links SET kind = ?, is_manual = ?, place = CASE WHEN url = ? THEN place END, url = ?,
+             label = ?, language = ?, start = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
+          toColumns(details.kind).kind,
+          toColumns(details.kind).isManual,
+          details.url,
           details.url,
           details.label,
           details.language,
@@ -112,6 +128,27 @@ export function createLinkRepository(db: Database, { now, newId }: RecordTools) 
           id,
         );
         await setMain(sql, gameId, id, isMain);
+      }),
+
+    /**
+     * Where the player stopped. Quietly while a page is open, because it comes again and again, and out loud
+     * when the page closes.
+     */
+    keepPlace: (id: string, place: ReadingPlace, isQuiet = false): Promise<void> => {
+      const work = (sql: Sql) =>
+        sql.run('UPDATE links SET place = ? WHERE id = ?', writePlace({ place, at: Date.now() }), id);
+      return isQuiet ? db.quietTransaction(work) : db.transaction(work);
+    },
+
+    /** Every PDF that something points at, also from Deleted or a half-written form, by its SHA-256. */
+    pdfs: (): Promise<string[]> =>
+      db.read(async (sql) => {
+        const rows = await sql.all<{ words: string }>(
+          `SELECT url AS words FROM links WHERE url LIKE 'pdf:%'
+           UNION ALL SELECT body FROM drafts WHERE body LIKE '%pdf:%'`,
+        );
+        const found = rows.flatMap(({ words }) => words.match(/pdf:[0-9a-f]{64}/g) ?? []);
+        return [...new Set(found.flatMap((url) => pdfIn(url) ?? []))];
       }),
 
     remove: (id: string): Promise<void> =>

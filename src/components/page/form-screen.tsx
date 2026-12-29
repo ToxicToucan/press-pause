@@ -75,7 +75,7 @@ export function FormScreen({
 }
 
 /** Runs one save at a time and puts what went wrong into words. */
-export function useSave() {
+export function useSave(trouble = "That didn't save. What you typed is still here, so you can try again.") {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // State updates too late to stop a fast double tap, so a ref guards the save.
@@ -89,11 +89,7 @@ export function useSave() {
     try {
       await action();
     } catch (error) {
-      setProblem(
-        error instanceof ValidationError
-          ? error.message
-          : "That didn't save. What you typed is still here, so you can try again.",
-      );
+      setProblem(error instanceof ValidationError ? error.message : trouble);
     } finally {
       busy.current = false;
       setSaving(false);

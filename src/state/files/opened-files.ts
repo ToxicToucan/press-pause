@@ -23,7 +23,7 @@ export function pageForFile(address: string): string | null {
 }
 
 /** The address with each odd letter written as iOS wants it, however often it was decoded on the way. */
-function toAddress(text: string): string {
+export function toAddress(text: string): string {
   let plain = text;
   try {
     plain = decodeURIComponent(text);
@@ -65,7 +65,7 @@ export function useOpenedFile(busy: RefObject<boolean>, onOpen: (name: string) =
 }
 
 /** Shown under the button, because the iPhone's file picker gives a sideloaded app nothing. Seen on the owner's iPhone. */
-export const otherWay = (kind: 'backup' | 'spreadsheet') =>
+export const otherWay = (kind: 'backup' | 'spreadsheet' | 'PDF') =>
   `If nothing happens after Open, find the ${kind} in the Files app. Hold it, tap Share and pick ${appInfo.name}.`;
 
 /** iOS says the same when the player closes the picker and when it keeps the file to itself. */

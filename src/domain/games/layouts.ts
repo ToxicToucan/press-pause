@@ -55,7 +55,7 @@ const builtIn = {
   simple: {
     name: pageViews.simple.label,
     about: 'Where you stopped, and room to write',
-    sections: arrange(['goals', 'stops', 'journal', 'maps'], ['photos', 'links', 'rating']),
+    sections: arrange(['goals', 'stops', 'journal', 'maps', 'guides'], ['photos', 'links', 'rating']),
     startingTabs: start('notes'),
   },
   full: {
@@ -73,13 +73,13 @@ const builtIn = {
   detective: {
     name: 'Detective',
     about: 'Maps, clues and codes first',
-    sections: arrange(['goals', 'maps', 'journal', 'stops', 'photos', 'links', 'status']),
+    sections: arrange(['goals', 'maps', 'journal', 'stops', 'guides', 'photos', 'links', 'status']),
     startingTabs: start('mystery', 'place', 'person', 'code', 'item', 'puzzle', 'notes', 'genre'),
   },
   completionist: {
     name: 'Completionist',
     about: 'Progress, achievements and items first',
-    sections: arrange(['goals', 'rating', 'journal', 'maps', 'links']),
+    sections: arrange(['goals', 'rating', 'journal', 'maps', 'guides', 'links']),
     startingTabs: start('achievement', 'item', 'place', 'mystery', 'notes', 'genre'),
   },
   collector: {

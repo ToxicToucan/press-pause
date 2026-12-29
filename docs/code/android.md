@@ -17,6 +17,7 @@ Read this before changing anything that is only for Android, or before adding a 
 | Phonon, Kokoro and Pocket for Listen | Only the phone's own voices. Those that need the internet are left out, because the words would go to Google |
 | Names from a picture | Missing |
 | The vault switch for Obsidian | Missing. The ZIP is there |
+| Manuals and guides | Websites and videos are the same. A PDF opens in another app, because the reader in `modules/pdf-pages` is only in Swift. Saving a website as a PDF, and opening a PDF from another app with Press Pause, are missing |
 | Photos album | Missing |
 | Listen's buttons on the lock screen | Missing |
 

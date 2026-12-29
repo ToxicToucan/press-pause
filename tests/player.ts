@@ -385,7 +385,7 @@ export class Player {
         this.wrote('photo', id, { description: [words] });
       } else {
         const link = {
-          kind: pick(['wiki', 'guide', 'video'] as const),
+          kind: pick(['wiki', 'manual', 'guide', 'video'] as const),
           url: `https://example.com/${this.word()}`,
           label: maybe(this.word()),
           language: null,
@@ -393,6 +393,9 @@ export class Player {
         };
         const id = await this.journal.links.add(gameId, link, owner, this.dice_.roll() < 0.3);
         this.wrote('link', id, { url: [link.url], label: [link.label] });
+        if (this.dice_.roll() < 0.5) {
+          await this.journal.links.keepPlace(id, { in: 'pdf', page: 2, of: 9 }, this.dice_.roll() < 0.5);
+        }
       }
     },
     addMap: async () => {
