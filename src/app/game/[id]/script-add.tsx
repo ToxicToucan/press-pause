@@ -190,7 +190,7 @@ export default function ScriptAddScreen() {
         label="From your journal"
         note={refs.length > 0 ? `${refs.length} picked` : undefined}>
         {choices.length >= searchFrom && (
-          <Field label="Find in your journal" value={typed} onChangeText={setTyped} />
+          <Field label="Find in your journal" finds value={typed} onChangeText={setTyped} />
         )}
         <SideChips accessibilityRole="radiogroup">
           <Chip role="radio" label="Everything" selected={!group} onPress={() => setGroup(null)} />

@@ -37,6 +37,8 @@ type Props = Omit<ComponentProps<typeof TextInput>, 'style'> & {
   gameId?: string;
   /** A line under a small box that answers what is typed, so it stays above the keys together with the box. */
   note?: string;
+  /** It narrows down the list under it, so the first of that stays above the keys too. */
+  finds?: boolean;
 } & Pick<PageProps, 'writes' | 'page' | 'savesItself' | 'row'>;
 
 /** Large boxes slide up and cover the page while they are written in. Small ones are typed in where they are. */
@@ -133,6 +135,9 @@ type BoxProps = Omit<
   below?: ReactNode;
 };
 
+/** About two lines of a list. */
+const foundRoom = 110;
+
 /** What every text box of the app has in common. */
 function useInput({ label, lines }: Pick<Props, 'label' | 'lines'>) {
   const { colors, dark } = useTheme();
@@ -153,12 +158,12 @@ const useHeightOf = () => {
   return (count: number) => count * type.body.lineHeight + space.md;
 };
 
-function Box({ label, hideLabel, large, lines, mic, below, note, ...rest }: BoxProps) {
+function Box({ label, hideLabel, large, lines, mic, below, note, finds, ...rest }: BoxProps) {
   const styles = useStyles(makeStyles);
   const input = useInput({ label, lines });
   const heightOf = useHeightOf();
   const [isTyping, setIsTyping] = useState(false);
-  const { box, setIsTyping: seeAbove } = useAboveKeys();
+  const { box, setIsTyping: seeAbove } = useAboveKeys(finds ? foundRoom : 0);
   return (
     <View ref={box} collapsable={false} style={styles.field}>
       {!hideLabel && <AppText variant="small">{label}</AppText>}

@@ -1694,7 +1694,10 @@ def small_helps():
         write("Crater 7")
         time.sleep(1)
         shot("37-find-a-place")
-        assert find("Crater 7") and not find("Crater 3"), "the places were not narrowed down"
+        # The box has the same words, so the last one is the place under it.
+        found = expect("Crater 7")["y"]
+        assert found < expect("q")["y"], "what was found is under the keys"
+        assert not find("Crater 3"), "the places were not narrowed down"
         link("deleted", "Find in Deleted")
         tap("Find in Deleted")
         write("Crater 15")

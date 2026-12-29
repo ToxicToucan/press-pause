@@ -51,7 +51,7 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
           <Button label="+ Place" kind="quiet" onPress={() => writePlace(id)} />
         </FromPicture>
         {(places.length >= searchFrom || typed !== '') && (
-          <Field label="Find in Places" value={typed} onChangeText={setTyped} />
+          <Field label="Find in Places" finds value={typed} onChangeText={setTyped} />
         )}
         {places.length > 0 && shown.length === 0 && <AppText tone="textMuted">Nothing matches.</AppText>}
         {places.length === 0 ? (

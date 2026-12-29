@@ -265,6 +265,7 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
     <Panel main label="What's here?">
       <Field
         label="Find in your journal"
+        finds
         value={text}
         onChangeText={(next) => change({ text: next })}
         autoCorrect={false}

@@ -37,6 +37,7 @@ export function GameList({ games, atFirst = games, shownAtFirst, autoFocus, onPi
       {isLargeLibrary(games) && (
         <Field
           label={findGameLabel}
+          finds
           hideLabel
           placeholder={findGameLabel}
           autoFocus={autoFocus}
