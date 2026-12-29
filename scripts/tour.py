@@ -1691,7 +1691,7 @@ def small_helps():
         shot("37-lately")
         link(f"game/{moon}?tab=place", "Find in Places")
         tap("Find in Places")
-        write("Crater 7")
+        write("Crater 7", starts_empty=True)
         time.sleep(1)
         shot("37-find-a-place")
         # The box has the same words, so the last one is the place under it.
@@ -1700,7 +1700,7 @@ def small_helps():
         assert not find("Crater 3"), "the places were not narrowed down"
         link("deleted", "Find in Deleted")
         tap("Find in Deleted")
-        write("Crater 15")
+        write("Crater 15", starts_empty=True)
         time.sleep(1)
         shot("37-find-deleted")
         assert not find("Crater 13"), "what was deleted was not narrowed down"
@@ -1716,7 +1716,7 @@ def small_helps():
     link(f"game/{moon}", "Start session")
     link(f"game/{moon}/rating", "Finished on")
     tap("Finished on")
-    write("yesterday")
+    write("yesterday", starts_empty=True)
     time.sleep(1)
     shot("37-day-typed")
     below = middle(expect(said))[1]
@@ -1744,7 +1744,7 @@ def small_helps():
     link(f"game/{moon}/write?kind=todo", "Add steps")
     if not find("Back to the page"):
         tap("To-do text")
-    write("Bring the bells home")
+    write("Bring the bells home", starts_empty=True)
     hide_keyboard()
     tap("Add steps")
     tap("Paste a list")

@@ -757,6 +757,12 @@ It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom 
 10. With eight or more, Places and Deleted have a box to find one in. In a large library, Up next has one too, under Add a game.
 11. Start a session, finish a to-do and write a note. Tap I'm done, then Session notes. Both are under the box, and a tap puts one in your note or takes it out.
 
+### Search the web from a note
+
+1. Open a note about something you are stuck on. At the end of the page, tap Search web. A box shows the game and the first line of the note.
+2. Change the words, then tap Search Google. Google opens over the app with your words, and Done brings you back to them.
+3. Hide the whole note as a spoiler. Search web is gone, also after Show once. Hide only its details: the words in the box have none of them.
+
 ### To-dos of every game
 
 1. In Quick add, tap To-dos at the top. Each game you're playing has a box with three to-dos at most, goals first.

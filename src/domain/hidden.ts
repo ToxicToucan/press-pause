@@ -230,3 +230,8 @@ export function hide<K extends HideableKind>(
   const shown = hiders[kind](record, (part) => hidden.parts.includes(part as string), hidden.label);
   return { ...shown, hidden: hidden.parts };
 }
+
+/** The parts that say what something is. While one is hidden nothing about it leaves the app, as in every export. */
+const namingParts = ['text', 'name', 'title', 'label', 'all'];
+export const staysInApp = ({ hidden }: { hidden: string[] }) =>
+  hidden.some((part) => namingParts.includes(part));
