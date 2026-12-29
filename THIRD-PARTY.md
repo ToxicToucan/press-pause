@@ -22,6 +22,8 @@
 
 - **jpeg-js** 0.4.4, copyright 2014 Eugene Ware. BSD 3-Clause License. It reads the colors of a small copy of a cover. Its decoder is from the notmasteryet/jpgjs project, copyright 2011 notmasteryet, Apache License 2.0. It is installed as a package and included in the built app.
 
+- **pdf.js** 6.5.438, copyright Mozilla Foundation. Apache License 2.0. It shows PDFs in the browser and the Windows app, unchanged. With it come OpenJPEG (BSD 2-Clause), the JBIG2 decoder of PDFium (BSD 3-Clause) and qcms (MIT), which read scanned pages and colors. Their licenses are in the package `pdfjs-dist`, in its folder `wasm`. None of it is in the iPhone app.
+
 - **kokoro-coreml**, by Matt Mireles, from [mattmireles/kokoro-coreml](https://github.com/mattmireles/kokoro-coreml). Apache License 2.0. Only the part that runs Kokoro is in the app, and `pods/KokoroVoice.podspec` says what was changed.
 
 - **PhononCore** 0.10.2, by Gradium, from [xn-ptts](https://github.com/gradium-ai/xn-ptts). MIT License or Apache License 2.0. It runs the Phonon voice. What it is made of is in [scripts/licenses/phonon-core.json](scripts/licenses/phonon-core.json), with every license, and in the app under Credits. All of it is under licenses such as MIT and Apache 2.0, and nothing in it is GPL.
