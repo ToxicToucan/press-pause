@@ -1754,6 +1754,19 @@ def small_helps():
     shot("37-copied")
     copied = simctl("pbpaste")
     assert "Bring the bells home" in copied and "High bell" in copied, f"copied instead: {copied[:200]!r}"
+    # A session with something done in it, for its note.
+    link(f"game/{moon}?tab=journal", "Start session")
+    tap("Start session")
+    time.sleep(1)
+    tap("Middle bell")
+    time.sleep(1)
+    link(f"game/{moon}/stop?ended=running", "Session notes")
+    tap("Session notes")
+    tap("Middle bell")
+    shot("37-from-this-session")
+    tap("Save")
+    time.sleep(1.5)
+    assert journal("SELECT notes FROM sessions WHERE game_id = ?", moon)[-1]["notes"] == "Middle bell", "the note does not have it"
     link(f"game/{moon}/hide?kind=entry&record={todo}", "All of it")
     shot("37-hide")
     link("backup", "Last file made")

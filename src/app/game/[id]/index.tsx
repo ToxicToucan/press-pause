@@ -671,7 +671,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
                       </View>
                       <View style={styles.pair}>
                         <Button
-                          label="Arrange this page"
+                          label="Arrange page"
                           kind="quiet"
                           onPress={() => router.push({ pathname: '/sections', params: { game: id } })}
                         />
