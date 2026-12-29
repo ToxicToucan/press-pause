@@ -196,3 +196,19 @@ it('finds a game to line up by its name, and says what to do in an empty journal
   expect((await after.games.find(id))?.queuePosition).not.toBeNull();
   await after.close();
 });
+
+it('offers what was finished in a session for its note', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
+  await journal.playTime.start(gameId);
+  const { id } = await journal.entries.add({ ...blankEntry, gameId, kind: 'todo', text: 'Find the key' });
+  await journal.entries.setDone(id, true);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/stop?ended=running` });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Session notes' }));
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Find the key' }));
+  screen.getByDisplayValue('Find the key');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Find the key' }));
+  expect(screen.queryByDisplayValue('Find the key')).toBeNull();
+  await act(async () => app.unmount());
+});
