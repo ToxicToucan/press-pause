@@ -43,6 +43,17 @@ export const drawMap = (id: string, map: string) =>
 export const markOnMap = (id: string, map: string) =>
   router.push({ pathname: '/game/[id]/map', params: { id, map, here: '1' } });
 
+/** A drawing to go on with, or a new one: for a note, or about someone, somewhere or one of the player's tabs. */
+export type DrawParams = {
+  id: string;
+  sketch?: string;
+  entry?: string;
+  person?: string;
+  place?: string;
+  tab?: string;
+};
+export const openDrawing = (params: DrawParams) => router.push({ pathname: '/game/[id]/draw', params });
+
 /** A map picture turned into rooms and hallways. */
 export const convertMap = (id: string, map: string) =>
   router.push({ pathname: '/game/[id]/map-convert', params: { id, map } });

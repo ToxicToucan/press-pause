@@ -1,6 +1,6 @@
 # Pictures, maps and the board
 
-Read this before changing photos, covers, maps, reading a picture, or the board of who knows who.
+Read this before changing photos, covers, maps, drawings in notes, reading a picture, or the board of who knows who.
 
 ## Photos
 
@@ -43,6 +43,18 @@ Layers are where a shape belongs (`layerOf`), never something the player picks f
 A pin or the marker dropped in the `TrashBin` comes off the map. Taking the picture away gives the map a `sheet:WxH` of the same size. What can be done with a map is in `useMapActions`, for every place that shows one. Pins under the fog are left out in `src/storage/maps.ts`, and putting a pin somewhere opens the fog there. `map-tools.tsx` saves each time the finger lifts. `MapView` stays mounted when drawing starts, or the picture would be decoded again.
 
 `PretendMap` stands there until there is a map. After a pin is dropped, `keepDropped` tells the map, which opens the card of that pin with + Note first. The note is never asked for. About a place or person it is linked as from their page, and about another entry it keeps that in `source_id` (`about` in `WriteParams`, `isAbout` in `entry.ts`). For a to-do `source_id` still is the note it was made from. `covered` on `MapView` keeps the selected pin out from under its card.
+
+## Drawings in notes
+
+A drawing is a row in `sketches` and always belongs to a note. One made with the pencil button makes its note, called Drawing until the player gives it a name. So search, places, people, tabs and hiding work as for any other note, and there is no tab or box of drawings.
+
+It is kept as lines, never as a picture: `drawing` is the whole sheet as JSON, and `preview` a small one for lists, so a list never reads the large ones. Both are written together by `src/storage/sketches.ts`. Inks are words such as `red`, and `sketch-ink.ts` says which color each has on the paper of a theme. Maps and drawings share `src/domain/basics/lines.ts`. They stay two tools: a map snaps to squares and has doors, floors and fog, and a drawing is only ink on a sheet without edges.
+
+Each line is saved quietly when the pen lifts, and `finish` tells the other pages once the page closes. A new drawing with nothing on it leaves nothing behind.
+
+One finger draws and two move the sheet. Mitch asked for straight lines, so Line is a tool of its own: it goes from where the finger landed to where it is, and nearly level or upright becomes exactly that. With the pen, holding still at the end makes a line straight, a circle or a box (`neat.ts`). React Native can't tell a Pencil from a finger, so `modules/pencil` does and sends its points beside the usual touches. From the first touch of a Pencil only it draws, and fingers and a resting hand move the sheet, until "Fingers draw too" is on. On a PC the wheel moves the sheet, and with Ctrl it zooms (`use-wheel.ts`). Without the module, as in Expo Go, on Android and on the PC, a pen counts as a finger. iPhone Duo takes only the Apple Pencil (USB-C), which has no pressure, so lines have one width.
+
+`list` and `hidesAny` leave out every drawing of a note with anything hidden, because a drawing can tell. Only `reveal` returns those. In Obsidian and in a PDF a drawing is an SVG on white (`svg.ts`, `printColors`). In Obsidian its file gets another name each time it was drawn on, because `folder-sync.ts` takes it that a picture never changes.
 
 ## Turning a picture into rooms
 

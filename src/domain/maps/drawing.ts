@@ -1,5 +1,7 @@
 /** What a drawing on a map is made of: rooms, hallways, lines, stamps and words on a grid. */
 
+import { cutLine, isNearLine, smoothPath } from '@/domain/basics/lines';
+
 import type { Spot } from './map';
 import type { Size } from '@/domain/pictures/picture';
 import type { DoorState, StampIcon } from './stamps';
@@ -119,6 +121,10 @@ export function lineTo(points: number[], { x, y }: Spot): number[] {
   return isNear ? points : [...points, rounded(x), rounded(y)];
 }
 
+/** A line by hand, from parts of the map to squares. */
+const inSquares = (points: number[], { across, down }: Grid) =>
+  points.map((value, i) => value * (i % 2 ? down : across));
+
 /** The squares a room or a path covers. */
 export function floorCells(shape: Shape): Cell[] {
   if (shape.kind === 'pen' || shape.kind === 'stamp' || shape.kind === 'label') return [];
@@ -140,19 +146,7 @@ function isUnder(shape: Shape, grid: Grid, spot: Spot, wide = 1): boolean {
     const [x, y] = cellAt(grid, spot);
     return floorCells(shape).some((at) => at[0] === x && at[1] === y);
   }
-  const [px, py] = [spot.x * grid.across, spot.y * grid.down];
-  const { points } = shape;
-  for (let i = 0; i < points.length; i += 2) {
-    const [ax, ay] = [points[i] * grid.across, points[i + 1] * grid.down];
-    const [bx, by] = [
-      (points[i + 2] ?? points[i]) * grid.across,
-      (points[i + 3] ?? points[i + 1]) * grid.down,
-    ];
-    const long = (bx - ax) ** 2 + (by - ay) ** 2;
-    const along = long === 0 ? 0 : clamp(((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / long, 0, 1);
-    if (Math.hypot(px - ax - along * (bx - ax), py - ay - along * (by - ay)) <= reach * wide) return true;
-  }
-  return false;
+  return isNearLine(inSquares(shape.points, grid), spot.x * grid.across, spot.y * grid.down, reach * wide);
 }
 
 /** What lies on top goes first when something is tapped or rubbed out. */
@@ -182,37 +176,13 @@ export function shapeAt(
 const cut = 0.25;
 
 /** What is left of a line around a spot: nothing, one piece or two. */
-function cutLine(
-  { points }: Shape & { kind: 'pen' },
-  { across, down }: Grid,
-  spot: Spot,
-  wide: number,
-): Shape[] {
-  const pieces: number[][] = [[]];
-  const add = (x: number, y: number) => {
-    if (Math.hypot((x - spot.x) * across, (y - spot.y) * down) > reach * wide) pieces.at(-1)!.push(x, y);
-    else if (pieces.at(-1)!.length > 0) pieces.push([]);
-  };
-  for (let i = 0; i < points.length; i += 2) {
-    const [x, y] = [points[i], points[i + 1]];
-    if (i > 0) {
-      const [right, below] = [x - points[i - 2], y - points[i - 1]];
-      const steps = Math.ceil(Math.hypot(right * across, below * down) / cut);
-      // Only a long side needs points in between, and only near the spot.
-      const side: Shape = { kind: 'pen', points: points.slice(i - 2, i + 2) };
-      if (steps > 1 && isUnder(side, { across, down }, spot, wide)) {
-        for (let step = 1; step < steps; step++)
-          add(
-            rounded(points[i - 2] + (right * step) / steps),
-            rounded(points[i - 1] + (below * step) / steps),
-          );
-      }
-    }
-    add(x, y);
-  }
-  // A single point that is left over would show as a dot nobody drew.
-  return pieces.filter((piece) => piece.length > 2).map((piece) => ({ kind: 'pen', points: piece }));
-}
+const cutPen = ({ points }: Shape & { kind: 'pen' }, grid: Grid, spot: Spot, wide: number): Shape[] =>
+  cutLine(inSquares(points, grid), spot.x * grid.across, spot.y * grid.down, reach * wide, cut).map(
+    (piece) => ({
+      kind: 'pen',
+      points: piece.map((value, i) => rounded(value / (i % 2 ? grid.down : grid.across))),
+    }),
+  );
 
 /** What is left of a room or a path without the squares around a spot. */
 function cutFloor(shape: Shape, { across, down }: Grid, spot: Spot, wide: number): Shape[] {
@@ -254,8 +224,7 @@ export function rubOut(
         isCut = true;
         return [];
       }
-      const rest =
-        shape.kind === 'pen' ? cutLine(shape, grid, spot, wide) : cutFloor(shape, grid, spot, wide);
+      const rest = shape.kind === 'pen' ? cutPen(shape, grid, spot, wide) : cutFloor(shape, grid, spot, wide);
       if (rest[0] !== shape) isCut = true;
       return rest;
     });
@@ -325,17 +294,5 @@ export function floorPlan(shapes: Shape[]): { floor: string; walls: string } {
 }
 
 /** A line by hand as an SVG path, in squares, with its corners rounded off. */
-export function penLine({ points }: Shape & { kind: 'pen' }, { across, down }: Grid): string {
-  const at = (i: number) => [points[i * 2] * across, points[i * 2 + 1] * down];
-  const say = (...numbers: number[]) => numbers.map((number) => Number(number.toFixed(2))).join(' ');
-  const count = points.length / 2;
-  const [x, y] = at(0);
-  // A line of no length still shows as a dot, because its ends are round.
-  if (count === 1) return `M${say(x, y)}h0.01`;
-  let path = `M${say(x, y)}`;
-  for (let i = 1; i < count - 1; i++) {
-    const [[ax, ay], [bx, by]] = [at(i), at(i + 1)];
-    path += `Q${say(ax, ay, (ax + bx) / 2, (ay + by) / 2)}`;
-  }
-  return `${path}L${say(...at(count - 1))}`;
-}
+export const penLine = ({ points }: Shape & { kind: 'pen' }, grid: Grid): string =>
+  smoothPath(inSquares(points, grid));

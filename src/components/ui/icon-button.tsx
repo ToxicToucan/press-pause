@@ -15,11 +15,12 @@ type Props = {
   /** A letter or two beside the drawing. */
   note?: string;
   noteFirst?: boolean;
+  disabled?: boolean;
   onPress: () => void;
 };
 
 /** A small button with only a drawing. `label` is for VoiceOver. */
-export function IconButton({ icon, label, hint, note, noteFirst, onPress }: Props) {
+export function IconButton({ icon, label, hint, note, noteFirst, disabled, onPress }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const words = note && (
@@ -30,12 +31,19 @@ export function IconButton({ icon, label, hint, note, noteFirst, onPress }: Prop
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      disabled={disabled}
       accessibilityLabel={label}
       accessibilityHint={hint}
       accessibilityShowsLargeContentViewer
       accessibilityLargeContentTitle={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, note !== undefined && styles.wide, pressed && styles.pressed]}>
+      style={({ pressed }) => [
+        styles.button,
+        note !== undefined && styles.wide,
+        disabled && styles.disabled,
+        pressed && styles.pressed,
+      ]}>
       {noteFirst && words}
       <TabGlyph name={icon} color={colors.onSurfaceRaised} />
       {!noteFirst && words}
@@ -55,5 +63,6 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surfaceRaised,
     },
     wide: { width: 'auto', flexDirection: 'row', gap: space.sm, paddingHorizontal: space.sm },
+    disabled: { opacity: 0.45 },
     pressed: { opacity: 0.6, ...keyDown(theme, keyDepth) },
   });

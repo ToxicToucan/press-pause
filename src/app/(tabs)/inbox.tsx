@@ -19,7 +19,7 @@ import { TabGlyph } from '@/components/tabs/tab-box';
 import { useUndo } from '@/components/ui/undo';
 import { useSessionGame } from '@/components/journal/which-game';
 import { withSpots } from '@/components/journal/may-help';
-import { openRead, openUnfiled } from '@/components/journal/world-links';
+import { openDrawing, openRead, openUnfiled } from '@/components/journal/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/basics/dates';
 import { blankEntry } from '@/domain/journal/entry';
@@ -137,12 +137,14 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
 
   const pickFiling = (part: Partial<Filing>) => change({ ...part, picked: true });
 
-  const save = () =>
+  /** With `draws` a drawing of the saved note opens. */
+  const save = (draws = false) =>
     run(async () => {
       const text = [draft.text, spare].filter((words) => words.trim()).join('\n');
       let undo: () => Promise<unknown>;
       let open: () => void;
       let said: string;
+      let draw: (() => void) | null = null;
       if (game) {
         const own = await ownTabs.list(game.id);
         const entry = {
@@ -156,6 +158,7 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
         const { id } = await onSave((key) => entries.add(entry, key));
         undo = () => entries.remove(id);
         open = () => openRead({ id: game.id, entry: id });
+        if (draws) draw = () => openDrawing({ id: game.id, entry: id });
         said = `Saved to ${game.title}, ${filedIn(filing.category, own)}`;
         said = await withSpots(await newPhotos.tell(said), journal, game.id, [id]);
         newPhotos.clear();
@@ -168,6 +171,7 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
       // The next note is often about the same game.
       setPage({ note: game ? { ...blank, ...filing } : blank, isTouched: false, savedDuring: inSession });
       play('file');
+      if (draw) return draw();
       offerUndo(said, undo, { open });
     });
 
@@ -231,7 +235,19 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
               } to tick ${todo.hasSteps ? 'them' : 'it'} off.`}
             </AppText>
           )}
-          <AddRow photos={photos} change={newPhotos.change} />
+          <AddRow photos={photos} change={newPhotos.change}>
+            <Button
+              label="+ Draw"
+              kind="quiet"
+              small
+              accessibilityLabel="Add a drawing"
+              accessibilityHint={
+                !game ? 'Pick a game first' : isEmpty ? undefined : 'Saves what you wrote first'
+              }
+              disabled={saving || !game}
+              onPress={() => (isEmpty && game ? openDrawing({ id: game.id }) : void save(true))}
+            />
+          </AddRow>
           {needsGame && <AppText variant="small">Pick a game above to save the photo with it.</AppText>}
           <Problem text={problem} />
           <Button label="Save" disabled={disabled} onPress={() => void save()} />

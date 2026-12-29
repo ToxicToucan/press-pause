@@ -1140,6 +1140,24 @@ export const migrations: readonly string[] = [
   -- A picture of what the buttons do. It belongs to the game, like the text of the controls, so it has no playthrough.
   ALTER TABLE photos ADD COLUMN is_controls INTEGER NOT NULL DEFAULT 0 CHECK (is_controls IN (0, 1));
   `,
+
+  `
+  -- Drawings that belong to a note, as lines and not as pictures. A note can have several.
+  CREATE TABLE sketches (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    drawing TEXT NOT NULL,
+    -- The same with fewer points, so a list never reads the large ones.
+    preview TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+  ) STRICT;
+  CREATE INDEX sketches_by_game ON sketches (game_id, created_at);
+  CREATE INDEX sketches_by_entry ON sketches (entry_id);
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

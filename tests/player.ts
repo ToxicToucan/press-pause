@@ -153,6 +153,7 @@ export class Player {
       places: journal.places,
       links: journal.links,
       photos: journal.photos,
+      sketches: journal.sketches,
       maps: journal.maps,
       connections: journal.connections,
       achievements: journal.achievements,
@@ -891,6 +892,31 @@ export class Player {
       await this.journal.games.remove(id);
       this.undo = () => this.journal.games.restore(id);
     },
+    sketch: async () => {
+      const { roll, any, pick } = this.dice_;
+      const { sketches } = this.journal;
+      const { id: gameId } = await this.game();
+      const line = () => ({
+        ink: pick(['text', 'red'] as const),
+        width: 4,
+        points: [0, 0, 1, 1].map(() => Math.floor(roll() * 200)),
+      });
+      const old = any(await sketches.list(gameId));
+      if (old && roll() < 0.5) {
+        const { sketch } = (await sketches.find(old.id))!;
+        await sketches.draw(old.id, { ...sketch, strokes: roll() < 0.2 ? [] : [...sketch.strokes, line()] });
+        return sketches.finish(old.id, { name: '', isNew: false, isOwnNote: false });
+      }
+      const entry = roll() < 0.5 ? any(await this.journal.entries.list(gameId)) : undefined;
+      const { id, entryId } = await sketches.start(
+        { gameId, entryId: entry?.id ?? null },
+        { paper: 'dots', strokes: [line()] },
+      );
+      if (roll() < 0.2) await sketches.draw(id, { paper: 'dots', strokes: [] });
+      const name = roll() < 0.5 ? this.word() : '';
+      await sketches.finish(id, { name, isNew: true, isOwnNote: !entry });
+      if (!entry && name) this.wrote('entry', entryId, { text: [name] });
+    },
     undoLater: async () => {
       await this.undo?.();
       this.undo = null;
@@ -1012,6 +1038,7 @@ export async function see(journal: Journal) {
       'goings',
       'ownTabs',
       'playthroughs',
+      'sketches',
     ] as const) {
       page[name] = await journal[name].list(id);
     }

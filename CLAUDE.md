@@ -55,7 +55,7 @@ Decisions about one part of the app are on a page of their own. **Read the page 
 | [writing.md](docs/code/writing.md) | Changing notes, to-dos, text boxes, Notepad mode, scripts or anything the player reads and writes |
 | [games.md](docs/code/games.md) | Changing play states, the timer, the recap, playthroughs, ratings, years or the pixel player |
 | [guides.md](docs/code/guides.md) | Changing manuals, guides, PDFs, or websites and videos inside the app |
-| [pictures-and-maps.md](docs/code/pictures-and-maps.md) | Changing photos, covers, maps, reading a picture, or the board of who knows who |
+| [pictures-and-maps.md](docs/code/pictures-and-maps.md) | Changing photos, covers, maps, drawings in notes, reading a picture, or the board of who knows who |
 | [listen.md](docs/code/listen.md) | Changing anything that is read aloud |
 | [files.md](docs/code/files.md) | Changing how the journal leaves the app or comes back |
 | [SYNC.md](docs/SYNC.md) | Changing the sync, accounts or profiles, or **adding a table, a column, a setting or a migration** |

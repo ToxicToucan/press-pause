@@ -4,6 +4,7 @@ import { strToU8, Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 
 import { recordFile, recordOf, type SyncTools } from './folder-sync';
 import type { ObsidianExport } from './obsidian';
+import { isDrawing } from './pictures-out';
 
 /** Writes the folder as a ZIP, a piece at a time, so the photos never have to fit in memory together. */
 export async function zipExport(
@@ -32,7 +33,7 @@ export async function zipExport(
       add(
         path,
         Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0)),
-        false,
+        isDrawing(pictureId),
       );
   }
   zip.end();

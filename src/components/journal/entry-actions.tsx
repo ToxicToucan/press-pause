@@ -5,17 +5,16 @@ import { useState } from 'react';
 
 import { canStartOver, openRelatives, wordsOf, type Entry, type Step } from '@/domain/journal/entry';
 import { entryKinds, type EntryKind } from '@/domain/journal/entry-kinds';
-import { entryDocument } from '@/domain/writing/document';
 import { filingsFor, type Filing, type FindGroup } from '@/domain/journal/finds';
 import { toWords } from '@/domain/writing/markdown';
 import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-context';
-import { useGame, useOwnTabs } from '@/state/records';
+import { useOwnTabs } from '@/state/records';
 import { AppText } from '@/components/ui/app-text';
 import { chooseHidden } from './hidden';
 import { Menu, type MenuItem } from '@/components/ui/menu';
 import { useScriptUse } from '@/components/scripts/script-notes';
-import { ShareAs, withoutHidden } from '@/components/sharing/share-as';
+import { ShareEntry } from '@/components/sketch/share-entry';
 import { useUndo } from '@/components/ui/undo';
 import { countSpots, inSpots, withSpots } from './may-help';
 import { openRead } from './world-links';
@@ -276,15 +275,7 @@ export function useEntryActions(
   const [sharedId, setSharedId] = useState<string | null>(null);
   // Looked up again, because in Notepad mode the last letters may have come after the menu.
   const shared = all.find(({ id }) => id === sharedId);
-  const sharedGame = useGame(shared?.gameId ?? '');
-  const sharedTabs = useOwnTabs(shared?.gameId ?? '');
-  const shareMenu = shared && sharedGame && sharedTabs && (
-    <ShareAs
-      document={entryDocument(shared, { all, tabs: sharedTabs, gameTitle: sharedGame.title })}
-      note={shared.hidden.length > 0 ? withoutHidden : undefined}
-      onClose={() => setSharedId(null)}
-    />
-  );
+  const shareMenu = shared && <ShareEntry entry={shared} all={all} onClose={() => setSharedId(null)} />;
 
   return {
     failed,

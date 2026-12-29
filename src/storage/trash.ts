@@ -7,6 +7,8 @@ import { toKind, wordsOf } from '@/domain/world/connection';
 import { ValidationError } from '@/domain/basics/errors';
 import { nameWhenHidden, type HideableKind } from '@/domain/journal/hidden';
 import { siteOf } from '@/domain/journal/link';
+import { unnamedSketch } from '@/domain/sketch/sketch';
+import { titleOf as titleOfText } from '@/domain/writing/markdown';
 import { runKinds, type RunKind } from '@/domain/games/playthrough';
 import { noteSources } from '@/domain/writing/script';
 import { trashKinds, type TrashItem, type TrashKind } from '@/domain/journal/trash';
@@ -25,6 +27,7 @@ const tableOf: Record<TrashKind, string> = {
   tab: 'own_tabs',
   session: 'sessions',
   photo: 'photos',
+  sketch: 'sketches',
   map: 'maps',
   connection: 'connections',
   achievement: 'achievements',
@@ -48,6 +51,8 @@ type TitleRow = {
   game_title: string | null;
   /** The checklist it was a step of. */
   parent_id?: string | null;
+  /** The note it was drawn for. */
+  note_id?: string;
   /** From a playthrough that isn't the current one. */
   other_run?: number;
   deleted_at: string;
@@ -79,6 +84,12 @@ const queries: Record<TrashKind, string> = {
   tab: ofGame('own_tabs', 'name'),
   session: ofRun('sessions', 'NULL'),
   photo: ofRun('photos', 'photos.description'),
+  // A drawing goes with its note.
+  sketch: `SELECT sketches.id, entries.text AS title, entries.kind AS what, sketches.entry_id AS note_id,
+      NOT ${inCurrentRun('entries')} AS other_run, games.title AS game_title, sketches.deleted_at
+    FROM sketches JOIN games ON games.id = sketches.game_id AND games.deleted_at IS NULL
+    JOIN entries ON entries.id = sketches.entry_id AND entries.deleted_at IS NULL
+    WHERE sketches.deleted_at IS NOT NULL AND ${notInDeletedRun('entries')}`,
   map: ofRun('maps', 'name', "'map'"),
   connection: ofRun('connections', 'connections.id', "'connection'"),
   achievement: ofRun('achievements', 'achievements.title', "'achievement'"),
@@ -143,6 +154,10 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       return isQuiet || hides(kind, row.id, 'all') || hides(kind, row.id, 'label')
         ? nameWhenHidden('connection', await label())
         : wordsOf({ kind: toKind(ends.kind), label: ends.label });
+    }
+    if (kind === 'sketch') {
+      const note = hides('entry', row.note_id!, 'text') ? null : titleOfText(row.title!);
+      return !note || note === unnamedSketch ? trashKinds.sketch : `Drawing in “${note}”`;
     }
     if (kind === 'photo') {
       return hides(kind, row.id, 'description')
@@ -224,6 +239,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       await forget(kind, '?');
     }
     if (kind === 'entry') {
+      await run('DELETE FROM sketches WHERE entry_id = ?');
       await run('DELETE FROM connection_entries WHERE entry_id = ?');
       const steps = await sql.all<{ id: string }>('SELECT id FROM entries WHERE parent_id = ?', id);
       for (const step of steps) await eraseRow(sql, 'entry', step.id);
@@ -326,6 +342,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         'scripts',
         'links',
         'photos',
+        'sketches',
         'pins',
         'goings',
         'not_here',
@@ -418,6 +435,10 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
           if (owner?.person_id) await bringBack(sql, 'people', owner.person_id);
           if (owner?.place_id) await bringBack(sql, 'places', owner.place_id);
           if (owner?.entry_id) await bringBack(sql, 'entries', owner.entry_id);
+        }
+        if (kind === 'sketch') {
+          const its = await sql.first<{ entry_id: string }>('SELECT entry_id FROM sketches WHERE id = ?', id);
+          if (its) await bringBack(sql, 'entries', its.entry_id);
         }
         if (kind === 'link') {
           // Only one main wiki. Another may have taken its place.

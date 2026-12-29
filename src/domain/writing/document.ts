@@ -24,6 +24,8 @@ export type SharedDocument = {
   /** Where it is from. Only a PDF says it, small at the top, so the other files hold nothing but the words. */
   about: string | null;
   sections: DocumentSection[];
+  /** Drawings as SVG. Only a PDF can hold them. */
+  drawings?: string[];
 };
 
 export type DocumentSection = {
@@ -78,10 +80,15 @@ type Around = {
   all: Entry[];
   tabs: OwnTab[];
   gameTitle: string;
+  /** As SVG. They stay out while anything about the note is hidden, because they can tell. */
+  drawings?: string[];
 };
 
 /** A note or a to-do as it may leave the app, or null when what it says is hidden. */
-export function entryDocument(entry: Entry, { all, tabs, gameTitle }: Around): SharedDocument | null {
+export function entryDocument(
+  entry: Entry,
+  { all, tabs, gameTitle, drawings = [] }: Around,
+): SharedDocument | null {
   const visible = withoutHiddenText(all);
   if (!visible.some(({ id }) => id === entry.id)) return null;
   const { kind, text, doneAt, counter, createdAt } = entry;
@@ -101,6 +108,7 @@ export function entryDocument(entry: Entry, { all, tabs, gameTitle }: Around): S
     );
     document.sections.push({ label: 'Steps', text: lines.join('\n') });
   }
+  if (entry.hidden.length === 0 && drawings.length > 0) document.drawings = drawings;
   return document;
 }
 
@@ -288,11 +296,13 @@ const look = `
   pre code { padding: 0; background: none; }
   mark { background: #ffe58a; color: inherit; }
   a { color: #0b57c2; }
+  .drawing { margin: 10pt 0; break-inside: avoid; }
+  .drawing svg { display: block; max-width: 100%; max-height: 420pt; height: auto; }
   hr { margin: 13pt 0; border: 0; border-top: 0.75pt solid #c9c9ce; }
 `;
 
 /** The page a PDF is printed from. It loads nothing, and everything typed in it is only text. */
-export function toHtml({ name, title, about, sections }: SharedDocument): string {
+export function toHtml({ name, title, about, sections, drawings = [] }: SharedDocument): string {
   const body = [
     about && `<div class="about">${safe(about)}</div>`,
     title && `<h1>${safe(oneLine(title))}</h1>`,
@@ -300,6 +310,7 @@ export function toHtml({ name, title, about, sections }: SharedDocument): string
       const words = isCode ? `<pre>${safe(text)}</pre>` : toBody(text);
       return label ? `<div class="label">${safe(label)}</div>\n${words}` : words;
     }),
+    ...drawings.map((drawing) => `<div class="drawing">${drawing}</div>`),
   ];
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

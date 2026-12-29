@@ -20,7 +20,7 @@ export const shortcuts: Shortcut[] = [
   { key: 'g', ctrl: true, label: 'Add a game', page: '/add-game' },
   { key: 'f', ctrl: true, label: 'Search', page: '/search' },
   { key: 's', ctrl: true, label: 'Save what you’re writing', does: 'save' },
-  { key: 'z', ctrl: true, label: 'Undo, while a message offers it', does: 'undo' },
+  { key: 'z', ctrl: true, label: 'Undo, in a drawing or while a message offers it', does: 'undo' },
   { key: 'escape', label: 'Close what’s open, or go back', does: 'back' },
   { key: 'arrowleft', alt: true, label: 'Go back', does: 'back' },
   { key: '1', ctrl: true, label: mainTabs.index, page: '/' },

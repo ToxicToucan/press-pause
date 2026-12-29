@@ -2,6 +2,7 @@ import { posix } from 'node:path';
 
 import { recordFile } from '@/storage/folder-sync';
 import type { Journal } from '@/storage/journal';
+import { pictureFinder } from '@/storage/pictures-out';
 import { keepInVault, type VaultDisk, type VaultTools } from '@/storage/vault';
 
 import { digest } from './helpers';
@@ -53,11 +54,6 @@ export function makeVault(journal: () => Journal) {
     remove: async (name) => void files.delete(name),
   };
   const sync = (more: Pick<VaultTools, 'isOpen' | 'startsOver'> = {}) =>
-    keepInVault(
-      journal(),
-      disk,
-      { ...more, digest, findPicture: async (id) => (await journal().games.findPhoto(id))?.data ?? null },
-      'Press Pause',
-    );
+    keepInVault(journal(), disk, { ...more, digest, findPicture: pictureFinder(journal()) }, 'Press Pause');
   return Object.assign(vault, { vault, disk, sync });
 }

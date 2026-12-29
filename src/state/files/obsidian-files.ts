@@ -7,6 +7,7 @@ import { shareAsync } from 'expo-sharing';
 import type { Journal } from '@/storage/journal';
 import { obsidianExport } from '@/storage/obsidian';
 import { zipExport } from '@/storage/obsidian-zip';
+import { pictureFinder } from '@/storage/pictures-out';
 
 /** Opens the share sheet with the folder as a ZIP. */
 export async function shareAsZip(journal: Journal, folder: string): Promise<void> {
@@ -18,7 +19,7 @@ export async function shareAsZip(journal: Journal, folder: string): Promise<void
     try {
       await zipExport(files, (bytes) => handle.writeBytesSync(bytes), {
         digest: (text) => digestStringAsync(CryptoDigestAlgorithm.SHA256, text),
-        findPicture: async (id) => (await journal.games.findPhoto(id))?.data ?? null,
+        findPicture: pictureFinder(journal),
       });
     } finally {
       handle.close();

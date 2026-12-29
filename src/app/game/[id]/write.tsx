@@ -206,7 +206,14 @@ export default function WriteScreen() {
         },
         shape,
       )}
-      onSave={async (savedKind, details, another, filedAs) => {
+      onDraw={() => {
+        const [who] = start.personIds;
+        router.replace({
+          pathname: '/game/[id]/draw',
+          params: { id, person: who, place: start.placeId ?? undefined, tab },
+        });
+      }}
+      onSave={async (savedKind, details, next, filedAs) => {
         if (filedAs) {
           await fileElsewhere(filedAs, details);
           await draft.clear();
@@ -217,12 +224,18 @@ export default function WriteScreen() {
           const added = await draft.save((key) =>
             entries.add({ ...details, kind: savedKind, gameId: id, sourceId, photos }, key),
           );
+          if (next === 'draw') {
+            // The message about an album would lie over the sheet.
+            await newPhotos.tell('');
+            newPhotos.clear();
+            return router.replace({ pathname: '/game/[id]/draw', params: { id, entry: added.id } });
+          }
           const isTold = await suggest(added);
           const said = await newPhotos.tell('');
           if (said && !isTold) offerUndo(`Saved${said}`, () => entries.remove(added.id));
         }
         newPhotos.clear();
-        if (!another) close();
+        if (next === 'close') close();
       }}
     />
   );

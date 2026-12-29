@@ -13,6 +13,7 @@ import { toFileName } from '@/domain/files/obsidian';
 import { recordFile } from '@/storage/folder-sync';
 import type { Journal } from '@/storage/journal';
 import { keepInVault, type VaultDisk, type VaultNews } from '@/storage/vault';
+import { pictureFinder } from '@/storage/pictures-out';
 
 import { autoCopies } from './auto-copies';
 import { draftKeeperOf } from '@/state/drafts';
@@ -84,7 +85,7 @@ async function look(journal: Journal, startsOver: boolean): Promise<void> {
       diskOf(vaultFolder),
       {
         digest: (text) => digestStringAsync(CryptoDigestAlgorithm.SHA256, text),
-        findPicture: async (id) => (await journal.games.findPhoto(id))?.data ?? null,
+        findPicture: pictureFinder(journal),
         // Every form of a game has the game in its name, and none of them writes its free page.
         isOpen: (page) =>
           isTyping() || isHeld(pageKey(page)) || (page.kind !== 'notes' && keeper.isOpen(page.id)),
