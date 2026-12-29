@@ -143,8 +143,8 @@ const passes = (before: CaseState, now: CaseState, at: number) => {
 /** When the page is in the booklet, and when the lid comes down and meets the other half. */
 const shutsAt = (from: CaseState['from']) => {
   'worklet';
-  const sinks = 230 * from.grown;
-  const falls = 480 * Math.min(1, from.lid / 180) ** 0.6;
+  const sinks = 140 * from.grown;
+  const falls = 270 * Math.min(1, from.lid / 180) ** 0.6;
   return { sinks, falls, starts: sinks * 0.55, ends: sinks * 0.55 + falls };
 };
 
@@ -216,7 +216,7 @@ export function stepCase(before: CaseState, seconds: number): CaseState {
     return now;
   }
 
-  speed.turn += (-now.turn * 620 - 47 * speed.turn) * dt;
+  speed.turn += (-now.turn * 1500 - 73 * speed.turn) * dt;
   now.turn += speed.turn * dt;
   if ((now.turn < 0.002 && Math.abs(speed.turn) < 0.1) || time > 900)
     Object.assign(now, { phase: 'rests', time: 0, turn: 0, lid: 0, hop: 0, knock: 0 });

@@ -16,7 +16,7 @@ const real=n=>{const left=[8,6,4,2,0][n-1],faint=[1,.5,.42,.34,.28][n-1];return 
 const logos={
  NES:[120,34,hazard(0)+hazard(30)+sue(6,13)+tx(6,26,14,'EVIDENCE SYSTEM',108)],
  SNES:[120,52,bx(0,0,120,52,lo)+`<g transform="skewX(-14)">${tx(16,24,27,'SUPER',100,pale)}${tx(14,22,27,'SUPER',100)}</g>`+bx(0,28,120,2)+tx(8,39,10,'EVIDENCE',104)+tx(8,48,7,'SYSTEM',44)+sue(66,48,6,46)],
- N64:[120,54,[...'LAWSUIT'].map((c,i)=>`<g transform="translate(${8+i*15.4} ${i%2?21:17}) rotate(${i%2?7:-7})">${tx(1.5,1.5,17,c,12,lo)}${tx(0,0,17,c,12)}</g>`).join('')+`<g transform="translate(46 50)">${tx(2.5,2.5,32,'64',40,lo)}${tx(0,0,32,'64',40)}</g>`+hammer(9,25,1.15)+sue(90,50,5,26)],
+ N64:[120,54,[...'LAWSUIT'].map((c,i)=>`<g transform="translate(${8+i*15.4} ${i%2?21:17}) rotate(${i%2?7:-7})">${tx(1.5,1.5,17,c,12,lo)}${tx(0,0,17,c,12)}</g>`).join('')+`<g transform="translate(46 50)">${tx(2.5,2.5,32,'69',40,lo)}${tx(0,0,32,'69',40)}</g>`+hammer(9,25,1.15)+sue(90,50,5,26)],
  GB:[120,40,brief(4,8,92,28)+tx(10,28,17,'CASE BOY',80)+['TM','(R)','TM','(C)','TM','(R)'].map((c,i)=>tx(100+i%2*9,12+i*4.6,5,c)).join('')+tx(35,34.5,5,'sueyoubro',30)],
  GBC:[120,40,brief(4,8,112,28)+tx(9,27,14,'CASE BOY',58)+[...'COLOR'].map((c,i)=>tx(70+i*8.6,27,14,c,7.5,`fill="${['#3a3a3a','#606060','#808080','#505050','#707070'][i]}"`)).join('')+tx(9,34,5,'sueyoubro',30)+tx(70,34,5,'shown in gray',42)],
  GBA:[120,40,brief(4,8,112,28)+tx(9,21,10,'CASE BOY',54)+tx(9,32,10,'APPEAL',54)+`<g transform="translate(72 29) rotate(-14)"><rect x="-2" y="-12" width="42" height="17" fill="var(--p2)" stroke="currentColor" stroke-width="2"/>${tx(2,1,11,'DENIED',34)}</g>`],

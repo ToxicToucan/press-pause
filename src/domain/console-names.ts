@@ -23,7 +23,7 @@ const sue = 'Sueyoubro';
 const jokes: Record<string, ConsoleJoke> = {
   nes: { logo: 'NES', gag: 'Screenshots are from a better game', name: `${sue} Evidence System`, slogan: 'Do not blow on the evidence.', spine: ['Evidence', 'ES'] },
   snes: { logo: 'SNES', gag: 'This corner gets crushed first', name: `${sue} Super Evidence System`, slogan: 'Now with more evidence.', spine: ['Super Evidence', 'SES'] },
-  n64: { logo: 'N64', gag: 'Needs a Pak. So does the Pak.', name: `${sue} Lawsuit 64`, slogan: 'Three handles. Two hands. Zero refunds.', spine: ['Lawsuit 64', 'L64'] },
+  n64: { logo: 'N64', gag: 'Needs a Pak. So does the Pak.', name: `${sue} Lawsuit 69`, slogan: 'Three handles. Two hands. Zero refunds.', spine: ['Lawsuit 69', 'L69'] },
   gcn: { logo: 'GCN', gag: 'Saves need 60 blocks. Card has 59.', name: `${sue} Court Cube`, slogan: 'It has a handle. Seats twelve.', spine: ['Court Cube', 'CC'] },
   wii: { logo: 'Wii', gag: 'Wear the strap. Say goodbye to the TV.', name: `${sue} Fee`, slogan: 'Charged by the swing.', spine: ['Fee', 'Fee'] },
   'wii u': { logo: 'WiiU', gag: 'Not an add-on. We should have said so.', name: `${sue} Fee You`, slogan: 'You forgot this one, too.', spine: ['Fee You', 'FY'] },
