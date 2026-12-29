@@ -743,6 +743,19 @@ It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom 
 6. In Options, tap the magnifier and type "face id", then "theme". The pages for them come up.
 7. Tap the status icon at the top of a game's page. Under the play states are Favorite and Up next. Turn both on: the status stays as it was, and Undo takes each back.
 
+### Small helps
+
+1. In Progress and rating, write "yesterday", "last friday", "Dec 24" and "March 2024" under Finished on. The line under it says which day that is. Say one with the microphone too.
+2. Open Search. Under the box is Lately, with what you wrote or changed last. Tap one. From a game, only that game's things are there.
+3. Hide spoilers on a note says All of it, and one tap on Hide does it. Only some parts has the list.
+4. Tap the time under a game's title while no session is open. Tap +30 min and Save.
+5. Save a backup file. Options and the backup page say that the last file was made today.
+6. Start a to-do, write something and tap Cancel. The message says "Not saved". Tap Go back to it: the form is there with your words. Without that tap, the next to-do starts empty.
+7. Tap Share on a note, then Copy the words, and paste it in Messages.
+8. Copy a few lines in Notes. In a to-do tap Add steps, then Paste a list. iOS may ask first. Each line is a step, and Undo takes them out again.
+9. Tap the three dots on a counter or a checklist you have begun, then Start over. Undo brings the count and the ticks back.
+10. With eight or more, Places and Deleted have a box to find one in.
+
 ### The day a game was beaten
 
 1. Set a game you are playing to Beaten. The message says "Beaten today", and Progress and rating has today under Finished on. Undo takes both back.
