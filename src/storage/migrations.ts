@@ -1045,6 +1045,12 @@ export const migrations: readonly string[] = [
   ALTER TABLE entries ADD COLUMN goal_at TEXT;
   ${goalsFromSittings}
   `,
+
+  `
+  -- The colors of a picture beside its ID, apart from the picture itself. In the table they come after
+  -- the photo, so SQLite had to read through every cover to list the games.
+  CREATE INDEX picture_colors ON pictures (id, colors);
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

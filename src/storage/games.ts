@@ -183,7 +183,8 @@ const selectGames = `
     entries.priority, entries.wants_replay, entries.hides_progress, entries.finished_on, entries.queue_position,
     entries.sections, entries.tabs, entries.tab_order, entries.starting_tabs, entries.state_changed_at, entries.page_colors,
     (
-      SELECT colors FROM pictures WHERE id = substr(games.cover, 7, instr(games.cover, '@') - 7)
+      -- The index has the colors without the photo. SQLite wouldn't pick it by itself, and is a lot slower then.
+      SELECT colors FROM pictures INDEXED BY picture_colors WHERE id = substr(games.cover, 7, instr(games.cover, '@') - 7)
     ) AS cover_colors,
     (
       SELECT group_concat(collection_id, ' ') FROM collection_games
