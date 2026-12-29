@@ -128,6 +128,7 @@ function useRowStore({ kind, id }: WrittenPage, onEmptied?: (before: string) => 
   return {
     page: pageKey({ kind, id }),
     write: (text) => pages.write({ kind, id }, text),
+    ...(onEmptied && { waitEmpty: (before: string) => pages.write({ kind, id }, before) }),
     settle: async (text, before) => {
       if (before !== null && onEmptied && !text.trim()) {
         // Undo should bring back all of it, not the last letter that was left.
