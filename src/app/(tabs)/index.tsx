@@ -248,7 +248,8 @@ export default function HomeScreen() {
     games: games?.filter(({ archivedAt }) => !archivedAt),
     width: bookWidth,
     poseOn: (shelf, id) => poses?.of(shelf)(id) ?? 'cover',
-    onTurn: (shelf, id, to) => poses?.turn(shelf, [id], to),
+    rowOn: (shelf) =>
+      shelf === 'upNext' ? upNext(games ?? []) : shown.filter(({ playState }) => playState === shelf),
     onMenu: menu.open,
   });
   // With a box up close, the tab puts that back, and the shelves stay where they are.
@@ -386,7 +387,6 @@ export default function HomeScreen() {
           isApart={poses.apartOn(id)}
           onTurn={(ids, to) => poses.turn(id, ids, to)}
           onTap={upClose.tap}
-          touches={upClose.touches}
           onMenu={menu.open}
           along={along}
           alongKey={`${filter}/${id}`}

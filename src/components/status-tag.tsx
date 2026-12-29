@@ -7,9 +7,13 @@ import { borderWidth, useTheme } from '@/theme';
 /** A play state, or a list a game can be on besides it. */
 export type Tag = PlayState | 'favorite' | 'upNext';
 
+/** The triangle that means go. Only a button has it, or a tag would look like one. */
+export const goIcon = 'M1 1H3v1H5v1H7v1H9v1H10v1H9v1H7v1H5v1H3v1H1z';
+
 /** Drawn on 11 by 11 squares. */
 const icons: Record<Tag, string> = {
-  playing: 'M1 1H3v1H5v1H7v1H9v1H10v1H9v1H7v1H5v1H3v1H1z',
+  playing:
+    'M1 2h9v1h1v7h-2v-1h-1v-1h-5v1h-1v1h-2v-7h1zM2 4v1h-1v1h1v1h1v-1h1v-1h-1v-1zM8 4v1h1v-1zM7 6v1h1v-1z',
   onHold: 'M2 1h3v9H2zM6 1h3v9H6z',
   started: 'M4 1h3v1h2v2h1v3H9v2H7v1H4V9H2V7H1V4h1V2h2zM4 3v1H3v3h1v1h2V3z',
   beaten: 'M9 2h2v2h-1v1H9v1H8v1H7v1H6v1H4V8H3V7H2V6H1V4h2v1h1v1h1v0h1V5h1V4h1V3h1z',

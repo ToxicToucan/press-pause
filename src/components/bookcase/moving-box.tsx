@@ -1,4 +1,4 @@
-import { useEffect, useState, type PropsWithChildren, type ReactNode } from 'react';
+import { useEffect, useState, type PropsWithChildren } from 'react';
 import { StyleSheet, View, type Animated as RNAnimated, type ViewStyle } from 'react-native';
 import Moving, {
   useAnimatedStyle,
@@ -9,15 +9,11 @@ import Moving, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import {
-  backMatrix,
   boxMatrix,
   isSeen,
-  laidFlat,
-  nearer,
   sideMatrix,
   sides,
   stances,
-  upClose,
   type BoxSize,
   type Side,
   type Stance,
@@ -26,12 +22,11 @@ import type { Pose } from '@/domain/shelf';
 import { isStill } from '@/state/feel';
 
 import { isWeb, SideArt, sideStyle, type BoxLooks } from './box';
-import type { CasedBack } from './opening-case';
 
 /** Steps this short keep the springs calm on a slow frame. */
-const stepSeconds = 1 / 240;
+export const stepSeconds = 1 / 240;
 /** After a pause, such as the first frame, nothing jumps ahead. */
-const longestFrame = 0.05;
+export const longestFrame = 0.05;
 
 /** Not inside the frame it is for: the React Compiler would take it out of there, and iOS then closes the app. */
 const clamp = (value: number, most: number) => {
@@ -68,7 +63,7 @@ function MovingSide({
  * iOS draws only what moved again, and leaves out the soft edge of a tilted side, so faint lines stayed
  * behind the box. This is a little larger, moves along, and is as good as invisible, so they go with it.
  */
-function Around({ size }: { size: BoxSize }) {
+export function Around({ size }: { size: BoxSize }) {
   const wide = (size.width + size.height) * 1.1;
   return (
     <View
@@ -94,38 +89,23 @@ const Sides = ({ stance, ...box }: { size: BoxSize; looks: BoxLooks; stance: Sha
   </>
 );
 
-/**
- * What a box does after one tap, while a second one can still come: it leaves its place, grows and begins
- * to turn. Both its back and its next pose lie that way.
- */
-const begun: Record<Pose, { yaw: number; up: number; size: number }> = {
-  cover: { yaw: 40, up: 20, size: 1.14 },
-  spine: { yaw: 24, up: 20, size: 1.14 },
-  lying: { yaw: 0, up: 14, size: 1.1 },
-};
-
 /** A box that turns from one pose to the next with a little hop, and says when it stands. */
 export function TurningBox({
   looks,
   size,
   from,
   to,
-  hasBegun,
   onDone,
 }: {
   looks: BoxLooks;
   size: BoxSize;
   from: Pose;
   to: Pose;
-  /** With the first of two taps. */
-  hasBegun: boolean;
   onDone: () => void;
 }) {
-  const first = hasBegun ? begun[from] : { yaw: 0, up: 0, size: 1 };
-  const stance = useSharedValue<Stance>({ ...stances[from], yaw: stances[from].yaw + first.yaw });
-  const up = useSharedValue(first.up);
-  const large = useSharedValue(first.size);
-  const speed = useSharedValue({ yaw: 0, roll: 0, up: hasBegun ? 60 : 170, isDone: false });
+  const stance = useSharedValue<Stance>(stances[from]);
+  const up = useSharedValue(0);
+  const speed = useSharedValue({ yaw: 0, roll: 0, up: 170, isDone: false });
   const goal = stances[to];
   useFrameCallback(({ timeSincePreviousFrame }) => {
     const v = { ...speed.get() };
@@ -152,12 +132,11 @@ export function TurningBox({
       Math.abs(goal.yaw - now.yaw) + Math.abs(goal.roll - now.roll) < 0.4 &&
       Math.abs(v.yaw) + Math.abs(v.roll) < 6;
     stance.set(now);
-    large.set(1 + (large.get() - 1) * Math.exp(-14 * Math.min(longestFrame, (timeSincePreviousFrame ?? 16) / 1000)));
     up.set(high);
     speed.set(v);
     if (v.isDone) scheduleOnRN(onDone);
   });
-  const lifted = useAnimatedStyle(() => ({ transform: [{ translateY: -up.get() }, { scale: large.get() }] }));
+  const lifted = useAnimatedStyle(() => ({ transform: [{ translateY: -up.get() }] }));
   return (
     <Moving.View style={lifted}>
       <Sides looks={looks} size={size} stance={stance} />
@@ -387,204 +366,5 @@ export function HeldBox({
         {children}
       </View>
     </Moving.View>
-  );
-}
-
-type UpCloseProps = PropsWithChildren<{
-  looks: BoxLooks;
-  size: BoxSize;
-  pose: Pose;
-  /** The middle of its place on the shelf, on the page. */
-  start: Point;
-  /** Where its back ends up. */
-  page: { x: number; y: number; width: number; height: number };
-  /** It has left its place and begun to turn, and comes no further yet. */
-  waits: boolean;
-  /** On its way back: the middle of its place, or false when that is out of sight. */
-  home: Point | false | null;
-  onHome: () => void;
-  /** Something over the page behind it, which gets darker as it comes closer. */
-  shade: (style: ViewStyle) => ReactNode;
-  /** While its case opens or shuts, the back goes where the lid of that is. */
-  cased: SharedValue<CasedBack>;
-  /** Behind the back, from its middle: the case. */
-  behind?: ReactNode;
-}>;
-
-/**
- * A box that comes off its shelf, turns around and comes up close, until its back is the whole page.
- * `children` is what is on the back, laid out at that size. On the way back it can be turned around at
- * any moment, because the springs go on from where it is.
- */
-export function UpCloseBox({ looks, size, pose, start, page, waits, home, onHome, shade, cased, behind, children }: UpCloseProps) {
-  const calm = isStill();
-  const middle = { x: page.x + page.width / 2, y: page.y + page.height / 2 };
-  // How much larger than on its shelf. The back is nearer, which already makes it a little larger.
-  const near = nearer(size);
-  const grown = { x: page.width / size.width / near, y: page.height / size.height / near };
-  const stance = useSharedValue<Stance>(calm ? upClose : stances[pose]);
-  const at = useSharedValue(calm ? { ...middle, near: 1, shown: 1 } : { ...start, near: 0, shown: 1 });
-  const speed = useSharedValue({
-    x: 0,
-    y: calm ? 0 : -260,
-    yaw: calm ? 0 : 160,
-    roll: 0,
-    lean: calm ? 0 : 50,
-    tip: 0,
-    near: 0,
-    time: 0,
-    isDone: false,
-  });
-  const begins = begun[pose];
-  const goal = home !== null ? stances[pose] : waits ? { ...stances[pose], yaw: stances[pose].yaw + begins.yaw } : upClose;
-  const comes = waits ? (begins.size - 1) / (grown.x - 1) : 1;
-  const goes = home === null ? waits ? { x: start.x, y: start.y - begins.up } : middle : home ? { x: home.x, y: home.y - 10 } : { x: middle.x, y: middle.y + 60 };
-  const isHome = home !== null;
-  const isLost = home === false;
-  useFrameCallback(({ timeSincePreviousFrame }) => {
-    const v = { ...speed.get() };
-    if (v.isDone) return;
-    const now = { ...at.get() };
-    const held = { ...stance.get() };
-    const frame = Math.min(longestFrame, (timeSincePreviousFrame ?? 16) / 1000);
-    if (calm) {
-      if (isHome) v.isDone = true;
-      else {
-        now.x = goes.x;
-        now.y = goes.y;
-      }
-    }
-    let left = calm ? 0 : frame;
-    while (left > 0) {
-      const dt = Math.min(stepSeconds, left);
-      left -= dt;
-      // Quick on the way, and soft at the end.
-      v.x += ((goes.x - now.x) * (isHome ? 380 : 460) - (isHome ? 36 : 39) * v.x) * dt;
-      now.x += v.x * dt;
-      v.y += ((goes.y - now.y) * (isHome ? 380 : 460) - (isHome ? 36 : 37) * v.y) * dt;
-      now.y += v.y * dt;
-      v.yaw += ((goal.yaw - held.yaw) * (isHome ? 230 : 380) - (isHome ? 28 : 32) * v.yaw) * dt;
-      held.yaw += v.yaw * dt;
-      v.roll += ((goal.roll - held.roll) * 220 - 26 * v.roll) * dt;
-      held.roll += v.roll * dt;
-      v.lean += (-held.lean * 190 - 17 * v.lean) * dt;
-      held.lean += v.lean * dt;
-      v.tip += ((goal.tip - held.tip) * 200 - 26 * v.tip) * dt;
-      held.tip += v.tip * dt;
-      v.near += (((isHome ? 0 : comes) - now.near) * (isHome ? 300 : 400) - (isHome ? 33 : 35) * v.near) * dt;
-      now.near += v.near * dt;
-    }
-    if (isHome) {
-      v.time += frame;
-      if (isLost) now.shown = Math.max(0, now.shown - frame * 5);
-      const isThere =
-        Math.hypot(goes.x - now.x, goes.y - now.y) < 3 && Math.abs(goal.yaw - held.yaw) < 4 && now.near < 0.03;
-      if (isLost ? now.shown === 0 : isThere || v.time > 0.6) v.isDone = true;
-    } else if (
-      !waits &&
-      Math.hypot(goes.x - now.x, goes.y - now.y) + Math.abs(goal.yaw - held.yaw) < 0.3 &&
-      Math.abs(1 - now.near) < 0.0008 &&
-      Math.hypot(v.x, v.y) + Math.abs(v.yaw) < 2
-    ) {
-      // Exactly flat, so its letters and buttons are where they seem to be.
-      now.x = goes.x;
-      now.y = goes.y;
-      now.near = 1;
-      Object.assign(held, goal);
-      Object.assign(v, { x: 0, y: 0, yaw: 0, roll: 0, lean: 0, tip: 0, near: 0 });
-    }
-    at.set(now);
-    stance.set(held);
-    speed.set(v);
-    if (v.isDone) scheduleOnRN(onHome);
-  });
-  const place = useAnimatedStyle(() => {
-    const now = at.get();
-    if (cased.get())
-      return {
-        opacity: 1,
-        transform: [{ translateX: middle.x }, { translateY: middle.y }, { scaleX: 1 }, { scaleY: 1 }],
-      };
-    return {
-      opacity: now.shown,
-      transform: [
-        { translateX: now.x },
-        { translateY: now.y },
-        { scaleX: 1 + (grown.x - 1) * now.near },
-        { scaleY: 1 + (grown.y - 1) * now.near },
-      ],
-    };
-  });
-  const dark = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(0.7, at.get().near * 0.7)) }));
-  const sidesShown = useAnimatedStyle(() => ({ opacity: cased.get() ? 0 : 1 }));
-  const back = useAnimatedStyle(() => {
-    const lid = cased.get();
-    if (lid)
-      return {
-        opacity: lid.opacity,
-        transform: [isWeb ? { matrix3d: lid.matrix } : { matrix: lid.matrix }],
-      } as unknown as ViewStyle;
-    const now = stance.get();
-    const matrix = backMatrix(boxMatrix(size, now), size, page);
-    const isFlat = now.yaw === upClose.yaw && now.roll === upClose.roll && now.lean === upClose.lean && now.tip === upClose.tip;
-    const shown = isFlat ? laidFlat(matrix) : matrix;
-    return {
-      opacity: isSeen(matrix) ? 1 : 0,
-      transform: [isWeb ? { matrix3d: shown } : { matrix: shown }],
-    } as unknown as ViewStyle;
-  });
-  // A faint, soft light that goes with the turn. It is gone once the back is there.
-  const light = useAnimatedStyle(() => {
-    const turnedBy = Math.max(0, Math.min(1, (stance.get().yaw - 90) / 85));
-    return {
-      opacity: 4 * turnedBy * (1 - turnedBy),
-      transform: [{ translateX: page.width * (turnedBy * 1.1 - 0.35) }, { skewX: '-14deg' }],
-    };
-  });
-  // A second tap has to reach the shelf.
-  const touches = waits ? 'none' : 'box-none';
-  return (
-    <>
-      {shade(dark as ViewStyle)}
-      <View pointerEvents="none" style={{ position: 'absolute', left: middle.x, top: middle.y }}>
-        {behind}
-      </View>
-      {/* As large as its back, around the same middle: VoiceOver passes over what is in a view without a size. */}
-      <Moving.View
-        pointerEvents={touches}
-        style={[
-          { position: 'absolute', left: -page.width / 2, top: -page.height / 2, width: page.width, height: page.height },
-          place,
-        ]}>
-        <View pointerEvents={touches} style={StyleSheet.absoluteFill}>
-          <Moving.View pointerEvents="none" style={[{ position: 'absolute', left: page.width / 2, top: page.height / 2 }, sidesShown]}>
-            <Sides looks={looks} size={size} stance={stance} />
-          </Moving.View>
-          <Moving.View
-            pointerEvents={isHome || waits ? 'none' : 'auto'}
-            style={[StyleSheet.absoluteFill, back]}>
-            {children}
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
-              <Moving.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: page.width * 0.4 }, light]}>
-                {/* Each one lies in the one before it, which makes its sides soft. */}
-                {[0, 14, 28].map((side) => (
-                  <View
-                    key={side}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      bottom: 0,
-                      left: `${side}%`,
-                      right: `${side}%`,
-                      backgroundColor: 'rgba(255, 255, 255, 0.03)',
-                    }}
-                  />
-                ))}
-              </Moving.View>
-            </View>
-          </Moving.View>
-        </View>
-      </Moving.View>
-    </>
   );
 }

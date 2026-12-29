@@ -86,6 +86,8 @@ export type ShelfPlanner = {
   leave: (ids: string[]) => Record<string, Shift>;
   /** How a game stands there. */
   poseOf: (id: string) => Pose;
+  /** Scrolls until that game is in sight. */
+  show: (id: string) => void;
   /** Picked up there, so the ones beside it can feel it. */
   onLift: (x: number) => void;
   /** Keeps the shelf from scrolling, before the finger has moved. */
@@ -191,7 +193,7 @@ export class GameDragger {
   /** How the boxes on the shelves look, for the ones that come along with another. */
   private boxes = new Map<string, Omit<Lifted, 'rect'>>();
   /** The ones that are held up close, which aren't on their shelves then. */
-  private near = new Map<string, 'soon' | 'out'>();
+  private near = new Set<string>();
   private page: ViewInstance | null = null;
   private landed = new Set<string>();
   /** Where every box was right before Undo. */
@@ -252,12 +254,12 @@ export class GameDragger {
   standOn(page: ViewInstance | null) {
     this.page = page;
   }
+  show = (shelf: ShelfId, id: string) => this.planners.get(shelf)?.show(id);
   poseOn = (shelf: ShelfId, id: string) => this.planners.get(shelf)?.poseOf(id);
   pageRect = (): Rect | null => rectOf(this.page);
-  /** `soon` after one tap, when a second one can still come. */
-  isNear = (shelf: ShelfId, id: string) => this.near.get(`${shelf}/${id}`) ?? null;
-  hold(shelf: ShelfId, id: string, how: 'soon' | 'out' | null) {
-    if (how) this.near.set(`${shelf}/${id}`, how);
+  isNear = (shelf: ShelfId, id: string) => this.near.has(`${shelf}/${id}`);
+  hold(shelf: ShelfId, id: string, isOut: boolean) {
+    if (isOut) this.near.add(`${shelf}/${id}`);
     else this.near.delete(`${shelf}/${id}`);
     this.set({ ...this.state });
   }
@@ -380,6 +382,7 @@ export class GameDragger {
     this.bin.follow(this.finger, this.binning(held));
     this.look();
   };
+  toBin = (game: Game, from: ShelfId) => this.host?.toBin(game, from) ?? null;
   private binning({ game, from, all }: Held) {
     const many = all.length > 1 && this.host?.manyToBin;
     return (many ? many(all.map((one) => one.game), from) : this.host?.toBin(game, from)) ?? null;
@@ -844,14 +847,13 @@ export function GameSpot({ game, shelf, among, style, box, selected, onBrief, on
   });
   // A box from the bookcase is only in the hand, or on its way to its place.
   const isAway = useSyncExternalStore(dragger.subscribe, () => {
-    if (dragger.isNear(shelf, id) === 'out') return true;
+    if (dragger.isNear(shelf, id)) return true;
     const { held, flight, trips } = dragger.get();
     if (trips.some((trip) => trip.id === id && trip.shelf === shelf)) return true;
     const one = held?.box && held.all.find(({ game: mate }) => mate.id === id);
     if (!one) return false;
     return flight ? flight.shelf === shelf || (flight.waits && one.from === shelf) : one.from === shelf;
   });
-  const isLeaving = useSyncExternalStore(dragger.subscribe, () => dragger.isNear(shelf, id) === 'soon');
   const isMoving = useSyncExternalStore(dragger.subscribe, () => dragger.get().isMoving);
   const by = useSyncExternalStore(dragger.subscribe, () => dragger.get().room[`${shelf}/${id}`]);
   // The others close up, so it can't be seen in its old place as well.
@@ -900,7 +902,7 @@ export function GameSpot({ game, shelf, among, style, box, selected, onBrief, on
         if (selected) dragger.still(shelf, false);
         dragger.stop();
       }}
-      style={[style, isHeld && !box && styles.held, isLeaving && styles.leaving, (isGone || isAway) && styles.gone]}>
+      style={[style, isHeld && !box && styles.held, (isGone || isAway) && styles.gone]}>
       <MakesRoom isOn={isMoving} by={by}>
         {children(
           () => {
@@ -1125,9 +1127,8 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: colors.line,
       backgroundColor: colors.accent,
     },
-    // Still there for a second tap: iOS passes over what can't be seen at all.
-  leaving: { opacity: 0.02 },
-  gone: { opacity: 0 },
+    // Still there for a quick second tap: iOS passes over what can't be seen at all.
+    gone: { opacity: 0.02 },
     over: { ...StyleSheet.absoluteFill, borderColor: colors.onBackground, borderWidth: heavyBorder },
     // Together they are one frame around the shelf.
     overHead: { left: 4, right: 4, borderBottomWidth: 0 },

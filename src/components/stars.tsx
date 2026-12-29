@@ -8,6 +8,7 @@ import { useCoverPercent } from '@/state/journal-provider';
 import { borderWidth, useTheme } from '@/theme';
 
 import { AppText } from './app-text';
+import { useBoxZoom } from './bookcase/zoom';
 
 type Props = {
   /** Any share of them, such as 4.35. */
@@ -113,17 +114,19 @@ export const starStripHeight = 20;
  * a percentage when the player wants that, with a star before it so it isn't taken for progress.
  */
 export function CoverRating({ rating }: { rating: Rating }) {
-  const { colors } = useTheme();
+  const { colors, type } = useTheme();
+  const zoom = useBoxZoom();
   const inPercent = useCoverPercent();
   const lit = readableOnBlack(colors.accent, colors.onAccent, colors.surface);
+  const strip = zoom > 1 && { height: starStripHeight * zoom };
   if (inPercent) {
     return (
-      <View accessible={false} testID="percent-strip" style={[styles.strip, styles.percent]}>
-        <Svg {...starSize} viewBox={`0 0 ${starSize.width} ${starSize.height}`}>
+      <View accessible={false} testID="percent-strip" style={[styles.strip, styles.percent, strip]}>
+        <Svg width={starSize.width * zoom} height={starSize.height * zoom} viewBox={`0 0 ${starSize.width} ${starSize.height}`}>
           <StarSquares filled={1} lit={lit} />
         </Svg>
         {/* The strip can't grow, or it would hide the picture. */}
-        <AppText variant="small" maxFontSizeMultiplier={1} numberOfLines={1} style={styles.number}>
+        <AppText variant="small" maxFontSizeMultiplier={1} numberOfLines={1} style={[styles.number, zoom > 1 && { fontSize: type.small.fontSize * zoom, lineHeight: starStripHeight * zoom }]}>
           {describePercent(rating)}
         </AppText>
       </View>
@@ -131,8 +134,8 @@ export function CoverRating({ rating }: { rating: Rating }) {
   }
   const value = starsOf(rating);
   return (
-    <View accessible={false} testID="star-strip" style={styles.strip}>
-      <Svg width="100%" height={starSize.height} viewBox={`0 0 ${rowWidth} ${starSize.height}`}>
+    <View accessible={false} testID="star-strip" style={[styles.strip, strip]}>
+      <Svg width="100%" height={starSize.height * zoom} viewBox={`0 0 ${rowWidth} ${starSize.height}`}>
         {[1, 2, 3, 4, 5].map((star) => (
           <G key={star} transform={`translate(${(star - 1) * step} 0)`}>
             <StarSquares filled={filledOf(value, star)} lit={lit} unlit="#ffffff" />

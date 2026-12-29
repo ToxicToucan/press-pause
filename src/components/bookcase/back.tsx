@@ -14,10 +14,10 @@ import { shortPlatform } from '@/domain/platform';
 import { buildRecap, didIn } from '@/domain/recap';
 import { rate, starsOf } from '@/domain/score';
 import { describeShortTime } from '@/domain/session';
-import { useEntries, useGoings, useJournal, usePhotos, usePinned, useSessions } from '@/state/journal-provider';
+import { useEntries, useGoings, useJournal, useMaps, usePhotos, usePinned, useSessions } from '@/state/journal-provider';
 import { alsoInAlbum } from '@/state/photo-album';
 import { pickPhoto, usePhoto } from '@/state/photos';
-import { borderWidth, space, useTheme } from '@/theme';
+import { borderWidth, keyDepth, keyDown, keyUp, space, useTheme } from '@/theme';
 import { inkOn } from '@/theme/ink';
 
 import { useKeyRoom } from '../above-keys';
@@ -29,11 +29,13 @@ import { CroppedPhoto } from '../cropped-photo';
 import { Problem, useSave } from '../form-screen';
 import { IconButton } from '../icon-button';
 import { PageScroll } from '../page-scroll';
+import { ProgressBar } from '../progress-bar';
 import { SmallStars, Stars, useSayRating } from '../stars';
 import { StatusBadge, useMarkChange } from '../status-menu';
-import { StatusTag, TagIcon } from '../status-tag';
+import { goIcon, StatusTag, TagIcon } from '../status-tag';
 import { TabGlyph } from '../tab-box';
 import { useUndo } from '../undo';
+import { BackGoals } from './back-goals';
 import type { BoxLooks } from './box';
 import { ConsoleLogo } from './console-logo';
 import { QuickNote } from './quick-note';
@@ -99,6 +101,36 @@ function Mark({ state, label, isOn, color, onPress }: MarkProps) {
   );
 }
 
+/** The raised button at the corner. It only goes to the page of the game, without starting anything. */
+function PlayButton({ title, onPress }: { title: string; onPress: () => void }) {
+  const theme = useTheme();
+  const { colors } = theme;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${title}`}
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={`Open ${title}`}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.play,
+        { backgroundColor: colors.accent, ...keyUp(theme, keyDepth) },
+        pressed && { opacity: 0.6, ...keyDown(theme, keyDepth) },
+      ]}>
+      <Svg width={33} height={33} viewBox="0 0 11 11">
+        <Path d={goIcon} fill={colors.onAccent} />
+      </Svg>
+    </Pressable>
+  );
+}
+
+/** How much is in the game, in a few words. */
+const countOf = (counts: [number, string][]) =>
+  counts
+    .filter(([count]) => count > 0)
+    .map(([count, name]) => `${count} ${name}${count === 1 ? '' : 's'}`)
+    .join(', ');
+
 type Props = {
   game: Game;
   colors: BoxLooks['colors'];
@@ -107,17 +139,18 @@ type Props = {
   width: number;
   onClose: () => void;
   onMore: () => void;
-  /** With where the button is in the window. */
+  /** Around to the front again. */
+  onTurn: () => void;
   onOpen: () => void;
 };
 
 /**
  * The back of a game's box, held up close: pictures, where the player left off, how far along it is and
- * the small print. Everything on it is the player's own. The button at the bottom goes into the game.
+ * the small print. Everything on it is the player's own. The play button at its corner goes into the game.
  * It is drawn in the colors of the cover (`boxTheme`). A wide one has room for a note, the stars and two
  * buttons, and a narrow one has a small button that opens the note over it.
  */
-export function BoxBack({ game, colors: [paper, bright, light, dark], joke, width, onClose, onMore, onOpen }: Props) {
+export function BoxBack({ game, colors: [paper, bright, light, dark], joke, width, onClose, onMore, onTurn, onOpen }: Props) {
   const { id, title } = game;
   const whole = useJournal();
   const sessions = useSessions(id);
@@ -125,6 +158,7 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
   const goings = useGoings(id);
   const photos = usePhotos(id);
   const pinned = usePinned();
+  const maps = useMaps(id);
   const { toggleFavorite, toggleQueued } = useMarkChange();
   const offer = useUndo();
   const say = useSayRating();
@@ -150,7 +184,7 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
   const quote = pinned?.find((entry) => entry.gameId === id && entry.kind !== 'todo');
   const shots = (photos ?? []).filter(({ pictureId }) => pictureId).slice(0, isWide ? 3 : 2);
   const heading = next
-    ? 'Where you left off'
+    ? 'Where you were going'
     : did
       ? game.playState === 'beaten'
         ? 'How it ended'
@@ -168,6 +202,12 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
       ? [['Rating', <SmallStars key="stars" value={starsOf(game.rating)} />, say(game.rating)] as [string, ReactNode, string]]
       : []),
   ];
+  const todos = entries?.filter(({ kind, doneAt, parentId }) => kind === 'todo' && !doneAt && !parentId) ?? [];
+  const inside = countOf([
+    [todos.length, 'to-do'],
+    [entries?.filter(({ kind }) => kind !== 'todo').length ?? 0, 'note'],
+    [maps?.length ?? 0, 'map'],
+  ]);
   const save = (work: () => Promise<void>) => void run(work);
   const addPhoto = () =>
     save(async () => {
@@ -201,19 +241,37 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
       <AppText variant="label" accessibilityRole="header" style={{ color: accent }}>
         {heading}
       </AppText>
-      {did && (
-        <View accessible accessibilityLabel={`What you did: ${did}`} style={styles.line}>
-          <TabGlyph name="done" color={accent} />
-          <AppText numberOfLines={isWide ? 8 : 4} style={[styles.words, { color: ink }]}>
-            {did}
-          </AppText>
-        </View>
-      )}
       {next && (
         <View accessible accessibilityLabel={`Where you were going: ${next}`} style={styles.line}>
           <TabGlyph name="forward" color={accent} />
-          <AppText numberOfLines={isWide ? 8 : 4} style={[styles.words, { color: ink }]}>
+          <AppText numberOfLines={isWide ? 6 : 4} style={[styles.words, { color: ink }]}>
             {next}
+          </AppText>
+        </View>
+      )}
+      {entries && (
+        <BackGoals
+          gameId={id}
+          entries={entries}
+          besides={going?.todo?.id}
+          room={isWide ? 5 : 3}
+          ink={ink}
+          accent={accent}
+        />
+      )}
+      {game.overall !== null && !game.hidesProgress && game.overall < 100 && (
+        <View accessible accessibilityLabel={`${game.overall}% done`} style={[styles.line, styles.level]}>
+          <View style={styles.words}>
+            <ProgressBar fraction={game.overall / 100} />
+          </View>
+          <AppText variant="small" style={{ color: ink }}>{`${game.overall}%`}</AppText>
+        </View>
+      )}
+      {did && (
+        <View accessible accessibilityLabel={`What you did: ${did}`} style={styles.line}>
+          <TabGlyph name="done" color={accent} />
+          <AppText numberOfLines={isWide ? 6 : 4} style={[styles.words, { color: ink }]}>
+            {did}
           </AppText>
         </View>
       )}
@@ -222,14 +280,20 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
           Write down what you did and where you are going next, and it shows here.
         </AppText>
       )}
+      {inside !== '' && (
+        <AppText variant="small" style={{ color: ink }}>
+          {inside}
+        </AppText>
+      )}
     </View>
   );
-  /** How far along it is, and the lists it can be on. The icon beside the title changes the first. */
+  /** How far along it is, and the lists it can be on. Its icon changes the first. */
   const marks = (
     <View style={styles.marks}>
       <AppText numberOfLines={1} style={[styles.words, { color: accent }]}>
         {stateOf(game)}
       </AppText>
+      <StatusBadge game={game} />
       <Mark
         state="favorite"
         label="Favorite"
@@ -245,6 +309,7 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
         onPress={() => save(() => toggleQueued(game))}
       />
       {!isWide && <IconButton icon="notes" label="Quick note" onPress={() => setIsNoting(true)} />}
+      <IconButton icon="turn" label="Turn it around" onPress={onTurn} />
       <IconButton icon="dots" label={`More for ${title}`} onPress={onMore} />
     </View>
   );
@@ -317,7 +382,7 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
           <AppText variant="cardTitle" numberOfLines={2} maxFontSizeMultiplier={1.4} style={[styles.words, { color: print }]}>
             {title}
           </AppText>
-          <StatusBadge game={game} />
+          <PlayButton title={title} onPress={onOpen} />
           <IconButton icon="close" label="Put it back" onPress={onClose} />
         </View>
         {marks}
@@ -329,6 +394,7 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
             offset.current = nativeEvent.contentOffset.y;
           }}
           contentContainerStyle={[styles.read, room > 0 && { paddingBottom: room }]}>
+          <PageScroll value={scroll}>
           {quote && (
             <AppText numberOfLines={3} style={[styles.quote, { color: ink }]}>
               {`“${toWords(quote.text)}”`}
@@ -339,9 +405,7 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
               {pictures}
               <View style={[styles.half, styles.column]}>
                 {story}
-                <PageScroll value={scroll}>
-                  <QuickNote gameId={id} besides={quote?.id} />
-                </PageScroll>
+                <QuickNote gameId={id} besides={quote?.id} />
                 {settings}
               </View>
             </View>
@@ -351,13 +415,11 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
               {story}
             </>
           )}
+          </PageScroll>
           {!isPinned && smallPrint}
           <Problem text={problem} />
         </ScrollView>
         {isPinned && smallPrint}
-        <View style={styles.foot}>
-          <Button label="Open" tall accessibilityLabel={`Open ${title}`} onPress={onOpen} />
-        </View>
         {isNoting && !isWide && (
           <>
             <Pressable
@@ -442,5 +504,6 @@ const styles = StyleSheet.create({
   maker: { alignItems: 'center', gap: 6 },
   sixth: { minWidth: '16%' },
   bars: { backgroundColor: '#ffffff', padding: 5, borderWidth, borderColor: '#141210' },
-  foot: { padding: 10, paddingTop: 8 },
+  play: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center', borderWidth },
+  level: { alignItems: 'center' },
 });

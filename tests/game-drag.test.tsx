@@ -203,6 +203,7 @@ it('buzzes lightly for each step of moving a box, and slides a shelf once the bo
     }),
     leave: () => ({}),
     poseOf: () => 'cover',
+    show: () => undefined,
     onLift: jest.fn(),
     still: jest.fn(),
     spotOf: () => ({ x: 300, y: 300 }),
@@ -259,6 +260,7 @@ it('takes every selected box along as soon as the finger moves, and lands them o
     plan: (held) => ({ seats: held.map((_, index) => ({ x: index * 100, level: 0, up: 0 })), spot: null, shifts: {}, apart: false }),
     leave: () => ({}),
     poseOf: () => 'cover',
+    show: () => undefined,
     onLift: jest.fn(),
     still: jest.fn(),
     spotOf: ({ x }) => ({ x, y: 550 }),
@@ -387,7 +389,8 @@ it('slides a shelf back and forth without having to pick the box up again', () =
   const plan = jest.fn((_: unknown, __: unknown, { x }: { x: number }) => ({
     seats: [{ x: x > 240 ? 300 : 100, level: 0, up: 0 }], apart: false, spot: { id: 'b', side: x > 240 ? 'after' : 'before' }, shifts: {},
   }));
-  dragger.addPlanner('playing', { plan, leave: () => ({}), poseOf: () => 'cover', onLift: jest.fn(), still: jest.fn(), spotOf: () => null, onLand: jest.fn() } as unknown as Parameters<GameDragger['addPlanner']>[1]);
+  dragger.addPlanner('playing', { plan, leave: () => ({}), poseOf: () => 'cover',
+    show: () => undefined, onLift: jest.fn(), still: jest.fn(), spotOf: () => null, onLand: jest.fn() } as unknown as Parameters<GameDragger['addPlanner']>[1]);
   const slid = () => {
     jest.advanceTimersByTime(300);
     return steps.splice(0);

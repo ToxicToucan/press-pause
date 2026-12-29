@@ -2,7 +2,7 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { borderWidth, useTheme } from '@/theme';
-import { woodOf, type Wood } from '@/theme/wood';
+import { wallOf, woodOf, type Wood } from '@/theme/wood';
 
 import { AppText } from '../app-text';
 
@@ -39,11 +39,12 @@ export function BoardFront({ height = boardFront }: { height?: number }) {
   );
 }
 
-/** Behind and under what stands there. */
-export function Board({ children }: PropsWithChildren) {
+/** Behind and under what stands there. The wall has a little of the color of its shelf. */
+export function Board({ shelf, children }: PropsWithChildren<{ shelf?: Parameters<typeof wallOf>[2] }>) {
+  const theme = useTheme();
   const wood = useWood();
   return (
-    <View style={{ backgroundColor: wood.wall }}>
+    <View style={{ backgroundColor: wallOf(theme, wood.wall, shelf) }}>
       <View pointerEvents="none" style={styles.board}>
         <View style={{ height: boardTop, backgroundColor: wood.top, borderBottomWidth: 2, borderColor: wood.light }} />
         <BoardFront />
