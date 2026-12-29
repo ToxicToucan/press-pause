@@ -159,6 +159,7 @@ const mainPages = [
     '/year',
     '/year-add',
     '/up-next',
+    '/to-dos',
     '/photos',
   ],
   ...[

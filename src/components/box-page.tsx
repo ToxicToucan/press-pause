@@ -5,7 +5,8 @@ import { StyleSheet, View } from 'react-native';
 import { fromParts, moveBox, movesFor, placeBox, toParts, type Part } from '@/domain/boxes';
 import { useClosedBoxes } from '@/state/closed-boxes';
 import { useBoxOrder, useJournal, type BoxOrder } from '@/state/journal-provider';
-import { useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
+import { useLayout } from '@/theme/layout';
 
 import { AboveKeys } from './above-keys';
 import { ArrangeBar, TapAwayView, useArranging } from './arrange';
@@ -30,6 +31,8 @@ type Props<T extends string> = {
   startShut?: readonly NoInfer<T>[];
   /** Each box by what it is called, in the order they start in. */
   boxes: Record<T, string>;
+  /** Two columns where there is room, for boxes that stay where they are. */
+  pairs?: boolean;
   /** What is in each of them: one Panel with the same name. Null leaves the box out. */
   children: Record<T, ReactNode>;
 };
@@ -46,8 +49,11 @@ export function BoxPage<T extends string>({
   order,
   boxes,
   startShut,
+  pairs,
   children,
 }: Props<T>) {
+  const { twoPane } = useLayout();
+  const inPairs = Boolean(pairs) && twoPane;
   const { colors } = useTheme();
   const { settings } = useJournal();
   const offer = useUndo();
@@ -99,11 +105,22 @@ export function BoxPage<T extends string>({
     <TapAwayView away={arranger.away} style={styles.fill}>
       <View style={styles.fill} {...coveredBy(full)}>
         <Screen
+          wide={inPairs}
           scroller={scroller}
           locked={arranger.isLocked}
           onScroll={({ nativeEvent }) => remember(nativeEvent.contentOffset.y)}>
           {top}
-          {visible.map((part) => box(part))}
+          {inPairs ? (
+            <View style={styles.columns}>
+              {[0, 1].map((side) => (
+                <View key={side} style={styles.column}>
+                  {visible.filter((_, index) => index % 2 === side).map((part) => box(part))}
+                </View>
+              ))}
+            </View>
+          ) : (
+            visible.map((part) => box(part))
+          )}
           {bottom}
         </Screen>
       </View>
@@ -122,4 +139,8 @@ export function BoxPage<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({ fill: { flex: 1, overflow: 'hidden' } });
+const styles = StyleSheet.create({
+  fill: { flex: 1, overflow: 'hidden' },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  column: { flex: 1, gap: 18 },
+});

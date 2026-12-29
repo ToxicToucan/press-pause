@@ -763,6 +763,13 @@ It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom 
 2. Change the words, then tap Search Google. Google opens over the app with your words, and Done brings you back to them.
 3. Hide the whole note as a spoiler. Search web is gone, also after Show once. Hide only its details: the words in the box have none of them.
 
+### To-dos of every game
+
+1. In Quick add, tap To-dos at the top. Each game you're playing has a box with three to-dos at most, goals first.
+2. Tick one. It stays for a moment and leaves, and no other takes its place. Undo brings it back. Go back and open the page again: now there are three again.
+3. Tap 2 more, then Show fewer. Tap +1 on a count, + To-do in a box, a to-do to read it, and a cover to open the game.
+4. Open Not playing now and tap a game in it. Turn an iPhone Duo open: the boxes stand in two columns.
+
 ### The day a game was beaten
 
 1. Set a game you are playing to Beaten. The message says "Beaten today", and Progress and rating has today under Finished on. Undo takes both back.

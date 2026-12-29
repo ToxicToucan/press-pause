@@ -1,6 +1,6 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -11,6 +11,7 @@ import { Problem, useSave } from '@/components/form-screen';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { TabGlyph } from '@/components/tab-box';
 import { useUndo } from '@/components/undo';
 import { useSessionGame } from '@/components/which-game';
 import { openRead, openUnfiled } from '@/components/world-links';
@@ -24,6 +25,7 @@ import { useDraft } from '@/state/drafts';
 import { useGames, useInbox, useJournal } from '@/state/journal-provider';
 import { play } from '@/state/sounds';
 import type { Thought } from '@/storage/inbox';
+import { space } from '@/theme';
 
 type NoteDraft = Filing & {
   text: string;
@@ -157,7 +159,19 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSave }: Props) 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
-        <AppText variant="screenTitle">{mainTabs.inbox}</AppText>
+        <View style={styles.head}>
+          <AppText variant="screenTitle" style={styles.title}>
+            {mainTabs.inbox}
+          </AppText>
+          <Button
+            label="To-dos"
+            accessibilityHint="Shows the to-dos of all your games"
+            kind="quiet"
+            small
+            icon={(color) => <TabGlyph name="select" color={color} />}
+            onPress={() => router.push('/to-dos')}
+          />
+        </View>
         <Panel main label="Write it down">
           <Field
             label="Note"
@@ -217,3 +231,8 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSave }: Props) 
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  title: { flexGrow: 1, flexShrink: 1 },
+});
