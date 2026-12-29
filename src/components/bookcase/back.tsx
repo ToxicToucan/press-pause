@@ -478,7 +478,7 @@ const styles = StyleSheet.create({
   read: { flexGrow: 1, gap: space.md, padding: 10, paddingTop: 12 },
   quote: { textAlign: 'center' },
   pair: { flexDirection: 'row', gap: 18 },
-  high: { flexGrow: 1, alignItems: 'center' },
+  high: { flexGrow: 1, alignItems: 'flex-start' },
   half: { flex: 1, minWidth: 0 },
   shots: { flexDirection: 'row', justifyContent: 'center', gap: 10, height: 128, paddingHorizontal: 4 },
   // Pictures take what is left of the page.

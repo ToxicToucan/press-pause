@@ -122,19 +122,25 @@ function Tray({ looks, size, zoom }: { looks: BoxLooks; size: BoxSize; zoom: num
   );
 }
 
+/** Lower than this a booklet has small letters. */
+const shortBox = 100;
+
 /** The inside of the lid, with the booklet in it. */
-function InsideLid({ looks, zoom }: { looks: BoxLooks; zoom: number }) {
+function InsideLid({ looks, size, zoom }: { looks: BoxLooks; size: BoxSize; zoom: number }) {
   const letters = useLetters();
+  const [line, small] = [size.height / zoom < shortBox ? 12 : 17, 12];
+  // About eleven letters fit on a line. The slogan gets what the edges, the title and the gap leave.
+  const left = Math.floor((size.height / zoom - 26 - line * Math.min(3, Math.ceil(looks.title.length / 11))) / small);
   const wall = frontOf(looks.joke)?.shell ?? looks.colors[3];
   const still = { accessible: false, maxFontSizeMultiplier: 1 } as const;
   return (
     <View style={[styles.fill, { padding: 6 * zoom, backgroundColor: wall }]}>
       <View style={[styles.fill, styles.booklet, { padding: 5 * zoom, gap: 4 * zoom }]}>
-        <AppText {...still} variant="small" numberOfLines={3} style={[styles.ink, letters(17)]}>
+        <AppText {...still} variant="small" numberOfLines={3} style={[styles.ink, line === small ? letters(small, 10) : letters(line)]}>
           {looks.title}
         </AppText>
-        {looks.joke && (
-          <AppText {...still} variant="small" numberOfLines={4} style={[styles.ink, letters(12, 10)]}>
+        {looks.joke && left > 0 && (
+          <AppText {...still} variant="small" numberOfLines={Math.min(4, left)} style={[styles.ink, letters(12, 10)]}>
             {looks.joke.slogan}
           </AppText>
         )}
@@ -341,7 +347,7 @@ export function UpCloseBox({ looks, size: own, zoom, pose, start, view, grip, he
               </Piece>
               {hasInside && (
                 <Piece part="inside" {...piece}>
-                  <InsideLid looks={looks} zoom={zoom} />
+                  <InsideLid looks={looks} size={size} zoom={zoom} />
                 </Piece>
               )}
             </BoxZoom>
@@ -376,6 +382,6 @@ export function UpCloseBox({ looks, size: own, zoom, pose, start, view, grip, he
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   tray: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#1a191e' },
-  booklet: { backgroundColor: '#e9e3d2' },
+  booklet: { overflow: 'hidden', backgroundColor: '#e9e3d2' },
   ink: { color: '#26221c' },
 });

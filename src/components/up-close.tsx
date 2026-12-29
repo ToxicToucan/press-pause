@@ -4,6 +4,7 @@ import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-
 import Moving, { useSharedValue } from 'react-native-reanimated';
 
 import type { Game } from '@/domain/game';
+import { boxMatrix, lidMatrix, roomSeen, type BoxSize } from '@/domain/bookcase';
 import type { Pose } from '@/domain/shelf';
 import { buzz, isStill } from '@/state/feel';
 import { play } from '@/state/sounds';
@@ -20,7 +21,7 @@ import type { PlayFrom } from './bookcase/console-play';
 import type { Point } from './bookcase/moving-box';
 import type { CasedBack } from './bookcase/opening-case';
 import { sizeOfBox } from './bookcase/packaging';
-import { atRest, UpCloseBox, type Grip } from './bookcase/up-close-box';
+import { atRest, restYaw, UpCloseBox, type Grip } from './bookcase/up-close-box';
 import { useLooks } from './game-bookshelf';
 import { GameAhead } from './game-ahead';
 import { openGame } from './game-card';
@@ -36,6 +37,12 @@ const edge = 5;
 const keysHeight = 78;
 /** Its name on top and those buttons take this much of the height, and what is beside it this much of the width. */
 const around = { width: 84, height: 250, top: 118, bottom: 104 };
+/** How tall an open box looks from its middle, twice the longer half: its lid comes nearer and seems larger. */
+function tallOpen(size: BoxSize) {
+  const box = boxMatrix(size, { yaw: restYaw(1), roll: 0, lean: 0, tip: 0 });
+  const { top, bottom } = roomSeen(lidMatrix(box, size, 1, true), size.width, size.height);
+  return 2 * Math.max(-top, bottom);
+}
 /** From its front it turns around this long before its case opens. */
 const turnsAroundMs = 380;
 const largest = { width: 940, height: 1000 };
@@ -280,7 +287,7 @@ function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onGoIn, onB
     middle: { x: x + near.width / 2, y: y + (around.top + near.height - around.bottom) / 2 },
     size: held,
     // With room for the lid beside it.
-    openSize: Math.min(held, (near.width - 30) / (size.width * 1.95)),
+    openSize: Math.min(held, (near.width - 30) / (size.width * 1.95), (near.height - around.top - around.bottom) / tallOpen(size)),
   };
   const row = isFront ? rowOn(shelf) : [];
   const spot = row.findIndex((one) => one.id === id);
