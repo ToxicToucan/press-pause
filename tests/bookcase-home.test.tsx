@@ -431,6 +431,21 @@ it('cuts a spine from the cover, moves it, and brings the title back', async () 
   await after.close();
 });
 
+it('offers to move one that was let go over another shelf too soon', async () => {
+  const serve = jest.spyOn(GameDragger.prototype, 'serve');
+  const [, glass] = await twoGames();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await box('Glass Orchard');
+  const journal = await open();
+  const game = (await journal.games.find(glass))!;
+  await act(async () => serve.mock.lastCall![0].onMissed!({ game, from: 'notStarted', to: 'onHold', spot: null }));
+  expect(await screen.findByText('Back in its place. Hold it a moment to move it to On hold')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Move it' }));
+  await waitFor(async () => expect(await journal.games.find(glass)).toMatchObject({ playState: 'onHold' }));
+  await journal.close();
+  await act(async () => app.unmount());
+});
+
 it('plays a game on the stand and leaves its play state alone, and dropped there it is Playing', async () => {
   const serve = jest.spyOn(GameDragger.prototype, 'serve');
   const [tide, glass] = await twoGames();
@@ -460,20 +475,5 @@ it('plays a game on the stand and leaves its play state alone, and dropped there
   await waitFor(async () => expect(await states()).toEqual(['notStarted', 'playing']));
   await fireEvent.press(await screen.findByRole('button', { name: 'Back' }));
   expect(await screen.findByRole('button', { name: 'Play Glass Orchard' })).toBeTruthy();
-  await act(async () => app.unmount());
-});
-
-it('offers to move one that was let go over another shelf too soon', async () => {
-  const serve = jest.spyOn(GameDragger.prototype, 'serve');
-  const [, glass] = await twoGames();
-  const app = await renderRouter('./src/app', { initialUrl: '/' });
-  await box('Glass Orchard');
-  const journal = await open();
-  const game = (await journal.games.find(glass))!;
-  await act(async () => serve.mock.lastCall![0].onMissed!({ game, from: 'notStarted', to: 'onHold', spot: null }));
-  expect(await screen.findByText('Back in its place. Hold it a moment to move it to On hold')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Move it' }));
-  await waitFor(async () => expect(await journal.games.find(glass)).toMatchObject({ playState: 'onHold' }));
-  await journal.close();
   await act(async () => app.unmount());
 });

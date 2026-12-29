@@ -371,36 +371,40 @@ def launch():
 
 
 def home():
-    expect("Open Lantern Hollow (sample)", 40)
+    expect("Play Lantern Hollow (sample)", 40)
     shot("10-home")
 
 
 def an_older_journal():
-    """The update a player gets: a journal from build 149, before spines, several scripts, layouts and Obsidian on both sides."""
-    # Takes migrations 31 to 35 back out by hand, so whatever a later one adds has to be taken out here as well.
+    """The update a player gets: a journal from build 163, where a goal belonged to one session."""
+    # Takes migration 36 back out by hand, so whatever a later one adds has to be taken out here as well.
     counted = "SELECT (SELECT COUNT(*) FROM games) AS games, (SELECT COUNT(*) FROM entries) AS entries, (SELECT COUNT(*) FROM collection_games) AS filed"
     before = journal(counted)
     simctl("terminate", bundle)
     with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
         newest = db.execute("PRAGMA user_version").fetchone()[0]
         db.executescript("""
-            DROP TABLE kept_files;
-            ALTER TABLE placements DROP COLUMN apart;
-            ALTER TABLE library_entries DROP COLUMN starting_tabs;
-            DROP INDEX scripts_by_game;
-            ALTER TABLE scripts DROP COLUMN name;
-            ALTER TABLE scripts DROP COLUMN opened;
-            CREATE UNIQUE INDEX one_script_per_game ON scripts (game_id) WHERE deleted_at IS NULL;
-            ALTER TABLE games DROP COLUMN spine;
-            PRAGMA user_version = 30;
+            ALTER TABLE entries DROP COLUMN goal_at;
+            PRAGMA user_version = 35;
         """)
+        # An open to-do that was a goal in a session that ended.
+        todo = db.execute("SELECT id, game_id, playthrough_id FROM entries WHERE kind = 'todo' AND done_at IS NULL AND deleted_at IS NULL AND parent_id IS NULL LIMIT 1").fetchone()
+        at = "2099-01-01T10:00:00.000Z"
+        db.execute("INSERT INTO sittings (id, game_id, playthrough_id, started_at, ended_at, created_at, updated_at) VALUES ('old-one', ?, ?, ?, ?, ?, ?)", (todo[1], todo[2], at, at, at, at))
+        db.execute("INSERT INTO sitting_goals (sitting_id, entry_id) VALUES ('old-one', ?)", (todo[0],))
     launch()
     home()
     shot("10-updated")
     now = journal("PRAGMA user_version")[0]["user_version"]
-    print("format 30 became", now, "with", journal(counted))
+    print("format 35 became", now, "with", journal(counted))
     assert now == newest, f"the journal stayed at format {now}"
     assert journal(counted) == before, f"it had {before}"
+    assert journal("SELECT goal_at FROM entries WHERE id = ?", todo[0])[0]["goal_at"], "the goal did not come along"
+    simctl("terminate", bundle)
+    with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+        db.execute("DELETE FROM sitting_goals WHERE sitting_id = 'old-one'")
+        db.execute("DELETE FROM sittings WHERE id = 'old-one'")
+    launch()
     index = app_folder() / "Documents/copies/index.db"
     print("a copy was kept first:", index.exists())
 
@@ -654,8 +658,6 @@ def session_seconds():
 def timer():
     link("game/id-1", "Start a session of")
     tap("Start a session of")
-    expect("New goal")
-    tap("Let's play!")
     expect("Pause the session of")
     # A slow Mac can take minutes to see that the timer runs, so the start comes from the app's own file.
     begun = journal("SELECT started_at FROM plays WHERE ended_at IS NULL")[0]["started_at"]
@@ -958,21 +960,20 @@ def a_whole_session():
     if not journal("SELECT * FROM sittings WHERE game_id = 'id-1' AND ended_at IS NULL"):
         link("game/id-1", "Start a session of")
         tap("Start a session of")
-        expect("New goal")
-        tap("Let's play!")
     link("game/id-1", "End the session of")
     tap("End the session of")
     expect("No notes")
     tap("No notes")
     expect("Start a session of")
-    tap("Start a session of")
-    expect("New goal")
-    shot("21-start-session")
+    link("game/id-1/goals", "New goal")
+    shot("21-goals")
     tap("New goal")
     write("Talk to the ferryman")
     hide_keyboard()
     shot("21-goal")
-    tap("Let's play!")
+    tap("Save goals")
+    # It starts at once, with the goals the game already had.
+    tap("Start a session of")
     expect("Pause the session of")
     tap("End the session of")
     expect("No notes")
@@ -1055,7 +1056,6 @@ def pixel_player():
     assert count() == before + 1, "the finished game was not counted"
     link(path, "Start a session of")
     tap("Start a session of")
-    tap("Let's play!")
     tap("End the session of")
     expect("No notes")
     shot("21-player-waves")
@@ -1082,7 +1082,7 @@ def last_game():
     expect("Search your journal")
     ui("tap", *forward)
     time.sleep(1.5)
-    expect("Let's play!")
+    expect("Start session")
     expect("Back")
 
 
@@ -2069,9 +2069,9 @@ def moving_a_tab():
     assert [name for _, name in seen] == names and is_whole(seen), "a tab is not where it was put"
     tap("Turn off Maps")
     # A tap on anything else ends the moving, and the button under it does nothing.
-    tap("Let's play!")
+    tap("Start session")
     expect("Choose tabs")
-    assert find("Let's play!") and not find("Your goals"), "the button under the tap was pressed"
+    assert find("Start session"), "the button under the tap was pressed"
     seen = [tab for tab in strip() if tab[1] in names]
     assert [name for _, name in seen] == [name for name in names if name != "Maps"], "the tab is still there"
     assert is_whole(seen), "there is a gap between the tabs"
@@ -2122,8 +2122,6 @@ def outside_the_app():
     shot("40-island-before")
     link("game/id-1", "Start a session of")
     tap("Start a session of")
-    expect("New goal")
-    tap("Let's play!")
     expect("Pause the session of")
     time.sleep(2)
     shared = shared_with_the_widget()
@@ -2261,7 +2259,7 @@ def page_colors():
 
 def holding_a_box():
     """Moving, hiding, shutting and filling the page with a box, on the game's own page."""
-    link("game/id-1?tab=journal", "Let's play!")
+    link("game/id-1?tab=journal", "Start session")
     order_of = lambda: (journal("SELECT value FROM settings WHERE key = 'gameSections'") or [{"value": ""}])[0]["value"].split(",")
     _, y = scroll_to("Minimize Details")
     # Up over the box before it, in one go.
@@ -2292,7 +2290,7 @@ def holding_a_box():
     shot("21-full-box")
     assert not find("Minimize Details"), "the other boxes are still there"
     tap("Make Photos smaller")
-    expect("Let's play!")
+    expect("Start session")
 
 
 def main_page():
@@ -2306,7 +2304,7 @@ def main_page():
         ui("swipe", "--duration", 0.3, 150, 300, 150, 640)
         time.sleep(0.6)
     link("", "Search your journal")
-    for name in ("Write a note for", "Write a to-do for", "Switch game"):
+    for name in ("Write a note for", "Write a to-do for", "Switch game", "More for"):
         assert find(name), f"{name} is not on the page"
     note, to_do = middle(expect("Write a note for")), middle(expect("Write a to-do for"))
     assert abs(note[1] - to_do[1]) <= 2, "+ Note and + To-do are on two lines"
@@ -2510,7 +2508,7 @@ def picking_up_again():
     if find("I'm done"):
         print("a session was open already")
     else:
-        link("", "Continue playing")
+        link("", "Current game")
         shot("53-continue-playing")
         ui("tap", *scroll_to("What should I play?"))
         expect("Pick for me")
@@ -2521,7 +2519,7 @@ def picking_up_again():
         tap("Welcome back")
         expect("You last played ")
         shot("53-welcome-back-any-day")
-        tap("Let's play!")
+        tap("Start session")
         expect("I'm done")
     link("", "What should I play?")
     shot("53-now-playing")
@@ -2599,7 +2597,7 @@ def welcome_back():
     ui("tap", *scroll_to("New goal"))
     time.sleep(1.5)
     shot("52-with-keys")
-    button = expect("Let's play!")
+    button = expect("Start session")
     print("button:", button)
     assert button["y"] + button["height"] < 520, "the keys cover the button"
     hide_keyboard()
@@ -2722,7 +2720,7 @@ def home_as_a_list():
     write(title, starts_empty=True)
     hide_keyboard()
     tap("Save")
-    expect("Let's play!")
+    expect("Start session")
     link("", "Show, ")
     if find("Show a list"):
         tap("Show a list")
@@ -2741,7 +2739,7 @@ def home_as_a_list():
     assert len(said) == 1, "VoiceOver meets the title more than once"
     # Until it rests again, the row stays where it is and opens as any other.
     ui("tap", x, y)
-    expect("Let's play!")
+    expect("Start session")
     link("", "Show, ")
     tap("Show covers")
     simctl("terminate", bundle)
@@ -2765,12 +2763,15 @@ def clear_of_heading(label):
 
 
 def look_at_the_back(title):
-    """Taps a box in the bookcase, which brings its back up close."""
+    """Taps a box in the bookcase, which holds it up, and turns it to its back."""
     for _ in range(3):
         put_it_back()
         link("", "Show, ")
-        # With the comma it is the one on a shelf, not the one in Now playing.
+        # The last one with that name is on a shelf. The first can be on the stand.
         ui("tap", *clear_of_heading(f"{title}, "))
+        if not wait_for("Summary", 3):
+            continue
+        tap("Summary")
         if wait_for(f"Open {title}", 3) and find("Put it back"):
             time.sleep(1)
             return
@@ -2782,6 +2783,14 @@ def open_menu(title):
     look_at_the_back(title)
     tap(f"More for {title}")
     expect("Months played")
+
+
+def has_stand(is_on):
+    """Shows or hides the shelf of the current game, which is on until the player hides it."""
+    simctl("terminate", bundle)
+    others = [name for name in closed_boxes() if name != "home.now.hidden"]
+    keep_settings({"closedBoxes": ",".join(others if is_on else [*others, "home.now.hidden"]) or None})
+    launch()
 
 
 def two_on_a_shelf():
@@ -2823,6 +2832,8 @@ def bookcase():
         for word in states.values()
         if name.startswith(f"{word}, ") and name.endswith((" game", " games"))
     }
+    # Without the stand its case opens instead, as it does in every other bookcase.
+    has_stand(False)
     link("", "Show, ")
     put_year_away()
     was = state()
@@ -2872,24 +2883,32 @@ def bookcase():
     assert not find("Put it back"), "it did not go back"
     expect("Show, ")
     shot("27-bookcase-put-back")
-    stood = pose().get(now)
     for _ in range(3):  # While the page still glides, a tap only stops it.
         put_it_back()
         tap_twice(*clear_of_heading(title))
-        if pose().get(now) != stood:
+        if wait_for("Turn it around", 3):
             break
-    assert pose().get(now) != stood, "two taps did not turn it"
-    assert find("Show, ") and not find("Put it back"), "two taps did more than turn it"
+    assert find("Turn it around"), "two taps did not show its back"
+    tap("Turn it around")
+    expect("Summary")
+    shot("27-bookcase-held-up")
+    held = middle(expect("Box of Lantern Hollow (sample)"))
+    with filmed("27-bookcase-lid"):
+        ui("tap", *held)
+        time.sleep(1.5)
+    ui("swipe", "--duration", 0.5, *held, held[0] - 90, held[1] + 40)
+    time.sleep(1)
     shot("27-bookcase-turned")
+    put_it_back()
     # Held and let go, only this one is chosen, and the round arrow turns it.
     for _ in range(3):
         spot = clear_of_heading(title)
         hold_and_drag(spot, spot, 1)
-        if find("Turn the selected game"):
+        if find("Turn Lantern Hollow (sample)"):
             break
     stood = pose().get(now)
     shot("27-bookcase-chosen")
-    tap("Turn the selected game")
+    tap("Turn Lantern Hollow (sample)")
     time.sleep(1)
     assert pose().get(now) != stood, "the arrow did not turn the chosen game"
     look_at_the_back("Lantern Hollow (sample)")
@@ -2913,6 +2932,47 @@ def bookcase():
     shot("27-bookcase-further")
     link("shelves", "Games on Home")
     shot("27-shelves-page")
+    has_stand(True)
+
+
+def current_game():
+    """The game on the stand goes into its console, its page comes out of the monitor, and goes back in."""
+    state = lambda: journal("SELECT play_state FROM library_entries WHERE game_id = 'id-1'")[0]["play_state"]
+    title = "Lantern Hollow (sample)"
+    link("", "Show, ")
+    put_year_away()
+    if state() != "playing":
+        open_menu(title)
+        tap("Playing")
+        put_it_back()
+        link("", "Show, ")
+    for _ in range(3):
+        ui("swipe", "--duration", 0.3, 372, 300, 372, 600)
+        time.sleep(0.6)
+    shot("29-stand")
+    with filmed("29-stand-plays"):
+        tap(f"Play {title}")
+        time.sleep(3)
+    assert not find("Show, "), "its page did not open"
+    with filmed("29-stand-back"):
+        ui("tap", *middle(expect("Back")))
+        time.sleep(2.5)
+    expect(f"Play {title}")
+    shot("29-stand-after")
+    # Another shelf takes a game only after a moment.
+    x, y = clear_of_heading(f"{title}, ")
+    hold_and_drag((x, y), (x + 20, y + 190), 0.1, "29-let-go-early")
+    assert state() == "playing", "it moved without being held there"
+    print("said:", [name for name, _ in elements() if name.startswith("Back in its place")])
+    # Onto the little console, which hangs under the names of the bookcases.
+    x, y = clear_of_heading(f"{title}, ")
+    names = expect("All games")
+    with filmed("29-little-console"):
+        hold_and_drag((x, y), (345, int(names["y"] + names["height"] + 32)), 0.8)
+        time.sleep(3)
+    assert not find("Show, "), "the little console did not play it"
+    tap("Back")
+    expect("Show, ")
 
 
 def bookcase_stays():
@@ -2943,6 +3003,7 @@ def bookcase_stays():
         return at is not None and abs(middle(at)[1] - y) <= 4
 
     def new_state(name):
+        tap("Summary")
         tap("Status, ")
         time.sleep(1)
         tap(name)
@@ -3022,7 +3083,7 @@ def console_boxes():
             assert changed == 1, f"{title} has {changed} copies"
         db.execute("UPDATE library_entries SET play_state = 'playing' WHERE game_id IN (SELECT id FROM games WHERE title IN (?, ?, ?, ?, ?))", tuple(systems))
         db.execute("DELETE FROM placements")
-    keep_settings({"closedBoxes": "home.now.hidden", "yearPutAway": time.strftime("%Y"), "librarySort": None})
+    keep_settings({"closedBoxes": None, "yearPutAway": time.strftime("%Y"), "librarySort": None, "nowPicked": None})
     try:
         launch()
         link("", "Show, ")
@@ -3040,13 +3101,14 @@ def console_boxes():
             name = system.lower().replace(" ", "-")
             look_at_the_back(title)
             shot(f"29-{name}-back")
-            with filmed(f"29-{name}-opens"):
-                tap(f"Open {title}")
+            tap("Turn it around")
+            with filmed(f"29-{name}-plays"):
+                tap(f"Play {title}")
                 time.sleep(3)
             assert not find("Show, ") and not find("Put it back"), f"{title} did not open"
             ui("tap", *middle(expect("Back")))
-            assert wait_for("Put it back", 6), f"{title} did not shut to its back"
-        put_it_back()
+            assert wait_for(f"Play {title}", 6), f"{title} is not on the stand"
+            shot(f"29-{name}-stand")
     finally:
         simctl("terminate", bundle)
         with sqlite3.connect(kept) as copy, sqlite3.connect(file) as db:
@@ -3058,7 +3120,7 @@ def sounds():
     """Whether iOS takes every sound file. Nobody can hear them here."""
     simctl("terminate", bundle)
     launch()
-    expect("Open Lantern Hollow (sample)", 40)
+    expect("Play Lantern Hollow (sample)", 40)
     time.sleep(2)
     logged = simctl("spawn", "log", "show", "--last", "2m", "--style", "compact", "--predicate", 'subsystem == "SoftSounds"', timeout=120)
     print(logged[-600:])
@@ -3088,7 +3150,7 @@ def dragging_a_game():
     # Undo shows for six seconds and only when the game changed shelves, so nothing slow comes before it. A slow Mac can
     # still miss it, and the game then goes from where it is to the other of the two shelves.
     for _ in range(4):
-        hold_and_drag((x, y), (150, target[1]))
+        hold_and_drag((x, y), (150, target[1]), 1.2)
         if undo := find("Undo"):
             ui("tap", *middle(undo))
             time.sleep(1.2)
@@ -3434,6 +3496,7 @@ check("Long press", long_press)
 check("Sounds", sounds)
 check("Dragging a game", dragging_a_game)
 check("Bookcase", bookcase)
+check("Current game", current_game)
 check("Bookcases", bookcases)
 check("Bookcase stays", bookcase_stays)
 check("Console boxes", console_boxes)
