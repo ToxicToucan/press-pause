@@ -25,7 +25,7 @@ import { atRest, restYaw, UpCloseBox, type Grip } from '@/components/bookcase/up
 import { useLooks } from './game-bookshelf';
 import { GameAhead } from '@/components/game/game-ahead';
 import { openGame } from './game-card';
-import type { GameDragger, ShelfId } from './game-drag';
+import type { GameDragger, ShelfId } from '@/components/library/drag/game-dragger';
 import { rectOf, type Rect } from '@/components/ui/rect';
 import type { Binning } from '@/components/touch/trash-bin';
 import { twiceMs } from '@/components/touch/two-taps';

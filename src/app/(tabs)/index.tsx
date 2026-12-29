@@ -29,17 +29,8 @@ import { Snap } from '@/components/touch/feel';
 import { coveredBy, FullWindow } from '@/components/page/full-window';
 import { GameBookshelf } from '@/components/library/game-bookshelf';
 import { GameCard, GameRow } from '@/components/library/game-card';
-import {
-  DropArea,
-  GameDragArea,
-  GameSpot,
-  useDragging,
-  useGameDragger,
-  where,
-  type GameDrop,
-  type ManyDrop,
-  type ShelfId,
-} from '@/components/library/game-drag';
+import { DropArea, GameDragArea, GameSpot, useDragging, useGameDragger } from '@/components/library/drag/drag-area';
+import { where, type GameDrop, type ManyDrop, type ShelfId } from '@/components/library/drag/game-dragger';
 import { useGameMenu } from '@/components/library/game-menu';
 import { fitsOnShelf, GameShelf, glowRoom, ShelfHeading } from '@/components/library/game-shelf';
 import { IntoSight } from '@/components/page/into-sight';

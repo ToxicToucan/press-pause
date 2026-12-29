@@ -6,7 +6,8 @@ import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
 import { GameCard } from './game-card';
-import { GameSpot, useShelfScroll, type ShelfId } from './game-drag';
+import { GameSpot, useShelfScroll } from '@/components/library/drag/drag-area';
+import { type ShelfId } from '@/components/library/drag/game-dragger';
 import { useSteadyScroll } from '@/components/page/steady-scroll';
 import { MinimizeButton } from '@/components/page/window-buttons';
 

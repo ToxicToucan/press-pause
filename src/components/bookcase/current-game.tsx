@@ -13,7 +13,7 @@ import { writeEntry } from '@/components/journal/entries';
 import { useMovement } from '@/components/touch/feel';
 import { ShelvedGame, useLooks } from '@/components/library/game-bookshelf';
 import { openGame } from '@/components/library/game-card';
-import { DropArea, useShelfPlanner } from '@/components/library/game-drag';
+import { DropArea, useShelfPlanner } from '@/components/library/drag/drag-area';
 import { Menu } from '@/components/ui/menu';
 import { LeftOff, SwitchGame } from '@/components/session/now-playing';
 import { rectOf } from '@/components/ui/rect';

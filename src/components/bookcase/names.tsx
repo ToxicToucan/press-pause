@@ -7,7 +7,7 @@ import { borderWidth, space, useTheme } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { CollectionMark } from '@/components/library/collection-mark';
 import { useMovement } from '@/components/touch/feel';
-import { useNameDrop, useNamesSlide } from '@/components/library/game-drag';
+import { useNameDrop, useNamesSlide } from '@/components/library/drag/drag-area';
 import { filterMark } from '@/components/library/status-tag';
 import { useSteadyScroll } from '@/components/page/steady-scroll';
 import { TabGlyph } from '@/components/tabs/tab-box';
