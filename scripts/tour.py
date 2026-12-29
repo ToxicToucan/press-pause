@@ -1380,6 +1380,10 @@ def turning_a_map():
     # The top of the map is on the right now, so left on the screen is down on the map.
     assert after[1] - before[1] > 0.02 and abs(after[0] - before[0]) < 0.02, "the pin went the wrong way"
     shot("34-dragged")
+    trash_bin(True)
+    link("game/id-1/map?map=tour-map", "Map: Cellar")
+    for _ in range(3):
+        tap("Zoom out")
     for _ in range(15):  # A message lifts the bin.
         if not find("Undo"):
             break
@@ -2685,6 +2689,13 @@ def keep_settings(values):
                 db.execute("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)", (name, value, now))
 
 
+def trash_bin(is_on):
+    """It is off until the player turns it on."""
+    simctl("terminate", bundle)
+    keep_settings({"trashBin": "on" if is_on else None})
+    launch()
+
+
 def home_as_a_list():
     """Little covers, a color for each state, and a long title that slides by once. The shots show the way."""
     title = "The Lantern Keepers of Old Marrow Bay Deluxe"
@@ -2889,6 +2900,7 @@ def bookcase():
 
 def bookcases():
     """Goes to another bookcase and back to the same spot. The bin there only takes a game out of it."""
+    trash_bin(True)
     favorite = lambda: journal("SELECT favorite FROM library_entries WHERE game_id = 'id-1'")[0]["favorite"]
     link("", "Show, ")
     put_year_away()
@@ -3009,6 +3021,12 @@ def dragging_a_game():
 
 def a_game_in_the_bin():
     deleted = lambda: [game["title"] for game in journal("SELECT title FROM games WHERE deleted_at IS NOT NULL")]
+    trash_bin(False)
+    link("", "Show, ")
+    old = deleted()
+    hold_and_drag(clear_of_heading("Lantern Hollow (sample), "), bin_at, 1, "26-no-bin")
+    assert deleted() == old, "a game was deleted with the bin off"
+    trash_bin(True)
     # Undo shows for six seconds, which a slow Mac can miss. Then another game has a go.
     for title in ("Lantern Hollow (sample)", "Tidewatch", "Night Ferry"):
         old = deleted()

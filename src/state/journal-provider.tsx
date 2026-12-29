@@ -627,6 +627,11 @@ const savedSounds = async (journal: Journal) => (await journal.settings.get('sou
 /** Whether handling things makes a soft sound. */
 export const useSoundsOn = () => useKept(savedSounds);
 
+const savedTrashBin = async (journal: Journal) => (await journal.settings.get('trashBin')) === 'on';
+
+/** Whether a trash bin shows while something is dragged. */
+export const useTrashBinOn = () => useKept(savedTrashBin);
+
 const savedCaseSound = async (journal: Journal) => toCaseSound(await journal.settings.get('caseSound'));
 
 /** Which recording the case of a game opens and shuts with. */

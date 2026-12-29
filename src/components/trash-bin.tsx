@@ -28,6 +28,17 @@ const closed: State = { shown: null, isNear: false, isOver: false };
 /** How far the finger is from the middle of the bin, in points. */
 const reach = { near: 160, over: 62 };
 
+/** Off unless the player turns it on, because it is easy to drop something in it by accident. */
+let isBinOn = false;
+export const turnBin = (isOn: boolean) => {
+  isBinOn = isOn;
+};
+
+/** Keeps the switch up to date. Used once, around the whole app. */
+export function useBinSwitch(isOn: boolean | undefined) {
+  useEffect(() => turnBin(isOn ?? false), [isOn]);
+}
+
 /**
  * The trash bin of one page. Call `follow` each time the finger moves with something, and `drop` when it
  * lets go. Both say whether it is over the bin. `close` when the touch is lost. Whatever goes in needs an
@@ -65,9 +76,9 @@ export class Bin {
     for (const listener of this.listeners) listener();
   }
 
-  /** Shows the bin for as long as `what` isn't null. */
+  /** Shows the bin for as long as `what` isn't null. With the switch off it never shows and takes nothing. */
   follow(finger: Point, what: Binning | null): boolean {
-    if (!what) {
+    if (!what || !isBinOn) {
       this.close();
       return false;
     }

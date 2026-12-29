@@ -28,11 +28,19 @@ import { ShownSessionProvider } from '@/components/shown-session';
 import { StripBackPage } from '@/components/strip-back';
 import { TourCard } from '@/components/tour';
 import { TourProvider } from '@/components/tour-spot';
+import { useBinSwitch } from '@/components/trash-bin';
 import { UndoProvider } from '@/components/undo';
 import { NewerJournalError } from '@/domain/errors';
 import { useLockColors } from '@/state/app-lock';
 import { useFeel } from '@/state/feel';
-import { JournalProvider, useBuzz, useEasyText, useSavedTheme, useSoundsOn } from '@/state/journal-provider';
+import {
+  JournalProvider,
+  useBuzz,
+  useEasyText,
+  useSavedTheme,
+  useSoundsOn,
+  useTrashBinOn,
+} from '@/state/journal-provider';
 import { useSounds } from '@/state/sounds';
 import { easyText, pixelText, resolveTheme, ThemeContext } from '@/theme';
 
@@ -78,6 +86,7 @@ function Navigation() {
   const easy = useEasyText();
   useFeel(useBuzz());
   useSounds(useSoundsOn());
+  useBinSwitch(useTrashBinOn());
   const theme = useMemo(
     () => choice && { ...resolveTheme(choice, phoneIsDark), ...(easy ? easyText : pixelText) },
     [choice, phoneIsDark, easy],

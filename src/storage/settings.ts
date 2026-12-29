@@ -37,6 +37,7 @@ type SettingKey =
   | 'buzz'
   | 'sounds'
   | 'caseSound'
+  | 'trashBin'
   | 'photoAlbum'
   | 'easyText'
   | 'timer'

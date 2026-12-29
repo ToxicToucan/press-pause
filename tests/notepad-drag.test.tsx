@@ -4,6 +4,7 @@ import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-librar
 import type { GestureResponderEvent, ViewInstance } from 'react-native';
 
 import { TreeDragger, type TreeSource } from '@/components/notepad/tree-drag';
+import { turnBin } from '@/components/trash-bin';
 import { openNotes, sortEntries } from '@/domain/entry';
 import {
   foldersOf,
@@ -267,6 +268,7 @@ it('drags, opens a shut folder it waits over, and opens the menu when the finger
   expect(dragger.get().held).toBeNull();
 
   dragger.bin.setTarget(view(700, 70));
+  turnBin(true);
   dragger.lift(thought, 'a');
   dragger.move(at(150, 400));
   dragger.move(at(150, 730));
