@@ -25,6 +25,8 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   small?: boolean;
   /** For the one thing a page is there for. */
   tall?: boolean;
+  /** As high as the one beside it, whose label may need two lines. */
+  fills?: boolean;
   /** Drawn before the label, in the same color. */
   icon?: (color: string) => ReactNode;
   /** Sits over the top left corner and moves with the button. */
@@ -33,7 +35,7 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   largest?: number;
 };
 
-export function Button({ label, kind = 'primary', small, tall, icon, badge, largest, disabled, ...rest }: Props) {
+export function Button({ label, kind = 'primary', small, tall, fills, icon, badge, largest, disabled, ...rest }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const hold = useHold();
@@ -50,6 +52,7 @@ export function Button({ label, kind = 'primary', small, tall, icon, badge, larg
         styles[kind],
         small && styles.small,
         tall && styles.tall,
+        fills && styles.fills,
         disabled && styles.dimmed,
         pressed && styles.pressed,
       ]}>
@@ -100,6 +103,7 @@ const makeStyles = (theme: Theme) =>
     small: { paddingHorizontal: space.sm },
     smallLabel: { fontSize: 15 },
     tall: { minHeight: 60 },
+    fills: { flexGrow: 1 },
     tallLabel: { fontSize: 22, lineHeight: 28 },
     label: { textAlign: 'center', flexShrink: 1, fontVariant: ['tabular-nums'] },
   });
