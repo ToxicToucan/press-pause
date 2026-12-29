@@ -1,5 +1,6 @@
 /** A game, or all of them, as plain text to read. It only has what a screen may show. */
 
+import { storyOf } from '@/domain/journal/event';
 import { describeClue, stages, whatItNeeds } from '@/domain/journal/clues';
 import { linesOf } from '@/domain/journal/controls';
 import { describeConnection } from '@/domain/world/connection';
@@ -56,6 +57,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     page,
     controls,
     achievements,
+    events,
     runs,
     thoughts,
     connections,
@@ -71,6 +73,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     journal.games.findNotes(id),
     journal.games.findControls(id),
     journal.achievements.list(id),
+    journal.events.list(id),
     journal.playthroughs.list(id),
     journal.reviews.list(id),
     journal.connections.list(id),
@@ -167,6 +170,27 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
           `- [${earnedOn ? 'x' : ' '}] ${line(title)}${earnedOn ? ` (earned ${earnedOn})` : ''}`,
           ...(notes ? [`  ${words(notes)}`] : []),
         ].join('\n'),
+      ),
+  );
+
+  add(
+    'The story so far',
+    storyOf(events)
+      .filter(({ hidden }) => !hidden.includes('title'))
+      .map(({ title, storyDate, notes }) =>
+        [
+          `- ${storyDate ? `${line(storyDate)}: ` : ''}${line(title)}`,
+          ...(notes ? [`  ${words(notes)}`] : []),
+        ].join('\n'),
+      ),
+  );
+  add(
+    'Events',
+    events
+      .filter(({ day, hidden }) => day && !hidden.includes('title'))
+      .sort((one, other) => one.day!.localeCompare(other.day!))
+      .map(({ title, day, notes }) =>
+        [`- ${day}: ${line(title)}`, ...(notes ? [`  ${words(notes)}`] : [])].join('\n'),
       ),
   );
 

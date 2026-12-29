@@ -404,6 +404,7 @@ def an_older_journal():
             ALTER TABLE games DROP COLUMN developer;
             ALTER TABLE games DROP COLUMN publisher;
             ALTER TABLE games DROP COLUMN players;
+            DROP TABLE events;
             DROP TABLE kept_versions;
             DROP TABLE sync_rows;
             DROP TABLE sync_state;

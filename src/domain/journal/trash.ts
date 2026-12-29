@@ -12,6 +12,7 @@ export const trashKinds = {
   map: 'Map',
   connection: 'Connection',
   achievement: 'Achievement',
+  event: 'Event',
   review: 'Thoughts',
   script: 'Script',
   part: 'Part of a script',

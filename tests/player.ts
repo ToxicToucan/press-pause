@@ -11,6 +11,7 @@ import { emptyDrawing, roomBetween } from '@/domain/maps/drawing';
 import { fullFog, rubFog } from '@/domain/maps/fog';
 import { readSheet, sheet, sheetFor, sheetSize } from '@/domain/maps/map';
 import { blankAchievement } from '@/domain/journal/achievement';
+import { blankEvent, storyOf } from '@/domain/journal/event';
 import { blankConnection } from '@/domain/world/connection';
 import { blankEntry, canStartOver } from '@/domain/journal/entry';
 import { type EntryKind } from '@/domain/journal/entry-kinds';
@@ -151,6 +152,7 @@ export class Player {
       maps: journal.maps,
       connections: journal.connections,
       achievements: journal.achievements,
+      events: journal.events,
       reviews: journal.reviews,
       ownTabs: journal.ownTabs,
       sessions: journal.sessions,
@@ -535,6 +537,31 @@ export class Player {
       const id = await this.journal.achievements.add(gameId, input);
       this.wrote('achievement', id, { title: [input.title], notes: [input.notes] });
     },
+    happen: async () => {
+      const { maybe, roll, pick } = this.dice_;
+      const { events } = this.journal;
+      const { id: gameId } = await this.game();
+      const story = storyOf(await events.list(gameId));
+      if (story.length > 1 && roll() < 0.4) {
+        await events.order(gameId, story.map(({ id }) => id).reverse());
+        return;
+      }
+      const isStory = roll() < 0.6;
+      const input = {
+        ...blankEvent,
+        title: this.word(),
+        notes: maybe(this.word()),
+        day: isStory ? null : pick(['2026-01-02', '2025-11', '2024']),
+        storyDate: isStory ? maybe(this.word()) : null,
+      };
+      const at = isStory && roll() < 0.5 ? 0 : undefined;
+      const id = await events.add(gameId, input, at);
+      this.wrote('event', id, {
+        title: [input.title],
+        notes: [input.notes],
+        ...(isStory && { date: [input.storyDate] }),
+      });
+    },
     goTo: async () => {
       const { maybe, any, roll } = this.dice_;
       const { journal } = this;
@@ -815,6 +842,7 @@ export class Player {
         map: journal.maps,
         connection: journal.connections,
         achievement: journal.achievements,
+        event: journal.events,
         link: journal.links,
       };
       const found = this.dice_.any<{ id: string; hidden: string[] }>(await lists[kind].list(gameId));
@@ -954,6 +982,7 @@ const kindsOfList = {
   map: 'maps',
   connection: 'connections',
   achievement: 'achievements',
+  event: 'events',
   link: 'links',
 } as const;
 
