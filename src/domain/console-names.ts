@@ -70,6 +70,13 @@ export function consoleJoke(platform: string | null, isBigBox: boolean): Console
   return Object.hasOwn(jokes, known) ? jokes[known] : null;
 }
 
+/** Which drawing in `console-art.ts` goes with a system. Without one it is the PP. */
+export function artIdOf(platform: string | null): string {
+  if (!platform?.trim()) return 'pc';
+  const name = shortPlatform(platform).toLowerCase();
+  return Object.hasOwn(same, name) ? same[name] : name;
+}
+
 /** An age rating that rates the player, one for each company. */
 export const ratingOf = ({ name }: ConsoleJoke): readonly [string, string] =>
   name.startsWith(sue)
