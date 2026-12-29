@@ -94,6 +94,7 @@ it('only takes a real place from a website', () => {
   expect(parsePlace(writePlace({ place: site, at: 7 }))).toEqual({ place: site, at: 7 });
   expect(isOnSameSite('https://www.example.com/a', 'https://m.example.com/b')).toBe(true);
   expect(isOnSameSite('https://example.com', 'https://ads.other.com')).toBe(false);
+  expect(isOnSameSite('https://en.m.example.org/a', 'https://en.example.org/a')).toBe(true);
   // Android knows only the site a message came from. An iPhone knows the page, and then nothing else counts.
   const page = 'https://example.com/guide?part=2';
   expect(addressOfSender('https://example.com', page)).toBe(page);

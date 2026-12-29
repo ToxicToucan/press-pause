@@ -454,11 +454,96 @@ def write_pdf(path, pages=9):
     path.write_text(f"{text}xref\n0 {size}\n0000000000 65535 f \n{table}trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{len(text)}\n%%EOF\n")
 
 
-def pdf_in_the_app():
+files = f"/data/data/{app}/files"
+long_page = "https://en.m.wikipedia.org/wiki/Strategy_guide"
+
+
+def put_guides():
+    """The made-up journal with a website, a video and a manual in it."""
+    name = "ab" * 32
+    with tempfile.TemporaryDirectory() as folder:
+        journal = Path(folder) / "journal.db"
+        shutil.copy(seed, journal)
+        db = sqlite3.connect(journal)
+        for id, manual, url, label in (
+            ("tour-site", 0, long_page, "Tour site"),
+            ("tour-video", 0, "https://www.youtube.com/watch?v=jNQXAC9IVRw", "Tour video"),
+            ("tour-pdf", 1, f"pdf:{name}", "Tour manual"),
+        ):
+            at = "2026-01-01T10:00:00.000Z"
+            db.execute(
+                "INSERT INTO links (id, game_id, kind, is_manual, url, label, created_at, updated_at)"
+                " VALUES (?, 'id-1', 'guide', ?, ?, ?, ?, ?)",
+                (id, manual, url, label, at, at),
+            )
+        db.commit()
+        db.close()
+        put_journal(journal)
+        pdf = Path(folder) / "manual.pdf"
+        write_pdf(pdf)
+        shell(f"mkdir -p {files}/guides")
+        adb("push", pdf, f"{files}/guides/{name}.pdf")
+        shell(f"chown -R $(stat -c %u:%g /data/data/{app}) {files} && restorecon -R {files}")
+
+
+def read_journal(question):
+    """Asks a copy of the journal on the phone. The app has to be stopped."""
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder) / "journal.db"
+        for end in ("", "-wal"):
+            Path(f"{copy}{end}").write_bytes(adb("exec-out", f"cat {files}/SQLite/journal.db{end}", binary=True))
+        db = sqlite3.connect(copy)
+        rows = db.execute(question).fetchall()
+        db.close()
+        return rows
+
+
+def website_guide():
+    """A website comes back to the same spot of the same page."""
+    put_guides()
+    open_page("game/id-1/guide?link=tour-site", 8)
+    expect("More for Tour site")
+    screen("60-site")
+    width, height = size()
+    for _ in range(4):
+        swipe(width // 2, height * 7 // 10, width // 2, height * 3 // 10)
+    time.sleep(7)
+    screen("61-site-further")
+    back()
+    time.sleep(2)
+    stop()
+    place = read_journal("SELECT place FROM links WHERE id = 'tour-site'")[0][0]
+    print("    place kept:", place, flush=True)
+    if not place or "/wiki/Strategy_guide" not in place or '"share":0,' in place:
+        raise AssertionError("the place in the website was not kept")
+    open_page("game/id-1/guide?link=tour-site", 10)
+    screen("62-site-again")
+
+
+def website_as_pdf():
+    """The website that is open becomes a PDF of its own."""
+    put_guides()
+    open_page("game/id-1/guide?link=tour-site", 8)
+    tap("More for Tour site")
+    tap("Save as a PDF")
+    tap("Open it", 60)
+    expect("1 of ", 20)
+    screen("63-site-as-pdf")
+
+
+def video_guide():
+    put_guides()
+    open_page("game/id-1/guide?link=tour-video", 8)
+    expect("More for Tour video")
+    screen("64-video")
+
+
+def pdf_guide():
     """The pages, a page by number, larger pages, a word that is found, and the place the next time."""
+    put_guides()
     open_page("game/id-1/guide?link=tour-pdf", 4)
     expect("1 of 9")
-    screen("64-pdf")
+    screen("65-pdf")
     width, height = size()
     swipe(width // 2, height * 7 // 10, width // 2, height * 2 // 10, 250)
     time.sleep(2)
@@ -471,14 +556,14 @@ def pdf_in_the_app():
     tap("Larger")
     tap("Larger")
     time.sleep(1.5)
-    screen("65-pdf-larger")
+    screen("66-pdf-larger")
     tap("Smaller")
     tap("Smaller")
     tap("Find a word")
     type_words("ferryman")
     shell("input keyevent KEYCODE_ENTER")
     expect("2 of 2")  # The one on page 7 comes first from page 6.
-    screen("66-pdf-found")
+    screen("67-pdf-found")
     tap("Next one")
     expect("1 of 2")
     tap("Close")
@@ -489,68 +574,7 @@ def pdf_in_the_app():
     open_page("game/id-1/guide?link=tour-pdf", 5)
     expect("4 of 9")
     back()
-    screen("67-manual-window")
-
-
-def guides():
-    """A website keeps its place and becomes a PDF, a video shows, and a PDF opens in the app."""
-    long_page = "https://en.m.wikipedia.org/wiki/Strategy_guide"
-    name = "ab" * 32
-    with tempfile.TemporaryDirectory() as folder:
-        journal = Path(folder) / "journal.db"
-        shutil.copy(seed, journal)
-        with sqlite3.connect(journal) as db:
-            for id, manual, url, label in (
-                ("tour-site", 0, long_page, "Tour site"),
-                ("tour-video", 0, "https://www.youtube.com/watch?v=jNQXAC9IVRw", "Tour video"),
-                ("tour-pdf", 1, f"pdf:{name}", "Tour manual"),
-            ):
-                at = "2026-01-01T10:00:00.000Z"
-                db.execute(
-                    "INSERT INTO links (id, game_id, kind, is_manual, url, label, created_at, updated_at)"
-                    " VALUES (?, 'id-1', 'guide', ?, ?, ?, ?, ?)",
-                    (id, manual, url, label, at, at),
-                )
-        db.close()
-        put_journal(journal)
-        pdf = Path(folder) / "manual.pdf"
-        write_pdf(pdf)
-        files = f"/data/data/{app}/files"
-        shell(f"mkdir -p {files}/guides")
-        adb("push", pdf, f"{files}/guides/{name}.pdf")
-        shell(f"chown -R $(stat -c %u:%g /data/data/{app}) {files} && restorecon -R {files}")
-
-        open_page("game/id-1/guide?link=tour-site", 6)
-        expect("More for Tour site")
-        screen("60-site")
-        width, height = size()
-        for _ in range(4):
-            swipe(width // 2, height * 7 // 10, width // 2, height * 3 // 10)
-        time.sleep(7)
-        screen("61-site-further")
-        back()
-        time.sleep(2)
-        stop()
-        for end in ("", "-wal"):
-            kept = adb("exec-out", f"cat {files}/SQLite/journal.db{end}", binary=True)
-            Path(f"{journal}{end}").write_bytes(kept)
-        with sqlite3.connect(journal) as db:
-            place = db.execute("SELECT place FROM links WHERE id = 'tour-site'").fetchone()[0]
-        db.close()
-        print("    place kept:", place, flush=True)
-        if not place or long_page not in place or '"share":0,' in place:
-            raise AssertionError("the place in the website was not kept")
-        open_page("game/id-1/guide?link=tour-site", 8)
-        screen("62-site-again")
-        tap("More for Tour site")
-        tap("Save as a PDF")
-        tap("Open it", 60)
-        expect("1 of ", 60)
-        screen("63-site-as-pdf")
-    open_page("game/id-1/guide?link=tour-video", 6)
-    expect("More for Tour video")
-    screen("63-video")
-    pdf_in_the_app()
+    screen("68-manual-window")
 
 
 def wide():
@@ -584,7 +608,10 @@ check("Sharing in", sharing_in)
 check("Dragging", dragging)
 check("Widget", widget)
 check("Every page", every_page)
-check("Guides", guides)
+check("Website guide", website_guide)
+check("Website as PDF", website_as_pdf)
+check("Video guide", video_guide)
+check("PDF guide", pdf_guide)
 check("Wide", wide)
 
 print(f"{len(failures)} failed: {', '.join(failures)}" if failures else "All fine", flush=True)

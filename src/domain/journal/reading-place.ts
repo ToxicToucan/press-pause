@@ -77,7 +77,8 @@ export const addressOfSender = (known: string, said: unknown): string =>
 /** An ad or a link to another site isn't the guide, so nothing there counts as the place. */
 export const isOnSameSite = (guide: string, now: string): boolean => {
   try {
-    const [one, other] = [siteOf(guide), siteOf(now)];
+    // Wikipedia sends en.m.wikipedia.org on to en.wikipedia.org.
+    const [one, other] = [guide, now].map((url) => siteOf(url).replace('.m.', '.'));
     return one === other || one.endsWith(`.${other}`) || other.endsWith(`.${one}`);
   } catch {
     return false;
