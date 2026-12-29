@@ -292,6 +292,9 @@ def link(path, label):
             on = elements()
         if find(label, on):
             return
+        if find("Back to the page", on):  # The tap below landed on a large text box, which now covers its page.
+            back_to_the_page()
+            continue
         asked = find("Open", [e for e in on if e[0] == "Open"])
         # The question belongs to iOS, so it may not be listed. This is where it sits.
         ui("tap", *(middle(asked) if asked else (265, 345)))
