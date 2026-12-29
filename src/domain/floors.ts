@@ -122,8 +122,10 @@ export function mapOn<M extends Shown>(map: M, floor: number | null): M {
       here: here && floorOf(here) === floor ? here : null,
     };
   }
-  if (!fog || !fog.more) return map;
-  const all = [fog.open, ...Object.values(fog.more)];
+  // Until another floor is explored, `more` says nothing about it, and all of it is covered.
+  const hasMore = fog?.more || drawing?.shapes.some((shape) => floorOf(shape) !== 1);
+  if (!fog || !hasMore) return map;
+  const all = [fog.open, ...Object.values(fog.more ?? {})];
   const open = [...fog.open].map((_, at) => (all.some((bits) => bits[at] === '1') ? '1' : '0')).join('');
   return {
     ...map,

@@ -250,6 +250,24 @@ it('waits for someone deleted, and goes for good with them', async () => {
   await journal.close();
 });
 
+it('keeps proof that is deleted for when it comes back', async () => {
+  const { journal, gameId, mira, oren, connect, list } = await start();
+  const { id: note } = await journal.entries.add({ gameId, kind: 'note', text: 'A letter' });
+  const id = await connect({ entryIds: [note] });
+  await journal.entries.remove(note);
+  const change = { ...blankConnection, fromId: mira, toId: oren, kind: 'love' as const, entryIds: [] };
+  await journal.connections.edit(id, change);
+  await journal.entries.restore(note);
+  expect((await list())[0]).toMatchObject({ kind: 'love', entryIds: [note] });
+  // Undo of a change can still name a note that was deleted since.
+  const before = await journal.connections.edit(id, { ...change, entryIds: [note] });
+  await journal.entries.remove(note);
+  await journal.connections.edit(id, before);
+  await journal.entries.restore(note);
+  expect((await list())[0].entryIds).toEqual([note]);
+  await journal.close();
+});
+
 it('refuses someone from another game or playthrough', async () => {
   const { journal, gameId, mira, connect } = await start();
   const other = await journal.games.add({ title: 'Tidewatch' });
