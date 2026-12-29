@@ -11,10 +11,12 @@ import { entryDocument } from '@/domain/writing/document';
 import { nameOfKind } from '@/domain/journal/finds';
 import { titleOf, toWords } from '@/domain/writing/markdown';
 import { wordsToSearch } from '@/domain/writing/note-search';
+import { toSvg } from '@/domain/sketch/svg';
 import type { Person } from '@/domain/world/person';
 import { placePath, type Place } from '@/domain/world/place';
 import { readEntry } from '@/domain/writing/reading';
-import { useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/records';
+import { useEntries, useNoteSketches, useOwnTabs, usePeople, usePlaces } from '@/state/records';
+import { printColors } from '@/theme/sketch-ink';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -40,6 +42,7 @@ export function ReadEntry({ game, record: id, ...props }: ReadProps) {
   const people = usePeople(game.id);
   const places = usePlaces(game.id);
   const tabs = useOwnTabs(game.id);
+  const sketches = useNoteSketches(id);
   const actions = useEntryActions(all ?? []);
   const saved = all && (all.find((entry) => entry.id === id) ?? null);
   // Messages name what was changed, and they stay after this page.
@@ -51,7 +54,14 @@ export function ReadEntry({ game, record: id, ...props }: ReadProps) {
       kind="entry"
       saved={people && places && tabs ? saved : undefined}
       read={(entry) => readEntry(entry, all ?? [])}
-      toFile={(entry) => entryDocument(entry, { all: all ?? [], tabs: tabs ?? [], gameTitle: game.title })}
+      toFile={(entry) =>
+        entryDocument(entry, {
+          all: all ?? [],
+          tabs: tabs ?? [],
+          gameTitle: game.title,
+          drawings: entry.hidden.length > 0 ? [] : sketches?.map(({ sketch }) => toSvg(sketch, printColors)),
+        })
+      }
       onEdit={() => writeEntry({ id: game.id, entry: id })}>
       {(entry, reading, isWhole) => (
         <>

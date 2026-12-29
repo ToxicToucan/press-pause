@@ -56,11 +56,12 @@ export function createSketchRepository(
 
   return {
     /** Every drawing of a game, small, oldest first. Those of a note with anything hidden are left out. */
-    list: (gameId: string): Promise<NoteSketch[]> =>
+    list: (gameId: string): Promise<(NoteSketch & { updatedAt: string })[]> =>
       db.read(async (sql) => {
         const { hidesAny } = await readHider(sql, gameId);
-        const rows = await sql.all<{ id: string; entryId: string; preview: string }>(
-          `SELECT sketches.id, sketches.entry_id AS entryId, sketches.preview FROM sketches
+        const rows = await sql.all<{ id: string; entryId: string; updatedAt: string; preview: string }>(
+          `SELECT sketches.id, sketches.entry_id AS entryId, sketches.updated_at AS updatedAt,
+             sketches.preview FROM sketches
            JOIN entries ON entries.id = sketches.entry_id AND entries.deleted_at IS NULL
              AND ${inCurrentRun('entries')}
            WHERE sketches.deleted_at IS NULL AND sketches.game_id = ? ORDER BY sketches.created_at, sketches.id`,

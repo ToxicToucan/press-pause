@@ -26,3 +26,8 @@ export function inksOn({ box, text }: { box: string; text: string }): InkColors 
     blue: on(pairs.blue),
   };
 }
+
+const print = { box: '#ffffff', text: '#1c1c1e' };
+
+/** For files, which are black on white whatever the theme is. */
+export const printColors = { paper: print.box, inks: inksOn(print), markerOpacity };

@@ -95,7 +95,7 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surfaceRaised,
       ...keyUp(theme, keyDepth),
     },
-    small: { flex: 0, width: 56 },
+    small: { flexGrow: 0, flexShrink: 0, flexBasis: 48 },
     selected: { backgroundColor: theme.colors.selected },
     pressed: {
       opacity: 0.8,

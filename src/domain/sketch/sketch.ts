@@ -53,7 +53,7 @@ export const unnamedSketch = 'Drawing';
 
 export const emptySketch: Sketch = { paper: 'dots', strokes: [] };
 
-export type Pen = { tool: 'pen' | 'marker'; ink: Ink; width: Width };
+export type Pen = { tool: 'pen' | 'line' | 'marker'; ink: Ink; width: Width };
 export const strokeOf = ({ tool, ink, width }: Pen, points: number[]): Stroke => ({
   ink,
   width: widths[width] * (tool === 'marker' ? markerTimes : 1),
@@ -185,7 +185,7 @@ export function readPenCase(saved: string | null): PenCase {
     } as PenCase;
     return {
       pen: {
-        tool: pen.tool === 'marker' ? 'marker' : 'pen',
+        tool: pen.tool === 'marker' || pen.tool === 'line' ? pen.tool : 'pen',
         ink: pen.ink in inks ? pen.ink : 'text',
         width: pen.width in widths ? pen.width : 'medium',
       },

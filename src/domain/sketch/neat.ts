@@ -7,6 +7,16 @@ const rounded = (value: number) => Math.round(value * 10) / 10;
 /** Shorter than this is a dot or a letter, and stays as it is. */
 const leastSize = 24;
 
+/** About five degrees. */
+const slant = 0.09;
+
+/** From one spot to another. Nearly level or upright is meant to be. */
+export function straightLine(ax: number, ay: number, bx: number, by: number): number[] {
+  if (Math.abs(by - ay) < Math.abs(bx - ax) * slant) return [ax, ay, bx, ay];
+  if (Math.abs(bx - ax) < Math.abs(by - ay) * slant) return [ax, ay, ax, by];
+  return [ax, ay, bx, by];
+}
+
 /** The neat shape a line was meant to be, or null when it is none. */
 export function neatLine(points: readonly number[]): number[] | null {
   const count = points.length / 2;
@@ -20,11 +30,7 @@ export function neatLine(points: readonly number[]): number[] | null {
   const [ax, ay, bx, by] = [xs[0], ys[0], xs.at(-1)!, ys.at(-1)!];
 
   if (thinLine(points, size * 0.09).length === 4 && Math.hypot(bx - ax, by - ay) > size * 0.7) {
-    // Nearly level or upright is meant to be.
-    const slant = 0.09;
-    if (Math.abs(by - ay) < Math.abs(bx - ax) * slant) return [ax, ay, bx, ay];
-    if (Math.abs(bx - ax) < Math.abs(by - ay) * slant) return [ax, ay, ax, by];
-    return [ax, ay, bx, by];
+    return straightLine(ax, ay, bx, by);
   }
 
   const isClosed = Math.hypot(bx - ax, by - ay) < size * 0.3;

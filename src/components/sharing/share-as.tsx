@@ -61,6 +61,9 @@ export function ShareAs({ document, note, onClose }: Props) {
       {!document && (
         <AppText>This is hidden, so it stays in the app. To share it, stop hiding it first.</AppText>
       )}
+      {document && 'drawings' in document && document.drawings && (
+        <AppText variant="small">Drawings only come along in a PDF.</AppText>
+      )}
       {document && note && <AppText variant="small">{note}</AppText>}
     </Menu>
   );

@@ -1,5 +1,5 @@
 import { blankEntry } from '@/domain/journal/entry';
-import { neatLine } from '@/domain/sketch/neat';
+import { neatLine, straightLine } from '@/domain/sketch/neat';
 import {
   addPoint,
   emptySketch,
@@ -13,11 +13,12 @@ import {
   type Sketch,
   type Stroke,
 } from '@/domain/sketch/sketch';
+import { toSvg } from '@/domain/sketch/svg';
 import { moveSheet, normalView, previewOf, toSheet, wholeSheet } from '@/domain/sketch/view';
 import { openJournal } from '@/storage/journal';
 import { themes } from '@/theme';
 import { contrast } from '@/theme/cover-colors';
-import { inksOn } from '@/theme/sketch-ink';
+import { inksOn, printColors } from '@/theme/sketch-ink';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';
@@ -57,6 +58,10 @@ describe('a drawing', () => {
     expect(new Set(neatLine(square))).toEqual(new Set([0, 100]));
     expect(neatLine([0, 0, 40, 60, 80, 0, 120, 60])).toBeNull();
     expect(neatLine([0, 0, 5, 5])).toBeNull();
+    // The Line tool uses the same rule for what is nearly level or upright.
+    expect(straightLine(0, 0, 100, 5)).toEqual([0, 0, 100, 0]);
+    expect(straightLine(0, 0, 4, -100)).toEqual([0, 0, 0, -100]);
+    expect(straightLine(0, 0, 100, 30)).toEqual([0, 0, 100, 30]);
   });
 
   it('is saved whole, and opens whatever was saved', () => {
@@ -101,6 +106,14 @@ describe('a drawing', () => {
     expect(small.length).toBeLessThan(25_000);
     expect(small).toContain('1100');
     expect(previewOf(emptySketch)).toBe(emptySketch);
+  });
+
+  it('is a picture of its own size in a file', () => {
+    const svg = toSvg(sheetWith(line(0, 0, 100, 50), { ...line(0, 20, 100, 20), marker: true }), printColors);
+    expect(svg).toContain('viewBox="-18 -18 136 86"');
+    // The marker lies under the pen.
+    expect(svg.indexOf('stroke-opacity')).toBeLessThan(svg.indexOf('100 50'));
+    expect(toSvg(emptySketch, printColors)).toContain('width="32"');
   });
 
   it('remembers the pen, and falls back to the usual one', () => {

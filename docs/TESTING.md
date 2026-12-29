@@ -836,6 +836,22 @@ Only with a made-up journal, and once the server is set up with docs/SYNC.md. On
 3. Tap the text box, then the game above the words. The list has the same box. Type a name and tap the game: the keyboard stays up, and the cursor is back in your words.
 4. On Home, tap the magnifying glass and type a game's name. Tapping it opens the game.
 
+### Drawings in notes
+
+1. Open a game and tap the pencil beside + Note and + To-do. Draw with one finger. The line stays under it, and the page behind never moves.
+2. Put two fingers on the sheet: it moves and zooms, and no line is left where they landed. Tap Show all when the drawing is out of sight.
+3. Draw a rough line, circle or box and hold still at its end. It turns neat with a small buzz.
+4. Tap Line and draw. It is straight from the first spot to your finger, and locks when it is nearly level or upright. Try the marker over writing, the eraser, Undo and Redo. Under the three dots, change the paper.
+5. Draw a line and close the app right away from the app switcher. Open it again: the line is there.
+6. Give the drawing a name and tap Done. It is in the Journal with a small picture. Tap the picture to go on.
+7. Open a note you had before and tap Add a drawing.
+8. Hide the drawings of a note with Hide spoilers. The small picture is gone, and its page asks first.
+9. Delete a drawing under the three dots, then tap Undo.
+10. Open and close the iPhone Duo while drawing. The drawing stays, and the tools find their place.
+11. With an Apple Pencil (USB-C) and iOS 27.2: write a few lines with the hand on the glass. Only the Pencil draws, and a finger moves the sheet. Under the three dots, Fingers draw too brings the finger back.
+12. Share the note as a PDF, and look at it in Obsidian when the switch is on. The drawing is there on white.
+13. With VoiceOver on, every tool says its name and which one is picked, and a drawing says how many lines it has.
+
 ### The bookcase on Home
 
 1. Open Home. Your games stand in a bookcase, and each shelf's name is a card under the board above it.

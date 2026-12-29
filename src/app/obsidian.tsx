@@ -137,8 +137,8 @@ export default function ObsidianScreen() {
       </Panel>
       <Panel label="What's in it">
         <AppText>
-          Your notes, photos and maps. Whatever you hid or deleted stays out. For a game with several
-          playthroughs, only the current one is in it.
+          Your notes, photos, drawings and maps. Whatever you hid or deleted stays out. For a game with
+          several playthroughs, only the current one is in it.
         </AppText>
         <AppText variant="small">
           This isn&apos;t a backup and can&apos;t be restored from. Keep a backup file too.

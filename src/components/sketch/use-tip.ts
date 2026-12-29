@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { neatLine } from '@/domain/sketch/neat';
+import { neatLine, straightLine } from '@/domain/sketch/neat';
 import { addPoint, finishLine, rubOut, strokeOf, type Pen, type Stroke } from '@/domain/sketch/sketch';
 import { buzz } from '@/state/feel';
 
@@ -29,7 +29,7 @@ export function useTip(sketch: ReturnType<typeof useSketch>, tool: SketchTool, p
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const strokeFrom = (points: number[]) =>
-    strokeOf({ ...pen, tool: tool === 'marker' ? 'marker' : 'pen' }, points);
+    strokeOf({ ...pen, tool: tool === 'erase' ? 'pen' : tool }, points);
 
   const makeNeat = () => {
     const now = line.current;
@@ -71,12 +71,18 @@ export function useTip(sketch: ReturnType<typeof useSketch>, tool: SketchTool, p
       const points = addPoint([], at.x, at.y, zoom);
       line.current = { points, isNeat: false, still: at };
       setLive(strokeFrom(points));
-      waitForNeat();
+      if (tool !== 'line') waitForNeat();
     },
     move: (at) => {
       if (tool === 'erase') return rubTo(at);
       const now = line.current;
       if (!now || now.isNeat) return;
+      if (tool === 'line') {
+        // It stays straight between where it began and the finger, also on the way back.
+        const [x, y] = now.points;
+        now.points = straightLine(x, y, at.x, at.y);
+        return setLive(strokeFrom(now.points));
+      }
       const points = addPoint(now.points, at.x, at.y, zoom);
       if (Math.hypot(at.x - now.still.x, at.y - now.still.y) * zoom > slack) {
         now.still = at;

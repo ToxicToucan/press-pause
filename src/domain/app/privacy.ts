@@ -14,7 +14,7 @@ export const privacy: { title: string; lines: string[] }[] = [
       'If you turn on the Photos album, the iPhone’s Photos app gets a copy of each picture you add from then on. That copy is outside the journal: the lock doesn’t cover it, other apps you let into your photos can see it, iCloud Photos uploads it if you use that, and it stays when you delete the picture or the app here.',
       'What you share with the app from other apps stays on this iPhone too. It waits outside the journal until you pick a game, and goes away if you don’t want it.',
       'A backup file, an Excel file, or notes shared as a PDF, text or Markdown file go only where you send them. A backup file has everything in it, hidden parts too. The others leave hidden parts out, except a script when you turn on Hidden spoilers for that one file. So does the ZIP for Obsidian. A picture of a game or a year has only what you see on it before you share it.',
-      'If you turn on Keep notes in Obsidian, your notes, photos and maps are also files in the vault you pick, without the hidden parts. They are outside the app there: the lock doesn’t cover them, Obsidian or iCloud may copy them to your other devices, and they stay when you turn it off.',
+      'If you turn on Keep notes in Obsidian, your notes, photos, drawings and maps are also files in the vault you pick, without the hidden parts. They are outside the app there: the lock doesn’t cover them, Obsidian or iCloud may copy them to your other devices, and they stay when you turn it off.',
       "A problem report has the app version, your phone's model and settings such as text size, with what you type for it. Nothing from your journal is added, and it goes only where you send it.",
     ],
   },

@@ -78,6 +78,24 @@ it('draws from the button beside + Note, and leaves a note with the drawing and 
   await after.close();
 });
 
+it('draws straight lines with Line, and remembers that tool', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/draw` });
+  await layOut();
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Line' }));
+  // It wanders and turns back, and only where it began and ended counts.
+  await drag([10, 10], [60, 90], [300, 200], [110, 60]);
+  await press('Done');
+  app.unmount();
+  const after = await open();
+  const [{ id }] = await after.sketches.list(gameId);
+  expect((await after.sketches.find(id))!.sketch.strokes).toMatchObject([{ points: [10, 10, 110, 60] }]);
+  expect(JSON.parse((await after.settings.get('pen'))!).pen.tool).toBe('line');
+  await after.close();
+});
+
 it('leaves nothing when nothing was drawn, and deletes a drawing with Undo', async () => {
   const journal = await open();
   const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });

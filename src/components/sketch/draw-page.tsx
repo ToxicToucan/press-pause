@@ -166,7 +166,8 @@ export function DrawPage({ place, saved, noteName, penCase, onClose }: Props) {
               Draw here with a finger or a pencil.
             </AppText>
             <AppText tone="textMuted" style={styles.middle}>
-              Hold still at the end of a line for a straight one, a circle or a box.
+              Pick Line for straight ones. With the pen, hold still at the end of a line, a circle or a box to
+              make it neat.
             </AppText>
             <AppText tone="textMuted" style={styles.middle}>
               Two fingers move and zoom. The sheet never ends.
@@ -243,6 +244,7 @@ const makeStyles = ({ colors }: Theme) =>
       gap: space.md,
       paddingHorizontal: space.xl,
     },
-    middle: { textAlign: 'center' },
+    // The paper stays out of the words.
+    middle: { textAlign: 'center', alignSelf: 'center', backgroundColor: colors.box },
     whole: { position: 'absolute', right: space.md, top: space.md },
   });

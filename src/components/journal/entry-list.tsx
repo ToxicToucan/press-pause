@@ -77,5 +77,5 @@ export function EntryList({ game }: { game: Game }) {
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', gap: space.md },
+  actions: { flexDirection: 'row', gap: space.sm },
 });

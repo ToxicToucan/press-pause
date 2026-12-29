@@ -20,6 +20,7 @@ import { recordFile, syncFolder, type Disk } from '@/storage/folder-sync';
 import { openJournal, type Journal } from '@/storage/journal';
 import { obsidianExport, type ObsidianExport } from '@/storage/obsidian';
 import { zipExport } from '@/storage/obsidian-zip';
+import { pictureFinder } from '@/storage/pictures-out';
 import { addSampleGame } from '@/storage/sample';
 
 import { digest, fakeTools, useTemporaryJournalPath } from './helpers';
@@ -30,7 +31,7 @@ const open = () => openJournal(openNodeDriver(path()), fakeTools());
 const jpeg = { data: 'QUJD', width: 4, height: 3 };
 const tools = (journal: Journal) => ({
   digest,
-  findPicture: async (id: string) => (await journal.games.findPhoto(id))?.data ?? null,
+  findPicture: pictureFinder(journal),
 });
 
 function folderAt(root: string): Disk {
@@ -279,5 +280,39 @@ it('makes a ZIP that a later export into the same folder recognizes', async () =
     kept: 0,
     copied: 0,
   });
+  await journal.close();
+});
+
+it('takes drawings along as pictures, and none of a note with something hidden', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
+  const line = { ink: 'red' as const, width: 4, points: [0, 0, 90, 40] };
+  const { id, entryId } = await journal.sketches.start(
+    { gameId, entryId: null },
+    { paper: 'dots', strokes: [line] },
+  );
+  await journal.sketches.finish(id, { name: 'Mill door', isNew: true, isOwnNote: true });
+  const disk = folderAt(join(dirname(path()), 'vault'));
+  const export_ = () => obsidianExport(journal, 'Press Pause');
+  const first = await export_();
+  const [picture] = first.pictures;
+  expect(picture.path).toMatch(/Tidewatch\/Drawings\/Mill door .*\.svg$/);
+  expect(noteAt(first, 'Mill door.md')).toContain(picture.path.split('/').at(-1));
+  await syncFolder(first, disk, tools(journal));
+  expect(await disk.read(picture.path)).toContain('<path d="M0 0L90 40"');
+
+  // The new one takes the place of the old one.
+  await journal.sketches.draw(id, { paper: 'dots', strokes: [line, { ...line, ink: 'text' }] });
+  const second = await export_();
+  await syncFolder(second, disk, tools(journal));
+  expect(await disk.read(picture.path)).toBeNull();
+  expect(await disk.read(second.pictures[0].path)).toContain('#1c1c1e');
+
+  await journal.hidden.set(gameId, 'entry', entryId, { parts: ['drawings'], label: null });
+  const third = await export_();
+  expect(third.pictures).toEqual([]);
+  expect(JSON.stringify(third)).not.toContain('.svg');
+  await syncFolder(third, disk, tools(journal));
+  expect(await disk.read(second.pictures[0].path)).toBeNull();
   await journal.close();
 });

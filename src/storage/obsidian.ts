@@ -52,6 +52,7 @@ import { describePlayTime } from '@/domain/sessions/session';
 import { allMonths, type PlayedData } from '@/domain/games/year';
 
 import type { Journal } from './journal';
+import { drawingId } from './pictures-out';
 
 /** Every path starts inside the folder that goes in the vault. */
 export type ObsidianExport = {
@@ -202,6 +203,7 @@ async function writeGame(
     connections: await journal.connections.list(id),
     maps: await journal.maps.list(id),
     photos: await journal.photos.list(id),
+    drawings: await journal.sketches.list(id),
     links: await journal.links.list(id),
     achievements: await journal.achievements.list(id),
     events: await journal.events.list(id),
@@ -328,6 +330,17 @@ async function writeGame(
     }
     return `![[${top}/${path}${width ? `|${width}` : ''}]]`;
   };
+  /** One that was drawn on gets another name, so the picture of before is never taken for it. */
+  const drawingsOf = ({ id: entryId, text }: Entry) =>
+    all.drawings
+      .filter((drawing) => drawing.entryId === entryId)
+      .map(({ id: drawing, updatedAt }) => {
+        const pictureId = drawingId(drawing, updatedAt);
+        const name = `${Array.from(titleOf(text)).slice(0, 40).join('')} ${drawing.slice(0, 8)} ${pictureId.split('/').at(-1)}`;
+        const path = pictures.get(pictureId) ?? `${nameFor(`${folder}Drawings/`, name)}.svg`;
+        pictures.set(pictureId, path);
+        return `![[${top}/${path}|400]]`;
+      });
   const linksAbout = (owner: LinkOwner) =>
     all.links
       .filter(
@@ -384,6 +397,7 @@ async function writeGame(
             `  - [${step.doneAt ? 'x' : ' '}] ${words(oneLine(step.text))}${step.optional ? ' (optional)' : ''}`,
         ),
       ...linksAbout(owner).map((link) => `  - ${link}`),
+      ...drawingsOf(entry).map((drawing) => `  - ${drawing}`),
       ...photosOf(owner, 'Photo').map((parts) => `  - ${parts.map(oneLine).join(' ')}`),
     ]
       .filter(isText)
@@ -522,6 +536,7 @@ async function writeGame(
       needs.length > 0 && `**Needs:** ${needs.join(', ')}`,
       entry.clues.map((clue) => `- ${itemWords(describeClue(clue))}`).join('\n'),
       entry.solution && `**It turned out:** ${words(entry.solution)}`,
+      section('Drawings', drawingsOf(entry), '\n\n'),
       ...extras(about({ entryId: entry.id }), 'Photo'),
     );
   }

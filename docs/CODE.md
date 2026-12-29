@@ -66,6 +66,7 @@ No page ever tells another one that something changed. A page says what it wants
 | `world` | Characters, places, and who knows who |
 | `maps` | Drawing, floors, fog, and reading a map from a picture |
 | `pictures` | Photos, pictures to share, and reading names from a screen |
+| `sketch` | Drawings in notes: ink, rubbing out, neat lines and what part of the sheet is seen |
 | `writing` | Markdown, Notepad mode, scripts, voice memos |
 | `listen` | What is read aloud, and how words sound |
 | `files` | Excel, Obsidian, and what other apps share |
@@ -83,6 +84,7 @@ No page ever tells another one that something changed. A page says what it wants
 | `game` | A game's page: banner, tabs, details, timeline |
 | `journal`, `session` | Notes, to-dos and tabs. The timer, goals and recap |
 | `maps`, `people-board`, `pictures` | Maps, the board, covers and photos |
+| `sketch` | The page to draw on, and drawings in notes |
 | `notepad`, `read`, `listen`, `scripts` | Notepad mode, reading one thing, hearing it, scripts |
 | `options`, `player`, `sharing`, `sync`, `tour` | What the names say |
 
