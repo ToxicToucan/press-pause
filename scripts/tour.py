@@ -12,6 +12,7 @@ are never kept, because the logs and files of a public repository are public.
 
 import base64
 import hashlib
+import http.server
 import json
 import os
 import plistlib
@@ -399,6 +400,10 @@ def an_older_journal():
         db.executescript("""
             ALTER TABLE links DROP COLUMN is_manual;
             ALTER TABLE links DROP COLUMN place;
+            ALTER TABLE games DROP COLUMN description;
+            ALTER TABLE games DROP COLUMN developer;
+            ALTER TABLE games DROP COLUMN publisher;
+            ALTER TABLE games DROP COLUMN players;
             DROP TABLE kept_versions;
             DROP TABLE sync_rows;
             DROP TABLE sync_state;
@@ -3412,6 +3417,93 @@ def manual_as_pdf():
         launch()
 
 
+def website_as_a_guide():
+    """A made-up guide from this Mac keeps its place, becomes a PDF, and becomes a note and a to-do."""
+    steps = "".join(f"<h2>Room {at}</h2><p>The lamp of room {at} is behind the {at}th barrel. {'It takes a while to get there. ' * 12}</p><ul><li>Take lamp {at}</li><li>Light lamp {at}</li></ul>" for at in range(1, 31))
+    page = f"<!doctype html><meta name=viewport content='width=device-width'><title>Lamps</title><style>body{{font:17px sans-serif;margin:16px}}</style><h1>All lamps</h1>{steps}".encode()
+
+    class Site(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(page)
+
+        def log_message(self, *_):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    simctl("terminate", bundle)
+    with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+        at = "2099-01-01T10:00:00.000Z"
+        db.execute("INSERT INTO links (id, game_id, kind, url, label, created_at, updated_at) VALUES ('tour-site', 'id-1', 'guide', ?, 'Tour lamps', ?, ?)", (f"http://localhost:{server.server_port}/lamps", at, at))
+
+    def place():
+        kept = journal("SELECT place FROM links WHERE id = 'tour-site'")[0]["place"]
+        print("kept", kept)
+        return json.loads(kept) if kept else {}
+
+    try:
+        launch()
+        link("game/id-1/guide?link=tour-site", "More for Tour lamps")
+        time.sleep(3)
+        shot("38-site")
+        for _ in range(4):
+            ui("swipe", "--duration", 0.3, 200, 560, 200, 160)
+        time.sleep(7)
+        shot("38-site-further")
+        was = place()
+        assert was.get("place", was).get("share", 0) > 0.05, "the place was not kept"
+        simctl("terminate", bundle)
+        launch()
+        link("game/id-1/guide?link=tour-site", "More for Tour lamps")
+        time.sleep(9)
+        shot("38-site-again")
+        now = place()
+        print("was", was, "now", now)
+        assert abs(now.get("place", now)["share"] - was.get("place", was)["share"]) < 0.02, "it did not come back to the same spot"
+        tap("More for Tour lamps")
+        tap("Save as a PDF")
+        wait_for("Saved as a PDF", 40)
+        shot("38-site-saved")
+        saved = journal("SELECT id, url FROM links WHERE label = 'Tour lamps, saved' AND deleted_at IS NULL")
+        assert len(saved) == 1, "no PDF was saved"
+        file = app_folder() / f"Documents/guides/{saved[0]['url'][4:]}.pdf"
+        shutil.copy(file, out / "38-site.pdf")
+        print("PDF:", file.stat().st_size, "bytes")
+        if file.stat().st_size < 400_000:
+            print_file(out / "38-site.pdf")
+        link(f"game/id-1/guide?link={saved[0]['id']}", "Page 1 of ")
+        time.sleep(2)
+        shot("38-site-as-pdf")
+        link("game/id-1/guide?link=tour-site", "More for Tour lamps")
+        time.sleep(3)
+        tap("More for Tour lamps")
+        tap("Make notes and to-dos")
+        expect("Nothing picked yet", 40)
+        shot("38-site-parts")
+        tap("Room 1, 3 lines")
+        tap("Note")
+        tap("Room 2, 3 lines")
+        tap("To-do with steps")
+        shot("38-site-picked")
+        tap("Add 1 note and 1 to-do")
+        time.sleep(2)
+        shot("38-site-added")
+        made = journal("SELECT kind, text, goal_at FROM entries WHERE text LIKE 'Room %' AND deleted_at IS NULL ORDER BY text")
+        print(made)
+        assert [one["kind"] for one in made] == ["note", "todo"] and made[1]["goal_at"], "the note and the to-do are not there"
+    finally:
+        server.shutdown()
+        simctl("terminate", bundle)
+        with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+            db.execute("DELETE FROM links WHERE label LIKE 'Tour lamps%'")
+            db.execute("UPDATE entries SET deleted_at = updated_at WHERE text LIKE 'Room %' AND kind IN ('note', 'todo')")
+            db.execute("DELETE FROM drafts WHERE key LIKE 'from-guide/%'")
+        launch()
+
+
 def console_boxes():
     """A cardboard box, a cartridge's box, a jewel case, the case of a DVD and a small box, side by side, turned and opened. The journal is put back after."""
     file = app_folder() / "Documents/SQLite/journal.db"
@@ -3863,6 +3955,7 @@ check("Bookcases", bookcases)
 check("Bookcase stays", bookcase_stays)
 check("Console boxes", console_boxes)
 check("Manual as a PDF", manual_as_pdf)
+check("Website as a guide", website_as_a_guide)
 # On a slow Mac a game can stay in the bin, so what needs all of them comes first.
 check("A game in the bin", a_game_in_the_bin)
 check("Selecting games", selecting_games)

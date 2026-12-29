@@ -73,7 +73,17 @@ export type GameDetails = CopyDetails & {
   title: string;
   officialTitle: string | null;
   genre: Genre | null;
+  /** Who made it, who put it out, and how many can play, such as 1-4. */
+  developer: string | null;
+  publisher: string | null;
+  players: string | null;
 };
+
+/**
+ * What can be saved about a game. The description isn't part of `GameDetails`, because it is long and
+ * lists of games don't show it. Left out, it stays as it is.
+ */
+export type GameInput = Partial<GameDetails> & { title: string; description?: string | null };
 
 /** Where a game stands. Every one of these is independent of the others. */
 export type GameStatus = {
@@ -153,6 +163,8 @@ export type Playthrough = {
 
 const maxTitleLength = 200;
 export const maxDetailLength = 60;
+export const maxCompanyLength = 80;
+export const maxDescriptionLength = 4000;
 const maxReviewLength = 20_000;
 
 /** Counts characters the way a person would, so emoji are not counted twice. */
@@ -240,11 +252,17 @@ export const describeCopy = ({ platform, region, releaseYear, ownership, format,
     .filter(Boolean)
     .join(' · ');
 
-export function parseGameDetails(input: Partial<GameDetails> & { title: string }): GameDetails {
+export const parseDescription = (typed: string | null) =>
+  parseOptional(typed, 'description', maxDescriptionLength);
+
+export function parseGameDetails(input: GameInput): GameDetails {
   return {
     title: parseGameTitle(input.title),
     officialTitle: parseOptional(input.officialTitle, 'official title', maxTitleLength),
     ...parseCopy(input),
     genre: input.genre ?? null,
+    developer: parseOptional(input.developer, 'developer', maxCompanyLength),
+    publisher: parseOptional(input.publisher, 'publisher', maxCompanyLength),
+    players: parseOptional(input.players, 'number of players', maxDetailLength),
   };
 }

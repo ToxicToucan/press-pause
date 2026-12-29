@@ -1,4 +1,4 @@
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, configure, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { AppState } from 'react-native';
 
 import { readCode, toCode } from '@/domain/sync/code';
@@ -25,6 +25,8 @@ jest.mock('@/state/files/auto-copies', () => ({
 }));
 
 const wait = { timeout: 8000 };
+// Locking and unlocking takes longer than the usual second while many tests run at once.
+configure({ asyncUtilTimeout: wait.timeout });
 const press = async (name: string | RegExp) =>
   fireEvent.press(await screen.findByRole('button', { name }, wait));
 

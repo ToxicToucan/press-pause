@@ -77,7 +77,7 @@ const queries: Record<TrashKind, string> = {
   place: ofRun('places', 'name'),
   tab: ofGame('own_tabs', 'name'),
   session: ofRun('sessions', 'NULL'),
-  photo: ofRun('photos', 'description'),
+  photo: ofRun('photos', 'photos.description'),
   map: ofRun('maps', 'name', "'map'"),
   connection: ofRun('connections', 'connections.id', "'connection'"),
   achievement: ofRun('achievements', 'achievements.title', "'achievement'"),

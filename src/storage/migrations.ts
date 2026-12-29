@@ -1093,6 +1093,14 @@ export const migrations: readonly string[] = [
   `,
 
   `
+  -- What a game is about and who made it, from the lookup or written by the player.
+  ALTER TABLE games ADD COLUMN description TEXT;
+  ALTER TABLE games ADD COLUMN developer TEXT;
+  ALTER TABLE games ADD COLUMN publisher TEXT;
+  ALTER TABLE games ADD COLUMN players TEXT;
+  `,
+
+  `
   -- A manual is a guide that lies in the case of its game. A PDF has pdf: and the SHA-256 of its file as url.
   ALTER TABLE links ADD COLUMN is_manual INTEGER NOT NULL DEFAULT 0 CHECK (is_manual IN (0, 1));
   -- Where the player stopped reading, as in src/domain/journal/reading-place.ts.

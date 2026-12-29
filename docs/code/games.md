@@ -56,6 +56,12 @@ A finished game is a row in `finishes`, once for each playthrough. `noteChange` 
 
 No streaks, reminders, deadlines or comparing. The switch (`player` in settings) hides all of it, and finished games still count. A message with more than text in it goes through `useUndo` as its `body`.
 
+## What a game is about
+
+`games` keeps a description, developer, publisher and players, from the lookup or written by the player. Lists of games don't carry the description, because it is long: read it with `useDescription`. `edit` leaves it alone when it isn't given. The lookup only fills in what is empty (`fillAbout`), and `getDescription` never guesses which game it is: without a match for `lookup_id` the player picks.
+
+On the back of the box it comes first for a game that wasn't started. Later the player's own story does. A wide back has it under the pictures. Who made the game is in the small print there, and under the description on a narrow one, where the small print would take too much room.
+
 ## Changes of play state
 
 Every change of play state is a row in `state_changes`, for the months a game was played in. The app writes it with `noteChange`, not a trigger, because switching playthroughs also changes `play_state` and is no change. Anything new that changes the state has to call it. Undo uses `games.undoState`, which takes the row out again. Beaten fills in Finished on when that is empty, but not straight from Haven't started, because that game was most likely beaten before it was added.

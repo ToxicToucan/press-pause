@@ -3,6 +3,8 @@ import { test } from 'node:test';
 
 import {
   cleanSearch,
+  countPlayers,
+  detailsQuery,
   hasOtherScript,
   hasTitle,
   looseTitlesQuery,
@@ -10,9 +12,12 @@ import {
   pickOtherTitle,
   rankMatches,
   splitRegion,
+  toDescription,
   toFoundGame,
   toResults,
 } from '../src/igdb.ts';
+
+const nothingAbout = { description: null, developers: [], publishers: [], players: null };
 
 test('typed text cannot break out of the query, and joined words are split', () => {
   assert.equal(cleanSearch('  NieR:Automata™ '), 'NieR Automata');
@@ -161,6 +166,7 @@ test("a region's release is a result of its own, with its cover and years", () =
         { platform: 'PSP', year: 2007 },
       ],
       genre: null,
+      ...nothingAbout,
       cover: {
         small: 'https://images.igdb.com/igdb/image/upload/t_cover_big/jp.jpg',
         large: 'https://images.igdb.com/igdb/image/upload/t_1080p/jp.jpg',
@@ -252,6 +258,18 @@ test('a full game is translated', () => {
         { type: 2, url: 'https://example.com/wiki' },
         { type: 3, url: 'nonsense' },
       ],
+      summary: '  Light the  lamps. ',
+      involved_companies: [
+        { company: { name: 'Made-up Works' }, developer: true },
+        { company: { name: 'Port House' } },
+        { company: { name: 'Paper Moon' }, publisher: true },
+        { company: { name: 'Second Room' }, developer: true },
+        { company: { name: 'Made-up Works' }, developer: true },
+        { company: { name: 'Third Room' }, developer: true },
+        { developer: true },
+      ],
+      game_modes: [1, 2],
+      multiplayer_modes: [{ offlinemax: 2 }, { offlinemax: 0, onlinemax: 1 }],
     }),
     {
       id: 'igdb:7',
@@ -264,6 +282,10 @@ test('a full game is translated', () => {
         { platform: 'B', year: null },
       ],
       genre: 'platformer',
+      description: 'Light the lamps.',
+      developers: ['Made-up Works', 'Second Room'],
+      publishers: ['Paper Moon'],
+      players: '1-2',
       cover: {
         small: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co1abc.jpg',
         large: 'https://images.igdb.com/igdb/image/upload/t_1080p/co1abc.jpg',
@@ -282,6 +304,7 @@ test('a game IGDB knows almost nothing about still works', () => {
     year: null,
     releases: [],
     genre: null,
+    ...nothingAbout,
     cover: null,
     links: { wiki: null, wikipedia: null, official: null },
   });
@@ -292,4 +315,29 @@ test('games from before 1970 keep their year', () => {
     toFoundGame({ id: 9, name: 'Old', first_release_date: Date.UTC(1962, 3, 1) / 1000 }).year,
     1962,
   );
+});
+
+test('says how many can play, and nothing when IGDB does not know', () => {
+  const cases: [Parameters<typeof countPlayers>[0], string | null][] = [
+    [{ id: 1 }, null],
+    [{ id: 1, game_modes: [1] }, '1'],
+    [{ id: 1, game_modes: [1, 3] }, '1 or more'],
+    [{ id: 1, game_modes: [2] }, '2 or more'],
+    [{ id: 1, game_modes: [1, 2], multiplayer_modes: [{ offlinemax: 4 }, { offlinecoopmax: 2 }] }, '1-4'],
+    [{ id: 1, game_modes: [2], multiplayer_modes: [{ offlinemax: 2 }] }, '2'],
+    [{ id: 1, game_modes: [1, 2], multiplayer_modes: [{ onlinemax: 16 }] }, '1, 16 online'],
+    [{ id: 1, game_modes: [1, 5] }, '1, online'],
+    [{ id: 1, game_modes: [5] }, 'Online'],
+  ];
+  for (const [game, wanted] of cases) assert.equal(countPlayers(game), wanted);
+});
+
+test('a long description ends after a whole sentence, and the plot is never asked for', () => {
+  assert.equal(toDescription('  \n '), null);
+  assert.equal(toDescription('One.\r\n\r\n\r\n\r\nTwo.'), 'One.\n\nTwo.');
+  const long = toDescription('A lamp goes out. '.repeat(200))!;
+  assert.ok(long.length <= 1200 && long.endsWith('goes out.'));
+  const endless = toDescription('lamp '.repeat(500))!;
+  assert.ok(endless.length <= 1201 && endless.endsWith('lamp…'));
+  assert.ok(!detailsQuery([1]).includes('storyline'));
 });

@@ -32,7 +32,7 @@ A package set to `microphonePermission: false` takes the text away from every ot
 
 ## Game lookup
 
-Game lookup uses the server at `extra.lookupUrl` in `app.json`, and hides when that is empty. It sends the title only when "Look it up" is tapped. Never call the live server from tests. No key ever goes in the app. The server is described in `docs/GAME-LOOKUP.md`. It keeps a search for 24 hours and an alarm deletes it, in `server/src/store.ts`. When any of that changes, the privacy texts and `docs/APP-STORE.md` change with it.
+Game lookup uses the server at `extra.lookupUrl` in `app.json`, and hides when that is empty. It sends the title only when "Look it up" or "Look up a description" is tapped. Never call the live server from tests. No key ever goes in the app. The server is described in `docs/GAME-LOOKUP.md`. It keeps a search for 24 hours and an alarm deletes it, in `server/src/store.ts`. When any of that changes, the privacy texts and `docs/APP-STORE.md` change with it.
 
 ## Report a problem
 

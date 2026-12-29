@@ -757,6 +757,14 @@ It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom 
 10. With eight or more, Places and Deleted have a box to find one in. In a large library, Up next has one too, under Add a game.
 11. Start a session, finish a to-do and write a note. Tap I'm done, then Session notes. Both are under the box, and a tap puts one in your note or takes it out.
 
+### What a game is about
+
+1. Open a game you looked up before. In Details, tap Look up a description. It shows there, with who made it and how many can play.
+2. Look at the back of its box. A game you haven't started has it on top, and one you play has it under your own story. Tap it to read all of it.
+3. Tap Edit, change the words and save. Look the game up again: your words stay.
+4. In Search, type the name of a developer.
+5. Turn on airplane mode and tap Look up a description on another game. A line says that the lookup isn't working.
+
 ### Search the web from a note
 
 1. Open a note about something you are stuck on. At the end of the page, tap Search web. A box shows the game and the first line of the note.
@@ -867,7 +875,9 @@ Only with a made-up journal, and once the server is set up with docs/SYNC.md. On
 5. Tap Full page and go back. The box has the new place.
 6. On Home, tap the box of that game and open it. The manual's first page lies in the lid. Tap it: it grows to the whole page. Back puts it into the case.
 7. Restore a backup in another copy of the app. The manual is still listed and says its PDF isn't on this phone.
-8. With VoiceOver, go through the box and the page of a PDF.
+8. Open a guide website on the whole page, tap the three dots and Save as a PDF. It goes down the page, comes back, and the message opens the PDF. Turn on airplane mode and open it from the box.
+9. On the same page, tap Make notes and to-dos. Pick Note for one part and To-do with steps for another, leave out a line, and tap Add. Both are in the journal, and Undo takes them back.
+10. With VoiceOver, go through the box, the page of a PDF and the parts of a website.
 
 ### Home as a list, and text that slides
 

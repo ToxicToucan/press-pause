@@ -9,10 +9,19 @@
 ## Websites
 
 - `site-script.ts` runs inside the page. It is a string and never a function made into one: on an iPhone the app's functions can't be read back as text.
-- Only a number worked out from the words at the top of the screen is kept, never the words. With it go which of the same ones it is, how far into it, and how far down the page, for when the words have changed.
+- For the place, only a number worked out from the words at the top of the screen is kept, never the words. With it go which of the same ones it is, how far into it, and how far down the page, for when the words have changed.
 - Long pages load in pieces. The script goes to the end until its spot is there, for up to 15 seconds, and holds it a moment while pictures and ads push it down. A touch stops it.
 - A page can send the app anything. `toPlace` checks it, the address comes from iOS, and a place on another site doesn't count.
 - The page shows as the site made it, with its ads. Links into other apps stay shut.
+
+## A website as a PDF, or as notes and to-dos
+
+- Mitch asked for both. Nothing of a page is copied into the app unless the player picks it in the menu of that page.
+- `read-script.ts` first goes down the whole page, because many sites load the rest only then, and puts the player back. Meanwhile places don't count.
+- The PDF is made by iOS's own printing in `modules/pdf-pages`, so its words can be found. The paper is about as wide as a phone. It becomes a guide of its own, and the website stays.
+- For notes the script sends headings, lists and paragraphs. `guide-parts.ts` checks them and makes the parts, also of old guides that are one plain text. The player picks for each part, and a long list becomes several to-dos.
+- What was read and picked waits as a draft, so a closed app loses none of it. Cancel drops it, and then the page is read anew.
+- A note says which page it is from, except when that guide is hidden.
 
 ## Videos
 

@@ -84,6 +84,8 @@ Checked on 22 December 2026 from websites, documentation and a few test searches
 
 | Source | Finding |
 |---|---|
+| LaunchBox Games Database | No public API as of December 2026, only a [request for one](https://feedback.launchbox-app.com/p/public-api-access-for-the-launchbox-games-database-globewithmeridianswrench). There is a daily file, and its developer [asks to be contacted](https://forums.launchbox-app.com/topic/30123-launchbox-games-db-external-scraper/) before others build on it. No terms for paid apps found |
+| ScreenScraper, one of [Batocera's sources](https://wiki.batocera.org/scrape_from) | Calls its data Creative Commons without saying which license on the pages read. Ask first |
 | IGDB | Free commercial partnership needed. Its [API schema](https://api.igdb.com/v4/igdbapi.proto) also has Wikia (Fandom), Wikipedia and official site link types, so one lookup may return both cover and wiki. How many games have a wiki link is untested |
 | Steam store | No key needed, but the [Subscriber Agreement](https://store.steampowered.com/subscriber_agreement/) allows personal, non-commercial use. In 10 test searches it missed Symphony of the Night, Ocarina of Time, Mother 3 and Bloodborne |
 | SteamGridDB | Another project [quotes its terms](https://github.com/botchris/game-vault/pull/23) as personal, non-commercial and no automated use. We did not read the terms ourselves |
