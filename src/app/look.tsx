@@ -12,7 +12,21 @@ import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { useTurn } from '@/components/ui/use-turn';
 import { shelfLooks } from '@/domain/shelves/bookcase';
-import { gamePictures, useBuzz, useSoundsOn, useCaseSound, useCoverGlow, useShelfGlow, useCoverPercent, useEasyText, useGamePicture, usePlayerOn, useSavedTheme, useShelfStyle, useTrashBinOn } from '@/state/preferences';
+import {
+  gamePictures,
+  useBuzz,
+  useSoundsOn,
+  useCaseSound,
+  useCoverGlow,
+  useShelfGlow,
+  useCoverPercent,
+  useEasyText,
+  useGamePicture,
+  usePlayerOn,
+  useSavedTheme,
+  useShelfStyle,
+  useTrashBinOn,
+} from '@/state/preferences';
 import { choiceName } from '@/theme';
 
 /** How the app looks and feels. */
@@ -119,7 +133,8 @@ export default function LookScreen() {
           onChange={(on) => turn('player', on)}
         />
         <AppText variant="small">
-          Off takes the Player tab away. Finished games still count, so nothing is lost if you turn it back on.
+          Off takes the Player tab away. Finished games still count, so nothing is lost if you turn it back
+          on.
         </AppText>
       </Panel>
     </Screen>

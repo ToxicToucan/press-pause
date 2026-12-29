@@ -174,7 +174,10 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
         ]}>
         {offer && (
           <InsideWindow value={true}>
-            <SwipeAway key={offer.message} onGone={() => setOffer(null)} style={[styles.swipe, isAside && styles.aside]}>
+            <SwipeAway
+              key={offer.message}
+              onGone={() => setOffer(null)}
+              style={[styles.swipe, isAside && styles.aside]}>
               <View style={styles.swipe} onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>
                 <Arrive from="below" style={[styles.bar, offer.body ? styles.under : null]}>
                   {offer.body ? (

@@ -4,8 +4,21 @@
  * file to read first in this folder.
  */
 
-import { afterCount, checkCounter, crossed, type Reminder, type ReminderDetails } from '@/domain/journal/counter';
-import { blankEntry, checklistOf, parseEntryDetails, type Entry, type EntryDetails, type Progress } from '@/domain/journal/entry';
+import {
+  afterCount,
+  checkCounter,
+  crossed,
+  type Reminder,
+  type ReminderDetails,
+} from '@/domain/journal/counter';
+import {
+  blankEntry,
+  checklistOf,
+  parseEntryDetails,
+  type Entry,
+  type EntryDetails,
+  type Progress,
+} from '@/domain/journal/entry';
 import { discoveryTypes, type DiscoveryType, type EntryKind } from '@/domain/journal/entry-kinds';
 import type { Filing } from '@/domain/journal/finds';
 import { toClues, toStage } from '@/domain/journal/clues';

@@ -1020,7 +1020,7 @@ export const migrations: readonly string[] = [
   ALTER TABLE library_entries ADD COLUMN starting_tabs TEXT;
     `,
 
-    `
+  `
   -- 1 for a game that lies beside the stack before it instead of on it, and starts one of its own.
   ALTER TABLE placements ADD COLUMN apart INTEGER;
   `,

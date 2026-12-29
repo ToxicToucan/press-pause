@@ -94,7 +94,8 @@ function homeMoves(home: Home): Host {
   };
   /** Lays a game beside a stack, or on it again. Gives how to take that back, or null when it lies so already. */
   const lay = (shelf: ShelfId, id: string, isApart = false) => {
-    if (!isBookcase || shelf === 'all' || shelf === 'stand' || poses.apartOn(shelf)(id) === isApart) return null;
+    if (!isBookcase || shelf === 'all' || shelf === 'stand' || poses.apartOn(shelf)(id) === isApart)
+      return null;
     poses.setApart(shelf, id, isApart);
     return async () => poses.setApart(shelf, id, !isApart);
   };
@@ -173,7 +174,9 @@ function homeMoves(home: Home): Host {
     if (to === 'all' || to === 'stand') return;
     for (const { id, playState, queuePosition } of some) {
       // They stand on the new shelf the way they did on the old one.
-      const pose = poses.of(to !== 'upNext' && queuePosition !== null && playState === to ? 'upNext' : playState)(id);
+      const pose = poses.of(
+        to !== 'upNext' && queuePosition !== null && playState === to ? 'upNext' : playState,
+      )(id);
       const isNew = to === 'upNext' ? queuePosition === null : playState !== to;
       if (isNew && pose !== poses.of(to)(id)) poses.stand(to, [id], pose);
       lay(to, id);
@@ -238,7 +241,10 @@ function homeMoves(home: Home): Host {
         onDrop: throwIn(() => many.change(ids, { queued: false }), `Took ${count} out of Up next`),
       };
     if (isWhole)
-      return { label: 'Delete', onDrop: throwIn(() => many.change(ids, { deleted: true }), `Deleted ${count}`) };
+      return {
+        label: 'Delete',
+        onDrop: throwIn(() => many.change(ids, { deleted: true }), `Deleted ${count}`),
+      };
     const name = collections.find((one) => one.id === collectionId)?.name ?? 'Favorites';
     return {
       label: 'Take out',
@@ -257,8 +263,13 @@ function homeMoves(home: Home): Host {
     onMissed: (missed: GameDrop) => {
       const { to } = missed;
       if (to === 'all') return;
-      const where = to === 'stand' ? 'to play it' : `to move it to ${to === 'upNext' ? 'Up next' : playStates[to]}`;
-      offer(`Back in its place. Hold it a moment ${where}`, async () => drop(missed), to === 'stand' ? 'Play' : 'Move it');
+      const where =
+        to === 'stand' ? 'to play it' : `to move it to ${to === 'upNext' ? 'Up next' : playStates[to]}`;
+      offer(
+        `Back in its place. Hold it a moment ${where}`,
+        async () => drop(missed),
+        to === 'stand' ? 'Play' : 'Move it',
+      );
     },
     manyToBin,
     nameFor: (some: Game[], id: string) => {
@@ -309,4 +320,6 @@ type AreaProps = PropsWithChildren<{
 }>;
 
 /** Everything on Home that can be dragged or dropped on goes inside. */
-export const HomeDragArea = ({ home, ...area }: AreaProps) => <GameDragArea host={homeMoves(home)} {...area} />;
+export const HomeDragArea = ({ home, ...area }: AreaProps) => (
+  <GameDragArea host={homeMoves(home)} {...area} />
+);

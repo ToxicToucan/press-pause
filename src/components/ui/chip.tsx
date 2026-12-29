@@ -26,7 +26,16 @@ type Props = {
 };
 
 /** A small choice. Shown in reverse when it is on, like the current tab. */
-export function Chip({ label, selected, onPress, role, accessibilityLabel = label, icon, mark, fills }: Props) {
+export function Chip({
+  label,
+  selected,
+  onPress,
+  role,
+  accessibilityLabel = label,
+  icon,
+  mark,
+  fills,
+}: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const hold = useHold();
@@ -42,7 +51,12 @@ export function Chip({ label, selected, onPress, role, accessibilityLabel = labe
       }}
       onLongPress={hold}
       hitSlop={{ top: 4, bottom: 4 }}
-      style={({ pressed }) => [styles.chip, fills && styles.fills, selected && styles.selected, pressed && styles.pressed]}>
+      style={({ pressed }) => [
+        styles.chip,
+        fills && styles.fills,
+        selected && styles.selected,
+        pressed && styles.pressed,
+      ]}>
       {icon && <Glyph size={16.5} name={icon} color={colors[selected ? 'onSelected' : 'onSurfaceRaised']} />}
       {mark}
       <AppText

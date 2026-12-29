@@ -92,7 +92,7 @@ export function fogShape({ across, down, open }: Fog): { dark: string; light: st
   let dark = '';
   let light = '';
   for (let y = 0; y < down; y++) {
-    for (let x = 0; x < across; ) {
+    for (let x = 0; x < across;) {
       const start = x;
       while (x < across && open[y * across + x] !== '1') {
         if ((x + y) % 2 === 0) light += `M${x} ${y}h1v1h-1z`;

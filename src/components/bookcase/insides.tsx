@@ -64,7 +64,12 @@ export function Disc({ left, children }: { left: number; children: ReactNode }) 
       </View>
       {left === 0 && (
         <View style={styles.slip}>
-          <AppText variant="small" maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit style={{ color: dark }}>
+          <AppText
+            variant="small"
+            maxFontSizeMultiplier={1}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={{ color: dark }}>
             Disc not included
           </AppText>
         </View>
@@ -74,11 +79,28 @@ export function Disc({ left, children }: { left: number; children: ReactNode }) 
 }
 
 /** A cartridge of any size, as it goes into a console. Small ones have no room for more than a label. */
-export function Cartridge({ width, height, color, children }: { width: number; height: number; color?: string; children: ReactNode }) {
+export function Cartridge({
+  width,
+  height,
+  color,
+  children,
+}: {
+  width: number;
+  height: number;
+  color?: string;
+  children: ReactNode;
+}) {
   const edge = Math.max(1, Math.round(width / 24));
   const around = Math.max(2, Math.round(width / 11));
   return (
-    <View style={{ width, height, borderWidth: edge, borderColor: '#8a8693', backgroundColor: color ?? '#5d5a66' }}>
+    <View
+      style={{
+        width,
+        height,
+        borderWidth: edge,
+        borderColor: '#8a8693',
+        backgroundColor: color ?? '#5d5a66',
+      }}>
       <View
         style={{
           position: 'absolute',
@@ -111,9 +133,28 @@ const styles = StyleSheet.create({
   well: { flex: 1, padding: '3%', backgroundColor: dark, overflow: 'hidden' },
   disc: { flex: 1, overflow: 'hidden', borderWidth: 4, borderColor: '#cfccd8', justifyContent: 'center' },
   gone: { position: 'absolute', width: '50%', height: '50%', backgroundColor: dark },
-  ring: { position: 'absolute', left: '36%', right: '36%', top: '36%', bottom: '36%', padding: '6%', backgroundColor: '#cfccd8', borderWidth: 2, borderColor: '#8a8794' },
+  ring: {
+    position: 'absolute',
+    left: '36%',
+    right: '36%',
+    top: '36%',
+    bottom: '36%',
+    padding: '6%',
+    backgroundColor: '#cfccd8',
+    borderWidth: 2,
+    borderColor: '#8a8794',
+  },
   hub: { flex: 1, backgroundColor: dark, borderWidth: 3, borderColor: '#4b4954' },
-  slip: { position: 'absolute', left: '12%', right: '12%', top: '62%', padding: 4, alignItems: 'center', backgroundColor: '#f3eee1', transform: [{ rotate: '-5deg' }] },
+  slip: {
+    position: 'absolute',
+    left: '12%',
+    right: '12%',
+    top: '62%',
+    padding: 4,
+    alignItems: 'center',
+    backgroundColor: '#f3eee1',
+    transform: [{ rotate: '-5deg' }],
+  },
   tray: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   thing: { backgroundColor: dark, padding: 3 },
   body: { flex: 1, padding: '6%', gap: 6, borderWidth: 3 },

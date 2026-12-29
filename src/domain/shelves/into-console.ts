@@ -8,7 +8,11 @@ import { atOneDepth } from './opening-case';
 import { pieceOf } from './stand';
 
 export type Rect = { x: number; y: number; width: number; height: number };
-type Moment = { dim: number; box: { x: number; y: number; scale: number; opacity: number; lid: number }; thing: { x: number; y: number; scaleX: number; scaleY: number; turn: number; opacity: number } };
+type Moment = {
+  dim: number;
+  box: { x: number; y: number; scale: number; opacity: number; lid: number };
+  thing: { x: number; y: number; scaleX: number; scaleY: number; turn: number; opacity: number };
+};
 
 /** When each part begins and how long it takes, in ms. */
 const comes = 210;
@@ -29,13 +33,33 @@ type IntoPlan = {
   cut: number | null;
   from: { x: number; y: number; scale: number };
   isOpen: boolean;
-  ends: { how: 'slides' | 'lies' | 'bounces' | 'stays'; y: number; scaleX: number; scaleY: number; aside: number };
+  ends: {
+    how: 'slides' | 'lies' | 'bounces' | 'stays';
+    y: number;
+    scaleX: number;
+    scaleY: number;
+    aside: number;
+  };
 };
 
 /** `size` is how large the box is on its shelf, and `top` the first line it may touch. */
 export function planInto(
   art: ConsoleArt,
-  { start, size, console: machine, caseWidth, top, isOpen }: { start: Rect; size: { width: number; height: number }; console: Rect; caseWidth: number; top: number; isOpen: boolean },
+  {
+    start,
+    size,
+    console: machine,
+    caseWidth,
+    top,
+    isOpen,
+  }: {
+    start: Rect;
+    size: { width: number; height: number };
+    console: Rect;
+    caseWidth: number;
+    top: number;
+    isOpen: boolean;
+  },
 ): IntoPlan {
   const { goes } = art;
   const dot = machine.width / art.picture[0].length;
@@ -52,11 +76,27 @@ export function planInto(
     : goes.how === 'none'
       ? { how: 'bounces' as const, y: edge - y, scaleX: 1, scaleY: 1, aside: caseWidth * 1.1 }
       : goes.how === 'slot'
-        ? { how: 'slides' as const, y: edge - y + piece.height / 2 - piece.stick, scaleX: 1, scaleY: 1, aside: 0 }
+        ? {
+            how: 'slides' as const,
+            y: edge - y + piece.height / 2 - piece.stick,
+            scaleX: 1,
+            scaleY: 1,
+            aside: 0,
+          }
         : goes.isUpright
-          ? { ...lies, y: middle - y, scaleX: Math.min(1, ((goes.h * dot) / piece.width) * 0.14), scaleY: Math.min(1, (goes.h * dot) / piece.height) }
+          ? {
+              ...lies,
+              y: middle - y,
+              scaleX: Math.min(1, ((goes.h * dot) / piece.width) * 0.14),
+              scaleY: Math.min(1, (goes.h * dot) / piece.height),
+            }
           : goes.how === 'lid'
-            ? { ...lies, y: middle - y, scaleX: Math.min(1, (goes.w * dot) / piece.width), scaleY: Math.min(1, (goes.h * dot) / piece.height) }
+            ? {
+                ...lies,
+                y: middle - y,
+                scaleX: Math.min(1, (goes.w * dot) / piece.width),
+                scaleY: Math.min(1, (goes.h * dot) / piece.height),
+              }
             : { ...lies, y: edge - y - 2, scaleX: Math.min(1, (goes.w * dot) / piece.width), scaleY: 0.1 };
   return {
     box: { x: x - width / 2, y: y - height / 2, width, height },
@@ -104,7 +144,8 @@ export function intoAt({ from, box, isOpen, ends, thing }: IntoPlan, now: number
     // It doesn't fit, so it hops off to the side.
     const hits = faster(part(now, falls, 130));
     const off = part(now, falls + 130, 150);
-    made.y = y + (ends.y - thing.height * 0.3) * hits - (box.height * 0.75 - thing.height * 0.3) * softly(off);
+    made.y =
+      y + (ends.y - thing.height * 0.3) * hits - (box.height * 0.75 - thing.height * 0.3) * softly(off);
     made.x = x + ends.aside * off;
     made.turn = 200 * off;
     made.opacity *= 1 - part(now, falls + 230, 50);

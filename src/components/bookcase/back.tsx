@@ -2,7 +2,14 @@
 
 import { router } from 'expo-router';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { describeDay } from '@/domain/basics/dates';
@@ -52,7 +59,7 @@ const roomForState = 400;
 function barsOf(title: string) {
   let seed = [...title].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 99_991, 7);
   let path = '';
-  for (let x = 0; x < 62; ) {
+  for (let x = 0; x < 62;) {
     seed = (seed * 137 + 11) % 99_991;
     const wide = 1 + (seed % 3);
     path += `M${x} 0h${wide}v30h-${wide}z`;
@@ -81,7 +88,13 @@ function Shot({ code, words, at }: { code: string; words: string | null; at: num
   );
 }
 
-type MarkProps = { state: 'favorite' | 'upNext'; label: string; isOn: boolean; color: string; onPress: () => void };
+type MarkProps = {
+  state: 'favorite' | 'upNext';
+  label: string;
+  isOn: boolean;
+  color: string;
+  onPress: () => void;
+};
 
 /** Favorite or Up next: in its color when it is on, and only an outline when it is not. */
 function Mark({ state, label, isOn, color, onPress }: MarkProps) {
@@ -155,7 +168,16 @@ type Props = {
  * It is drawn in the colors of the cover (`boxTheme`). A wide one has room for a note, the stars and two
  * buttons, and a narrow one has a small button that opens the note over it.
  */
-export function BoxBack({ game, colors: [paper, bright, light, dark], joke, width, onClose, onMore, onTurn, onOpen }: Props) {
+export function BoxBack({
+  game,
+  colors: [paper, bright, light, dark],
+  joke,
+  width,
+  onClose,
+  onMore,
+  onTurn,
+  onOpen,
+}: Props) {
   const { id, title } = game;
   const whole = useJournal();
   const sessions = useSessions(id);
@@ -174,7 +196,10 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
   const { room, makeRoom } = useKeyRoom();
   const scroller = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
-  const scroll = useMemo(() => ({ scroller, place: () => offset.current, lock: () => undefined, makeRoom }), [makeRoom]);
+  const scroll = useMemo(
+    () => ({ scroller, place: () => offset.current, lock: () => undefined, makeRoom }),
+    [makeRoom],
+  );
   const isWide = width >= twoColumns;
   // Always in sight, except with large text, which needs the room for the story.
   const isPinned = useWindowDimensions().fontScale <= 1.3;
@@ -198,18 +223,29 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
         : 'What you did last'
       : playStates[game.playState];
   const facts: [string, ReactNode, string?][] = [
-    ...(game.platform ? [['System', shortPlatform(game.platform), game.platform] as [string, string, string]] : []),
+    ...(game.platform
+      ? [['System', shortPlatform(game.platform), game.platform] as [string, string, string]]
+      : []),
     ...(game.releaseYear ? [['Year', String(game.releaseYear)] as [string, string]] : []),
     ...(game.genre ? [['Type', genres[game.genre]] as [string, string]] : []),
     ['Played', game.playMinutes > 0 ? describeShortTime(game.playMinutes) : 'Not yet'],
     ...(game.lastPlayedAt ? [['Last', describeDay(game.lastPlayedAt)] as [string, string]] : []),
-    ...(game.overall !== null && !game.hidesProgress ? [['Done', `${game.overall}%`] as [string, string]] : []),
+    ...(game.overall !== null && !game.hidesProgress
+      ? [['Done', `${game.overall}%`] as [string, string]]
+      : []),
     // A wide back has them to tap.
     ...(game.rating && !isWide
-      ? [['Rating', <SmallStars key="stars" value={starsOf(game.rating)} />, say(game.rating)] as [string, ReactNode, string]]
+      ? [
+          ['Rating', <SmallStars key="stars" value={starsOf(game.rating)} />, say(game.rating)] as [
+            string,
+            ReactNode,
+            string,
+          ],
+        ]
       : []),
   ];
-  const todos = entries?.filter(({ kind, doneAt, parentId }) => kind === 'todo' && !doneAt && !parentId) ?? [];
+  const todos =
+    entries?.filter(({ kind, doneAt, parentId }) => kind === 'todo' && !doneAt && !parentId) ?? [];
   const inside = countOf([
     [todos.length, 'to-do'],
     [entries?.filter(({ kind }) => kind !== 'todo').length ?? 0, 'note'],
@@ -225,18 +261,26 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
     });
 
   const pictures = (
-    <View style={[styles.shots, isWide && styles.half, isWide ? styles.large : shots.length > 0 && styles.tall]}>
+    <View
+      style={[styles.shots, isWide && styles.half, isWide ? styles.large : shots.length > 0 && styles.tall]}>
       {shots.map(({ id: shot, pictureId, description }, at) => (
         <Shot key={shot} code={photoCode(pictureId!)} words={description} at={at} />
       ))}
       {shots.length === 0 && (
         <>
-          <View style={[styles.coverShot, isWide && styles.largeCover, { transform: [{ rotate: '-1.6deg' }] }]}>
+          <View
+            style={[styles.coverShot, isWide && styles.largeCover, { transform: [{ rotate: '-1.6deg' }] }]}>
             <Cover game={game} />
           </View>
           {photos && (
             <View style={styles.add}>
-              <Button label="+ Photo" accessibilityLabel={`Add a photo to ${title}`} kind="quiet" small onPress={addPhoto} />
+              <Button
+                label="+ Photo"
+                accessibilityLabel={`Add a photo to ${title}`}
+                kind="quiet"
+                small
+                onPress={addPhoto}
+              />
             </View>
           )}
         </>
@@ -351,7 +395,11 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
     <View style={[styles.print, { backgroundColor: dark }]}>
       <View style={styles.facts}>
         {facts.map(([name, value, about]) => (
-          <View key={name} accessible accessibilityLabel={`${name}: ${about ?? String(value)}`} style={[styles.fact, isWide && styles.sixth]}>
+          <View
+            key={name}
+            accessible
+            accessibilityLabel={`${name}: ${about ?? String(value)}`}
+            style={[styles.fact, isWide && styles.sixth]}>
             <AppText variant="small" style={{ color: print, opacity: 0.8 }}>
               {name}
             </AppText>
@@ -386,7 +434,11 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
       style={[styles.back, { backgroundColor: dark }]}>
       <View style={[styles.sheet, { backgroundColor: paper }]}>
         <View style={[styles.top, { backgroundColor: dark, borderColor: bright }]}>
-          <AppText variant="cardTitle" numberOfLines={2} maxFontSizeMultiplier={1.4} style={[styles.words, { color: print }]}>
+          <AppText
+            variant="cardTitle"
+            numberOfLines={2}
+            maxFontSizeMultiplier={1.4}
+            style={[styles.words, { color: print }]}>
             {title}
           </AppText>
           <PlayButton title={title} onPress={onOpen} />
@@ -402,26 +454,26 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
           }}
           contentContainerStyle={[styles.read, room > 0 && { paddingBottom: room }]}>
           <PageScroll value={scroll}>
-          {quote && (
-            <AppText numberOfLines={3} style={[styles.quote, { color: ink }]}>
-              {`“${toWords(quote.text)}”`}
-            </AppText>
-          )}
-          {isWide ? (
-            <View style={[styles.pair, styles.high]}>
-              {pictures}
-              <View style={[styles.half, styles.column]}>
-                {story}
-                <QuickNote gameId={id} besides={quote?.id} />
-                {settings}
+            {quote && (
+              <AppText numberOfLines={3} style={[styles.quote, { color: ink }]}>
+                {`“${toWords(quote.text)}”`}
+              </AppText>
+            )}
+            {isWide ? (
+              <View style={[styles.pair, styles.high]}>
+                {pictures}
+                <View style={[styles.half, styles.column]}>
+                  {story}
+                  <QuickNote gameId={id} besides={quote?.id} />
+                  {settings}
+                </View>
               </View>
-            </View>
-          ) : (
-            <>
-              {pictures}
-              {story}
-            </>
-          )}
+            ) : (
+              <>
+                {pictures}
+                {story}
+              </>
+            )}
           </PageScroll>
           {!isPinned && smallPrint}
           <Problem text={problem} />
@@ -443,8 +495,17 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
       </View>
       {/* The spine goes on along the side, as it does on a real box. */}
       <View accessible={false} pointerEvents="none" style={[styles.rib, { backgroundColor: bright }]}>
-        <View style={[styles.ribWords, { width: height, left: (ribWidth - height) / 2, top: (height - ribWidth) / 2 }]}>
-          <AppText variant="small" accessible={false} maxFontSizeMultiplier={1} numberOfLines={1} style={{ color: inkOn(bright, dark, light) }}>
+        <View
+          style={[
+            styles.ribWords,
+            { width: height, left: (ribWidth - height) / 2, top: (height - ribWidth) / 2 },
+          ]}>
+          <AppText
+            variant="small"
+            accessible={false}
+            maxFontSizeMultiplier={1}
+            numberOfLines={1}
+            style={{ color: inkOn(bright, dark, light) }}>
             {title}
           </AppText>
         </View>
@@ -486,8 +547,21 @@ const styles = StyleSheet.create({
   shots: { flexDirection: 'row', justifyContent: 'center', gap: 10, height: 128, paddingHorizontal: 4 },
   // Pictures take what is left of the page.
   tall: { height: 'auto', minHeight: 128, maxHeight: 230, flexGrow: 1 },
-  shot: { flex: 1, borderWidth: 3, borderColor: '#f4efe2', boxShadow: '3px 3px 0 rgba(0, 0, 0, 0.4)', overflow: 'hidden' },
-  caption: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.7)', paddingHorizontal: 5 },
+  shot: {
+    flex: 1,
+    borderWidth: 3,
+    borderColor: '#f4efe2',
+    boxShadow: '3px 3px 0 rgba(0, 0, 0, 0.4)',
+    overflow: 'hidden',
+  },
+  caption: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    paddingHorizontal: 5,
+  },
   large: { height: 250 },
   largeCover: { width: 185 },
   coverShot: { width: 94, boxShadow: '3px 3px 0 rgba(0, 0, 0, 0.4)' },
@@ -500,7 +574,14 @@ const styles = StyleSheet.create({
   // Under the title, clear of the keys.
   over: { position: 'absolute', left: space.sm, right: space.sm, top: 62 },
   line: { flexDirection: 'row', gap: space.sm },
-  marks: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 10, paddingRight: 6, paddingTop: 8 },
+  marks: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingLeft: 10,
+    paddingRight: 6,
+    paddingTop: 8,
+  },
   mark: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   off: { width: markSize, height: markSize, alignItems: 'center', justifyContent: 'center', borderWidth },
   pressed: { opacity: 0.6 },

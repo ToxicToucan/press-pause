@@ -119,6 +119,6 @@ export function useJournalQuery<T>(
 }
 
 /** For a query that never changes, which is its own key. */
-export const useKept = <T,>(query: (journal: Journal) => Promise<T>) => useJournalQuery(query, query);
+export const useKept = <T>(query: (journal: Journal) => Promise<T>) => useJournalQuery(query, query);
 /** The same for how things look, or a box that gets a new place on its shelf changes its looks for a moment. */
-export const useLooksOf = <T,>(query: (journal: Journal) => Promise<T>) => useJournalQuery(query, query, true);
+export const useLooksOf = <T>(query: (journal: Journal) => Promise<T>) => useJournalQuery(query, query, true);

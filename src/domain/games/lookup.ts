@@ -78,7 +78,8 @@ export const describeFound = ({ region, year, releases }: FoundGame) =>
 
 /** Tells games apart that share a title, such as King's Field, which is King's Field II in Japan. */
 export const describeOtherTitle = ({ alsoCalled }: FoundGame) =>
-  alsoCalled && (alsoCalled.region ? `${alsoCalled.title} in ${alsoCalled.region}` : `Also called ${alsoCalled.title}`);
+  alsoCalled &&
+  (alsoCalled.region ? `${alsoCalled.title} in ${alsoCalled.region}` : `Also called ${alsoCalled.title}`);
 
 /** The words to put in the form. A game that already has a name keeps it, and so does a title the player typed. */
 export function fillIn(found: FoundGame, game?: Pick<Game, 'title'>) {

@@ -39,7 +39,14 @@ import { ProgressBar } from '@/components/ui/progress-bar';
 import { ListenButton } from '@/components/listen/read-aloud';
 import { SavedForScript } from './script-notes';
 import { useUndo } from '@/components/ui/undo';
-import { namePart, nameScript, openPart, openRead, shareScript, startScript } from '@/components/journal/world-links';
+import {
+  namePart,
+  nameScript,
+  openPart,
+  openRead,
+  shareScript,
+  startScript,
+} from '@/components/journal/world-links';
 
 /** A script of a game: its parts, how long it is, and what waits to be used. More than one have a row of names. */
 export function ScriptTab({ gameId }: { gameId: string }) {
@@ -51,7 +58,13 @@ export function ScriptTab({ gameId }: { gameId: string }) {
       {page.script && page.scripts.length > 1 && <Names scripts={page.scripts} open={page.script.id} />}
       {page.script ? (
         // Another script is another list, and nothing held in one may stay held in the next.
-        <Parts key={page.script.id} gameId={gameId} script={page.script} notes={page.notes} choices={choices} />
+        <Parts
+          key={page.script.id}
+          gameId={gameId}
+          script={page.script}
+          notes={page.notes}
+          choices={choices}
+        />
       ) : (
         <StartScript gameId={gameId} />
       )}
@@ -105,9 +118,7 @@ export function StartScript({ gameId, onStarted }: { gameId: string; onStarted?:
           />
         ))}
       </View>
-      {!showsMore && (
-        <Button label="More outlines" kind="quiet" small onPress={() => setShowsMore(true)} />
-      )}
+      {!showsMore && <Button label="More outlines" kind="quiet" small onPress={() => setShowsMore(true)} />}
     </Panel>
   );
 }
@@ -218,9 +229,7 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
     <Panel main fills label={script.name} note={goal ? `${size} of ${clockOf(goal)}` : size}>
       {goal && <ProgressBar fraction={Math.min(1, seconds / goal)} />}
       <View style={row.buttons}>
-        {!isEmpty && (
-          <ListenButton onPress={() => openRead({ id: gameId, about: 'script', play: 'yes' })} />
-        )}
+        {!isEmpty && <ListenButton onPress={() => openRead({ id: gameId, about: 'script', play: 'yes' })} />}
         <View style={row.half}>
           <Button label="Share" kind="quiet" small onPress={() => shareScript(gameId)} />
         </View>

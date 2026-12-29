@@ -11,7 +11,19 @@ import { isStill } from '@/state/feel';
 export const screenPixel = () => 1 / PixelRatio.get();
 
 /** Something drawn as dots. Only to look at: what matters is said in words next to it. */
-export function DotPicture({ paths, wide, high, dot, style }: { paths: [string, string][]; wide: number; high: number; dot: number; style?: StyleProp<ViewStyle> }) {
+export function DotPicture({
+  paths,
+  wide,
+  high,
+  dot,
+  style,
+}: {
+  paths: [string, string][];
+  wide: number;
+  high: number;
+  dot: number;
+  style?: StyleProp<ViewStyle>;
+}) {
   return (
     <View
       pointerEvents="none"
@@ -40,7 +52,14 @@ type Props = {
   isIn?: boolean;
 };
 
-export function ConsolePicture({ art, width, isOn = false, isLidUp = false, burns = false, isIn = false }: Props) {
+export function ConsolePicture({
+  art,
+  width,
+  isOn = false,
+  isLidUp = false,
+  burns = false,
+  isIn = false,
+}: Props) {
   const [wide, high] = [art.picture[0].length, art.picture.length];
   const pixel = screenPixel();
   const dot = Math.max(1, Math.floor(width / wide / pixel + 0.001)) * pixel;
@@ -62,6 +81,12 @@ function Burning({ art, dot, plays }: { art: ConsoleArt; dot: number; plays: boo
     return () => clearTimeout(next);
   }, [frame, last, ms]);
   return (
-    <DotPicture paths={burnPaths(art, frame)} wide={w} high={h} dot={dot} style={{ position: 'absolute', left: x * dot, top: y * dot }} />
+    <DotPicture
+      paths={burnPaths(art, frame)}
+      wide={w}
+      high={h}
+      dot={dot}
+      style={{ position: 'absolute', left: x * dot, top: y * dot }}
+    />
   );
 }

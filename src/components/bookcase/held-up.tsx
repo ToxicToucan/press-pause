@@ -58,7 +58,18 @@ type Props = {
  * What can be done with a box that is held up. A finger only turns it, however far it goes, and it stays like that. A tap
  * opens or shuts it, and one on the disc or cartridge plays it. Everything has a button too.
  */
-export function HeldUpControls({ game, size, heldUp, grip, isOpen, setIsOpen, born, room, bin, ...on }: Props) {
+export function HeldUpControls({
+  game,
+  size,
+  heldUp,
+  grip,
+  isOpen,
+  setIsOpen,
+  born,
+  room,
+  bin,
+  ...on
+}: Props) {
   const { title } = game;
   const { colors } = useTheme();
   const { opens, shuts } = caseSounds[useCaseSound() ?? 'soft'];
@@ -69,7 +80,14 @@ export function HeldUpControls({ game, size, heldUp, grip, isOpen, setIsOpen, bo
     comes.start();
     return () => comes.stop();
   }, [shown]);
-  const from = useRef<{ x: number; y: number; time: number; turn: number; tip: number; isTurning: boolean } | null>(null);
+  const from = useRef<{
+    x: number;
+    y: number;
+    time: number;
+    turn: number;
+    tip: number;
+    isTurning: boolean;
+  } | null>(null);
   const tapped = useRef({ x: 0, y: 0, time: 0 });
 
   const lift = () => {
@@ -79,7 +97,12 @@ export function HeldUpControls({ game, size, heldUp, grip, isOpen, setIsOpen, bo
     const around = 360 * Math.round(yaw / 360);
     // Seen from behind it turns to its front first.
     const isBehind = lid === 1 && Math.abs(yaw - around - 20) > 62;
-    grip.set({ turn: isBehind ? around : yaw - restYaw(lid), tip: lid ? clamp(tip, -18, 18) : tip, lid, isHeld: false });
+    grip.set({
+      turn: isBehind ? around : yaw - restYaw(lid),
+      tip: lid ? clamp(tip, -18, 18) : tip,
+      lid,
+      isHeld: false,
+    });
     setIsOpen(lid === 1);
     buzz(lid ? 'tick' : 'pick');
     play(lid ? opens : shuts);
@@ -92,7 +115,10 @@ export function HeldUpControls({ game, size, heldUp, grip, isOpen, setIsOpen, bo
     const middle = { x: heldUp.middle.x + size.width * large * asideFor * lid, y: heldUp.middle.y };
     const at = { x: (x - middle.x) / large, y: (y - middle.y) / large };
     const isIn = (seen: ReturnType<typeof roomSeen>, more = 0) =>
-      at.x > seen.left - more && at.x < seen.right + more && at.y > seen.top - more && at.y < seen.bottom + more;
+      at.x > seen.left - more &&
+      at.x < seen.right + more &&
+      at.y > seen.top - more &&
+      at.y < seen.bottom + more;
     const front = sideMatrix(box, 'front', size);
     if (lid && isIn(roomSeen(front, size.width * 0.8, size.height * 0.6))) return 'thing';
     const pieces = [
@@ -163,7 +189,12 @@ export function HeldUpControls({ game, size, heldUp, grip, isOpen, setIsOpen, bo
         style={StyleSheet.absoluteFill}
         {...touch}
       />
-      <Animated.View pointerEvents="box-none" style={[styles.all, { left: room.x, top: room.y, width: room.width, height: room.height, opacity: shown }]}>
+      <Animated.View
+        pointerEvents="box-none"
+        style={[
+          styles.all,
+          { left: room.x, top: room.y, width: room.width, height: room.height, opacity: shown },
+        ]}>
         <View pointerEvents="box-none" style={styles.top}>
           <View style={styles.name} pointerEvents="none">
             <AppText variant="cardTitle" numberOfLines={2} maxFontSizeMultiplier={1.5} style={styles.white}>
@@ -182,7 +213,11 @@ export function HeldUpControls({ game, size, heldUp, grip, isOpen, setIsOpen, bo
           </View>
         </View>
         <View pointerEvents="box-none" style={styles.keys}>
-          {on.onBefore ? <IconButton icon="back" label="Game before" onPress={on.onBefore} /> : <View style={styles.none} />}
+          {on.onBefore ? (
+            <IconButton icon="back" label="Game before" onPress={on.onBefore} />
+          ) : (
+            <View style={styles.none} />
+          )}
           <View style={styles.key}>
             <Button
               label="Play"
@@ -200,14 +235,28 @@ export function HeldUpControls({ game, size, heldUp, grip, isOpen, setIsOpen, bo
             />
           </View>
           <View style={styles.wideKey}>
-            <Button label="Summary" tall small largest={1} kind="quiet" accessibilityHint="Shows the back of the box" onPress={on.onBack} />
+            <Button
+              label="Summary"
+              tall
+              small
+              largest={1}
+              kind="quiet"
+              accessibilityHint="Shows the back of the box"
+              onPress={on.onBack}
+            />
           </View>
-          {on.onAfter ? <IconButton icon="forward" label="Next game" onPress={on.onAfter} /> : <View style={styles.none} />}
+          {on.onAfter ? (
+            <IconButton icon="forward" label="Next game" onPress={on.onAfter} />
+          ) : (
+            <View style={styles.none} />
+          )}
         </View>
       </Animated.View>
       {asks && (
         <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.asks]}>
-          <View accessibilityViewIsModal style={[styles.sure, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+          <View
+            accessibilityViewIsModal
+            style={[styles.sure, { backgroundColor: colors.surface, borderColor: colors.line }]}>
             <AppText variant="label">{bin.title}</AppText>
             <AppText>{bin.words}</AppText>
             <View style={styles.answers}>
@@ -233,7 +282,14 @@ const styles = StyleSheet.create({
   shrinks: { flexShrink: 1 },
   white: { color: '#ffffff' },
   corner: { gap: space.sm },
-  keys: { flexDirection: 'row', alignItems: 'center', gap: space.sm, width: '100%', maxWidth: 460, alignSelf: 'center' },
+  keys: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
+  },
   key: { flex: 1 },
   // The longer word, which has to stay on one line between two arrows on a small iPhone.
   wideKey: { flex: 1.15 },

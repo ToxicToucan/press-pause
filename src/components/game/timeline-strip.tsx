@@ -158,7 +158,9 @@ export function TimelineStrip({ days, shown, current, isHeld, onHold, onDay }: P
                   style={[
                     styles.month,
                     // A name near the end would stick out.
-                    start * inner > inner - monthRoom * 0.7 ? { right: edge } : { left: edge + start * inner },
+                    start * inner > inner - monthRoom * 0.7
+                      ? { right: edge }
+                      : { left: edge + start * inner },
                   ]}>
                   {label}
                 </AppText>

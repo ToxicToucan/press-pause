@@ -5,7 +5,12 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
-import Moving, { useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
+import Moving, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useFrameCallback,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { BoxSize } from '@/domain/shelves/bookcase';
@@ -44,7 +49,18 @@ type Props = {
 const longestFrame = 50;
 
 /** The box opens over the console and the game goes in. It fills the window, and takes every tap meanwhile. */
-export function IntoConsole({ art, looks, size, caseWidth, start, isOpen = false, console: machine, top = 0, onLidUp, onIn }: Props) {
+export function IntoConsole({
+  art,
+  looks,
+  size,
+  caseWidth,
+  start,
+  isOpen = false,
+  console: machine,
+  top = 0,
+  onLidUp,
+  onIn,
+}: Props) {
   const wood = useWood();
   const [plan] = useState(() => planInto(art, { start, size, console: machine, caseWidth, top, isOpen }));
   const [calm] = useState(isStill);
@@ -107,10 +123,18 @@ export function IntoConsole({ art, looks, size, caseWidth, start, isOpen = false
   const outside = useAnimatedStyle(() => ({ opacity: now.get().box.lid < 90 ? 1 : 0 }));
   const game = useAnimatedStyle(() => {
     const { x, y, scaleX, scaleY, turn, opacity } = now.get().thing;
-    return { opacity, transform: [{ translateX: x }, { translateY: y }, { rotate: `${turn}deg` }, { scaleX }, { scaleY }] };
+    return {
+      opacity,
+      transform: [{ translateX: x }, { translateY: y }, { rotate: `${turn}deg` }, { scaleX }, { scaleY }],
+    };
   });
   const middle = useMemo(
-    () => ({ left: box.x + (box.width - thing.width) / 2, top: box.y + (box.height - thing.height) / 2, width: thing.width, height: thing.height }),
+    () => ({
+      left: box.x + (box.width - thing.width) / 2,
+      top: box.y + (box.height - thing.height) / 2,
+      width: thing.width,
+      height: thing.height,
+    }),
     [box, thing],
   );
   if (calm) return null;
@@ -128,7 +152,11 @@ export function IntoConsole({ art, looks, size, caseWidth, start, isOpen = false
       }}
       style={StyleSheet.absoluteFill}>
       <Moving.View style={[StyleSheet.absoluteFill, styles.dim, dim]} />
-      <Moving.View style={[{ position: 'absolute', left: box.x, top: box.y, width: box.width, height: box.height }, shell]}>
+      <Moving.View
+        style={[
+          { position: 'absolute', left: box.x, top: box.y, width: box.width, height: box.height },
+          shell,
+        ]}>
         <View style={[StyleSheet.absoluteFill, styles.half, plastic]}>
           <View style={styles.tray} />
         </View>
@@ -144,13 +172,24 @@ export function IntoConsole({ art, looks, size, caseWidth, start, isOpen = false
           )}
         </Moving.View>
       </View>
-      <Moving.View pointerEvents="none" style={[{ position: 'absolute', left: box.x, top: box.y, width: box.width, height: box.height }, shell]}>
+      <Moving.View
+        pointerEvents="none"
+        style={[
+          { position: 'absolute', left: box.x, top: box.y, width: box.width, height: box.height },
+          shell,
+        ]}>
         <Moving.View style={[StyleSheet.absoluteFill, lid]}>
           <View style={[StyleSheet.absoluteFill, styles.half, plastic]}>
             <View style={[styles.tray, { backgroundColor: wood.paper }]} />
           </View>
           <Moving.View style={[StyleSheet.absoluteFill, outside]}>
-            <View style={{ width: size.width, height: size.height, transform: [{ scale: box.width / size.width }], transformOrigin: 'top left' }}>
+            <View
+              style={{
+                width: size.width,
+                height: size.height,
+                transform: [{ scale: box.width / size.width }],
+                transformOrigin: 'top left',
+              }}>
               <SideArt side="front" size={size} looks={looks} />
             </View>
           </Moving.View>

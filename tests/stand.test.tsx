@@ -27,9 +27,20 @@ test('every system with a joke has a console, and each drawing is whole', () => 
     expect(high).toBeLessThanOrEqual(44);
     for (const picture of [art.picture, art.open ?? art.picture]) {
       expect(new Set(picture.map((row) => row.length))).toEqual(new Set([wide]));
-      expect(picture.join('').replaceAll('.', '').split('').every((dot) => dot in art.colors)).toBe(true);
+      expect(
+        picture
+          .join('')
+          .replaceAll('.', '')
+          .split('')
+          .every((dot) => dot in art.colors),
+      ).toBe(true);
     }
-    for (const { x, y, w, h } of [art.goes, ...art.lights, ...(art.switch ? [art.switch] : []), ...(art.then ? [art.then] : [])])
+    for (const { x, y, w, h } of [
+      art.goes,
+      ...art.lights,
+      ...(art.switch ? [art.switch] : []),
+      ...(art.then ? [art.then] : []),
+    ])
       expect([art.system, x >= 0 && y >= 0 && x + w <= wide && y + h <= high]).toEqual([art.system, true]);
     // It says that it is on.
     expect(consolePaths(art, { isOn: true })).not.toEqual(consolePaths(art, { isOn: false }));
@@ -51,7 +62,15 @@ test('a system finds its console, and the switch takes all of them away', () => 
 
 test('dots of one color become few blocks that cover the same place', () => {
   const [a, b] = ['#111111', '#222222'];
-  expect(pathsOf([[a, a, null], [a, a, b]])).toEqual([[a, 'M0 0h2v2h-2z'], [b, 'M2 1h1v1h-1z']]);
+  expect(
+    pathsOf([
+      [a, a, null],
+      [a, a, b],
+    ]),
+  ).toEqual([
+    [a, 'M0 0h2v2h-2z'],
+    [b, 'M2 1h1v1h-1z'],
+  ]);
 });
 
 test('the stand fits the room, and the monitor stays where it is for every console', () => {
@@ -109,7 +128,18 @@ const looks: BoxLooks = {
 test('the box opens and the game goes in once, whatever is tapped after that', async () => {
   const art = consoleArtOf('Nintendo 64', true)!;
   const [onIn, onLidUp] = [jest.fn(), jest.fn()];
-  const into = <IntoConsole art={art} looks={looks} size={size} caseWidth={90} start={start} console={machine} onLidUp={onLidUp} onIn={onIn} />;
+  const into = (
+    <IntoConsole
+      art={art}
+      looks={looks}
+      size={size}
+      caseWidth={90}
+      start={start}
+      console={machine}
+      onLidUp={onLidUp}
+      onIn={onIn}
+    />
+  );
   await render(into);
   await act(async () => undefined);
   const cover = screen.getByTestId('into-console', { includeHiddenElements: true });
@@ -122,7 +152,16 @@ test('the box opens and the game goes in once, whatever is tapped after that', a
 test('the stand is one button, and asks for a game without one', async () => {
   const art = consoleArtOf('Game Boy Color', true)!;
   const [onPlay, onPick] = [jest.fn(), jest.fn()];
-  const stand = { layout: layStand(90, art, 1), art, picture: null, isIn: true, isOn: true, plate: '3d ago', onPlay, onPick };
+  const stand = {
+    layout: layStand(90, art, 1),
+    art,
+    picture: null,
+    isIn: true,
+    isOn: true,
+    plate: '3d ago',
+    onPlay,
+    onPick,
+  };
   const { rerender } = await render(<Stand {...stand} title="Lantern" />);
   expect(screen.getAllByRole('button')).toHaveLength(1);
   await fireEvent.press(screen.getByRole('button', { name: 'Play Lantern' }));

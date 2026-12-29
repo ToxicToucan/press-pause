@@ -114,7 +114,9 @@ export function TotalTime({
       hitSlop={{ top: 8, bottom: 16, right: 16 }}
       onPress={() => openTime(gameId)}
       style={({ pressed }) => [styles.total, pressed && styles.pressed]}>
-      <AppText variant="small" tone={tone}>{words}</AppText>
+      <AppText variant="small" tone={tone}>
+        {words}
+      </AppText>
     </Pressable>
   );
 }

@@ -42,7 +42,12 @@ export type CaseShape = {
 };
 
 /** How large the case is, and how it lies: side by side on a wide page, on its side on a narrow one. */
-export function caseShape(near: Size, page: Size, shift: CaseShape['shift'], { shape, depth }: CaseBuild = everydayCase): CaseShape {
+export function caseShape(
+  near: Size,
+  page: Size,
+  shift: CaseShape['shift'],
+  { shape, depth }: CaseBuild = everydayCase,
+): CaseShape {
   const isTwo = page.width >= twoPages;
   const height = isTwo
     ? Math.min(page.height * 0.78, (page.width * 0.38) / shape)
@@ -284,7 +289,10 @@ export function backOfCase({ near, width, height }: CaseShape, { lid }: Placed):
   'worklet';
   return times(
     lid,
-    times(times(move(width, 0, 0), turnY(180)), times(move(width / 2, height / 2, 0), scale(width / near.width, height / near.height, 1))),
+    times(
+      times(move(width, 0, 0), turnY(180)),
+      times(move(width / 2, height / 2, 0), scale(width / near.width, height / near.height, 1)),
+    ),
   );
 }
 
@@ -341,7 +349,14 @@ export function piecesOf({ width: w, height: h, deep, edge: e, round: r, lies }:
     const opens = part === 'lid' ? 1 : -1;
     // A little more than its half, so no light comes through where the two meet.
     const lip = part === 'booklet' ? deep + 1 : deep;
-    const add = (key: string, look: Look, width: number, height: number, at: Matrix, facing?: Piece['facing']): Piece => ({
+    const add = (
+      key: string,
+      look: Look,
+      width: number,
+      height: number,
+      at: Matrix,
+      facing?: Piece['facing'],
+    ): Piece => ({
       key: `${part}/${key}`,
       part,
       look,
@@ -355,8 +370,16 @@ export function piecesOf({ width: w, height: h, deep, edge: e, round: r, lies }:
       add(key, look, long, look === 'wall' ? deep : lip, times(move(x, y, 0), turnX(90)), [0, way, 0]);
     const down = (key: string, look: Look, x: number, y: number, long: number, way: number) =>
       add(key, look, look === 'wall' ? deep : lip, long, times(move(x, y, 0), turnY(-90)), [way, 0, 0]);
-    const flat = (key: string, look: Look, width: number, height: number, x: number, y: number, z: number, facing?: Piece['facing']) =>
-      add(key, look, width, height, move(x, y, z), facing);
+    const flat = (
+      key: string,
+      look: Look,
+      width: number,
+      height: number,
+      x: number,
+      y: number,
+      z: number,
+      facing?: Piece['facing'],
+    ) => add(key, look, width, height, move(x, y, z), facing);
     const [left, right] = opens < 0 ? [r, 0] : [0, r];
     // The two corners on the side that opens are round, in three flat pieces each.
     const corners = [0, 1].flatMap((low) =>
@@ -400,7 +423,14 @@ export function piecesOf({ width: w, height: h, deep, edge: e, round: r, lies }:
       down('open', 'lipDown', opens < 0 ? 0 : w, r, h - 2 * r, opens),
       ...corners,
       // Half of the notch for a thumb is in each half, so it is whole when the box is shut.
-      add('notch', 'notch', deep * 0.5, h * 0.15, times(move((opens < 0 ? 0 : w) + opens, h * 0.425, deep * 0.5), turnY(-90)), [opens, 0, 0]),
+      add(
+        'notch',
+        'notch',
+        deep * 0.5,
+        h * 0.15,
+        times(move((opens < 0 ? 0 : w) + opens, h * 0.425, deep * 0.5), turnY(-90)),
+        [opens, 0, 0],
+      ),
     ];
   };
   const spine: Piece = {
@@ -464,13 +494,23 @@ export function facesPlayer(m: Matrix): number {
 }
 
 /** Light comes from the left, above and in front, so a wall gets lighter and darker as it turns. From 0 to 1. */
-export function lightOn([x, y, z]: readonly [number, number, number], part: Part, { yaw, pitch, roll, fold }: Placed) {
+export function lightOn(
+  [x, y, z]: readonly [number, number, number],
+  part: Part,
+  { yaw, pitch, roll, fold }: Placed,
+) {
   'worklet';
   const rad = Math.PI / 180;
   const turned = (yaw + (part === 'booklet' ? 0 : part === 'spine' ? fold : 2 * fold)) * rad;
   const [x1, z1] = [x * Math.cos(turned) + z * Math.sin(turned), z * Math.cos(turned) - x * Math.sin(turned)];
-  const [x2, y2] = [x1 * Math.cos(roll * rad) - y * Math.sin(roll * rad), x1 * Math.sin(roll * rad) + y * Math.cos(roll * rad)];
-  const [y3, z3] = [y2 * Math.cos(pitch * rad) - z1 * Math.sin(pitch * rad), y2 * Math.sin(pitch * rad) + z1 * Math.cos(pitch * rad)];
+  const [x2, y2] = [
+    x1 * Math.cos(roll * rad) - y * Math.sin(roll * rad),
+    x1 * Math.sin(roll * rad) + y * Math.cos(roll * rad),
+  ];
+  const [y3, z3] = [
+    y2 * Math.cos(pitch * rad) - z1 * Math.sin(pitch * rad),
+    y2 * Math.sin(pitch * rad) + z1 * Math.cos(pitch * rad),
+  ];
   return clamp(-0.55 * x2 - 0.42 * y3 + 0.72 * z3, -0.35, 1);
 }
 
@@ -488,7 +528,16 @@ export function plastic(light: number, tint?: Tint | null): string {
 /** How dusty a box is, from 0 to 1: hardly for one played yesterday, and all of it after four months. */
 export const dustAfter = (days: number | null) => (days === null ? 0.75 : clamp(days / 120, 0.04, 1));
 
-export type Speck = { x: number; y: number; toX: number; toY: number; size: number; shade: 0 | 1 | 2; wait: number; lasts: number };
+export type Speck = {
+  x: number;
+  y: number;
+  toX: number;
+  toY: number;
+  size: number;
+  shade: 0 | 1 | 2;
+  wait: number;
+  lasts: number;
+};
 /** Dust comes out of the seam as it clicks open, most of it at the notch. The same each time. */
 export function dustOf(much: number, { height, lies }: Pick<CaseShape, 'height' | 'lies'>): Speck[] {
   const any = (at: number) => {
@@ -512,4 +561,3 @@ export function dustOf(much: number, { height, lies }: Pick<CaseShape, 'height' 
     };
   });
 }
-

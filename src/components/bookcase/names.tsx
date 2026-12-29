@@ -1,7 +1,15 @@
 /** The row with the names of the bookcases, and the button that turns selected games. */
 
 import { useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
+import {
+  Animated,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+  type ViewInstance,
+} from 'react-native';
 
 import { isStill } from '@/state/feel';
 import { borderWidth, space, useTheme } from '@/theme';
@@ -44,7 +52,8 @@ export function BookcaseNames<Id extends string>({ bookcases, here, onVisit, sid
   const place = places.get(here);
   // The one that is open is in sight, with a part of the next one beside it.
   useEffect(() => {
-    if (place && room) row.current?.scrollTo({ x: Math.max(0, place.x - (room - place.width) / 2), animated: true });
+    if (place && room)
+      row.current?.scrollTo({ x: Math.max(0, place.x - (room - place.width) / 2), animated: true });
   }, [place, room]);
   useNamesSlide(
     () => frame.current,
@@ -57,7 +66,10 @@ export function BookcaseNames<Id extends string>({ bookcases, here, onVisit, sid
     },
   );
   return (
-    <View ref={frame} collapsable={false} style={[styles.frame, { borderColor: colors.line, backgroundColor: colors.surfaceRaised }]}>
+    <View
+      ref={frame}
+      collapsable={false}
+      style={[styles.frame, { borderColor: colors.line, backgroundColor: colors.surfaceRaised }]}>
       <ScrollView
         ref={row}
         horizontal
@@ -69,7 +81,10 @@ export function BookcaseNames<Id extends string>({ bookcases, here, onVisit, sid
         onContentSizeChange={(width) => (long.current = width)}
         accessibilityRole="tablist"
         onLayout={({ nativeEvent }) => setRoom(nativeEvent.layout.width)}
-        contentContainerStyle={{ paddingLeft: sides.paddingLeft - space.lg, paddingRight: sides.paddingRight - space.lg }}>
+        contentContainerStyle={{
+          paddingLeft: sides.paddingLeft - space.lg,
+          paddingRight: sides.paddingRight - space.lg,
+        }}>
         {bookcases.map(({ id, name, emoji }) => {
           const isHere = id === here;
           const mark = emoji === undefined ? filterMark(id) : <CollectionMark emoji={emoji} size={22} />;
@@ -109,17 +124,27 @@ export function BookcaseNames<Id extends string>({ bookcases, here, onVisit, sid
 }
 
 /** Lights up while a game is held over it. */
-function NamePlace({ id, onPlace, children }: PropsWithChildren<{ id: string; onPlace: (x: number, width: number) => void }>) {
+function NamePlace({
+  id,
+  onPlace,
+  children,
+}: PropsWithChildren<{ id: string; onPlace: (x: number, width: number) => void }>) {
   const { colors } = useTheme();
   const { place, state } = useNameDrop(id);
   return (
-    <View ref={place} collapsable={false} onLayout={({ nativeEvent: { layout } }) => onPlace(layout.x, layout.width)}>
+    <View
+      ref={place}
+      collapsable={false}
+      onLayout={({ nativeEvent: { layout } }) => onPlace(layout.x, layout.width)}>
       {children}
       {state && (
         <View
           testID="drop-name"
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { borderWidth: 3, borderColor: colors.accent, opacity: state === 'takes' ? 1 : 0.45 }]}
+          style={[
+            StyleSheet.absoluteFill,
+            { borderWidth: 3, borderColor: colors.accent, opacity: state === 'takes' ? 1 : 0.45 },
+          ]}
         />
       )}
     </View>
@@ -132,7 +157,13 @@ export function TurnPicked({ count, onPress }: { count: number; onPress: () => v
   const [size] = useState(() => (isStill() ? 1 : 0.4));
   const pop = useMovement(size);
   useEffect(() => {
-    const spring = Animated.spring(pop, { toValue: 1, stiffness: 420, damping: 16, mass: 1, useNativeDriver: true });
+    const spring = Animated.spring(pop, {
+      toValue: 1,
+      stiffness: 420,
+      damping: 16,
+      mass: 1,
+      useNativeDriver: true,
+    });
     spring.start();
     return () => spring.stop();
   }, [pop]);
@@ -158,7 +189,13 @@ export function TurnPicked({ count, onPress }: { count: number; onPress: () => v
 }
 
 const styles = StyleSheet.create({
-  turn: { width: 52, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderLeftWidth: borderWidth },
+  turn: {
+    width: 52,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderLeftWidth: borderWidth,
+  },
   names: { flex: 1 },
   frame: { flexDirection: 'row', borderTopWidth: borderWidth, borderBottomWidth: borderWidth },
   name: {

@@ -69,13 +69,7 @@ type ButtonProps = {
 function PlayButton({ reader, label }: ButtonProps) {
   const { state, pause, resume, listen } = reader;
   if (state === 'playing') {
-    return (
-      <Button
-        label="Pause"
-        icon={(color) => <PauseMark height={16} color={color} />}
-        onPress={pause}
-      />
-    );
+    return <Button label="Pause" icon={(color) => <PauseMark height={16} color={color} />} onPress={pause} />;
   }
   return (
     <Button

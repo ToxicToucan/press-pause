@@ -200,7 +200,8 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
                     own={own}
                     disabled={!words.text.trim()}
                     onPick={(id) => {
-                      if (!isNamed(id)) return save((to, said, key) => fileMemo(to, game, id, own, said, key));
+                      if (!isNamed(id))
+                        return save((to, said, key) => fileMemo(to, game, id, own, said, key));
                       void finishTalking().then(() => {
                         change(nameFrom(latest.current));
                         setKind(id);

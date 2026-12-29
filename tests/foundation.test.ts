@@ -50,12 +50,16 @@ const aboutGames = [
 it('keeps what is about games out of the shared rules', () => {
   // The folders in src/domain are only for finding things. A file keeps one name wherever it is.
   const folder = join(__dirname, '../src/domain');
-  const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.ts'));
+  const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) =>
+    name.endsWith('.ts'),
+  );
   const names = new Set(files.map((name) => basename(name, '.ts')));
   const uses = new Map(
     files.map((name) => {
       const text = readFileSync(join(folder, name), 'utf8');
-      const found = [...text.matchAll(/from '(?:\.|@\/domain)\/(?:[\w-]+\/)?([\w-]+)'/g)].map(([, other]) => other);
+      const found = [...text.matchAll(/from '(?:\.|@\/domain)\/(?:[\w-]+\/)?([\w-]+)'/g)].map(
+        ([, other]) => other,
+      );
       return [basename(name, '.ts'), found.filter((other) => names.has(other))];
     }),
   );

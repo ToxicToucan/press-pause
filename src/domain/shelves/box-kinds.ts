@@ -30,10 +30,23 @@ export const boxKinds = {
   /** As every box was before there were kinds. */
   everyday: { size: [135, 181, 51], made: 'plastic', holds: disc },
   tall: { size: [127, 178, 22], made: 'card', holds: { what: 'cartridge', width: 96, height: 108 } },
-  wide: { size: [178, 125, 30], made: 'card', holds: { what: 'cartridge', width: 118, height: 78 }, isWide: true },
-  small: { size: [125, 125, 25], made: 'card', holds: { what: 'cartridge', width: 57, height: 65, shade: 'pale' } },
+  wide: {
+    size: [178, 125, 30],
+    made: 'card',
+    holds: { what: 'cartridge', width: 118, height: 78 },
+    isWide: true,
+  },
+  small: {
+    size: [125, 125, 25],
+    made: 'card',
+    holds: { what: 'cartridge', width: 57, height: 65, shade: 'pale' },
+  },
   big: { size: [200, 240, 45], made: 'card', holds: { what: 'floppy', width: 90, height: 94 } },
-  snap: { size: [133, 184, 27], made: 'plastic', holds: { what: 'cartridge', width: 100, height: 72, shade: 'dark' } },
+  snap: {
+    size: [133, 184, 27],
+    made: 'plastic',
+    holds: { what: 'cartridge', width: 100, height: 72, shade: 'dark' },
+  },
   jewel: { size: [142, 125, 10], made: 'plastic', holds: disc },
   long: { size: [142, 215, 25], made: 'plastic', holds: disc },
   disc: { size: [135, 190, 15], made: 'plastic', holds: disc },
@@ -87,7 +100,11 @@ const known = new Map<string, BoxSize>();
  * A box on a shelf where an everyday case is `width` wide. `long` is for a title that needs two lines on its
  * spine. The same question gives the same object, so nothing is drawn again for it.
  */
-export function boxSizeOf(kind: BoxKindName, width: number, long: (room: number) => boolean = () => false): BoxSize {
+export function boxSizeOf(
+  kind: BoxKindName,
+  width: number,
+  long: (room: number) => boolean = () => false,
+): BoxSize {
   const { everyday } = boxKinds;
   const [wide, high, deep] = boxKinds[kind].size;
   const scale = (width / everyday.size[0]) * Math.min(1, (everyday.size[1] * highest) / high);

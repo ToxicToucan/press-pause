@@ -62,7 +62,17 @@ type Props = {
  * Playing a game: its box opens over the console, the game goes in, the console goes on, and the page comes out of
  * the monitor. Back from there, it all goes off again. Two quick taps skip what is left.
  */
-export function useConsolePlay({ stand, onStand, isReady, width, pageRect, boxRect, hold, bringUp, top }: Props) {
+export function useConsolePlay({
+  stand,
+  onStand,
+  isReady,
+  width,
+  pageRect,
+  boxRect,
+  hold,
+  bringUp,
+  top,
+}: Props) {
   const jokes = useConsoleJokes();
   const [step, setStep] = useState<Step | null>(null);
   /** What is in the console, for as long as the app is open. */
@@ -174,7 +184,11 @@ export function useConsolePlay({ stand, onStand, isReady, width, pageRect, boxRe
     isOn: kind === 'lit' || kind === 'opens' || kind === 'away',
     isLidUp,
     /** `onTaken` is called once the box is drawn here. `isStraight` leaves out everything before the page. */
-    play: (game: Game, from: PlayFrom = null, { isStraight = false, onTaken }: { isStraight?: boolean; onTaken?: () => void } = {}) => {
+    play: (
+      game: Game,
+      from: PlayFrom = null,
+      { isStraight = false, onTaken }: { isStraight?: boolean; onTaken?: () => void } = {},
+    ) => {
       if (step) return;
       goBack.current = bringUp();
       setIsLidUp(false);
@@ -187,19 +201,52 @@ export function useConsolePlay({ stand, onStand, isReady, width, pageRect, boxRe
       <>
         {step.kind !== 'away' && step.kind !== 'shuts' && <GameAhead id={step.game.id} />}
         {step.kind === 'into' && step.spots.console && (
-          <Into step={step} machine={step.spots.console} page={page} width={width} top={top} onLidUp={() => setIsLidUp(true)} onIn={(isSkipped) => light(step.game, step.spots.glass, isSkipped)} />
+          <Into
+            step={step}
+            machine={step.spots.console}
+            page={page}
+            width={width}
+            top={top}
+            onLidUp={() => setIsLidUp(true)}
+            onIn={(isSkipped) => light(step.game, step.spots.glass, isSkipped)}
+          />
         )}
         {step.kind === 'lit' && <Skips onTwice={() => setStep({ ...step, kind: 'opens' })} />}
-        {(step.kind === 'opens' || step.kind === 'away' || step.kind === 'shuts') && step.glass && !isStill() && !(isOther && step.kind !== 'opens') && (
-          <FromGlass game={step.game} glass={step.glass} page={page} goal={step.kind === 'shuts' ? 'shuts' : 'opens'} onThere={grown} />
-        )}
+        {(step.kind === 'opens' || step.kind === 'away' || step.kind === 'shuts') &&
+          step.glass &&
+          !isStill() &&
+          !(isOther && step.kind !== 'opens') && (
+            <FromGlass
+              game={step.game}
+              glass={step.glass}
+              page={page}
+              goal={step.kind === 'shuts' ? 'shuts' : 'opens'}
+              onThere={grown}
+            />
+          )}
       </>
     ),
   };
 }
 
 /** The box over the console, drawn from the corner of the window. */
-function Into({ step, machine, page, width, top, onLidUp, onIn }: { step: Extract<Step, { kind: 'into' }>; machine: Rect; page: Rect; width: number; top: number; onLidUp: () => void; onIn: (isSkipped: boolean) => void }) {
+function Into({
+  step,
+  machine,
+  page,
+  width,
+  top,
+  onLidUp,
+  onIn,
+}: {
+  step: Extract<Step, { kind: 'into' }>;
+  machine: Rect;
+  page: Rect;
+  width: number;
+  top: number;
+  onLidUp: () => void;
+  onIn: (isSkipped: boolean) => void;
+}) {
   const { game, start, isOpen } = step;
   const jokes = useConsoleJokes();
   const looks = useLooks(game);
@@ -207,7 +254,14 @@ function Into({ step, machine, page, width, top, onLidUp, onIn }: { step: Extrac
   const art = consoleOf(game, jokes);
   if (!art) return null;
   return (
-    <View style={{ position: 'absolute', left: -page.x, top: -page.y, width: window.width, height: window.height }}>
+    <View
+      style={{
+        position: 'absolute',
+        left: -page.x,
+        top: -page.y,
+        width: window.width,
+        height: window.height,
+      }}>
       <IntoConsole
         art={art}
         looks={looks}
@@ -241,13 +295,30 @@ function Skips({ onTwice }: { onTwice: () => void }) {
 }
 
 /** The page grows out of the glass of the monitor, or goes back in. Behind the real one it waits at its full size. */
-function FromGlass({ game, glass, page, goal, onThere }: { game: Game; glass: Rect; page: Rect; goal: 'opens' | 'shuts'; onThere: () => void }) {
+function FromGlass({
+  game,
+  glass,
+  page,
+  goal,
+  onThere,
+}: {
+  game: Game;
+  glass: Rect;
+  page: Rect;
+  goal: 'opens' | 'shuts';
+  onThere: () => void;
+}) {
   const { colors } = useTheme();
   const { picture } = useLooks(game);
   const size = useSharedValue(goal === 'opens' ? 0 : 1);
   const there = useEffectEvent(onThere);
   useEffect(() => {
-    size.set(withTiming(goal === 'opens' ? 1 : 0, { duration: growMs, easing: goal === 'opens' ? Easing.out(Easing.cubic) : Easing.in(Easing.quad) }));
+    size.set(
+      withTiming(goal === 'opens' ? 1 : 0, {
+        duration: growMs,
+        easing: goal === 'opens' ? Easing.out(Easing.cubic) : Easing.in(Easing.quad),
+      }),
+    );
     // The real page takes a moment to be drawn, so it begins on the way, or a dark page waits for it.
     const timer = setTimeout(there, goal === 'opens' ? growMs / 2 : growMs + 16);
     return () => clearTimeout(timer);
@@ -268,8 +339,19 @@ function FromGlass({ game, glass, page, goal, onThere }: { game: Game; glass: Re
   // It is the cover on the glass first. A little of it stays until the page is drawn, so nothing goes dark.
   const fades = useAnimatedStyle(() => ({ opacity: 1 - size.get() ** 3 * 0.75 }));
   return (
-    <View testID="from-glass" onStartShouldSetResponder={() => true} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={StyleSheet.absoluteFill}>
-      <Moving.View style={[styles.page, { width: page.width, height: page.height, backgroundColor: colors.background }, grows]}>
+    <View
+      testID="from-glass"
+      onStartShouldSetResponder={() => true}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      aria-hidden
+      style={StyleSheet.absoluteFill}>
+      <Moving.View
+        style={[
+          styles.page,
+          { width: page.width, height: page.height, backgroundColor: colors.background },
+          grows,
+        ]}>
         <Moving.View style={fades}>
           <Art wide={page.width} high={page.height}>
             {picture}

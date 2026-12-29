@@ -122,5 +122,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
 });
 
-const makeStyles = ({ colors }: Theme) =>
-  StyleSheet.create({ picked: { backgroundColor: colors.selected } });
+const makeStyles = ({ colors }: Theme) => StyleSheet.create({ picked: { backgroundColor: colors.selected } });

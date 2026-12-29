@@ -1,8 +1,8 @@
 /** Which to-dos of which games show on the page To-dos. */
 
-import { sortEntries, type Entry } from "./entry";
-import type { Game } from "@/domain/games/game";
-import { filterGames, sortGames } from "@/domain/games/library";
+import { sortEntries, type Entry } from './entry';
+import type { Game } from '@/domain/games/game';
+import { filterGames, sortGames } from '@/domain/games/library';
 
 /** How many a game shows at once, so that a page of them never feels like a list of chores. */
 const todosAtFirst = 3;
@@ -10,12 +10,10 @@ const todosAtFirst = 3;
 /** The to-dos of one game: its goals in the order they were set, then as on its own page. A ticked one stays put. */
 function sortTodos(entries: Entry[]): Entry[] {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
-  const todos = sortEntries(
-    entries.map((entry) => ({ ...entry, doneAt: null })),
-  ).todos.map(({ id }) => byId.get(id)!);
-  const goals = todos
-    .filter(({ goalAt }) => goalAt)
-    .sort((a, b) => a.goalAt!.localeCompare(b.goalAt!));
+  const todos = sortEntries(entries.map((entry) => ({ ...entry, doneAt: null }))).todos.map(({ id }) =>
+    byId.get(id)!,
+  );
+  const goals = todos.filter(({ goalAt }) => goalAt).sort((a, b) => a.goalAt!.localeCompare(b.goalAt!));
   return [...goals, ...todos.filter(({ goalAt }) => !goalAt)];
 }
 
@@ -27,23 +25,19 @@ export type GameTodos = { game: Game; todos: Entry[] };
  */
 export function groupTodos(entries: Entry[], games: Game[], playing: Game[]) {
   const byGame = new Map<string, Entry[]>();
-  for (const entry of entries)
-    byGame.set(entry.gameId, [...(byGame.get(entry.gameId) ?? []), entry]);
+  for (const entry of entries) byGame.set(entry.gameId, [...(byGame.get(entry.gameId) ?? []), entry]);
   const withTodos = (list: Game[]): GameTodos[] =>
     list.flatMap((game) => {
       const own = byGame.get(game.id);
       return own ? [{ game, todos: sortTodos(own) }] : [];
     });
-  const rest = filterGames(games, "all").filter(
-    ({ id }) => !playing.some((game) => game.id === id),
-  );
-  const isOver = ({ playState }: Game) =>
-    playState === "beaten" || playState === "dropped";
+  const rest = filterGames(games, 'all').filter(({ id }) => !playing.some((game) => game.id === id));
+  const isOver = ({ playState }: Game) => playState === 'beaten' || playState === 'dropped';
   return {
     playing: withTodos(playing),
     waiting: withTodos(
-      (["onHold", "started", "notStarted"] as const).flatMap((state) =>
-        sortGames(filterGames(rest, state), "lastPlayed"),
+      (['onHold', 'started', 'notStarted'] as const).flatMap((state) =>
+        sortGames(filterGames(rest, state), 'lastPlayed'),
       ),
     ),
     hasOver: rest.some((game) => isOver(game) && byGame.has(game.id)),
@@ -58,11 +52,7 @@ export type FirstTodos = {
 
 export const firstTodos = (groups: GameTodos[]): FirstTodos => ({
   known: new Set(groups.flatMap(({ todos }) => todos.map(({ id }) => id))),
-  shown: new Set(
-    groups.flatMap(({ todos }) =>
-      todos.slice(0, todosAtFirst).map(({ id }) => id),
-    ),
-  ),
+  shown: new Set(groups.flatMap(({ todos }) => todos.slice(0, todosAtFirst).map(({ id }) => id))),
 });
 
 /**

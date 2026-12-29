@@ -89,7 +89,13 @@ export function QuickNote({ gameId, besides, isOver, onDone }: Props) {
             onSubmitEditing={() => void save()}
           />
         </View>
-        <Button label="Save" kind="quiet" small disabled={saving || !text.trim()} onPress={() => void save()} />
+        <Button
+          label="Save"
+          kind="quiet"
+          small
+          disabled={saving || !text.trim()}
+          onPress={() => void save()}
+        />
       </View>
       <Problem text={problem} />
     </View>

@@ -333,8 +333,7 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
     const at = now();
     // Can be less than 0, when a total was typed in and a session was deleted after that. Games show 0 then.
     const time = { sitting, plays: plays.filter(({ endedAt }) => endedAt !== null), otherMinutes: 0 };
-    const minutes =
-      Math.round((hours ?? 0) * 60) - toMinutes(totalLength(time, at.getTime())) - otherMinutes;
+    const minutes = Math.round((hours ?? 0) * 60) - toMinutes(totalLength(time, at.getTime())) - otherMinutes;
     await addMinutes(sql, id, minutes, at.toISOString());
     return minutes;
   }

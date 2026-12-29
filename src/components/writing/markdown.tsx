@@ -4,7 +4,13 @@ import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { readMarkdown, wordsBetween, type LineKind, type MarkdownLine, type Style } from '@/domain/writing/markdown';
+import {
+  readMarkdown,
+  wordsBetween,
+  type LineKind,
+  type MarkdownLine,
+  type Style,
+} from '@/domain/writing/markdown';
 import type { Line } from '@/domain/writing/reading';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 

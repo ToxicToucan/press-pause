@@ -54,7 +54,7 @@ function draw(scene: Scene, W: number, H: number): CoverArt {
   const base = totals.indexOf(Math.max(...totals));
   const paths = ['', '', '', ''];
   rows.forEach((row, y) => {
-    for (let x = 0; x < W; ) {
+    for (let x = 0; x < W;) {
       const start = x;
       while (x < W && row[x] === row[start]) x++;
       // Slightly tall rows overlap, which hides hairline gaps between them.

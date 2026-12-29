@@ -7,7 +7,7 @@ import { router, useNavigation, useScrollToTop } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   FlatList,
-    SectionList,
+  SectionList,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -57,7 +57,7 @@ import { nextPose } from '@/domain/shelves/bookcase';
 import { playStates, type Game } from '@/domain/games/game';
 import {
   collectionOf,
-    filterGames,
+  filterGames,
   librarySorts,
   nowPlaying,
   shelfOrder,
@@ -212,7 +212,16 @@ export default function HomeScreen() {
   const stand = useRef<StandHandle>(null);
   const pickNow = usePickNow();
   const [wanted, setWanted] = useState<NowPicked | null>(null);
-  const onStand = games && open && nowPlaying(games, running?.gameId, open, wanted && !(picked && picked.at > wanted.at) ? wanted : picked, true)[0];
+  const onStand =
+    games &&
+    open &&
+    nowPlaying(
+      games,
+      running?.gameId,
+      open,
+      wanted && !(picked && picked.at > wanted.at) ? wanted : picked,
+      true,
+    )[0];
   const consolePlay = useConsolePlay({
     stand,
     onStand: onStand ?? null,
@@ -227,7 +236,8 @@ export default function HomeScreen() {
       const before = topHeight.current;
       scroller.current?.scrollTo({ y: 0, animated: false });
       // The stand is taller with some games than with others, and the shelves have to be where they were.
-      return () => scroller.current?.scrollTo({ y: Math.max(0, y + topHeight.current - before), animated: true });
+      return () =>
+        scroller.current?.scrollTo({ y: Math.max(0, y + topHeight.current - before), animated: true });
     },
     top: insets.top,
   });
@@ -584,17 +594,19 @@ export default function HomeScreen() {
     onStay: menu.open,
     page: {
       still: (on: boolean) => scroller.current?.setNativeProps?.({ scrollEnabled: !on }),
-      scrollBy: (distance: number) => scroller.current?.scrollTo({ y: scrolled.by(distance), animated: false }),
+      scrollBy: (distance: number) =>
+        scroller.current?.scrollTo({ y: scrolled.by(distance), animated: false }),
       top: () => rectOf(listStart.current)?.y ?? null,
     },
   };
   const isChosen = (id: string) => (isPicking ? picking.context?.ids.has(id) : chosen?.id === id);
-  const pickedPerShelf = [...(isPicking ? [] : [{ state: 'upNext' as const, games: queue }]), ...shelves].flatMap(
-    ({ state, games: row }) => {
-      const ids = row.map(({ id }) => id).filter(isChosen);
-      return ids.length > 0 && (isPicking || chosen?.shelf === state) ? [{ state, ids }] : [];
-    },
-  );
+  const pickedPerShelf = [
+    ...(isPicking ? [] : [{ state: 'upNext' as const, games: queue }]),
+    ...shelves,
+  ].flatMap(({ state, games: row }) => {
+    const ids = row.map(({ id }) => id).filter(isChosen);
+    return ids.length > 0 && (isPicking || chosen?.shelf === state) ? [{ state, ids }] : [];
+  });
   /** Turns the selected games where they stand, so that all of them end up the same way. */
   const turnPicked = isPicking && isBookcase && onShelves && poses && pickedPerShelf.length > 0 && (
     <TurnPicked
@@ -603,7 +615,10 @@ export default function HomeScreen() {
         const next = nextPose(pickedPerShelf.flatMap(({ state, ids }) => ids.map(poses.of(state))));
         buzz('pick');
         play('turn');
-        turnTogether(pickedPerShelf.map(({ state, ids }) => ({ shelf: state, ids })), next);
+        turnTogether(
+          pickedPerShelf.map(({ state, ids }) => ({ shelf: state, ids })),
+          next,
+        );
       }}
     />
   );
@@ -700,7 +715,10 @@ export default function HomeScreen() {
             onHide={() =>
               attempt(
                 () => putAway(nowHidden, true),
-                () => offer(`${currentName} hidden. The end of the page can bring it back`, () => putAway(nowHidden, false)),
+                () =>
+                  offer(`${currentName} hidden. The end of the page can bring it back`, () =>
+                    putAway(nowHidden, false),
+                  ),
               )
             }
           />
@@ -716,7 +734,14 @@ export default function HomeScreen() {
           {!isNowShut && <ShowsSession gameId={playing[0].id} />}
         </View>
       )}
-      <View style={[styles.width, styles.choices, isStacked && styles.stacked, isBookcase && !hasStand && (!hasNow || isNowHidden) && styles.underNames, sides]}>
+      <View
+        style={[
+          styles.width,
+          styles.choices,
+          isStacked && styles.stacked,
+          isBookcase && !hasStand && (!hasNow || isNowHidden) && styles.underNames,
+          sides,
+        ]}>
         <Dropdown
           label="Show"
           options={usefulFilters(games, filter, collections)}
@@ -806,7 +831,10 @@ export default function HomeScreen() {
       dragger={dragger}
       home={home}
       order={[
-        ...shown.map(({ id, playState }) => `${id} ${playState} ${poses.apartOn(playState)(id)} ${poses.of(playState)(id)}`),
+        ...shown.map(
+          ({ id, playState }) =>
+            `${id} ${playState} ${poses.apartOn(playState)(id)} ${poses.of(playState)(id)}`,
+        ),
         ...queue.map(({ id }) => `${id} ${poses.apartOn('upNext')(id)} ${poses.of('upNext')(id)}`),
         onStand?.id,
       ].join()}
@@ -847,13 +875,7 @@ export default function HomeScreen() {
           </AppText>
         )}
         {isBookcase && bookcases.length > 1 && (
-          <BookcaseNames
-            bookcases={bookcases}
-            here={filter}
-            onVisit={visit}
-            sides={sides}
-            end={turnPicked}
-          />
+          <BookcaseNames bookcases={bookcases} here={filter} onVisit={visit} sides={sides} end={turnPicked} />
         )}
         {heldGame && isBookcase && onShelves && !isNowHidden && (
           <View style={styles.mini}>
@@ -893,11 +915,12 @@ export default function HomeScreen() {
               // With other shelves around it a heading starts afresh, or iOS leaves it where it stuck before.
               key: `${shelf.state} of ${shelves.map(({ state }) => state).join()}`,
               // Side by side most games would be out of sight, and picking needs to see them all.
-              data: !isPicking || isBookcase
-                ? [shelf.games]
-                : closed.includes(`library.${shelf.state}`)
-                  ? []
-                  : toRows(shelf.games, pickColumns),
+              data:
+                !isPicking || isBookcase
+                  ? [shelf.games]
+                  : closed.includes(`library.${shelf.state}`)
+                    ? []
+                    : toRows(shelf.games, pickColumns),
             }))}
             keyExtractor={(_, index) => String(index)}
             stickySectionHeadersEnabled
@@ -1046,7 +1069,8 @@ export default function HomeScreen() {
           />
         )}
         <View ref={listEnd} collapsable={false} />
-        {isPicking && picking.bar(sides, isBookcase && onShelves ? 'Tap games, then drag one of them' : undefined)}
+        {isPicking &&
+          picking.bar(sides, isBookcase && onShelves ? 'Tap games, then drag one of them' : undefined)}
       </View>
       {isPicking && heldId && !(isBookcase && onShelves) && (
         <IntoSight

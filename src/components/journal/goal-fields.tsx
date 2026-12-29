@@ -63,7 +63,6 @@ export function GoalFields({ draft, change, entry }: GoalProps) {
   );
 }
 
-
 /** The list with one item changed, or taken out. */
 export const replaceAt = <T,>(list: T[], index: number, item: T | null) =>
   list.flatMap((old, i) => (i !== index ? [old] : item ? [item] : []));

@@ -2,7 +2,13 @@ import { readFileSync } from 'node:fs';
 
 import { britishDictionary } from '@/domain/listen/british';
 import { letterSounds } from '@/domain/listen/letter-sounds';
-import { canReadAloud, numberWords, readAloud, spellNumbers, type Dictionary } from '@/domain/listen/read-aloud';
+import {
+  canReadAloud,
+  numberWords,
+  readAloud,
+  spellNumbers,
+  type Dictionary,
+} from '@/domain/listen/read-aloud';
 import { downloadedVoice, packIds, toVoiceId, voicePacks } from '@/domain/listen/voice-packs';
 import { toVoiceNumbers, writeWord } from '@/domain/listen/voice-sounds';
 import { toWav } from '@/domain/basics/wav';

@@ -5,7 +5,14 @@
 
 import { Animated, Dimensions, type GestureResponderEvent, type ViewInstance } from 'react-native';
 
-import { edgePull, landingForce, turned, type BoxSize, type Plan, type Seat } from '@/domain/shelves/bookcase';
+import {
+  edgePull,
+  landingForce,
+  turned,
+  type BoxSize,
+  type Plan,
+  type Seat,
+} from '@/domain/shelves/bookcase';
 import { cardSpot, makeCardRoom, type DropSpot, type Frame, type Shift } from '@/domain/basics/boxes';
 import type { Game, PlayState } from '@/domain/games/game';
 import type { Pose } from '@/domain/shelves/shelf';
@@ -128,7 +135,19 @@ export type Host = {
   top?: () => number | null;
 };
 
-const nothing: State = { held: null, isMoving: false, over: null, waits: null, named: null, isNearMini: false, room: {}, isLanding: false, flight: null, falls: null, trips: [] };
+const nothing: State = {
+  held: null,
+  isMoving: false,
+  over: null,
+  waits: null,
+  named: null,
+  isNearMini: false,
+  room: {},
+  isLanding: false,
+  flight: null,
+  falls: null,
+  trips: [],
+};
 /** Once for each picture on the screen, or what scrolls would stutter. */
 const tickMs = 16;
 /** The speeds here are in points for each of these. */
@@ -195,7 +214,8 @@ export class GameDragger {
   private page: ViewInstance | null = null;
   private landed = new Set<string>();
   /** Where every box was right before Undo. */
-  private before: { places: Map<string, { id: string; at: Rect; box: HeldLooks }>; time: number } | null = null;
+  private before: { places: Map<string, { id: string; at: Rect; box: HeldLooks }>; time: number } | null =
+    null;
   private traveling: ReturnType<typeof setInterval> | undefined;
   private touched = 0;
   private down: Point = { x: 0, y: 0 };
@@ -310,7 +330,12 @@ export class GameDragger {
     game: Game,
     from: ShelfId,
     box: HeldLooks | null = null,
-    { among, onBrief, onRest, pops = true }: { among?: Game[]; onBrief?: () => void; onRest?: () => void; pops?: boolean } = {},
+    {
+      among,
+      onBrief,
+      onRest,
+      pops = true,
+    }: { among?: Game[]; onBrief?: () => void; onRest?: () => void; pops?: boolean } = {},
   ) {
     buzz('hold');
     play('lift');
@@ -348,7 +373,10 @@ export class GameDragger {
     buzz('pick');
     play('turn');
     this.wasTurned = true;
-    this.set({ ...this.state, held: { ...held, box: { ...held.box, pose: turned[held.box.pose], apart: false } } });
+    this.set({
+      ...this.state,
+      held: { ...held, box: { ...held.box, pose: turned[held.box.pose], apart: false } },
+    });
     this.look(true);
   };
   private keepHolding() {
@@ -412,7 +440,14 @@ export class GameDragger {
   toBin = (game: Game, from: ShelfId) => this.host?.toBin(game, from) ?? null;
   private binning({ game, from, all }: Held) {
     const many = all.length > 1 && this.host?.manyToBin;
-    return (many ? many(all.map((one) => one.game), from) : this.host?.toBin(game, from)) ?? null;
+    return (
+      (many
+        ? many(
+            all.map((one) => one.game),
+            from,
+          )
+        : this.host?.toBin(game, from)) ?? null
+    );
   }
   /** Also without a finger, from an action for VoiceOver. */
   drop(drop: GameDrop) {
@@ -481,12 +516,17 @@ export class GameDragger {
     const { waits, named } = this.state;
     if (named) {
       this.fly(from, null, false);
-      if (named.takes) this.host?.onNamed?.(all.map((one) => one.game), named.id);
+      if (named.takes)
+        this.host?.onNamed?.(
+          all.map((one) => one.game),
+          named.id,
+        );
       return;
     }
     if (waits) {
       this.fly(from, null, false);
-      if (all.length === 1) this.host?.onMissed?.({ game, from, to: waits, spot: null, pose: held.box?.pose });
+      if (all.length === 1)
+        this.host?.onMissed?.({ game, from, to: waits, spot: null, pose: held.box?.pose });
       return;
     }
     const wasApart = held.box?.apart ?? false;
@@ -499,10 +539,15 @@ export class GameDragger {
     if (!moves) return this.fly(from, null, false);
     const drop = { to: over.shelf, spot: over.spot, apart };
     // A copy of the one on the stand is on its own shelf, so the shelves may stay as they are.
-    const isThere = over.shelf !== from && all.length === 1 && this.host?.isThere?.(game, over.shelf) === true;
+    const isThere =
+      over.shelf !== from && all.length === 1 && this.host?.isThere?.(game, over.shelf) === true;
     this.fly(over.shelf, over.plan ?? null, !isThere);
-    if (all.length === 1) return this.drop({ ...drop, game, from, ...(this.wasTurned && { pose: held.box?.pose }) });
-    this.watchPlace({ from: from === over.shelf ? all.find((one) => one.from !== from)?.from ?? from : from, to: over.shelf });
+    if (all.length === 1)
+      return this.drop({ ...drop, game, from, ...(this.wasTurned && { pose: held.box?.pose }) });
+    this.watchPlace({
+      from: from === over.shelf ? (all.find((one) => one.from !== from)?.from ?? from) : from,
+      to: over.shelf,
+    });
     this.host?.onDropMany?.({ ...drop, games: all.map((one) => one.game), from });
   }
   /** Lets the boxes go on to their places, or back to their own without a plan. */
@@ -516,7 +561,11 @@ export class GameDragger {
       // Asked again, because the page may have moved since.
       const rect = this.placeOf(one.from, id) ?? one.rect;
       const own = rect && { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-      const place = seat ? this.planners.get(shelf)?.spotOf(seat, one.box?.pose ?? 'cover', one.box?.size) : waits ? null : own;
+      const place = seat
+        ? this.planners.get(shelf)?.spotOf(seat, one.box?.pose ?? 'cover', one.box?.size)
+        : waits
+          ? null
+          : own;
       if (place) to[id] = place;
     }
     // On a shut shelf there is no place to land on, so it fades there.
@@ -590,11 +639,15 @@ export class GameDragger {
     if (Date.now() - before.time > takesBackMs) return void (this.before = null);
     const trips = [...before.places].flatMap(([key, { id, at, box }]) => {
       if (this.boxes.has(key)) return [];
-      const now = [...this.boxes].find(([other, one]) => one.game.id === id && !before.places.has(other))?.[1];
+      const now = [...this.boxes].find(
+        ([other, one]) => one.game.id === id && !before.places.has(other),
+      )?.[1];
       const to = now && this.placeOf(now.from, id);
       if (!now?.box || !to) return [];
       before.places.delete(key);
-      return [{ id, shelf: now.from, box: { ...now.box, apart: box.apart, pose: box.pose }, at, to: middleOf(to) }];
+      return [
+        { id, shelf: now.from, box: { ...now.box, apart: box.apart, pose: box.pose }, at, to: middleOf(to) },
+      ];
     });
     if (trips.length === 0) return;
     this.set({ ...this.state, trips: [...this.state.trips, ...trips] });
@@ -743,7 +796,10 @@ export class GameDragger {
    */
   private shelfAt(y: number): ShelfId | null {
     const areas = [...this.areas]
-      .filter(([key, { shelf }]) => !key.startsWith('mini/') && (key.startsWith('row/') || !this.areas.has(`row/${shelf}`)))
+      .filter(
+        ([key, { shelf }]) =>
+          !key.startsWith('mini/') && (key.startsWith('row/') || !this.areas.has(`row/${shelf}`)),
+      )
       .flatMap(([, { shelf, view }]) => {
         const rect = rectOf(view);
         return rect ? [{ shelf, end: rect.y + rect.height }] : [];
@@ -758,7 +814,8 @@ export class GameDragger {
     if (!held) return;
     if (this.bin.get().isOver) {
       this.forgetShelf();
-      if (over || this.state.waits || this.state.named) this.set({ ...this.state, over: null, waits: null, named: null, room: {} });
+      if (over || this.state.waits || this.state.named)
+        this.set({ ...this.state, over: null, waits: null, named: null, room: {} });
       return;
     }
     if (held.box && held.rect) return this.lookInBookcase(held, held.rect, isLast);
@@ -818,7 +875,8 @@ export class GameDragger {
   private nameAt({ x, y }: Point): string | null {
     for (const [id, view] of this.names) {
       const rect = rectOf(view);
-      if (rect && x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height) return id;
+      if (rect && x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height)
+        return id;
     }
     return null;
   }
@@ -850,12 +908,18 @@ export class GameDragger {
       const room: State['room'] = {};
       for (const from of new Set(all.map((one) => one.from)))
         if (shelf !== from)
-          for (const [id, shift] of Object.entries(this.planners.get(from)?.leave(ids) ?? {})) room[`${from}/${id}`] = shift;
+          for (const [id, shift] of Object.entries(this.planners.get(from)?.leave(ids) ?? {}))
+            room[`${from}/${id}`] = shift;
       return room;
     };
     const name = this.nameAt(this.finger);
     if (name !== null && name === this.state.named?.id) return;
-    const named = name !== null && this.host?.nameFor?.(all.map(({ game }) => game), name);
+    const named =
+      name !== null &&
+      this.host?.nameFor?.(
+        all.map(({ game }) => game),
+        name,
+      );
     if (name !== null && named) {
       this.forgetShelf();
       buzz('pick');
@@ -867,7 +931,13 @@ export class GameDragger {
           this.set({ ...this.state, named: { ...now, takes: true } });
         }, takesMs);
       // It stays where it is as well, so its shelf keeps its place open.
-      return this.set({ ...this.state, over: null, waits: null, named: { ...named, id: name, takes: false }, room: {} });
+      return this.set({
+        ...this.state,
+        over: null,
+        waits: null,
+        named: { ...named, id: name, takes: false },
+        room: {},
+      });
     }
     if (this.state.named) {
       this.forgetShelf();
@@ -879,7 +949,13 @@ export class GameDragger {
       if (over?.shelf === 'stand' && !over.plan) return;
       this.forgetShelf();
       buzz('tick');
-      return this.set({ ...this.state, isNearMini, over: { shelf: 'stand', spot: null }, waits: null, room: closeUp('stand') });
+      return this.set({
+        ...this.state,
+        isNearMini,
+        over: { shelf: 'stand', spot: null },
+        waits: null,
+        room: closeUp('stand'),
+      });
     }
     if (isNearMini !== this.state.isNearMini) this.set({ ...this.state, isNearMini });
     const isStillOn = over && [-sticky, sticky].some((by) => this.shelfAt(at.y + by) === over.shelf);
@@ -892,9 +968,17 @@ export class GameDragger {
     }
     const now = Date.now();
     if (!isLast && over?.shelf === shelf && Math.abs(this.speed.x) > fast && now - this.gapAt < gapMs) return;
-    const poses = all.map(({ game, from }, at) => at === 0 && all.length === 1 && box ? box.pose : this.planners.get(from)?.poseOf(game.id) ?? box?.pose ?? 'cover');
+    const poses = all.map(({ game, from }, at) =>
+      at === 0 && all.length === 1 && box
+        ? box.pose
+        : (this.planners.get(from)?.poseOf(game.id) ?? box?.pose ?? 'cover'),
+    );
     const planAt = (x: number) =>
-      this.planners.get(shelf)?.plan(all.map(({ game }) => game), poses, { ...at, x });
+      this.planners.get(shelf)?.plan(
+        all.map(({ game }) => game),
+        poses,
+        { ...at, x },
+      );
     const isSame = (plan: Plan | undefined) => {
       const [was, next] = [over?.plan?.seats[0], plan?.seats[0]];
       return (

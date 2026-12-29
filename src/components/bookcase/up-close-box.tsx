@@ -2,7 +2,12 @@
 
 import { useEffect, type PropsWithChildren, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
-import Moving, { useAnimatedStyle, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Moving, {
+  useAnimatedStyle,
+  useFrameCallback,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import {
@@ -77,19 +82,33 @@ const walls = ['side', 'top', 'bottom', 'spine'] as const;
 type Part = (typeof walls)[number] | 'tray' | 'lid' | 'inside';
 
 /** One flat piece of the box, laid over its middle and moved into its place. */
-function Piece({ part, size, zoom, stance, lid, children }: PropsWithChildren<{
+function Piece({
+  part,
+  size,
+  zoom,
+  stance,
+  lid,
+  children,
+}: PropsWithChildren<{
   part: Part;
   size: BoxSize;
   zoom: number;
   stance: SharedValue<Stance>;
   lid: SharedValue<number>;
 }>) {
-  const { width, height } = part === 'bottom' ? sideSize('top', size) : part === 'side' || part === 'top' || part === 'spine' ? sideSize(part, size) : size;
+  const { width, height } =
+    part === 'bottom'
+      ? sideSize('top', size)
+      : part === 'side' || part === 'top' || part === 'spine'
+        ? sideSize(part, size)
+        : size;
   const place = useAnimatedStyle(() => {
     const box = boxMatrix(size, stance.get(), zoom);
     const open = lid.get();
     const isLid = part === 'lid' || part === 'inside';
-    const matrix = isLid ? lidMatrix(box, size, open, part === 'inside') : sideMatrix(box, part === 'tray' ? 'front' : part, size);
+    const matrix = isLid
+      ? lidMatrix(box, size, open, part === 'inside')
+      : sideMatrix(box, part === 'tray' ? 'front' : part, size);
     // Behind a shut lid there is nothing to see.
     const isOut = (part === 'tray' || part === 'inside') && open < 0.004;
     return {
@@ -132,17 +151,27 @@ function InsideLid({ looks, size, zoom }: { looks: BoxLooks; size: BoxSize; zoom
   const letters = useLetters();
   const [line, small] = [size.height / zoom < shortBox ? 12 : 17, 12];
   // About eleven letters fit on a line. The slogan gets what the edges, the title and the gap leave.
-  const left = Math.floor((size.height / zoom - 26 - line * Math.min(3, Math.ceil(looks.title.length / 11))) / small);
+  const left = Math.floor(
+    (size.height / zoom - 26 - line * Math.min(3, Math.ceil(looks.title.length / 11))) / small,
+  );
   const wall = frontOf(looks.joke)?.shell ?? looks.colors[3];
   const still = { accessible: false, maxFontSizeMultiplier: 1 } as const;
   return (
     <View style={[styles.fill, { padding: 6 * zoom, backgroundColor: wall }]}>
       <View style={[styles.fill, styles.booklet, { padding: 5 * zoom, gap: 4 * zoom }]}>
-        <AppText {...still} variant="small" numberOfLines={3} style={[styles.ink, line === small ? letters(small, 10) : letters(line)]}>
+        <AppText
+          {...still}
+          variant="small"
+          numberOfLines={3}
+          style={[styles.ink, line === small ? letters(small, 10) : letters(line)]}>
           {looks.title}
         </AppText>
         {looks.joke && left > 0 && (
-          <AppText {...still} variant="small" numberOfLines={Math.min(4, left)} style={[styles.ink, letters(12, 10)]}>
+          <AppText
+            {...still}
+            variant="small"
+            numberOfLines={Math.min(4, left)}
+            style={[styles.ink, letters(12, 10)]}>
             {looks.joke.slogan}
           </AppText>
         )}
@@ -157,7 +186,24 @@ function InsideLid({ looks, size, zoom }: { looks: BoxLooks; size: BoxSize; zoom
  * `children` is what is on the back, laid out at that size. Every movement goes on from where the box is,
  * so all of them can be interrupted.
  */
-export function UpCloseBox({ looks, size: own, zoom, pose, start, view, grip, heldUp, hasInside, page, home, onHome, shade, cased, behind, children }: Props) {
+export function UpCloseBox({
+  looks,
+  size: own,
+  zoom,
+  pose,
+  start,
+  view,
+  grip,
+  heldUp,
+  hasInside,
+  page,
+  home,
+  onHome,
+  shade,
+  cased,
+  behind,
+  children,
+}: Props) {
   const calm = isStill();
   const size = { width: own.width * zoom, height: own.height * zoom, depth: own.depth * zoom };
   const middle = { x: page.x + page.width / 2, y: page.y + page.height / 2 };
@@ -204,7 +250,13 @@ export function UpCloseBox({ looks, size: own, zoom, pose, start, view, grip, he
     const opensTo = isHome || isBack ? 0 : hand.lid;
     const large = heldUp.size + (heldUp.openSize - heldUp.size) * opensTo;
     const goal = {
-      x: isHome ? (home ? home.x : middle.x) : isBack ? middle.x : heldUp.middle.x + width * large * asideFor * opensTo,
+      x: isHome
+        ? home
+          ? home.x
+          : middle.x
+        : isBack
+          ? middle.x
+          : heldUp.middle.x + width * large * asideFor * opensTo,
       y: isHome ? (home ? home.y - 10 : middle.y + 60) : isBack ? middle.y : heldUp.middle.y,
       yaw: isHome ? rests.yaw : isBack ? upClose.yaw : restYaw(opensTo) + hand.turn,
       tip: isHome ? rests.tip : isBack ? upClose.tip : hand.tip,
@@ -285,17 +337,27 @@ export function UpCloseBox({ looks, size: own, zoom, pose, start, view, grip, he
       };
     return {
       opacity: now.shown,
-      transform: [{ translateX: now.x }, { translateY: now.y }, { scaleX: now.wide / zoom }, { scaleY: now.tall / zoom }],
+      transform: [
+        { translateX: now.x },
+        { translateY: now.y },
+        { scaleX: now.wide / zoom },
+        { scaleY: now.tall / zoom },
+      ],
     };
   });
   const dark = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(0.92, at.get().dark)) }));
   const sidesShown = useAnimatedStyle(() => ({ opacity: cased.get() ? 0 : 1 }));
   const back = useAnimatedStyle(() => {
     const cover = cased.get();
-    if (cover) return { opacity: cover.opacity, transform: asTransform(cover.matrix) } as unknown as ViewStyle;
+    if (cover)
+      return { opacity: cover.opacity, transform: asTransform(cover.matrix) } as unknown as ViewStyle;
     const now = stance.get();
     const matrix = backMatrix(boxMatrix(size, now, zoom), size, page);
-    const isFlat = now.yaw === upClose.yaw && now.roll === upClose.roll && now.lean === upClose.lean && now.tip === upClose.tip;
+    const isFlat =
+      now.yaw === upClose.yaw &&
+      now.roll === upClose.roll &&
+      now.lean === upClose.lean &&
+      now.tip === upClose.tip;
     return {
       opacity: isSeen(matrix, zoom) ? 1 : 0,
       transform: asTransform(isFlat ? laidFlat(matrix) : atOneDepth(matrix)),
@@ -323,11 +385,19 @@ export function UpCloseBox({ looks, size: own, zoom, pose, start, view, grip, he
         accessibilityElementsHidden={!isBack}
         importantForAccessibility={isBack ? 'auto' : 'no-hide-descendants'}
         style={[
-          { position: 'absolute', left: -page.width / 2, top: -page.height / 2, width: page.width, height: page.height },
+          {
+            position: 'absolute',
+            left: -page.width / 2,
+            top: -page.height / 2,
+            width: page.width,
+            height: page.height,
+          },
           place,
         ]}>
         <View pointerEvents={touches} style={StyleSheet.absoluteFill}>
-          <Moving.View pointerEvents="none" style={[{ position: 'absolute', left: page.width / 2, top: page.height / 2 }, sidesShown]}>
+          <Moving.View
+            pointerEvents="none"
+            style={[{ position: 'absolute', left: page.width / 2, top: page.height / 2 }, sidesShown]}>
             <BoxZoom value={zoom}>
               <Around size={size} />
               {walls.map((part) => (
@@ -354,10 +424,16 @@ export function UpCloseBox({ looks, size: own, zoom, pose, start, view, grip, he
               )}
             </BoxZoom>
           </Moving.View>
-          <Moving.View pointerEvents={isHome || !isBack ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, back]}>
+          <Moving.View
+            pointerEvents={isHome || !isBack ? 'none' : 'auto'}
+            style={[StyleSheet.absoluteFill, back]}>
             {children}
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
-              <Moving.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: page.width * 0.4 }, light]}>
+              <Moving.View
+                style={[
+                  { position: 'absolute', left: 0, top: 0, bottom: 0, width: page.width * 0.4 },
+                  light,
+                ]}>
                 {/* Each one lies in the one before it, which makes its sides soft. */}
                 {[0, 14, 28].map((side) => (
                   <View

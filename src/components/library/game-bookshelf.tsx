@@ -74,7 +74,11 @@ function Picture({ game }: { game: Game }) {
       {photo ? (
         <CroppedPhoto photo={photo} canFit />
       ) : (
-        <Svg width="100%" height="100%" preserveAspectRatio="xMidYMid slice" viewBox={`0 0 ${coverWidth} ${coverHeight}`}>
+        <Svg
+          width="100%"
+          height="100%"
+          preserveAspectRatio="xMidYMid slice"
+          viewBox={`0 0 ${coverWidth} ${coverHeight}`}>
           <CoverScene game={game} />
         </Svg>
       )}
@@ -98,14 +102,24 @@ export function useLooks(game: Game): BoxLooks {
   const state = glows && game.playState !== 'notStarted' ? status[game.playState].fill : undefined;
   return useMemo(() => {
     const packaging = packagingOf(game, jokes);
-    const boxed = boxColors(photoIdOf(game.cover) ? game.coverColors : null, covers[coverFor(game).palette], dark);
+    const boxed = boxColors(
+      photoIdOf(game.cover) ? game.coverColors : null,
+      covers[coverFor(game).palette],
+      dark,
+    );
     // Plastic has the color of the console's cases, or of the cover.
-    const plastic = boxKinds[packaging.kind].made === 'plastic' ? (frontOf(packaging.joke)?.shell ?? boxed[1]) : colors.line;
+    const plastic =
+      boxKinds[packaging.kind].made === 'plastic'
+        ? (frontOf(packaging.joke)?.shell ?? boxed[1])
+        : colors.line;
     return {
       id: game.id,
       title: game.title,
       ...packaging,
-      facts: [game.platform ? shortPlatform(game.platform) : jokes ? 'PP' : null, game.releaseYear ? String(game.releaseYear) : null],
+      facts: [
+        game.platform ? shortPlatform(game.platform) : jokes ? 'PP' : null,
+        game.releaseYear ? String(game.releaseYear) : null,
+      ],
       colors: boxed,
       rim: state ?? plastic,
       glow: state && `${state}8c`,
@@ -162,7 +176,23 @@ type BoxProps = {
 /**
  * One game in the bookcase. A tap brings its box up close, and holding picks it up. Held and let go, it is the chosen one, with a round arrow on it that turns it. While games are being selected a tap ticks it, and a ticked one is dragged without holding it.
  */
-export const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, isApart, before, covered, isUpper, hasName, leaning, isCopy, onTurn, onTap, onMenu }: BoxProps) {
+export const ShelvedGame = memo(function ShelvedGame({
+  game,
+  shelf,
+  among,
+  size,
+  pose,
+  isApart,
+  before,
+  covered,
+  isUpper,
+  hasName,
+  leaning,
+  isCopy,
+  onTurn,
+  onTap,
+  onMenu,
+}: BoxProps) {
   const looks = useLooks(game);
   const wood = useWood();
   const say = useSayRating();
@@ -193,74 +223,91 @@ export const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size,
       style={{ width: wide, height: tall }}>
       {(hold, moves, wasDrag) => (
         <>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={[game.title, describeGame(game), game.rating && say(game.rating)].filter(Boolean).join(', ')}
-          accessibilityHint={selecting ? undefined : 'Holds up its box, to play it or read its back'}
-          {...actionsFor({
-            onMenu: () => onMenu(game),
-            onHold: hold,
-            moves: [
-              { label: 'Open', onPress: () => openGame(game.id) },
-              ...moves,
-              ...(turn ? [{ label: 'Turn', onPress: turn }] : []),
-            ],
-          })}
-          accessibilityState={isChosen ? { selected: true } : undefined}
-          {...selecting?.props}
-          onPress={() => {
-            if (wasDrag()) return;
-            if (selecting) selecting.props.onPress();
-            else tap();
-          }}
-          onPressIn={grow}
-          onPressOut={shrink}
-          onLongPress={hold}
-          delayLongPress={boxHoldMs}
-          // The name on the board belongs to it too.
-          hitSlop={covered || pose === 'lying' ? undefined : { top: 6, bottom: underBox }}
-          style={{ width: wide, height: tall }}>
-          {({ pressed }) => (
-            <>
-              {(pose !== 'lying' || !isUpper) && (
-                <View
-                  pointerEvents="none"
-                  style={[styles.shadow, { width: wide - 2, backgroundColor: wood.edge }]}
-                />
-              )}
-              <Leans {...leaning} width={wide} height={tall}>
-                <Animated.View
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                  aria-hidden
-                  style={[styles.middle, isCopy && styles.copy, { left: wide / 2, top: tall / 2, transform: [{ scale: grown }] }]}>
-                  {rest === pose || isStill() ? (
-                    <RestingBox looks={shown} size={size} pose={pose} covered={covered} />
-                  ) : (
-                    <TurningBox key={pose} looks={shown} size={size} from={rest} to={pose} onDone={() => setRest(pose)} />
-                  )}
-                </Animated.View>
-              </Leans>
-              {selecting && <CornerCheck checked={selecting.isPicked} />}
-              {pose === 'cover' && hasName && (
-                <View
-                  style={[
-                    styles.name,
-                    { width: wide + 14, borderColor: wood.edge, backgroundColor: wood.paper },
-                  ]}>
-                  <SlidingText variant="small" maxFontSizeMultiplier={1.15} touched={pressed} textStyle={{ color: wood.ink }}>
-                    {game.title}
-                  </SlidingText>
-                </View>
-              )}
-            </>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={[game.title, describeGame(game), game.rating && say(game.rating)]
+              .filter(Boolean)
+              .join(', ')}
+            accessibilityHint={selecting ? undefined : 'Holds up its box, to play it or read its back'}
+            {...actionsFor({
+              onMenu: () => onMenu(game),
+              onHold: hold,
+              moves: [
+                { label: 'Open', onPress: () => openGame(game.id) },
+                ...moves,
+                ...(turn ? [{ label: 'Turn', onPress: turn }] : []),
+              ],
+            })}
+            accessibilityState={isChosen ? { selected: true } : undefined}
+            {...selecting?.props}
+            onPress={() => {
+              if (wasDrag()) return;
+              if (selecting) selecting.props.onPress();
+              else tap();
+            }}
+            onPressIn={grow}
+            onPressOut={shrink}
+            onLongPress={hold}
+            delayLongPress={boxHoldMs}
+            // The name on the board belongs to it too.
+            hitSlop={covered || pose === 'lying' ? undefined : { top: 6, bottom: underBox }}
+            style={{ width: wide, height: tall }}>
+            {({ pressed }) => (
+              <>
+                {(pose !== 'lying' || !isUpper) && (
+                  <View
+                    pointerEvents="none"
+                    style={[styles.shadow, { width: wide - 2, backgroundColor: wood.edge }]}
+                  />
+                )}
+                <Leans {...leaning} width={wide} height={tall}>
+                  <Animated.View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    aria-hidden
+                    style={[
+                      styles.middle,
+                      isCopy && styles.copy,
+                      { left: wide / 2, top: tall / 2, transform: [{ scale: grown }] },
+                    ]}>
+                    {rest === pose || isStill() ? (
+                      <RestingBox looks={shown} size={size} pose={pose} covered={covered} />
+                    ) : (
+                      <TurningBox
+                        key={pose}
+                        looks={shown}
+                        size={size}
+                        from={rest}
+                        to={pose}
+                        onDone={() => setRest(pose)}
+                      />
+                    )}
+                  </Animated.View>
+                </Leans>
+                {selecting && <CornerCheck checked={selecting.isPicked} />}
+                {pose === 'cover' && hasName && (
+                  <View
+                    style={[
+                      styles.name,
+                      { width: wide + 14, borderColor: wood.edge, backgroundColor: wood.paper },
+                    ]}>
+                    <SlidingText
+                      variant="small"
+                      maxFontSizeMultiplier={1.15}
+                      touched={pressed}
+                      textStyle={{ color: wood.ink }}>
+                      {game.title}
+                    </SlidingText>
+                  </View>
+                )}
+              </>
+            )}
+          </Pressable>
+          {isChosen && !selecting && turn && (
+            <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+              <TurnButton title={game.title} size={size} pose={pose} onTurn={turn} />
+            </View>
           )}
-        </Pressable>
-        {isChosen && !selecting && turn && (
-          <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-            <TurnButton title={game.title} size={size} pose={pose} onTurn={turn} />
-          </View>
-        )}
         </>
       )}
     </GameSpot>
@@ -292,7 +339,23 @@ type Props = {
 };
 
 /** One shelf of the bookcase. It scrolls sideways, while its board stays where it is. */
-export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divided, hasNames, poseOf, copyOf, isApart, onTurn, onTap, onMenu, onSeeAll, along, alongKey }: Props) {
+export function GameBookshelf({
+  id: shelf,
+  games,
+  coverWidth: width,
+  sides,
+  divided,
+  hasNames,
+  poseOf,
+  copyOf,
+  isApart,
+  onTurn,
+  onTap,
+  onMenu,
+  onSeeAll,
+  along,
+  alongKey,
+}: Props) {
   const size = useMemo(() => boxSize(width), [width]);
   const jokes = useConsoleJokes();
   const window = useWindowDimensions();
@@ -305,7 +368,14 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
     list.current?.scrollToOffset({ offset: scrolled.by(distance), animated: false }),
   );
   const shelved = useMemo(
-    () => games.map((game) => ({ id: game.id, pose: poseOf(game.id), part: partOf(game), apart: isApart(game.id), size: sizeOfBox(game, width, jokes) })),
+    () =>
+      games.map((game) => ({
+        id: game.id,
+        pose: poseOf(game.id),
+        part: partOf(game),
+        apart: isApart(game.id),
+        size: sizeOfBox(game, width, jokes),
+      })),
     [games, poseOf, isApart, width, jokes],
   );
   const { slots, end } = useMemo(
@@ -336,7 +406,13 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
   const rockAt = (x: number, id: string | null, velocity: number, force = 1) => {
     if (isStill()) return;
     const along = x - (rectOf(row.current)?.x ?? 0) - sides.paddingLeft + scrolled.current;
-    setKnock(({ count }) => ({ x: along, id, force, count: count + 1, left: x - (rectOf(row.current)?.x ?? 0) }));
+    setKnock(({ count }) => ({
+      x: along,
+      id,
+      force,
+      count: count + 1,
+      left: x - (rectOf(row.current)?.x ?? 0),
+    }));
     // One that still moves goes on from there.
     Animated.spring(rock, {
       toValue: 0,
@@ -349,7 +425,12 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
   };
   const planningFor = (held: Game[], poseFor: (game: Game, at: number) => Pose) => ({
     items: shelved,
-    held: held.map((game, at) => ({ id: game.id, pose: poseFor(game, at), part: partOf(game), size: sizeOfBox(game, width, jokes) })),
+    held: held.map((game, at) => ({
+      id: game.id,
+      pose: poseFor(game, at),
+      part: partOf(game),
+      size: sizeOfBox(game, width, jokes),
+    })),
     size,
     divided,
   });
@@ -357,7 +438,10 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
     plan: (held, heldPoses, at) => {
       const from = rectOf(row.current)?.x ?? 0;
       const x = at.x - from - sides.paddingLeft + scrolled.current;
-      return planDrop(planningFor(held, (_, index) => heldPoses[index] ?? 'cover'), x);
+      return planDrop(
+        planningFor(held, (_, index) => heldPoses[index] ?? 'cover'),
+        x,
+      );
     },
     leave: (ids) => {
       const held = ids.flatMap((id) => byId.get(id) ?? []);
@@ -386,7 +470,13 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
       rockAt(x, id, 90, force);
       if (isStill()) return;
       squash.setValue(0.07 * force);
-      Animated.spring(squash, { toValue: 0, stiffness: 420, damping: 13, mass: 1, useNativeDriver: true }).start();
+      Animated.spring(squash, {
+        toValue: 0,
+        stiffness: 420,
+        damping: 13,
+        mass: 1,
+        useNativeDriver: true,
+      }).start();
     },
   });
   const turnOne = (id: string, to: Pose) => onTurn([id], to);
@@ -458,7 +548,15 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
                         const game = byId.get(id);
                         return (
                           game && (
-                            <View key={id} style={{ position: 'absolute', bottom: ups[level], left: 0, right: 0, alignItems: 'center' }}>
+                            <View
+                              key={id}
+                              style={{
+                                position: 'absolute',
+                                bottom: ups[level],
+                                left: 0,
+                                right: 0,
+                                alignItems: 'center',
+                              }}>
                               <ShelvedGame
                                 game={game}
                                 shelf={shelf}
@@ -496,7 +594,6 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
     </Board>
   );
 }
-
 
 const styles = StyleSheet.create({
   middle: { position: 'absolute', width: 0, height: 0 },

@@ -11,7 +11,9 @@ const files = readdirSync(root, { recursive: true, encoding: 'utf8' })
 function find(from: string, to: string): string | null {
   const path = to.startsWith('@/') ? join(root, to.slice(2)) : join(root, dirname(from), to);
   if (!to.startsWith('@/') && !to.startsWith('.')) return null;
-  const found = ['.ts', '.tsx', '/index.ts', '/index.tsx', ''].map((end) => path + end).find((one) => existsSync(one) && statSync(one).isFile());
+  const found = ['.ts', '.tsx', '/index.ts', '/index.tsx', '']
+    .map((end) => path + end)
+    .find((one) => existsSync(one) && statSync(one).isFile());
   return found ? relative(root, found).replaceAll('\\', '/') : null;
 }
 

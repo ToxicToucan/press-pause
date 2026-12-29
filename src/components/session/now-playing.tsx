@@ -48,7 +48,9 @@ export function LeftOff({ game: { id }, isFull = false }: { game: Game; isFull?:
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[did && `${didLabel}: ${did}`, next && `${goingLabel}: ${next}`].filter(Boolean).join('. ')}
+      accessibilityLabel={[did && `${didLabel}: ${did}`, next && `${goingLabel}: ${next}`]
+        .filter(Boolean)
+        .join('. ')}
       accessibilityHint="Opens the recap"
       onPress={() => openRecap(id)}
       style={({ pressed }) => [styles.leftOff, pressed && styles.pressed]}>

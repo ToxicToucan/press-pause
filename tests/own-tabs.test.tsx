@@ -198,7 +198,10 @@ it('moves a note to another tab from its menu and keeps everything about it', as
   expect(labels(find)[0]).toBe('Codes');
   // Back in General it is a plain note, unless that would lose something.
   const misc = (entry: typeof moved) => filingsFor(entry, own)[0];
-  expect(misc({ ...find, discoveryType: 'item' })).toMatchObject({ label: 'General', filing: { kind: 'note' } });
+  expect(misc({ ...find, discoveryType: 'item' })).toMatchObject({
+    label: 'General',
+    filing: { kind: 'note' },
+  });
   expect(misc({ ...find, discoveryType: 'item', solution: 'The cook did it' })).toMatchObject({
     label: 'General',
     filing: { kind: 'discovery' },

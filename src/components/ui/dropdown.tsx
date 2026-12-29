@@ -77,11 +77,7 @@ export function Dropdown<T extends string>({ label, options, value, onChange, ma
         <AppText variant="small" tone={open ? 'onSelected' : 'onSurfaceRaised'} numberOfLines={1}>
           {`${label}:`}
         </AppText>
-        <SlidingText
-          variant="small"
-          bold
-          tone={open ? 'onSelected' : 'onSurfaceRaised'}
-          style={styles.value}>
+        <SlidingText variant="small" bold tone={open ? 'onSelected' : 'onSurfaceRaised'} style={styles.value}>
           {current?.label ?? ''}
         </SlidingText>
         <Svg width={14} height={8} viewBox="0 0 7 4">

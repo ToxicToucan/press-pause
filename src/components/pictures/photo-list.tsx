@@ -75,7 +75,12 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
   const remove = () =>
     run(async () => {
       const ids = picked.map(({ id }) => id);
-      const codes = [game?.cover, game?.banner, game?.spine, ...(people ?? []).map(({ portrait }) => portrait)];
+      const codes = [
+        game?.cover,
+        game?.banner,
+        game?.spine,
+        ...(people ?? []).map(({ portrait }) => portrait),
+      ];
       const stays = picked.some(
         ({ pictureId }) => pictureId && codes.some((code) => code?.includes(pictureId)),
       );

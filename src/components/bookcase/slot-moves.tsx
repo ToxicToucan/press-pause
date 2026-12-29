@@ -23,7 +23,13 @@ export function Slides({ at, isLanding, children }: SlidesProps) {
     was.current = at;
     if (by === 0 || isStill() || isLanding()) return;
     slid.setValue(by);
-    Animated.spring(slid, { toValue: 0, stiffness: 190, damping: 22, mass: 1, useNativeDriver: true }).start();
+    Animated.spring(slid, {
+      toValue: 0,
+      stiffness: 190,
+      damping: 22,
+      mass: 1,
+      useNativeDriver: true,
+    }).start();
     // Only a new place starts it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
@@ -49,7 +55,13 @@ export function Leans({ rock, share, leans, squash, isLanded, height, width, chi
   const lean = useMovement(0);
   useLayoutEffect(() => {
     if (isStill()) return lean.setValue(leans);
-    Animated.spring(lean, { toValue: leans, stiffness: 190, damping: 11, mass: 1, useNativeDriver: true }).start();
+    Animated.spring(lean, {
+      toValue: leans,
+      stiffness: 190,
+      damping: 11,
+      mass: 1,
+      useNativeDriver: true,
+    }).start();
   }, [lean, leans]);
   const angle = Animated.add(lean, Animated.multiply(rock, share)).interpolate({
     inputRange: [-90, 90],

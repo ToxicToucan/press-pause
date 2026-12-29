@@ -20,7 +20,11 @@ import { useGame, useScript } from '@/state/records';
 
 /** The name of a part of a script, or of the script with `script`. Without either it adds a part. */
 export default function ScriptPartScreen() {
-  const { id, part: which, script: named } = useLocalSearchParams<{
+  const {
+    id,
+    part: which,
+    script: named,
+  } = useLocalSearchParams<{
     id: string;
     part?: string;
     script?: string;
@@ -85,10 +89,7 @@ function PartForm({ gameId, heading, part, script, ideas, start, draft, onClose 
     });
   const disabled = saving || !title.trim();
   return (
-    <FormScreen
-      title={heading}
-      onCancel={cancel}
-      save={{ problem, disabled, onPress: save }}>
+    <FormScreen title={heading} onCancel={cancel} save={{ problem, disabled, onPress: save }}>
       <Panel main label={script ? 'Rename script' : part ? 'Rename part' : 'New part'}>
         <Field
           label={script ? 'What is this script called?' : 'What is this part called?'}

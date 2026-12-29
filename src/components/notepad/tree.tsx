@@ -41,7 +41,14 @@ import type { MenuItem } from '@/components/ui/menu';
 import { usePartMoves } from '@/components/scripts/script-tab';
 import type { Binning } from '@/components/touch/trash-bin';
 import { useCovered, useUndo } from '@/components/ui/undo';
-import { namePart, openMap, openTab, writeMap, writePerson, writePlace } from '@/components/journal/world-links';
+import {
+  namePart,
+  openMap,
+  openTab,
+  writeMap,
+  writePerson,
+  writePlace,
+} from '@/components/journal/world-links';
 import { archived, type TreeControls } from './opened';
 import { useHeldMenu, useNamedActions } from './page-menus';
 import { useTreeDragger, useTreeSource } from './tree-drag';
@@ -163,7 +170,16 @@ function Folders({ game, ...shared }: TreeControls & { game: Game; depth: number
   const page = useScript(gameId);
   if (!entries || !people || !places || !maps || !tabs) return null;
   const records = { entries, people, places, maps };
-  return <GameFolders {...shared} game={game} records={records} tabs={tabs} script={page?.script ?? null} scripts={page?.scripts ?? []} />;
+  return (
+    <GameFolders
+      {...shared}
+      game={game}
+      records={records}
+      tabs={tabs}
+      script={page?.script ?? null}
+      scripts={page?.scripts ?? []}
+    />
+  );
 }
 
 type GameFoldersProps = TreeControls & {

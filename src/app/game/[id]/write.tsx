@@ -6,7 +6,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { EntryForm } from '@/components/journal/entry-form';
-import { newDraft, shapeDraft, toDraft, type EntryDraft, type FiledAs } from '@/components/journal/entry-draft';
+import {
+  newDraft,
+  shapeDraft,
+  toDraft,
+  type EntryDraft,
+  type FiledAs,
+} from '@/components/journal/entry-draft';
 import { HiddenGate } from '@/components/journal/hidden';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';

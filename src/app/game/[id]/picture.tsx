@@ -89,9 +89,7 @@ export default function PictureScreen() {
               kind="quiet"
               accessibilityLabel={`Search web for a ${use}`}
               disabled={saving}
-              onPress={() =>
-                run(() => searchForPicture(`${game.title} ${searchWords[use]}`))
-              }
+              onPress={() => run(() => searchForPicture(`${game.title} ${searchWords[use]}`))}
             />
           </View>
           <View style={styles.pair}>
@@ -172,7 +170,9 @@ export default function PictureScreen() {
               <ShelfPicture game={game} pose="spine" width={84} />
             </View>
             <AppText variant="small" style={styles.words}>
-              {spine ? 'The side with your own picture.' : 'The side of the box on your shelves. It shows the title.'}
+              {spine
+                ? 'The side with your own picture.'
+                : 'The side of the box on your shelves. It shows the title.'}
             </AppText>
           </View>
           {photoButtons('spine')}

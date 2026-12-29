@@ -124,11 +124,21 @@ export function CoverRating({ rating }: { rating: Rating }) {
   if (inPercent) {
     return (
       <View accessible={false} testID="percent-strip" style={[styles.strip, styles.percent, strip]}>
-        <Svg width={starSize.width * zoom} height={starSize.height * zoom} viewBox={`0 0 ${starSize.width} ${starSize.height}`}>
+        <Svg
+          width={starSize.width * zoom}
+          height={starSize.height * zoom}
+          viewBox={`0 0 ${starSize.width} ${starSize.height}`}>
           <StarSquares filled={1} lit={lit} />
         </Svg>
         {/* The strip can't grow, or it would hide the picture. */}
-        <AppText variant="small" maxFontSizeMultiplier={1} numberOfLines={1} style={[styles.number, zoom > 1 && { fontSize: type.small.fontSize * zoom, lineHeight: starStripHeight * zoom }]}>
+        <AppText
+          variant="small"
+          maxFontSizeMultiplier={1}
+          numberOfLines={1}
+          style={[
+            styles.number,
+            zoom > 1 && { fontSize: type.small.fontSize * zoom, lineHeight: starStripHeight * zoom },
+          ]}>
           {describePercent(rating)}
         </AppText>
       </View>

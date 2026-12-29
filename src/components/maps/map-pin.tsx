@@ -41,9 +41,7 @@ export type PinFacts = {
   icon: PinIcon;
   done: boolean;
   record:
-    | { kind: 'place'; place: Place }
-    | { kind: 'person'; person: Person }
-    | { kind: 'entry'; entry: Entry };
+    { kind: 'place'; place: Place } | { kind: 'person'; person: Person } | { kind: 'entry'; entry: Entry };
 };
 
 type World = { places: Place[]; people: Person[]; entries: Entry[] };

@@ -366,8 +366,8 @@ export default function BackupScreen() {
             onPress={() => setIsSharing(true)}
           />
           <AppText variant="small">
-            For a single game, tap ... at the top of its page, then Share notes. A single note has Share at its
-            top.
+            For a single game, tap ... at the top of its page, then Share notes. A single note has Share at
+            its top.
           </AppText>
         </Panel>
 

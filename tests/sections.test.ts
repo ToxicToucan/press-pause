@@ -30,7 +30,9 @@ it('reads an arrangement from another version without losing a part', () => {
 
 it('puts a part added since next to the one it belongs with', () => {
   const [before, after] = ['stops,journal', 'links,rating,-status'];
-  expect(fromSections(toSections(`${before},${after}`))).toBe(`goals,stops,maps,journal,photos,${after},details,controls`);
+  expect(fromSections(toSections(`${before},${after}`))).toBe(
+    `goals,stops,maps,journal,photos,${after},details,controls`,
+  );
   // Places and people have tabs of their own now.
   const simple = 'journal,stops,-places,-people,-links,-rating,status';
   expect(viewOf(toSections(simple))).toBe('simple');

@@ -14,7 +14,14 @@ import { describeGame, openGame } from '@/components/library/game-card';
 import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
-import { openMap, openPart, openPerson, openPlace, openRead, openUnfiled } from '@/components/journal/world-links';
+import {
+  openMap,
+  openPart,
+  openPerson,
+  openPlace,
+  openRead,
+  openUnfiled,
+} from '@/components/journal/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/basics/dates';
 import { findPages } from '@/domain/app/app-pages';

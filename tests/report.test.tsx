@@ -66,16 +66,18 @@ it('still names a phone that is too new to have a name, and says when it knows n
   const phone = (change: Partial<typeof facts> | Record<string, null>) =>
     reportLines({ ...facts, ...change }).map(({ value }) => value);
   expect(phone({ phone: null })[1]).toBe('iPhone19,4');
-  expect(phone({ build: null, phone: null, phoneCode: null, system: null, systemVersion: null }).slice(0, 3)).toEqual(
-    ['1.2.0', 'Unknown', 'Unknown'],
-  );
+  expect(
+    phone({ build: null, phone: null, phoneCode: null, system: null, systemVersion: null }).slice(0, 3),
+  ).toEqual(['1.2.0', 'Unknown', 'Unknown']);
 });
 
 it('sends exactly what the page shows, and nothing from a full journal', async () => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
   await addSampleGame(journal);
   await journal.close();
-  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'dismissedAction', activityType: undefined });
+  const share = jest
+    .spyOn(Share, 'share')
+    .mockResolvedValue({ action: 'dismissedAction', activityType: undefined });
   mockCopy.mockResolvedValue(true);
 
   const app = await renderRouter('./src/app', { initialUrl: '/more' });

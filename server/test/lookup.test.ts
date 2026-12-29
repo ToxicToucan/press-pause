@@ -44,7 +44,10 @@ const refusedAs = (problem: Problem) => (error: unknown) =>
 test('a search finds games and leaves out add-ons', async () => {
   const { lookup } = setUp();
   const { results, source } = await lookup.search('lantern keep');
-  assert.deepEqual(results.map(({ id }) => id), ['igdb:1', 'igdb:3', 'igdb:2', 'igdb:5']);
+  assert.deepEqual(
+    results.map(({ id }) => id),
+    ['igdb:1', 'igdb:3', 'igdb:2', 'igdb:5'],
+  );
   assert.equal(source.name, 'IGDB.com');
 });
 
@@ -54,7 +57,10 @@ test('a game is found by its title in another region, also with the region typed
     const { results } = await lookup.search(text);
     assert.deepEqual(
       results.map(({ id, title, year }) => [id, title, year]),
-      [['igdb:6@japan', 'Port Nine II', 2021], ['igdb:6', 'Harbor Nine', 2021]],
+      [
+        ['igdb:6@japan', 'Port Nine II', 2021],
+        ['igdb:6', 'Harbor Nine', 2021],
+      ],
     );
   }
 });
@@ -67,7 +73,10 @@ test('a loose match does not hide the game when a region was typed', async () =>
       : sampleFetch(input, init),
   );
   const { results } = await lookup.search('port nine ii jp');
-  assert.deepEqual(results.map(({ title }) => title), ['Port Nine II', 'Harbor Nine']);
+  assert.deepEqual(
+    results.map(({ title }) => title),
+    ['Port Nine II', 'Harbor Nine'],
+  );
 });
 
 test('the same search is answered from memory for a day', async () => {
@@ -146,7 +155,9 @@ test('the secret goes only to Twitch, and never in an address', async () => {
 test('a cancelled sign-in is renewed once', async () => {
   let refusals = 0;
   const { lookup, signIns } = setUp(async (input, init) =>
-    String(input).includes('igdb') && refusals++ === 0 ? new Response('', { status: 401 }) : sampleFetch(input, init),
+    String(input).includes('igdb') && refusals++ === 0
+      ? new Response('', { status: 401 })
+      : sampleFetch(input, init),
   );
   assert.equal((await lookup.search('harbor')).results.length, 1);
   assert.equal(signIns().length, 2);

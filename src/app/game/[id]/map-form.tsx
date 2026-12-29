@@ -53,9 +53,7 @@ export default function MapFormScreen() {
     return <HiddenGate title={game.title} kind="map" record={saved} revealed={revealed} onCancel={close} />;
   }
   return (
-    <FormScreen
-      title={game.title}
-      onCancel={cancel}>
+    <FormScreen title={game.title} onCancel={cancel}>
       {mapId && !map ? (
         <AppText variant="screenTitle">This map isn&apos;t in your journal</AppText>
       ) : (

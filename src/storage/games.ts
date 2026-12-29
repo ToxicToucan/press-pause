@@ -25,7 +25,13 @@ import {
   type GamePictures,
 } from '@/domain/games/game';
 import { toKind } from '@/domain/games/kinds';
-import { applyLayout, layoutChoices, readOwnLayouts, startingLayout, type GameLook } from '@/domain/games/layouts';
+import {
+  applyLayout,
+  layoutChoices,
+  readOwnLayouts,
+  startingLayout,
+  type GameLook,
+} from '@/domain/games/layouts';
 import { photoCode, photoIdOf, type Photo } from '@/domain/pictures/picture';
 import { fromParts, toParts } from '@/domain/games/review';
 import { readRating } from '@/domain/games/score';

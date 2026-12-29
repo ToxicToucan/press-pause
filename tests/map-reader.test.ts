@@ -118,7 +118,9 @@ test('rooms that fill the picture are not taken for a sheet of paper', () => {
   const { drawing } = read({ width, height, data });
   const cells = filled(floorPlan(drawing.shapes).floor);
   const isIn = (x: number, y: number) => cells.some((at) => at[0] === x && at[1] === y);
-  expect(fullPlan.map((row, y) => [...row].map((_, x) => (isIn(x, y) ? '#' : '.')).join(''))).toEqual(fullPlan);
+  expect(fullPlan.map((row, y) => [...row].map((_, x) => (isIn(x, y) ? '#' : '.')).join(''))).toEqual(
+    fullPlan,
+  );
 });
 
 test('a wall with an opening keeps the wall and gets a door', () => {

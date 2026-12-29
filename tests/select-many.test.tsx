@@ -190,9 +190,13 @@ it('changes the collections of one held game, with Undo', async () => {
     await collections.save(null, { name: 'Cozy', gameIds: [first, second] });
     await collections.save(null, { name: 'Short', gameIds: [] });
   });
-  await fireEvent((await screen.findAllByRole('button', { name: /^Tidewatch/ })).at(-1)!, 'accessibilityAction', {
-    nativeEvent: { actionName: 'menu' },
-  });
+  await fireEvent(
+    (await screen.findAllByRole('button', { name: /^Tidewatch/ })).at(-1)!,
+    'accessibilityAction',
+    {
+      nativeEvent: { actionName: 'menu' },
+    },
+  );
   await button('Collections');
   expect(await screen.findByText('For Tidewatch')).toBeTruthy();
   expect(box('Cozy')).toBeChecked();

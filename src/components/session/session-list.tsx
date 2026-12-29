@@ -24,8 +24,7 @@ export const writeStop = (id: string, session?: string) =>
 export const openRecap = (id: string) => router.push({ pathname: '/game/[id]/recap', params: { id } });
 
 /** Everything needed to pick a game up again. Starting a session after weeks away leads there too. */
-export const openWelcomeBack = (id: string) =>
-  router.push({ pathname: '/game/[id]/start', params: { id } });
+export const openWelcomeBack = (id: string) => router.push({ pathname: '/game/[id]/start', params: { id } });
 
 /** Opens Listen and starts reading, in the way picked last time. */
 export const openListen = (id: string) =>

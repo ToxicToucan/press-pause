@@ -49,7 +49,17 @@ type Props = {
 };
 
 /** Picks the goals of a game out of its to-dos, and writes new ones. Goals come first, then where they were going. */
-export function GoalsForm({ label, about, entries, goingTo, saved, onDraft, onSave, children, ...props }: Props) {
+export function GoalsForm({
+  label,
+  about,
+  entries,
+  goingTo,
+  saved,
+  onDraft,
+  onSave,
+  children,
+  ...props
+}: Props) {
   const { saving, problem, run, clearProblem } = useSave();
   const [before] = useState(() => goalsOf(entries).map(({ id }) => id));
   const [plan, setPlan] = useState<GoalPlan>(() =>
@@ -57,7 +67,8 @@ export function GoalsForm({ label, about, entries, goingTo, saved, onDraft, onSa
   );
   const [showAll, setShowAll] = useState(false);
   const { picked, added, typed } = plan;
-  const rank = ({ id }: Entry) => (before.includes(id) ? before.indexOf(id) : before.length + (id === goingTo ? 0 : 1));
+  const rank = ({ id }: Entry) =>
+    before.includes(id) ? before.indexOf(id) : before.length + (id === goingTo ? 0 : 1);
   // In the order they had when the page opened, so a tap never moves the row.
   const todos = sortEntries(entries).todos.sort((a, b) => rank(a) - rank(b));
 
@@ -103,7 +114,12 @@ export function GoalsForm({ label, about, entries, goingTo, saved, onDraft, onSa
         </View>
       )}
       {shown.length < todos.length && (
-        <Button label={`Show all ${todos.length} to-dos`} kind="quiet" small onPress={() => setShowAll(true)} />
+        <Button
+          label={`Show all ${todos.length} to-dos`}
+          kind="quiet"
+          small
+          onPress={() => setShowAll(true)}
+        />
       )}
       <Field
         label="New goal"

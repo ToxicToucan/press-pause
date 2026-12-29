@@ -37,7 +37,18 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   largest?: number;
 };
 
-export function Button({ label, kind = 'primary', small, tall, fills, icon, badge, largest, disabled, ...rest }: Props) {
+export function Button({
+  label,
+  kind = 'primary',
+  small,
+  tall,
+  fills,
+  icon,
+  badge,
+  largest,
+  disabled,
+  ...rest
+}: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const hold = useHold();

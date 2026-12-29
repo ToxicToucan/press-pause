@@ -20,7 +20,14 @@ import { AppText, InsideWindow } from '@/components/ui/app-text';
 import { Thumbnail } from '@/components/pictures/photo-list';
 import { MarkIcon, useMarkColors } from './timeline-strip';
 import { useMore } from '@/components/ui/use-more';
-import { openMap, openPerson, openPlace, openPlaces, openRating, openRead } from '@/components/journal/world-links';
+import {
+  openMap,
+  openPerson,
+  openPlace,
+  openPlaces,
+  openRating,
+  openRead,
+} from '@/components/journal/world-links';
 import { Glyph } from '@/components/journal/write-choice';
 
 /** Opens the page of what a line is about. */
@@ -206,7 +213,13 @@ function Milestone({ gameId, moment }: { gameId: string; moment: Extract<Moment,
 const fewPhotos = 6;
 
 /** The photos of a day. */
-function PhotoRow({ gameId, photos }: { gameId: string; photos: Extract<Moment, { kind: 'photos' }>['photos'] }) {
+function PhotoRow({
+  gameId,
+  photos,
+}: {
+  gameId: string;
+  photos: Extract<Moment, { kind: 'photos' }>['photos'];
+}) {
   const styles = useStyles(makeStyles);
   const { shown, moreLabel, showMore } = useMore(fewPhotos)(photos);
   return (
@@ -276,7 +289,13 @@ const makeStyles = ({ colors }: Theme) =>
       overflow: 'hidden',
     },
     dot: { width: lineWidth, height: lineWidth, backgroundColor: colors.panelLine },
-    head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space.sm, paddingBottom: space.sm },
+    head: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'baseline',
+      gap: space.sm,
+      paddingBottom: space.sm,
+    },
     name: { flexGrow: 1 },
     // Rows share the line between them.
     rows: { paddingTop: borderWidth },

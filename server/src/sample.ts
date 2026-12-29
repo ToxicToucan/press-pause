@@ -62,11 +62,17 @@ const titlesOf = (query: string, game: IgdbMatch) =>
 
 /** Stands in for Twitch and IGDB. Type "error" to see a failed lookup. */
 export const sampleFetch: typeof fetch = async (input, init) => {
-  if (String(input).includes('id.twitch.tv')) return Response.json({ access_token: 'sample', expires_in: 5_000_000 });
+  if (String(input).includes('id.twitch.tv'))
+    return Response.json({ access_token: 'sample', expires_in: 5_000_000 });
   const query = String(init?.body);
   const text = /"(.*?)"/.exec(query)?.[1]?.toLowerCase();
   if (text === 'error') return new Response('', { status: 500 });
-  if (text) return Response.json(sampleGames.filter((game) => titlesOf(query, game).some((title) => title?.toLowerCase().includes(text))));
+  if (text)
+    return Response.json(
+      sampleGames.filter((game) =>
+        titlesOf(query, game).some((title) => title?.toLowerCase().includes(text)),
+      ),
+    );
   const ids = /id = \((.*?)\)/.exec(query)?.[1]?.split(',').map(Number) ?? [];
   return Response.json(sampleGames.filter((game) => ids.includes(game.id)));
 };

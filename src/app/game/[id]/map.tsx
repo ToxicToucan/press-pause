@@ -30,17 +30,66 @@ import { backTo, openPlaces, writeOnMap } from '@/components/journal/world-links
 import { layers, shapeAt, stampReach, type Drawing, type DrawTool, type Shape } from '@/domain/maps/drawing';
 import { gridOn, writeCanvas } from '@/domain/maps/canvas';
 import { doorAt } from '@/domain/maps/map-words';
-import { changedFloors, floorAt, floorOf, floorsOn, inReach, mapOn, nameFloor, nextTo, onFloor, putFloor, sayFloor, withFloor, workFloor } from '@/domain/maps/floors';
+import {
+  changedFloors,
+  floorAt,
+  floorOf,
+  floorsOn,
+  inReach,
+  mapOn,
+  nameFloor,
+  nextTo,
+  onFloor,
+  putFloor,
+  sayFloor,
+  withFloor,
+  workFloor,
+} from '@/domain/maps/floors';
 import { covered, rubFog, type Fog } from '@/domain/maps/fog';
-import { doors, doorStates, setDoor, spotOf, stateOf, type DoorState, isSame, linkFloors, linkStairs, stairsOn, stamps, type Stamp } from '@/domain/maps/stamps';
-import { quarter, readSpot, readSheet, roundTurn, sheet, sheetSize, writeSpot, type GameMap, type MapView as Where, type Spot } from '@/domain/maps/map';
+import {
+  doors,
+  doorStates,
+  setDoor,
+  spotOf,
+  stateOf,
+  type DoorState,
+  isSame,
+  linkFloors,
+  linkStairs,
+  stairsOn,
+  stamps,
+  type Stamp,
+} from '@/domain/maps/stamps';
+import {
+  quarter,
+  readSpot,
+  readSheet,
+  roundTurn,
+  sheet,
+  sheetSize,
+  writeSpot,
+  type GameMap,
+  type MapView as Where,
+  type Spot,
+} from '@/domain/maps/map';
 import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-context';
 import { useMaps, useRevealed } from '@/state/records';
 import { keepLastFloor, keepLastMap, lastFloor, takeDropped } from '@/state/last-map';
 import { space, useStyles, type Theme } from '@/theme';
 import { useLayout, useScreenInsets } from '@/theme/layout';
-import { Tools, useToolSave, StampPicker, drawTools, layerFor, drawAbout, stampAbout, fogTools, fogAbout, nameOf } from '@/components/maps/map-tool-bar';
+import {
+  Tools,
+  useToolSave,
+  StampPicker,
+  drawTools,
+  layerFor,
+  drawAbout,
+  stampAbout,
+  fogTools,
+  fogAbout,
+  nameOf,
+} from '@/components/maps/map-tool-bar';
 import { PinCard } from '@/components/maps/pin-card';
 
 export default function MapScreen() {

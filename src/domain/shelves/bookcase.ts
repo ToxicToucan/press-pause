@@ -87,7 +87,11 @@ export function boxMatrix({ height }: BoxSize, { yaw, roll, lean, tip }: Stance,
 }
 
 /** Where one side goes when it is laid over the middle of the box. */
-export function sideMatrix(box: Matrix, side: Side | 'back' | 'bottom', { width, height, depth }: BoxSize): Matrix {
+export function sideMatrix(
+  box: Matrix,
+  side: Side | 'back' | 'bottom',
+  { width, height, depth }: BoxSize,
+): Matrix {
   'worklet';
   if (side === 'back') return times(box, times(turnY(180), move(0, 0, depth / 2)));
   if (side === 'front') return times(box, move(0, 0, depth / 2));
@@ -115,7 +119,24 @@ export function backMatrix(box: Matrix, size: BoxSize, page: { width: number; he
 export function laidFlat(matrix: Matrix): Matrix {
   'worklet';
   const far = matrix[15];
-  return [matrix[0] / far, 0, 0, 0, 0, matrix[5] / far, 0, 0, 0, 0, 1, 0, matrix[12] / far, matrix[13] / far, matrix[14] / far, 1];
+  return [
+    matrix[0] / far,
+    0,
+    0,
+    0,
+    0,
+    matrix[5] / far,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    matrix[12] / far,
+    matrix[13] / far,
+    matrix[14] / far,
+    1,
+  ];
 }
 
 /** Whether a side faces the player. The way out of it is its third column, and the eye is in front. */
@@ -132,7 +153,10 @@ const lidOpens = 148;
 /** The front of a box as a lid, open from 0 to 1, or the inside of it. */
 export function lidMatrix(box: Matrix, { width, depth }: BoxSize, open: number, isInside: boolean): Matrix {
   'worklet';
-  const lid = times(times(box, move(-width / 2, 0, depth / 2)), times(turnY(-lidOpens * open), move(width / 2, 0, 0)));
+  const lid = times(
+    times(box, move(-width / 2, 0, depth / 2)),
+    times(turnY(-lidOpens * open), move(width / 2, 0, 0)),
+  );
   return isInside ? times(lid, turnY(180)) : lid;
 }
 
@@ -150,11 +174,7 @@ export function roomSeen(m: Matrix, width: number, height: number) {
 }
 
 export const sideSize = (side: Side, { width, height, depth }: BoxSize) =>
-  side === 'front'
-    ? { width, height }
-    : side === 'top'
-      ? { width, height: depth }
-      : { width: depth, height };
+  side === 'front' ? { width, height } : side === 'top' ? { width, height: depth } : { width: depth, height };
 
 /** The room a resting box takes, from left to right and from the board up. */
 export function roomOf({ width, height, depth }: BoxSize, pose: Pose) {
@@ -217,9 +237,7 @@ export function inParts<T extends Shelved>(items: readonly T[], other = 'Other')
   if (names.length === 0) return items.map((item) => ({ ...item, part: undefined }));
   return [
     ...names.flatMap((name) => items.filter(({ part }) => part === name)),
-    ...items
-      .filter(({ part }) => !part || !names.includes(part))
-      .map((item) => ({ ...item, part: other })),
+    ...items.filter(({ part }) => !part || !names.includes(part)).map((item) => ({ ...item, part: other })),
   ];
 }
 
@@ -239,7 +257,15 @@ export function toSlots(items: readonly Shelved[], size: BoxSize): { slots: Slot
   items.forEach(({ id, pose, part, apart, size: own = size }, index) => {
     const starts = part !== undefined && part !== items[index - 1]?.part;
     if (starts)
-      add({ key: `part:${part}`, ids: [], ups: [], pose: 'spine', divider: part, wide: dividerWidth, gap: 10 });
+      add({
+        key: `part:${part}`,
+        ids: [],
+        ups: [],
+        pose: 'spine',
+        divider: part,
+        wide: dividerWidth,
+        gap: 10,
+      });
     const last = slots.at(-1);
     const fits = last?.pose === 'lying' && last.ids.length < stackSize && own.height <= top.height + overhang;
     if (pose === 'lying' && !apart && last && fits) {

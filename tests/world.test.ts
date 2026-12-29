@@ -1,4 +1,11 @@
-import { afterCount, describeCount, fraction, noCounter, parseCount, parseTarget } from '@/domain/journal/counter';
+import {
+  afterCount,
+  describeCount,
+  fraction,
+  noCounter,
+  parseCount,
+  parseTarget,
+} from '@/domain/journal/counter';
 import { blankPerson, searchPeople } from '@/domain/world/person';
 import { placePath, placeTree } from '@/domain/world/place';
 import { buildRecap } from '@/domain/sessions/recap';
@@ -66,7 +73,12 @@ describe('places', () => {
 
   it('can change a place whose outer place is deleted, and puts it back inside on restore', async () => {
     const { journal, gameId } = await withGame();
-    const { placeId } = await journal.entries.add({ gameId, kind: 'note', text: 'Dusty', place: 'Mill > Attic' });
+    const { placeId } = await journal.entries.add({
+      gameId,
+      kind: 'note',
+      text: 'Dusty',
+      place: 'Mill > Attic',
+    });
     const attic = (await journal.places.list(gameId)).find(({ id }) => id === placeId)!;
     await journal.places.remove(attic.parentId!);
     await journal.places.edit(gameId, attic.id, { name: 'Loft', parentId: attic.parentId, notes: 'Dark' });

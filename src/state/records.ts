@@ -295,9 +295,7 @@ export const useTimeline = (gameId: string) =>
 
 /** The open script of a game, or the one with `partId` in it, and what is saved for it. Notepad mode writes in it, so it is always read fresh. */
 export const useScript = (gameId: string, partId?: string) =>
-  useJournalQuery(
-    useCallback((journal: Journal) => journal.scripts.find(gameId, partId), [gameId, partId]),
-  );
+  useJournalQuery(useCallback((journal: Journal) => journal.scripts.find(gameId, partId), [gameId, partId]));
 
 const photoRoom = (journal: Journal) => journal.photos.room();
 

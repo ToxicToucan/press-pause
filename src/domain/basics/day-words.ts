@@ -39,7 +39,8 @@ const pad = (part: number) => String(part).padStart(2, '0');
 /** Null when there is no such day, such as February 30. */
 function makeDay(year: number, month: number, day: number): string | null {
   const date = new Date(Date.UTC(year, month - 1, day));
-  const isThere = year >= 1950 && year <= 9999 && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  const isThere =
+    year >= 1950 && year <= 9999 && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
   return isThere ? `${year}-${pad(month)}-${pad(day)}` : null;
 }
 
@@ -65,14 +66,17 @@ function lastOne(month: number, day: number, now: Date): string | null {
  * Tries one way to write a day after another: words, days ago, weekdays, numbers, and then names of
  * months.
  */
-function read(text: string, { coarse, now = new Date(), dayFirst = writesDayFirst() }: Options): string | null {
+function read(
+  text: string,
+  { coarse, now = new Date(), dayFirst = writesDayFirst() }: Options,
+): string | null {
   if (text === 'today') return daysAgo(now, 0);
   if (text === 'yesterday') return daysAgo(now, 1);
   const ago = /^(\d{1,3}|a) (day|week)s? ago$/.exec(text);
   if (ago) return daysAgo(now, (ago[1] === 'a' ? 1 : Number(ago[1])) * (ago[2] === 'week' ? 7 : 1));
   const weekday = startsOne(weekdays, text.replace(/^(last|on) /, ''));
   // On a Monday, "Monday" is a week ago, or it would have been "today".
-  if (weekday >= 0) return daysAgo(now, (now.getDay() - weekday + 6) % 7 + 1);
+  if (weekday >= 0) return daysAgo(now, ((now.getDay() - weekday + 6) % 7) + 1);
 
   const numbers = /^(\d{1,4})[-/.](\d{1,2})(?:[-/.](\d{4}|\d{1,2}))?$/.exec(text);
   if (numbers) {

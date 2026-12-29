@@ -1,7 +1,15 @@
 import { pickUp } from '@/components/session/goals-form';
 import { goalsOf } from '@/domain/journal/entry';
 import { picturesOf } from '@/domain/games/game';
-import { cropOf, fittingOf, moveCrop, photoCode, photoIdOf, placePhoto, showsWhole } from '@/domain/pictures/picture';
+import {
+  cropOf,
+  fittingOf,
+  moveCrop,
+  photoCode,
+  photoIdOf,
+  placePhoto,
+  showsWhole,
+} from '@/domain/pictures/picture';
 import { describeClock, sittingLength, toMinutes, totalLength } from '@/domain/sessions/play-time';
 import { nowPlaying, type NowPicked } from '@/domain/games/library';
 import { openJournal } from '@/storage/journal';

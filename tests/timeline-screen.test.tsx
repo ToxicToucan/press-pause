@@ -60,7 +60,11 @@ it('opens from Recap, filters, turns around and opens what is tapped', async () 
 
 it('remembers the order', async () => {
   const id = await start();
-  const journal = await openJournal(openNodeDriver(path()), { now: () => new Date(), newId: () => 'x', digest });
+  const journal = await openJournal(openNodeDriver(path()), {
+    now: () => new Date(),
+    newId: () => 'x',
+    digest,
+  });
   await journal.settings.set('timelineOrder', 'oldest');
   await journal.close();
   await renderRouter('./src/app', { initialUrl: `/game/${id}/timeline` });

@@ -134,7 +134,12 @@ export function StampPicker({
   );
 }
 
-export const drawTools: Record<DrawTool, string> = { rooms: 'Rooms', pen: 'Pen', stamps: 'Stamps', erase: 'Erase' };
+export const drawTools: Record<DrawTool, string> = {
+  rooms: 'Rooms',
+  pen: 'Pen',
+  stamps: 'Stamps',
+  erase: 'Erase',
+};
 /** Where each tool's work goes, so nobody has to pick a layer first. */
 export const layerFor = { rooms: 'floors', pen: 'lines', stamps: 'stamps' } as const;
 export const drawAbout: Record<DrawTool, string> = {

@@ -2,7 +2,15 @@
 
 import { useClosedBoxes } from '@/state/closed-boxes';
 import { useGameList, useGamePicture, useGameStart, useRecapOpen, useSections } from '@/state/preferences';
-import { useCollections, useControls, useCopies, useGame, useGoings, useRuns, useSessions } from '@/state/records';
+import {
+  useCollections,
+  useControls,
+  useCopies,
+  useGame,
+  useGoings,
+  useRuns,
+  useSessions,
+} from '@/state/records';
 
 import { useGameTabs } from './game-tabs';
 

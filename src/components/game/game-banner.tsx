@@ -5,7 +5,15 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
 import type { Game } from '@/domain/games/game';
-import { centered, isCentered, moveCrop, photoCode, photoIdOf, type Crop, type Size } from '@/domain/pictures/picture';
+import {
+  centered,
+  isCentered,
+  moveCrop,
+  photoCode,
+  photoIdOf,
+  type Crop,
+  type Size,
+} from '@/domain/pictures/picture';
 import { useJournal } from '@/state/journal-context';
 import { usePhoto } from '@/state/pictures/photos';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';

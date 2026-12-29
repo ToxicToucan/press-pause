@@ -122,7 +122,11 @@ export function createConnectionRepository(db: Database, tools: RecordTools) {
         playthroughId,
       );
       if (!entry) throw new ValidationError('A note picked here is no longer in this game.');
-      await sql.run('INSERT OR IGNORE INTO connection_entries (connection_id, entry_id) VALUES (?, ?)', id, entryId);
+      await sql.run(
+        'INSERT OR IGNORE INTO connection_entries (connection_id, entry_id) VALUES (?, ?)',
+        id,
+        entryId,
+      );
     }
   }
 

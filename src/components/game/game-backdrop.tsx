@@ -10,7 +10,12 @@ import { usePhoto } from '@/state/pictures/photos';
 import { useTheme } from '@/theme';
 import { usePageSize } from '@/theme/layout';
 
-import { backdropArt, backdropFade, backdropShades, type BackdropArt } from '@/components/pictures/backdrop-art';
+import {
+  backdropArt,
+  backdropFade,
+  backdropShades,
+  type BackdropArt,
+} from '@/components/pictures/backdrop-art';
 import { coverFor } from '@/components/pictures/cover-art';
 
 /** How far it takes to appear when it starts partway down the page. */

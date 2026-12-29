@@ -6,7 +6,13 @@ import { Field } from '@/components/writing/field';
 
 jest.mock('@/state/dictation', () => ({ canDictate: true, dictate: jest.fn() }));
 jest.mock('@/components/writing/use-dictation', () => ({
-  useDictation: () => ({ state: 'off', problem: null, toggle: () => {}, onTyped: () => {}, onCursor: () => {} }),
+  useDictation: () => ({
+    state: 'off',
+    problem: null,
+    toggle: () => {},
+    onTyped: () => {},
+    onCursor: () => {},
+  }),
 }));
 
 function Typed({ start = '', lines }: { start?: string; lines?: number }) {

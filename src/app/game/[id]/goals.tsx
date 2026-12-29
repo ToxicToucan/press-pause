@@ -38,9 +38,7 @@ export default function GoalsScreen() {
         close();
       }}>
       {(goals, button) => (
-        <FormScreen
-          title={game.title}
-          onCancel={cancel}>
+        <FormScreen title={game.title} onCancel={cancel}>
           {goals}
           {button}
         </FormScreen>

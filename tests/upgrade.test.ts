@@ -61,7 +61,9 @@ it('takes the goals of build 163 along: all of an open session, and what is left
     ${migrations.slice(0, 35).join('\n')}
     ${['open', 'ended', 'none']
       .map(
-        (game) => `INSERT INTO games (id, title, created_at, updated_at) VALUES ('${game}', '${game}', ${at}, ${at});
+        (
+          game,
+        ) => `INSERT INTO games (id, title, created_at, updated_at) VALUES ('${game}', '${game}', ${at}, ${at});
           INSERT INTO library_entries (game_id, created_at, updated_at) VALUES ('${game}', ${at}, ${at});
           INSERT INTO editions (id, game_id, platform, created_at, updated_at) VALUES ('e-${game}', '${game}', 'PC', ${at}, ${at});
           INSERT INTO playthroughs (id, game_id, edition_id, started_at, created_at, updated_at)

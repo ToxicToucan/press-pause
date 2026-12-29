@@ -167,7 +167,13 @@ function OpenBin({ bin, label, isLeaving }: { bin: Bin; label: string; isLeaving
   const goal = isLeaving ? 0 : isOver ? 3 : isNear ? 2 : 1;
   useEffect(() => {
     if (isStill()) return up.setValue(goal);
-    const rise = Animated.spring(up, { toValue: goal, stiffness: 300, damping: 19, mass: 1, useNativeDriver: true });
+    const rise = Animated.spring(up, {
+      toValue: goal,
+      stiffness: 300,
+      damping: 19,
+      mass: 1,
+      useNativeDriver: true,
+    });
     if (goal > 0 || !bin.swallows) {
       rise.start();
       return;
@@ -231,7 +237,11 @@ function OpenBin({ bin, label, isLeaving }: { bin: Bin; label: string; isLeaving
                   rotate: degrees(
                     Animated.add(
                       Animated.multiply(bin.lid, -30),
-                      up.interpolate({ inputRange: [0, 2, 3], outputRange: [0, 0, -24], extrapolateLeft: 'clamp' }),
+                      up.interpolate({
+                        inputRange: [0, 2, 3],
+                        outputRange: [0, 0, -24],
+                        extrapolateLeft: 'clamp',
+                      }),
                     ),
                   ),
                 },
@@ -251,7 +261,11 @@ function OpenBin({ bin, label, isLeaving }: { bin: Bin; label: string; isLeaving
           isOver && { backgroundColor: colors.danger },
           { opacity: up.interpolate({ inputRange: [1, 2], outputRange: [0, 1], extrapolate: 'clamp' }) },
         ]}>
-        <AppText variant="small" tone={isOver ? 'surface' : 'text'} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+        <AppText
+          variant="small"
+          tone={isOver ? 'surface' : 'text'}
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.3}>
           {label}
         </AppText>
       </Animated.View>

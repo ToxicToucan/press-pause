@@ -28,15 +28,34 @@ type Props = {
 };
 
 /** The sign of a shelf, with the button that turns everything on it and the one that shuts it. */
-export function SignHeading({ mark, name, count, sides, isClosed, onToggle, poses = [], onTurn, action }: Props) {
+export function SignHeading({
+  mark,
+  name,
+  count,
+  sides,
+  isClosed,
+  onToggle,
+  poses = [],
+  onTurn,
+  action,
+}: Props) {
   const wood = useWood();
   const { colors } = useTheme();
   const to = nextPose(poses);
   return (
-    <View style={[styles.row, { backgroundColor: wood.wall, paddingLeft: sides.paddingLeft - 6, paddingRight: sides.paddingRight }]}>
+    <View
+      style={[
+        styles.row,
+        { backgroundColor: wood.wall, paddingLeft: sides.paddingLeft - 6, paddingRight: sides.paddingRight },
+      ]}>
       <View pointerEvents="none" style={[styles.shade, { backgroundColor: wood.edge }]} />
       <View pointerEvents="none" style={[styles.edge, { backgroundColor: wood.edge }]} />
-      <Sign mark={mark} name={name} count={count} label={count === null ? name : `${name}, ${count} ${count === 1 ? 'game' : 'games'}`} />
+      <Sign
+        mark={mark}
+        name={name}
+        count={count}
+        label={count === null ? name : `${name}, ${count} ${count === 1 ? 'game' : 'games'}`}
+      />
       {!isClosed && action && <Small label={action.label} about={action.about} onPress={action.onPress} />}
       {!isClosed && onTurn && count !== 0 && (
         <Small
@@ -62,7 +81,17 @@ export function SignHeading({ mark, name, count, sides, isClosed, onToggle, pose
 }
 
 /** Lower than other buttons, because the sign beside it should be seen first. Its room to tap isn't. */
-function Small({ label, about, hint, onPress }: { label: string; about: string; hint?: string; onPress: () => void }) {
+function Small({
+  label,
+  about,
+  hint,
+  onPress,
+}: {
+  label: string;
+  about: string;
+  hint?: string;
+  onPress: () => void;
+}) {
   const theme = useTheme();
   const { colors } = theme;
   return (

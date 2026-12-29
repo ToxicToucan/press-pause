@@ -8,7 +8,13 @@ import { Panel } from '@/components/page/panel';
 // These boxes stand by themselves, without a page of the app around them.
 jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useIsFocused: () => true }));
 jest.mock('@/components/writing/use-dictation', () => ({
-  useDictation: () => ({ state: 'off', problem: null, toggle: () => {}, onTyped: () => {}, onCursor: () => {} }),
+  useDictation: () => ({
+    state: 'off',
+    problem: null,
+    toggle: () => {},
+    onTyped: () => {},
+    onCursor: () => {},
+  }),
 }));
 
 const ends = () =>

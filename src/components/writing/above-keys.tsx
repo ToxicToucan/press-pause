@@ -65,10 +65,13 @@ export function useAboveKeys(under = 0) {
     const see = (keysTop: number) => {
       const [field, view] = [rectOf(box.current), rectOf(page.scroller.current as ViewInstance | null)];
       if (!field || !view) return;
-      const distance = scrollToSee({ y: field.y, height: field.height + under }, {
-        top: view.y + top + barHeight,
-        bottom: Math.min(view.y + view.height, keysTop) - space.md,
-      });
+      const distance = scrollToSee(
+        { y: field.y, height: field.height + under },
+        {
+          top: view.y + top + barHeight,
+          bottom: Math.min(view.y + view.height, keysTop) - space.md,
+        },
+      );
       if (distance > 0) page.scroller.current?.scrollTo({ y: page.place() + distance, animated: !isStill() });
     };
     const come = (keysTop: number) =>

@@ -46,13 +46,11 @@ export function addUp(games: Game[], spent: TimeSpent[], finishes: Finish[], yea
             minutes: Math.floor(sum(within)),
           };
         });
-  const years = yearsIn(mine, []).map(
-    (each): Bar => ({
-      key: String(each),
-      label: String(each),
-      minutes: Math.floor(sum(mine.filter(({ at }) => yearOf(at) === each))),
-    }),
-  );
+  const years = yearsIn(mine, []).map((each): Bar => ({
+    key: String(each),
+    label: String(each),
+    minutes: Math.floor(sum(mine.filter(({ at }) => yearOf(at) === each))),
+  }));
 
   const inMonths = new Map<string, number>();
   if (year !== null) {

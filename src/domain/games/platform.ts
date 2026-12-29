@@ -128,7 +128,8 @@ export function platformsOn(games: { platform: string | null }[], most: number):
     const code = codeOf(platform);
     const known = counts.get(code);
     if (known) known.count++;
-    else counts.set(code, { name: listed.find((name) => codeOf(name) === code) ?? platform.trim(), count: 1 });
+    else
+      counts.set(code, { name: listed.find((name) => codeOf(name) === code) ?? platform.trim(), count: 1 });
   }
   return [...counts.values()]
     .sort((a, b) => b.count - a.count)
@@ -148,7 +149,9 @@ export function findPlatforms(typed: string, own: string[] = []): string[] {
     const names = [name, code, ...Object.keys(short).filter((other) => short[other].toLowerCase() === code)];
     const fits = names.map(letters).filter((other) => other.includes(wanted));
     if (fits.length === 0) return [];
-    return [{ name, rank: fits.includes(wanted) ? 0 : fits.some((other) => other.startsWith(wanted)) ? 1 : 2 }];
+    return [
+      { name, rank: fits.includes(wanted) ? 0 : fits.some((other) => other.startsWith(wanted)) ? 1 : 2 },
+    ];
   });
   return found.sort((a, b) => a.rank - b.rank).map(({ name }) => name);
 }

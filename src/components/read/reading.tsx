@@ -14,7 +14,13 @@ import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
 import { useLinks } from '@/components/writing/links-in-text';
 import { MarkdownText, type MarkdownTaps } from '@/components/writing/markdown';
-import { ListenButton, ReadingTrouble, SmallControls, useReadAloud, type ReadAloud } from '@/components/listen/read-aloud';
+import {
+  ListenButton,
+  ReadingTrouble,
+  SmallControls,
+  useReadAloud,
+  type ReadAloud,
+} from '@/components/listen/read-aloud';
 import { Screen } from '@/components/page/screen';
 import { ShareAs, withoutHidden } from '@/components/sharing/share-as';
 import { VoiceOffer } from '@/components/listen/voice-offer';

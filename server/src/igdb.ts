@@ -60,7 +60,9 @@ export function looseTitlesQuery(text: string): string | null {
   return (
     'fields name,game_type,total_rating_count,alternative_names.name,game_localizations.name; ' +
     'where version_parent = null & ' +
-    parts.map((part) => `(alternative_names.name ~ *"${part}"* | game_localizations.name ~ *"${part}"*)`).join(' & ') +
+    parts
+      .map((part) => `(alternative_names.name ~ *"${part}"* | game_localizations.name ~ *"${part}"*)`)
+      .join(' & ') +
     '; limit 500;'
   );
 }
@@ -83,7 +85,9 @@ const simplify = (text: string) =>
     .trim();
 
 const numerals = ['ii', 'iii', 'iv', 'vi', 'vii', 'viii', 'ix', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi'];
-const numbers = new Map(numerals.map((numeral, at) => [numeral, String([2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16][at])]));
+const numbers = new Map(
+  numerals.map((numeral, at) => [numeral, String([2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16][at])]),
+);
 
 /**
  * Also takes "Kings Field 2" for "King's Field II". A lone I, V or X stays a letter, or Mega Man X
@@ -91,7 +95,11 @@ const numbers = new Map(numerals.map((numeral, at) => [numeral, String([2, 3, 4,
  */
 function loosen(text: string): string {
   const words = simplify(text.replace(/['’`]/g, ''));
-  if (!hasOtherScript(words)) return words.split(' ').map((word) => numbers.get(word) ?? word).join(' ');
+  if (!hasOtherScript(words))
+    return words
+      .split(' ')
+      .map((word) => numbers.get(word) ?? word)
+      .join(' ');
   // Japanese has no spaces between words, and there a V or X at the end of a title is nearly always a number.
   return words
     .replace(/[a-z]+/g, (word) => ({ v: '5', x: '10' })[word] ?? numbers.get(word) ?? word)
@@ -114,7 +122,8 @@ export function hasTitle(typed: string, matches: IgdbMatch[]): boolean {
 
 /** Splits "Kings Field 2 JP" in the title and the region, which no title has in it. */
 export function splitRegion(text: string): { title: string; region: string | null } {
-  const [ending, word = ''] = /\s+\(?(jpn?|japan|japanese|usa?|eu|europe|european|pal|korean?)( version)?\)?$/i.exec(text) ?? [];
+  const [ending, word = ''] =
+    /\s+\(?(jpn?|japan|japanese|usa?|eu|europe|european|pal|korean?)( version)?\)?$/i.exec(text) ?? [];
   if (!ending) return { title: text, region: null };
   return { title: text.slice(0, -ending.length), region: /^jp/i.test(word) ? 'Japan' : toRegion(word) };
 }
@@ -125,9 +134,11 @@ const modType = 5;
 export function rankMatches(typed: string, matches: IgdbMatch[]): number[] {
   const wanted = loosen(typed);
   const closeness = (match: IgdbMatch) => {
-    const [own, ...others] = [match, ...(match.alternative_names ?? []), ...(match.game_localizations ?? [])].map(
-      ({ name }) => loosen(name ?? ''),
-    );
+    const [own, ...others] = [
+      match,
+      ...(match.alternative_names ?? []),
+      ...(match.game_localizations ?? []),
+    ].map(({ name }) => loosen(name ?? ''));
     const titles = [own ?? '', ...others];
     if (own === wanted) return 0;
     if (others.includes(wanted)) return 1;
@@ -180,7 +191,10 @@ export function pickOtherTitle(typed: string, game: IgdbMatch): OtherTitle | nul
 function otherTitles(game: IgdbMatch): { title: string; region: string | null }[] {
   const own = loosen(game.name ?? '');
   return [
-    ...(game.game_localizations ?? []).map(({ name, region }) => ({ title: name, region: toRegion(region?.name) })),
+    ...(game.game_localizations ?? []).map(({ name, region }) => ({
+      title: name,
+      region: toRegion(region?.name),
+    })),
     ...(game.alternative_names ?? [])
       .filter(({ comment }) => !notOnBox.test(comment ?? ''))
       .map(({ name, comment }) => ({ title: name, region: toRegion(comment) })),
@@ -235,10 +249,15 @@ export function toFoundGame(game: IgdbGame, typed = ''): FoundGame {
     title: game.name ?? '',
     alsoCalled: pickOtherTitle(typed, game),
     region: null,
-    year: game.first_release_date === undefined ? null : new Date(game.first_release_date * 1000).getUTCFullYear(),
+    year:
+      game.first_release_date === undefined
+        ? null
+        : new Date(game.first_release_date * 1000).getUTCFullYear(),
     releases: (game.platforms ?? []).flatMap(({ id, name }) => {
       if (!name) return [];
-      const years = (game.release_dates ?? []).flatMap((date) => (date.platform === id && date.y ? [date.y] : []));
+      const years = (game.release_dates ?? []).flatMap((date) =>
+        date.platform === id && date.y ? [date.y] : [],
+      );
       return [{ platform: name, year: years.length ? Math.min(...years) : null }];
     }),
     genre: pickGenre(game.genres, game.themes),
@@ -263,8 +282,8 @@ function toRelease(game: IgdbGame, region: string, title: string | null): FoundG
   if (dates.length > 0 && dates.every(({ release_region: where }) => where === place)) return null;
   const local = dates.filter(({ release_region: where }) => where === place);
   const cover = toCover(
-    (game.game_localizations ?? []).find((there) => toRegion(there.region?.name) === region && there.cover)?.cover
-      ?.image_id,
+    (game.game_localizations ?? []).find((there) => toRegion(there.region?.name) === region && there.cover)
+      ?.cover?.image_id,
   );
   if (local.length === 0 && !cover) return null;
 
@@ -272,7 +291,9 @@ function toRelease(game: IgdbGame, region: string, title: string | null): FoundG
   const years = local.flatMap(({ y }) => (y ? [y] : []));
   const here = dates.filter(({ release_region: where }) => where === place || where === worldwide);
   const platforms = (game.platforms ?? []).filter(({ id }) => here.some(({ platform }) => platform === id));
-  const regional = title ? null : (otherTitles(game).find((one) => one.region === region && !hasOtherScript(one.title)) ?? null);
+  const regional = title
+    ? null
+    : (otherTitles(game).find((one) => one.region === region && !hasOtherScript(one.title)) ?? null);
   return {
     ...whole,
     id: `${whole.id}@${region.toLowerCase().replaceAll(' ', '-')}`,
@@ -282,7 +303,9 @@ function toRelease(game: IgdbGame, region: string, title: string | null): FoundG
       : regional && { ...regional, typed: false },
     region,
     year: years.length ? Math.min(...years) : whole.year,
-    releases: local.length ? toFoundGame({ ...game, platforms, release_dates: here }).releases : whole.releases,
+    releases: local.length
+      ? toFoundGame({ ...game, platforms, release_dates: here }).releases
+      : whole.releases,
     cover,
   };
 }
@@ -308,7 +331,8 @@ export function toResults(typed: string, askedRegion: string | null, details: Ig
     if (exact || guesses === mostGuesses) return null;
     const words = loosen(game.name ?? '').split(' ');
     const part = otherTitles(game).find(
-      ({ title, region }) => region && (!askedRegion || region === askedRegion) && contains(loosen(title), wanted),
+      ({ title, region }) =>
+        region && (!askedRegion || region === askedRegion) && contains(loosen(title), wanted),
     );
     const release = part
       ? toRelease(game, part.region!, part.title)

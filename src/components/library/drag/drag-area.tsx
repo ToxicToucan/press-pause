@@ -1,6 +1,16 @@
 /** The parts of a page that take part in dragging games: the area, each spot and each place to drop. */
 
-import { createContext, use, useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore, type PropsWithChildren, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react';
 import { StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-native';
 
 import type { DropSpot } from '@/domain/basics/boxes';
@@ -147,7 +157,8 @@ export function GameSpot({ game, shelf, among, style, box, selected, onBrief, on
       }}
       onTouchMove={(event) => {
         if (!isMine()) return;
-        if (selected && dragger.begins(event)) dragger.lift(game, shelf, box, { among: selected, pops: false });
+        if (selected && dragger.begins(event))
+          dragger.lift(game, shelf, box, { among: selected, pops: false });
         dragger.move(event);
       }}
       onTouchEnd={() => {
@@ -226,13 +237,10 @@ export function DropArea({
 export function useNameDrop(id: string) {
   const dragger = use(DraggerContext);
   const place = useCallback((next: ViewInstance | null) => dragger?.addName(id, next), [dragger, id]);
-  const state = useSyncExternalStore(
-    dragger?.subscribe ?? (() => () => undefined),
-    () => {
-      const named = dragger?.get().named;
-      return named?.id !== id ? null : named.takes ? 'takes' : 'waits';
-    },
-  );
+  const state = useSyncExternalStore(dragger?.subscribe ?? (() => () => undefined), () => {
+    const named = dragger?.get().named;
+    return named?.id !== id ? null : named.takes ? 'takes' : 'waits';
+  });
   return { place, state };
 }
 

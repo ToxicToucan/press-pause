@@ -3,13 +3,30 @@
  * src/domain/shelves/stand.ts.
  */
 
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import {
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Moving, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import type { ConsoleArt } from '@/domain/shelves/console-art';
 import type { Rect } from '@/domain/shelves/into-console';
-import { monitor, monitorOf, pieceOf, riser, standTop, wirePaths, type StandLayout } from '@/domain/shelves/stand';
+import {
+  monitor,
+  monitorOf,
+  pieceOf,
+  riser,
+  standTop,
+  wirePaths,
+  type StandLayout,
+} from '@/domain/shelves/stand';
 import { isStill } from '@/state/feel';
 import { useTheme } from '@/theme';
 
@@ -50,7 +67,19 @@ const measured = (view: ComponentRef<typeof View> | null) =>
   });
 
 /** The wooden stand, the console and the monitor. The box itself belongs to the shelf, which stands it at `boxX`. */
-export function Stand({ ref, layout, art, title, picture, isIn, isOn, isLidUp = false, plate, onPlay, onPick }: Props) {
+export function Stand({
+  ref,
+  layout,
+  art,
+  title,
+  picture,
+  isIn,
+  isOn,
+  isLidUp = false,
+  plate,
+  onPlay,
+  onPick,
+}: Props) {
   const { colors } = useTheme();
   const machine = useRef<ComponentRef<typeof View>>(null);
   const glass = useRef<ComponentRef<typeof View>>(null);
@@ -62,7 +91,9 @@ export function Stand({ ref, layout, art, title, picture, isIn, isOn, isLidUp = 
         const [body, screen] = await Promise.all([measured(machine.current), measured(glass.current)]);
         if (!screen) return null;
         const goes = body && art?.goes;
-        const slot = goes ? { x: body.x + goes.x * dot, y: body.y + goes.y * dot, width: goes.w * dot, height: goes.h * dot } : null;
+        const slot = goes
+          ? { x: body.x + goes.x * dot, y: body.y + goes.y * dot, width: goes.w * dot, height: goes.h * dot }
+          : null;
         return { console: body, slot, glass: screen };
       },
     }),
@@ -82,7 +113,10 @@ export function Stand({ ref, layout, art, title, picture, isIn, isOn, isLidUp = 
     <View pointerEvents="box-none" style={{ width: layout.width, height: layout.height }}>
       <Wood width={standWidth} dot={dot} plate={plate} />
       {art && (
-        <View ref={machine} collapsable={false} style={[styles.low, { left: consoleX, width: consoleWidth, height: consoleHeight }]}>
+        <View
+          ref={machine}
+          collapsable={false}
+          style={[styles.low, { left: consoleX, width: consoleWidth, height: consoleHeight }]}>
           {piece && piece.stick > 0 && (
             <View
               style={{
@@ -98,7 +132,14 @@ export function Stand({ ref, layout, art, title, picture, isIn, isOn, isLidUp = 
               </Cartridge>
             </View>
           )}
-          <ConsolePicture art={art} width={consoleWidth} isOn={isOn} isIn={isIn} isLidUp={isLidUp} burns={burns} />
+          <ConsolePicture
+            art={art}
+            width={consoleWidth}
+            isOn={isOn}
+            isIn={isIn}
+            isLidUp={isLidUp}
+            burns={burns}
+          />
         </View>
       )}
       <View style={[styles.low, { left: monitorX }]}>
@@ -106,14 +147,23 @@ export function Stand({ ref, layout, art, title, picture, isIn, isOn, isLidUp = 
         <View
           ref={glass}
           collapsable={false}
-          style={[styles.glass, { left: monitor.glass.x * dot, top: monitor.glass.y * dot, borderRadius: dot * 2 }]}>
+          style={[
+            styles.glass,
+            { left: monitor.glass.x * dot, top: monitor.glass.y * dot, borderRadius: dot * 2 },
+          ]}>
           <Screen isOn={isOn} wide={monitor.glass.w * dot} high={monitor.glass.h * dot}>
             {picture}
           </Screen>
         </View>
       </View>
       {wires && (
-        <DotPicture paths={wires.paths} wide={wires.wide} high={wires.high} dot={dot} style={[styles.low, { left: wires.x }]} />
+        <DotPicture
+          paths={wires.paths}
+          wide={wires.wide}
+          high={wires.high}
+          dot={dot}
+          style={[styles.low, { left: wires.x }]}
+        />
       )}
       {title !== null ? (
         <Pressable
@@ -129,7 +179,13 @@ export function Stand({ ref, layout, art, title, picture, isIn, isOn, isLidUp = 
           onPress={onPick}
           style={[
             styles.empty,
-            { left: (standWidth - caseWidth) / 2, bottom: boxUp, width: caseWidth, height: box * 0.86, borderColor: colors.line },
+            {
+              left: (standWidth - caseWidth) / 2,
+              bottom: boxUp,
+              width: caseWidth,
+              height: box * 0.86,
+              borderColor: colors.line,
+            },
           ]}>
           <AppText {...still} style={{ color: colors.onBackground, textAlign: 'center' }}>
             Drop a game here, or tap
@@ -156,9 +212,14 @@ function Wood({ width, dot, plate }: { width: number; dot: number; plate: string
           borderBottomColor: wood.light,
         }}
       />
-      <View style={[styles.riser, { height: riser * dot, backgroundColor: wood.front, borderColor: wood.edge }]}>
-        <View style={[styles.grain, { top: dot * 3, left: '8%', width: '30%', backgroundColor: wood.grain }]} />
-        <View style={[styles.grain, { top: dot * 9, left: '62%', width: '28%', backgroundColor: wood.grain }]} />
+      <View
+        style={[styles.riser, { height: riser * dot, backgroundColor: wood.front, borderColor: wood.edge }]}>
+        <View
+          style={[styles.grain, { top: dot * 3, left: '8%', width: '30%', backgroundColor: wood.grain }]}
+        />
+        <View
+          style={[styles.grain, { top: dot * 9, left: '62%', width: '28%', backgroundColor: wood.grain }]}
+        />
         <View style={styles.plate}>
           <AppText {...still} accessible numberOfLines={1} style={styles.words}>
             {plate}
@@ -170,7 +231,17 @@ function Wood({ width, dot, plate }: { width: number; dot: number; plate: string
 }
 
 /** The cover on the glass. It opens from a bright line in the middle, as old ones did. */
-function Screen({ isOn, wide, high, children }: { isOn: boolean; wide: number; high: number; children: ReactNode }) {
+function Screen({
+  isOn,
+  wide,
+  high,
+  children,
+}: {
+  isOn: boolean;
+  wide: number;
+  high: number;
+  children: ReactNode;
+}) {
   const lit = useSharedValue(isOn ? 1 : 0);
   useEffect(() => {
     const goal = isOn ? 1 : 0;
@@ -208,6 +279,18 @@ const styles = StyleSheet.create({
   words: { color: '#2a2010', lineHeight: 16 },
   glass: { position: 'absolute', overflow: 'hidden', backgroundColor: '#10150f' },
   bright: { backgroundColor: '#f4fff0' },
-  shine: { position: 'absolute', left: 3, top: 3, borderRadius: 3, backgroundColor: 'rgba(255, 255, 255, 0.14)' },
-  empty: { position: 'absolute', borderWidth: 2, borderStyle: 'dashed', padding: 6, justifyContent: 'center' },
+  shine: {
+    position: 'absolute',
+    left: 3,
+    top: 3,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  empty: {
+    position: 'absolute',
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    padding: 6,
+    justifyContent: 'center',
+  },
 });

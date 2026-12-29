@@ -13,7 +13,13 @@ import { PlaceField } from '@/components/journal/place-field';
 import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
 import { backTo, openPeople } from '@/components/journal/world-links';
-import { blankPerson, personKinds, type Person, type PersonDetails, type PersonKind } from '@/domain/world/person';
+import {
+  blankPerson,
+  personKinds,
+  type Person,
+  type PersonDetails,
+  type PersonKind,
+} from '@/domain/world/person';
 import { placePath } from '@/domain/world/place';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';

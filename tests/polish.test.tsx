@@ -129,10 +129,7 @@ it('brings a form back with what was typed after Cancel, and says nothing when n
 
   // Without a tap on the message, a new form is empty.
   await press('+ To-do');
-  await fireEvent.changeText(
-    (await screen.findAllByLabelText('To-do text')).at(-1)!,
-    'Never mind',
-  );
+  await fireEvent.changeText((await screen.findAllByLabelText('To-do text')).at(-1)!, 'Never mind');
   await press('Cancel');
   await back();
   await press('+ To-do');

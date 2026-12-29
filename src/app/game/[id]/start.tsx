@@ -33,7 +33,17 @@ import { buildRecap, didSections, type Recap } from '@/domain/sessions/recap';
 import { describePlayTime, type Session } from '@/domain/sessions/session';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
-import { useControls, useEntries, useGame, useGoings, useMaps, usePeople, usePlaces, usePlayTime, useSessions } from '@/state/records';
+import {
+  useControls,
+  useEntries,
+  useGame,
+  useGoings,
+  useMaps,
+  usePeople,
+  usePlaces,
+  usePlayTime,
+  useSessions,
+} from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { maxReadingWidth, useScreenInsets } from '@/theme/layout';
 
@@ -90,9 +100,7 @@ export default function StartScreen() {
         close();
       }}>
       {(goals, button) => (
-        <WelcomeBack
-          {...{ game, since, earlier, people, entries, goals, button }}
-          onCancel={cancel}>
+        <WelcomeBack {...{ game, since, earlier, people, entries, goals, button }} onCancel={cancel}>
           {{ sections: lastTime, going }}
         </WelcomeBack>
       )}

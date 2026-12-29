@@ -14,7 +14,14 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { ShareAs, withoutHidden } from '@/components/sharing/share-as';
 import { backTo, openTab } from '@/components/journal/world-links';
-import { notesOf, scriptDocument, scriptKinds, shareParts, sizeOfAll, type SharePart } from '@/domain/writing/script';
+import {
+  notesOf,
+  scriptDocument,
+  scriptKinds,
+  shareParts,
+  sizeOfAll,
+  type SharePart,
+} from '@/domain/writing/script';
 import { useJournal } from '@/state/journal-context';
 import { useScriptChoices } from '@/state/preferences';
 import { useGame, useScript } from '@/state/records';

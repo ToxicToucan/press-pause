@@ -24,7 +24,17 @@ import { placePath } from '@/domain/world/place';
 import { thoughtKinds } from '@/domain/games/review';
 import { isUneventful, sessionTexts } from '@/domain/sessions/session';
 import { useJournal } from '@/state/journal-context';
-import { useEntries, useGame, useOwnTabs, usePeople, usePhotos, usePlaces, useScript, useSessions, useThoughts } from '@/state/records';
+import {
+  useEntries,
+  useGame,
+  useOwnTabs,
+  usePeople,
+  usePhotos,
+  usePlaces,
+  useScript,
+  useSessions,
+  useThoughts,
+} from '@/state/records';
 import type { NoteRef } from '@/storage/scripts';
 
 const groups = {

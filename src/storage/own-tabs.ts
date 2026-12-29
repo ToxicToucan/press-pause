@@ -29,7 +29,9 @@ export function createOwnTabRepository(db: Database, { now, newId }: RecordTools
     );
     const taken = [
       // Script is only there for someone who writes them, so its name stays free.
-      ...Object.entries(tabs).flatMap(([tab, label]) => (tab === 'script' ? [] : [{ id: null, name: label }])),
+      ...Object.entries(tabs).flatMap(([tab, label]) =>
+        tab === 'script' ? [] : [{ id: null, name: label }],
+      ),
       ...others.filter((other) => other.id !== id),
     ];
     if (taken.some((other) => other.name.toLowerCase() === name.toLowerCase())) {

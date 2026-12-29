@@ -94,8 +94,29 @@ type Props = {
 };
 
 /** The case of a box that is opened from its back, drawn behind that back. See `src/domain/shelves/opening-case.ts`. */
-export function OpeningCase({ near, page, shift, goal, back, dust, thing, booklet, background, build, tint, onOpened, onShut }: Props) {
-  const [nearWide, nearHigh, wide, high, x, y] = [near.width, near.height, page.width, page.height, shift.x, shift.y];
+export function OpeningCase({
+  near,
+  page,
+  shift,
+  goal,
+  back,
+  dust,
+  thing,
+  booklet,
+  background,
+  build,
+  tint,
+  onOpened,
+  onShut,
+}: Props) {
+  const [nearWide, nearHigh, wide, high, x, y] = [
+    near.width,
+    near.height,
+    page.width,
+    page.height,
+    shift.x,
+    shift.y,
+  ];
   const shape = useMemo(
     () => caseShape({ width: nearWide, height: nearHigh }, { width: wide, height: high }, { x, y }, build),
     [build, nearWide, nearHigh, wide, high, x, y],
@@ -172,7 +193,15 @@ export function OpeningCase({ near, page, shift, goal, back, dust, thing, bookle
         {booklet}
       </Sheet>
       {over.map((piece) => (
-        <CasePiece key={piece.key} isOver piece={piece} shape={shape} state={state} placed={placed} color={color} />
+        <CasePiece
+          key={piece.key}
+          isOver
+          piece={piece}
+          shape={shape}
+          state={state}
+          placed={placed}
+          color={color}
+        />
       ))}
       {lid.map(draw)}
       {shape.isTwo && <Sheet isSecond shape={shape} state={state} placed={placed} background={background} />}
@@ -213,7 +242,8 @@ function CasePiece({ piece, shape, state, placed, color, isOver, children }: Pie
     const now = placed.get();
     const matrix = times(now[part], place);
     const moment = state.get();
-    const isShown = facesPlayer(matrix) * way > 0 && isInSight(look, moment) && !(isOver && hasRisen(shape, moment));
+    const isShown =
+      facesPlayer(matrix) * way > 0 && isInSight(look, moment) && !(isOver && hasRisen(shape, moment));
     return {
       opacity: isShown ? 1 : 0,
       transform: placedAt(matrix),
@@ -253,7 +283,9 @@ function CasePiece({ piece, shape, state, placed, color, isOver, children }: Pie
       {look === 'rim' && <View style={[styles.shine, corners, { margin: -edge * 0.45 }]} />}
       {look === 'floor' && <View style={[styles.ridge, { margin: edge }]} />}
       {look === 'spine' &&
-        ['5%', '91%'].map((left) => <View key={left} style={[styles.down, styles.light, { left: left as `${number}%`, width: '4%' }]} />)}
+        ['5%', '91%'].map((left) => (
+          <View key={left} style={[styles.down, styles.light, { left: left as `${number}%`, width: '4%' }]} />
+        ))}
       {children}
     </Moving.View>
   );
@@ -276,7 +308,10 @@ function Sheet({ shape, state, placed, background, isSecond, children }: SheetPr
     const now = state.get();
     const matrix = sheetOf(shape, placed.get(), now, Boolean(isSecond));
     const shown = isSecond ? Math.min(1, now.grown * 2.4) : 1;
-    return { opacity: facesPlayer(matrix) > 0 && isInSight('sheet', now) ? shown : 0, transform: placedAt(matrix) };
+    return {
+      opacity: facesPlayer(matrix) > 0 && isInSight('sheet', now) ? shown : 0,
+      transform: placedAt(matrix),
+    };
   });
   // The page of the game comes next, so what was printed on the booklet makes way for it.
   const print = useAnimatedStyle(() => {
@@ -291,10 +326,20 @@ function Sheet({ shape, state, placed, background, isSecond, children }: SheetPr
   return (
     <Moving.View
       style={[
-        { position: 'absolute', overflow: 'hidden', backgroundColor: background, width, height, left: -width / 2, top: -height / 2 },
+        {
+          position: 'absolute',
+          overflow: 'hidden',
+          backgroundColor: background,
+          width,
+          height,
+          left: -width / 2,
+          top: -height / 2,
+        },
         style,
       ]}>
-      {children && <Moving.View style={[StyleSheet.absoluteFill, styles.fromTop, print]}>{children}</Moving.View>}
+      {children && (
+        <Moving.View style={[StyleSheet.absoluteFill, styles.fromTop, print]}>{children}</Moving.View>
+      )}
       {!isSecond && (
         <>
           <Moving.View style={[StyleSheet.absoluteFill, clips]}>
@@ -351,13 +396,23 @@ function Dust({ speck, since }: { speck: Speck; since: SharedValue<number> }) {
     const out = 1 - (1 - share) ** 3;
     return {
       opacity: share <= 0 || share >= 1 ? 0 : Math.min(1, share * 6, (1 - share) * 2.2),
-      transform: [{ translateX: x + (toX - x) * out }, { translateY: y + (toY - y) * out + 12 * share * share }],
+      transform: [
+        { translateX: x + (toX - x) * out },
+        { translateY: y + (toY - y) * out + 12 * share * share },
+      ],
     };
   });
   return (
     <Moving.View
       style={[
-        { position: 'absolute', left: -size / 2, top: -size / 2, width: size, height: size, backgroundColor: dustColors[shade] },
+        {
+          position: 'absolute',
+          left: -size / 2,
+          top: -size / 2,
+          width: size,
+          height: size,
+          backgroundColor: dustColors[shade],
+        },
         style,
       ]}
     />
@@ -366,7 +421,9 @@ function Dust({ speck, since }: { speck: Speck; since: SharedValue<number> }) {
 
 /** The days since something, worked out once so it can't change while the case moves. */
 export function useDaysSince(instant: string | null): number | null {
-  const [days] = useState(() => (instant === null ? null : Math.max(0, (Date.now() - Date.parse(instant)) / 864e5)));
+  const [days] = useState(() =>
+    instant === null ? null : Math.max(0, (Date.now() - Date.parse(instant)) / 864e5),
+  );
   return days;
 }
 
@@ -381,5 +438,10 @@ const styles = StyleSheet.create({
   shade: { backgroundColor: 'rgba(0, 0, 0, 0.36)' },
   dark: { backgroundColor: '#000000' },
   fromTop: { transformOrigin: 'top' },
-  clip: { position: 'absolute', backgroundColor: '#4b4954', borderWidth: 1.5, borderColor: 'rgba(255, 255, 255, 0.15)' },
+  clip: {
+    position: 'absolute',
+    backgroundColor: '#4b4954',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+  },
 });

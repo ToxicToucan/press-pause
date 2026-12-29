@@ -5,7 +5,12 @@ export const skipSeconds = 5;
 type Spot = { index: number; seconds: number };
 
 /** The spot `by` seconds further on, or back when it is below 0. Null when that is past the last line. */
-export function jump(from: Spot, by: number, lengthOf: (index: number) => number, count: number): Spot | null {
+export function jump(
+  from: Spot,
+  by: number,
+  lengthOf: (index: number) => number,
+  count: number,
+): Spot | null {
   let { index } = from;
   let seconds = from.seconds + by;
   while (seconds < 0 && index > 0) seconds += lengthOf(--index);

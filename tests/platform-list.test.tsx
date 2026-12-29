@@ -1,7 +1,13 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { boxKindOf } from '@/domain/shelves/box-kinds';
-import { findPlatforms, isSamePlatform, platformGroups, platformsOn, shortPlatform } from '@/domain/games/platform';
+import {
+  findPlatforms,
+  isSamePlatform,
+  platformGroups,
+  platformsOn,
+  shortPlatform,
+} from '@/domain/games/platform';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

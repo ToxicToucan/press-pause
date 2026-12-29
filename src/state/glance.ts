@@ -3,7 +3,13 @@
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 
 import { widgetArt } from '@/components/pictures/widget-art';
-import { glanceClock, glanceColors, glanceContent, glanceNext, type GlanceContent } from '@/domain/app/glance';
+import {
+  glanceClock,
+  glanceColors,
+  glanceContent,
+  glanceNext,
+  type GlanceContent,
+} from '@/domain/app/glance';
 import { nowPlaying, toNowPicked } from '@/domain/games/library';
 import { cropOf, photoIdOf, type Crop } from '@/domain/pictures/picture';
 import type { Journal } from '@/storage/journal';

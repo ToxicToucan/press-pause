@@ -80,7 +80,11 @@ it('begins exactly where the back of the box is, and ends as the page', () => {
     const back = backOfCase(shape, placeCase(shape, shutCase));
     const { near, page, shift } = shape;
     expect(facesPlayer(back)).toBeGreaterThan(0);
-    for (const [x, y] of [[-1, -1], [1, -1], [1, 1]]) {
+    for (const [x, y] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+    ]) {
       const [across, down] = corner(back, (x * near.width) / 2, (y * near.height) / 2);
       expect(Math.abs(across - (x * near.width) / 2)).toBeLessThanOrEqual(2);
       expect(Math.abs(down - (y * near.height) / 2)).toBeLessThanOrEqual(2);
@@ -103,13 +107,18 @@ it('looks the same with everything at one depth, and is made of pieces with a na
 });
 
 it('is shut on all sides until it clicks, and again before it turns back', () => {
-  for (const [start, end] of [[begins(shutCase), 'open'], [closes(openCase), 'rests']] as const) {
+  for (const [start, end] of [
+    [begins(shutCase), 'open'],
+    [closes(openCase), 'rests'],
+  ] as const) {
     let now = start;
     const seen = new Set<string>();
     while (now.phase !== end) {
       now = stepCase(now, 0.004);
       const isShut = now.phase === 'turns' || (now.phase === 'opens' && now.felt !== 'clicks' && now.lid < 1);
-      if (isShut) for (const look of ['sheet', 'floor', 'wall', 'rim', 'thing'] as const) if (isInSight(look, now)) seen.add(look);
+      if (isShut)
+        for (const look of ['sheet', 'floor', 'wall', 'rim', 'thing'] as const)
+          if (isInSight(look, now)) seen.add(look);
     }
     expect([...seen]).toEqual([]);
   }
@@ -120,8 +129,12 @@ it('keeps the booklet behind the edge of its half, and the lid over it, until it
   const pieces = piecesOf(wide);
   const { under, over, lid } = aroundBooklet(pieces);
   expect([...under, ...lid]).toEqual(pieces);
-  expect(over.map(({ look }) => look)).toEqual(expect.arrayContaining(['rim', 'lipDown', 'lipAcross', 'notch']));
-  expect(over.some(({ look, part }) => part !== 'booklet' || look === 'wall' || look === 'floor')).toBe(false);
+  expect(over.map(({ look }) => look)).toEqual(
+    expect.arrayContaining(['rim', 'lipDown', 'lipAcross', 'notch']),
+  );
+  expect(over.some(({ look, part }) => part !== 'booklet' || look === 'wall' || look === 'floor')).toBe(
+    false,
+  );
   expect(hasRisen(wide, { grown: 0 })).toBe(false);
   expect(hasRisen(wide, { grown: 0.3 })).toBe(true);
 });
@@ -134,14 +147,21 @@ it('has more dust the longer a game was left', () => {
 
 it('holds a cartridge for systems that had them, and otherwise a disc', () => {
   const inside = (platform: string | null) => boxKinds[boxKindOf(platform, 2001)].holds.what;
-  expect(['Nintendo Switch', 'Super Nintendo Entertainment System', 'Game Boy Advance'].map(inside)).toEqual(['card', 'cartridge', 'cartridge']);
+  expect(['Nintendo Switch', 'Super Nintendo Entertainment System', 'Game Boy Advance'].map(inside)).toEqual([
+    'card',
+    'cartridge',
+    'cartridge',
+  ]);
   expect(['PlayStation 2', 'PC (Microsoft Windows)', null].map(inside)).toEqual(['disc', 'disc', 'disc']);
 });
 
 it('keeps words readable on the back of any box', () => {
   for (const theme of Object.values(themes))
     for (const drawn of Object.values(theme.covers)) {
-      for (const own of [null, JSON.stringify({ base: { hue: 95, chroma: 0.17 }, accent: { hue: 100, chroma: 0.16 } })]) {
+      for (const own of [
+        null,
+        JSON.stringify({ base: { hue: 95, chroma: 0.17 }, accent: { hue: 100, chroma: 0.16 } }),
+      ]) {
         const { colors } = boxTheme(theme as unknown as Theme, boxColors(own, drawn, theme.dark));
         const pairs = [
           [colors.text, colors.surface],

@@ -324,7 +324,8 @@ export function HeldBox({
       const lean = home ? 0 : clamp(v.x * 0.028, 24) * swing + trail * 2.5;
       v.lean += ((lean - held.lean) * (home ? 220 : 120 * heavy) - (home ? 22 : 8.5) * v.lean) * dt;
       held.lean += v.lean * dt;
-      v.tip += (((home ? 0 : clamp(-v.y * 0.026, 26) * swing) - held.tip) * 150 - (home ? 22 : 11) * v.tip) * dt;
+      v.tip +=
+        (((home ? 0 : clamp(-v.y * 0.026, 26) * swing) - held.tip) * 150 - (home ? 22 : 11) * v.tip) * dt;
       held.tip += v.tip * dt;
       // In the hand it shows more of its front, and turns into the way it goes.
       const yaw = home
@@ -383,7 +384,10 @@ export function HeldBox({
       accessibilityElementsHidden
       aria-hidden
       // With a size and around the same middle. Without one, iOS can leave out what is above or left of it while it moves.
-      style={[{ position: 'absolute', left: -reach, top: -reach, width: 2 * reach, height: 2 * reach }, place]}>
+      style={[
+        { position: 'absolute', left: -reach, top: -reach, width: 2 * reach, height: 2 * reach },
+        place,
+      ]}>
       <View style={{ position: 'absolute', left: reach, top: reach }}>
         {/* A layer of its own, or iOS lets the box's depth cut into what is drawn on it. */}
         <View collapsable={false}>

@@ -13,7 +13,16 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { pageViews, viewOf } from '@/domain/games/sections';
 import { useJournal } from '@/state/journal-context';
-import { gamePictures, gameStarts, useGamePicture, useGameStart, useLayouts, useSections, type GamePicture, type GameStart } from '@/state/preferences';
+import {
+  gamePictures,
+  gameStarts,
+  useGamePicture,
+  useGameStart,
+  useLayouts,
+  useSections,
+  type GamePicture,
+  type GameStart,
+} from '@/state/preferences';
 import { useGames } from '@/state/records';
 import { space, useStyles, type Theme } from '@/theme';
 

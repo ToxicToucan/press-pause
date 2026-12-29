@@ -35,7 +35,9 @@ export default function DeletedScreen() {
   const cut = useMore(shownAtFirst);
   const [typed, setTyped] = useState('');
   const found = (deleted ?? []).filter(({ kind, title, gameTitle }) =>
-    fold([toWords(title), gameTitle, trashKinds[kind]].filter(Boolean).join('\n')).includes(fold(typed.trim())),
+    fold([toWords(title), gameTitle, trashKinds[kind]].filter(Boolean).join('\n')).includes(
+      fold(typed.trim()),
+    ),
   );
   const { shown, moreLabel, showMore } = cut(found);
 
@@ -56,7 +58,13 @@ export default function DeletedScreen() {
         <Problem text={problem} />
         {deleted?.length === 0 && <AppText tone="textMuted">Nothing here.</AppText>}
         {(typed !== '' || (deleted && deleted.length >= findFrom)) && (
-          <Field label="Find in Deleted" finds placeholder="A name, a game or a kind" value={typed} onChangeText={setTyped} />
+          <Field
+            label="Find in Deleted"
+            finds
+            placeholder="A name, a game or a kind"
+            value={typed}
+            onChangeText={setTyped}
+          />
         )}
         {deleted && deleted.length > 0 && found.length === 0 && (
           <AppText tone="textMuted">Nothing matches.</AppText>

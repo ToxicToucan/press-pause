@@ -84,7 +84,8 @@ export default function ShelvesScreen() {
         <Panel label="More bookcases">
           <LinkRow label="Collections" onPress={() => router.push('/collections')} />
           <AppText variant="small">
-            Each collection is a bookcase of its own, and so are your favorites. Their names stay at the top of Home.
+            Each collection is a bookcase of its own, and so are your favorites. Their names stay at the top
+            of Home.
           </AppText>
         </Panel>
       )}

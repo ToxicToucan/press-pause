@@ -60,14 +60,26 @@ it('welcomes the player back after weeks away, and not before', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.sessions.add({ ...blank, id: 's0', gameId: id, place: 'Mill', playedAt: daysAgo(60) });
-  await journal.sessions.add({ ...blank, id: 's1', gameId: id, nextStep: 'Ring the bell', playedAt: daysAgo(49) });
+  await journal.sessions.add({
+    ...blank,
+    id: 's1',
+    gameId: id,
+    nextStep: 'Ring the bell',
+    playedAt: daysAgo(49),
+  });
   for (const name of ['Ada', 'Bo', 'Cy', 'Di', 'Ed']) {
     await journal.people.add(id, { ...blankPerson, name, status: `${name} is lost` });
   }
   await journal.people.add(id, { ...blankPerson, kind: 'group', name: 'Harbor Guild' });
   await journal.games.setControls(id, 'Hold L2 to parry');
   const { id: recent } = await journal.games.add({ title: 'Glass Orchard' });
-  await journal.sessions.add({ ...blank, id: 's2', gameId: recent, nextStep: 'Plant a seed', playedAt: daysAgo(3) });
+  await journal.sessions.add({
+    ...blank,
+    id: 's2',
+    gameId: recent,
+    nextStep: 'Plant a seed',
+    playedAt: daysAgo(3),
+  });
   await journal.close();
 
   await renderRouter('./src/app', { initialUrl: `/game/${id}/start` });

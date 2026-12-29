@@ -55,7 +55,10 @@ export type NoteIcon = FindGroup | 'todo' | 'notes' | 'done' | 'person' | 'place
 
 /** The page that a tap opens. */
 export type TimelineLink =
-  | { kind: 'entry' | 'session' | 'thought' | 'achievement' | 'person' | 'place' | 'map' | 'photo'; id: string }
+  | {
+      kind: 'entry' | 'session' | 'thought' | 'achievement' | 'person' | 'place' | 'map' | 'photo';
+      id: string;
+    }
   | { kind: 'places' | 'rating' };
 
 type Common = {
@@ -279,12 +282,13 @@ function addedOf({ entries, people, places, maps, photos, thoughts }: TimelineRe
   }
   // Many are made by typing where something is, so a day has one line for all of them, and what only
   // stands next to a note of that day isn't there at all.
-  const said = new Set(entries.flatMap((entry) => placeIdsOf(entry).map((id) => `${dayOf(entry.createdAt)} ${id}`)));
+  const said = new Set(
+    entries.flatMap((entry) => placeIdsOf(entry).map((id) => `${dayOf(entry.createdAt)} ${id}`)),
+  );
   for (const [day, added] of byDay(places)) {
     const news = added.filter(
       ({ id, notes }) =>
-        notes !== null ||
-        (!said.has(`${day} ${id}`) && !added.some((inside) => inside.parentId === id)),
+        notes !== null || (!said.has(`${day} ${id}`) && !added.some((inside) => inside.parentId === id)),
     );
     if (news.length === 0) continue;
     list.push({
@@ -309,7 +313,13 @@ function addedOf({ entries, people, places, maps, photos, thoughts }: TimelineRe
     });
   }
   for (const [day, added] of byDay(photos.filter(({ pictureId }) => pictureId))) {
-    list.push({ kind: 'photos', id: `photos/${day}`, at: added.at(-1)!.createdAt, photos: added, link: null });
+    list.push({
+      kind: 'photos',
+      id: `photos/${day}`,
+      at: added.at(-1)!.createdAt,
+      photos: added,
+      link: null,
+    });
   }
   for (const { id, kind, text, day } of thoughts) {
     list.push({
@@ -465,7 +475,8 @@ export function marksOn(days: TimelineDay[], places: Map<string, number>, apart:
     const last = moments.findLast((moment) => moment.kind === 'milestone' && moment.mark !== 'added');
     if (last?.kind !== 'milestone') continue;
     const at = places.get(day) ?? 0;
-    if (marks.length === 0 || marks[marks.length - 1].at - at >= apart) marks.push({ day, at, mark: last.mark });
+    if (marks.length === 0 || marks[marks.length - 1].at - at >= apart)
+      marks.push({ day, at, mark: last.mark });
   }
   return marks;
 }

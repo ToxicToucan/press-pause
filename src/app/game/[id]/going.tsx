@@ -117,10 +117,7 @@ function GoingForm({ game, session, start, draft, ...props }: Props) {
 
   const before = session && didIn(session);
   return (
-    <FormScreen
-      title={title}
-      onCancel={cancel}
-      save={{ problem, disabled: saving, onPress: save }}>
+    <FormScreen title={title} onCancel={cancel} save={{ problem, disabled: saving, onPress: save }}>
       <Panel label="What did you do?" note="If you like">
         {before ? <AppText variant="small">{`${describeWhen(session)}: ${before}`}</AppText> : null}
         <Field

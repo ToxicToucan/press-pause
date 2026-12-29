@@ -53,7 +53,9 @@ export function useScriptUse(ref: (NoteRef & { gameId: string }) | null): MenuIt
   const isOn = useScripts();
   const page = useScript((isOn && ref?.gameId) || '');
   if (!isOn || !ref || !page) return [];
-  const mine = page.notes.filter(({ source, sourceId }) => source === ref.source && sourceId === ref.sourceId);
+  const mine = page.notes.filter(
+    ({ source, sourceId }) => source === ref.source && sourceId === ref.sourceId,
+  );
   if (mine.length > 0) {
     return [
       {

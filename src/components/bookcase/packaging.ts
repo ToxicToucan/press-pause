@@ -11,7 +11,10 @@ import { isLongOn, type BoxLooks } from './box';
 type Boxed = Pick<Game, 'title' | 'platform' | 'releaseYear'>;
 
 /** What box a game comes in, and what its spine calls the console. */
-export function packagingOf({ platform, releaseYear }: Boxed, hasJokes: boolean): Pick<BoxLooks, 'kind' | 'joke' | 'tag'> {
+export function packagingOf(
+  { platform, releaseYear }: Boxed,
+  hasJokes: boolean,
+): Pick<BoxLooks, 'kind' | 'joke' | 'tag'> {
   const kind = boxKindOf(platform, releaseYear);
   const joke = hasJokes ? consoleJoke(platform, kind === 'big') : null;
   const real = platform?.trim() ? shortPlatform(platform) : null;

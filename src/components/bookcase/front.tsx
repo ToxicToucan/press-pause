@@ -34,10 +34,25 @@ const lines: Record<Pattern, (wide: number, high: number) => string> = {
   eye: (w, h) => ring(w / 2, h - w * 0.45, w * 0.22) + ring(w / 2, h - w * 0.45, w * 0.08),
   grid: (w, h) => every(5, w, (at) => `M${at} 0v${h}`) + every(5, h, (at) => `M0 ${at}h${w}`),
 };
-function Lines({ pattern, wide, high, color }: { pattern: Pattern; wide: number; high: number; color: string }) {
+function Lines({
+  pattern,
+  wide,
+  high,
+  color,
+}: {
+  pattern: Pattern;
+  wide: number;
+  high: number;
+  color: string;
+}) {
   return (
     <Svg width={wide} height={high} style={StyleSheet.absoluteFill}>
-      <Path d={lines[pattern](wide, high)} stroke={color} strokeWidth={(pattern === 'sweep' ? 3 : 1) * useBoxZoom()} fill="none" />
+      <Path
+        d={lines[pattern](wide, high)}
+        stroke={color}
+        strokeWidth={(pattern === 'sweep' ? 3 : 1) * useBoxZoom()}
+        fill="none"
+      />
     </Svg>
   );
 }
@@ -49,7 +64,9 @@ export function Art({ wide, high, children }: { wide: number; high: number; chil
   return (
     <View style={{ width: wide, height: high, overflow: 'hidden' }}>
       {/* What matters on a cover is rarely at its very bottom. */}
-      <View style={{ position: 'absolute', width: across, left: (wide - across) / 2, top: -over * 0.35 }}>{children}</View>
+      <View style={{ position: 'absolute', width: across, left: (wide - across) / 2, top: -over * 0.35 }}>
+        {children}
+      </View>
     </View>
   );
 }
@@ -97,7 +114,8 @@ export function DressedFront({ looks, size, front }: { looks: BoxLooks; size: Bo
               {hasYear ? year : ''}
             </AppText>
           ) : (
-            <View style={[styles.short, { paddingHorizontal: 2 * zoom, margin: zoom, backgroundColor: top[1] }]}>
+            <View
+              style={[styles.short, { paddingHorizontal: 2 * zoom, margin: zoom, backgroundColor: top[1] }]}>
               <AppText {...still} numberOfLines={1} style={[letters(14, 14), { color: top[0] }]}>
                 {tag?.[1]}
               </AppText>
@@ -112,10 +130,27 @@ export function DressedFront({ looks, size, front }: { looks: BoxLooks; size: Bo
             {foot}
           </View>
           {panel && joke && (
-            <View style={{ width: column - artWide, height: artHigh, backgroundColor: panel.inks[0], overflow: 'hidden' }}>
+            <View
+              style={{
+                width: column - artWide,
+                height: artHigh,
+                backgroundColor: panel.inks[0],
+                overflow: 'hidden',
+              }}>
               <Lines pattern={panel.pattern} wide={column - artWide} high={artHigh} color={panel.inks[2]} />
-              <ConsoleLogo joke={joke} colors={['', panel.inks[2], 'transparent', panel.inks[1]]} width={column - artWide} />
-              <AppText {...still} numberOfLines={2} style={[styles.title, letters(14, 14), { paddingHorizontal: 4 * zoom, color: panel.inks[1] }]}>
+              <ConsoleLogo
+                joke={joke}
+                colors={['', panel.inks[2], 'transparent', panel.inks[1]]}
+                width={column - artWide}
+              />
+              <AppText
+                {...still}
+                numberOfLines={2}
+                style={[
+                  styles.title,
+                  letters(14, 14),
+                  { paddingHorizontal: 4 * zoom, color: panel.inks[1] },
+                ]}>
                 {title}
               </AppText>
             </View>
@@ -136,9 +171,19 @@ function Upward({ word, wide, high, color }: { word: string; wide: number; high:
     <View
       style={[
         styles.upward,
-        { paddingRight: 3 * zoom, width: high, height: wide, left: (wide - high) / 2, top: (high - wide) / 2 },
+        {
+          paddingRight: 3 * zoom,
+          width: high,
+          height: wide,
+          left: (wide - high) / 2,
+          top: (high - wide) / 2,
+        },
       ]}>
-      <AppText {...still} variant="label" numberOfLines={1} style={{ color, fontSize: tall, lineHeight: wide }}>
+      <AppText
+        {...still}
+        variant="label"
+        numberOfLines={1}
+        style={{ color, fontSize: tall, lineHeight: wide }}>
         {word}
       </AppText>
     </View>
@@ -152,5 +197,10 @@ const styles = StyleSheet.create({
   system: { flexShrink: 0 },
   short: { flexShrink: 0, justifyContent: 'center' },
   title: { paddingTop: 1 },
-  upward: { position: 'absolute', justifyContent: 'center', alignItems: 'flex-end', transform: [{ rotate: '-90deg' }] },
+  upward: {
+    position: 'absolute',
+    justifyContent: 'center',
+    alignItems: 'flex-end',
+    transform: [{ rotate: '-90deg' }],
+  },
 });

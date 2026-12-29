@@ -2,7 +2,10 @@ import { tokenKey, type Store } from './lookup.ts';
 
 /** The parts of a Durable Object's storage that this needs, so that tests can bring their own. */
 export type Sql = {
-  exec<Row extends Record<string, SqlStorageValue>>(query: string, ...values: (string | number)[]): Iterable<Row>;
+  exec<Row extends Record<string, SqlStorageValue>>(
+    query: string,
+    ...values: (string | number)[]
+  ): Iterable<Row>;
 };
 export type Clock = {
   getAlarm(): Promise<number | null>;
@@ -17,7 +20,9 @@ const betweenRounds = 3_600_000;
  * it away, also when nobody searches any more. The sign-in has its own time and is left alone.
  */
 export function createStore(sql: Sql, clock: Clock) {
-  sql.exec('CREATE TABLE IF NOT EXISTS saved (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires_at INTEGER NOT NULL)');
+  sql.exec(
+    'CREATE TABLE IF NOT EXISTS saved (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires_at INTEGER NOT NULL)',
+  );
   sql.exec('CREATE INDEX IF NOT EXISTS saved_by_expiry ON saved (expires_at)');
 
   const nextToGo = () => {
@@ -30,11 +35,20 @@ export function createStore(sql: Sql, clock: Clock) {
 
   const store: Store = {
     get(key, now) {
-      const [row] = sql.exec<{ value: string }>('SELECT value FROM saved WHERE key = ? AND expires_at > ?', key, now);
+      const [row] = sql.exec<{ value: string }>(
+        'SELECT value FROM saved WHERE key = ? AND expires_at > ?',
+        key,
+        now,
+      );
       return row?.value ?? null;
     },
     set(key, value, expiresAt) {
-      sql.exec('INSERT OR REPLACE INTO saved (key, value, expires_at) VALUES (?, ?, ?)', key, value, expiresAt);
+      sql.exec(
+        'INSERT OR REPLACE INTO saved (key, value, expires_at) VALUES (?, ?, ?)',
+        key,
+        value,
+        expiresAt,
+      );
     },
     remove(key) {
       sql.exec('DELETE FROM saved WHERE key = ?', key);

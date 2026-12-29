@@ -623,7 +623,16 @@ export class Player {
     play: async () => {
       const { id: gameId } = await this.game();
       const { playTime, sessions } = this.journal;
-      const act = this.dice_.pick(['start', 'start', 'goals', 'pause', 'end', 'stop', 'time', 'timer'] as const);
+      const act = this.dice_.pick([
+        'start',
+        'start',
+        'goals',
+        'pause',
+        'end',
+        'stop',
+        'time',
+        'timer',
+      ] as const);
       if (act === 'start' || act === 'goals') {
         const picked = this.dice_.some(
           (await this.journal.entries.list(gameId)).filter(

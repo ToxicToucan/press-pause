@@ -22,7 +22,13 @@ export type Wood = {
 const parts = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
 const mix = (from: string, to: string, much: number) => {
   const [a, b] = [parts(from), parts(to)];
-  return `#${a.map((part, at) => Math.round(part + (b[at] - part) * much).toString(16).padStart(2, '0')).join('')}`;
+  return `#${a
+    .map((part, at) =>
+      Math.round(part + (b[at] - part) * much)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
 };
 
 /** The wall behind a shelf, lightly in the color of what is on it. */

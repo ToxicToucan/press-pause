@@ -16,7 +16,17 @@ import { thoughtKinds } from '@/domain/games/review';
 import { readScript } from '@/domain/writing/script';
 import { nothingNew } from '@/domain/sessions/session';
 import { useJournal } from '@/state/journal-context';
-import { useAchievements, useConnections, useEntries, useGame, useNotes, usePeople, useScript, useSessions, useThoughts } from '@/state/records';
+import {
+  useAchievements,
+  useConnections,
+  useEntries,
+  useGame,
+  useNotes,
+  usePeople,
+  useScript,
+  useSessions,
+  useThoughts,
+} from '@/state/records';
 import { space, useTheme } from '@/theme';
 
 import { writeAchievement } from '@/components/journal/achievements';

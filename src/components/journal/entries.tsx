@@ -9,7 +9,17 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { stages, usedFor, whatItNeeds } from '@/domain/journal/clues';
 import { describeDay } from '@/domain/basics/dates';
-import { checklistOf, describeChecklist, isAbout, isFrom, openNotes, sortEntries, wordsOf, type Entry, type Step } from '@/domain/journal/entry';
+import {
+  checklistOf,
+  describeChecklist,
+  isAbout,
+  isFrom,
+  openNotes,
+  sortEntries,
+  wordsOf,
+  type Entry,
+  type Step,
+} from '@/domain/journal/entry';
 import { discoveryTypes } from '@/domain/journal/entry-kinds';
 import { canSolve, groupOf } from '@/domain/journal/finds';
 import { titleOf, toWords } from '@/domain/writing/markdown';
@@ -183,7 +193,17 @@ type RowProps = {
  *
  * Trip of a note, stop 7 of 7: `useEntries` had a new answer, so there is one more of these.
  */
-export function EntryRow({ entry, first, all, sources = [], gameTitle, said, names, onHold, ...on }: RowProps) {
+export function EntryRow({
+  entry,
+  first,
+  all,
+  sources = [],
+  gameTitle,
+  said,
+  names,
+  onHold,
+  ...on
+}: RowProps) {
   const { onToggle, onCount, onStep, onOrder, onRemoveStep } = on;
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();

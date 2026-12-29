@@ -154,9 +154,7 @@ function Sliding({
             {...text}
             accessibilityRole={undefined}
             numberOfLines={isSideways ? 1 : undefined}
-            onLayout={({ nativeEvent: { layout } }) =>
-              setLength(isSideways ? layout.width : layout.height)
-            }
+            onLayout={({ nativeEvent: { layout } }) => setLength(isSideways ? layout.width : layout.height)}
             style={textStyle}>
             {words}
           </AppText>

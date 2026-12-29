@@ -1,7 +1,23 @@
 /** How things feel under a finger: growing when held, popping, sliding open and springing in. */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
-import { Animated, Easing as Ease, Keyboard, PanResponder, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react';
+import {
+  Animated,
+  Easing as Ease,
+  Keyboard,
+  PanResponder,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Moving, {
   Easing,
   useAnimatedStyle,
@@ -73,7 +89,9 @@ export function useGrowing(by = grownBy) {
       );
     },
     shrink: () =>
-      start(Animated.spring(size, { toValue: 1, stiffness: 420, damping: 20, mass: 1, useNativeDriver: true })),
+      start(
+        Animated.spring(size, { toValue: 1, stiffness: 420, damping: 20, mass: 1, useNativeDriver: true }),
+      ),
   };
 }
 

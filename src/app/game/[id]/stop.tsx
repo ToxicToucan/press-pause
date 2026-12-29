@@ -17,7 +17,16 @@ import { rememberQuestions, toQuestions } from '@/domain/sessions/session-questi
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useSessionQuestions, useTimed } from '@/state/preferences';
-import { useEntries, useGame, useGoings, usePlayTime, useRevealed, useSession, useSessions, useSittingMinutes } from '@/state/records';
+import {
+  useEntries,
+  useGame,
+  useGoings,
+  usePlayTime,
+  useRevealed,
+  useSession,
+  useSessions,
+  useSittingMinutes,
+} from '@/state/records';
 
 /** Whether a draft from last time was saved after all. Undefined while looking. */
 function useRecognized(draft: SessionDraft | null | undefined) {

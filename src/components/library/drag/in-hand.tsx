@@ -75,7 +75,15 @@ export function Travelers({ dragger, page }: { dragger: GameDragger; page: ViewI
 }
 
 /** The box in the hand, with the other selected ones behind it. */
-function BoxesInHand({ dragger, held, page }: { dragger: GameDragger; held: Held; page: ViewInstance | null }) {
+function BoxesInHand({
+  dragger,
+  held,
+  page,
+}: {
+  dragger: GameDragger;
+  held: Held;
+  page: ViewInstance | null;
+}) {
   const flight = useSyncExternalStore(dragger.subscribe, () => dragger.get().flight);
   const falls = useSyncExternalStore(dragger.subscribe, () => dragger.get().falls);
   const isLanding = useSyncExternalStore(dragger.subscribe, () => dragger.get().isLanding);
@@ -112,7 +120,9 @@ function BoxesInHand({ dragger, held, page }: { dragger: GameDragger; held: Held
           isLeaving={isLanding && !to && !falls}
           onHome={() => dragger.arrive(game.id)}>
           {trail === 0 && count > 1 && !isLanding && <Count of={count} size={box.size} pose={box.pose} />}
-          {trail === 0 && !isLanding && <WhereTo dragger={dragger} size={box.size} pose={box.pose} from={lead.x} wide={corner.width} />}
+          {trail === 0 && !isLanding && (
+            <WhereTo dragger={dragger} size={box.size} pose={box.pose} from={lead.x} wide={corner.width} />
+          )}
           {count === 1 && !isLanding && <TurnMark size={box.size} pose={box.pose} />}
         </HeldBox>
       );
@@ -134,7 +144,19 @@ function Count({ of, size, pose }: { of: number; size: BoxSize; pose: Pose }) {
 }
 
 /** What letting go would do, over the box. Another shelf fills a bar first, because it only takes a box after a moment. */
-function WhereTo({ dragger, size, pose, from, wide }: { dragger: GameDragger; size: BoxSize; pose: Pose; from: number; wide: number }) {
+function WhereTo({
+  dragger,
+  size,
+  pose,
+  from,
+  wide,
+}: {
+  dragger: GameDragger;
+  size: BoxSize;
+  pose: Pose;
+  from: number;
+  wide: number;
+}) {
   const styles = useStyles(makeStyles);
   const waits = useSyncExternalStore(dragger.subscribe, () => dragger.get().waits);
   const goesTo = useSyncExternalStore(dragger.subscribe, () => {
@@ -148,7 +170,11 @@ function WhereTo({ dragger, size, pose, from, wide }: { dragger: GameDragger; si
       <View style={[styles.above, { top: roomOf(size, pose).tall / 2 + 12 }]}>
         <Flag offset={dragger.offset} from={from} wide={wide}>
           <AppText variant="small" tone="onSelected" maxFontSizeMultiplier={1.2} numberOfLines={1}>
-            {named.isIn ? `Already in ${named.label}` : named.takes ? `Add to ${named.label}` : `Hold for ${named.label}`}
+            {named.isIn
+              ? `Already in ${named.label}`
+              : named.takes
+                ? `Add to ${named.label}`
+                : `Hold for ${named.label}`}
           </AppText>
           {!named.takes && !named.isIn && <Fills key={named.id} />}
         </Flag>
@@ -169,7 +195,12 @@ function WhereTo({ dragger, size, pose, from, wide }: { dragger: GameDragger; si
   );
 }
 /** The sign at a box that is carried. At the side of the screen it stays whole and lets the box go on. `from` is where the middle of the box was, on a page so `wide`. */
-function Flag({ offset, from, wide, children }: PropsWithChildren<{ offset: Animated.ValueXY; from: number; wide: number }>) {
+function Flag({
+  offset,
+  from,
+  wide,
+  children,
+}: PropsWithChildren<{ offset: Animated.ValueXY; from: number; wide: number }>) {
   const styles = useStyles(makeStyles);
   const [half, setHalf] = useState(0);
   const need = Math.min(half + 6, wide / 2 - 1);
@@ -190,7 +221,12 @@ function Fills() {
   const styles = useStyles(makeStyles);
   const [full] = useState(() => new Animated.Value(0.02));
   useEffect(() => {
-    const fills = Animated.timing(full, { toValue: 1, duration: takesMs, easing: Easing.linear, useNativeDriver: true });
+    const fills = Animated.timing(full, {
+      toValue: 1,
+      duration: takesMs,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    });
     fills.start();
     return () => fills.stop();
   }, [full]);
@@ -218,7 +254,17 @@ function TurnMark({ size, pose }: { size: BoxSize; pose: Pose }) {
 }
 
 /** The same on a chosen game, where a tap turns it. It fills the box's place with a view that has a size, or iOS never shows it. */
-export function TurnButton({ title, size, pose, onTurn }: { title: string; size: BoxSize; pose: Pose; onTurn: () => void }) {
+export function TurnButton({
+  title,
+  size,
+  pose,
+  onTurn,
+}: {
+  title: string;
+  size: BoxSize;
+  pose: Pose;
+  onTurn: () => void;
+}) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const [shown, setShown] = useState(pose);

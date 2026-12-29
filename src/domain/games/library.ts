@@ -114,7 +114,13 @@ export function nowPlaying(
   const runs = ({ id }: Game) => Number(id === runningId);
   const comesFirst = ({ id }: Game) => Number(isPicked && id === picked.id);
   return filterGames(games, 'all')
-    .filter((game) => game.playState === 'playing' || runs(game) || open.includes(game.id) || (isStand && comesFirst(game) > 0))
+    .filter(
+      (game) =>
+        game.playState === 'playing' ||
+        runs(game) ||
+        open.includes(game.id) ||
+        (isStand && comesFirst(game) > 0),
+    )
     .sort(
       (a, b) =>
         comesFirst(b) - comesFirst(a) || runs(b) - runs(a) || lastStarted(b).localeCompare(lastStarted(a)),

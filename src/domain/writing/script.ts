@@ -22,10 +22,7 @@ const hook: Outlined = [
   'Hook',
   'What makes someone keep watching? Start with the moment that surprised you.',
 ];
-const verdict: Outlined = [
-  'Verdict',
-  'Who should play it, and who shouldn’t? Say it in one sentence first.',
-];
+const verdict: Outlined = ['Verdict', 'Who should play it, and who shouldn’t? Say it in one sentence first.'];
 const point = 'One thing you want to say, and the moment in the game that shows it.';
 const place = 'What is it, and why does it belong at this place?';
 
@@ -131,7 +128,11 @@ const outlines = {
       ['Ending', 'What nearly made it? What would other people have picked?'],
     ],
   },
-  blank: { label: 'Script', about: 'One empty part', parts: [['Part 1', 'Write it the way you would say it.']] },
+  blank: {
+    label: 'Script',
+    about: 'One empty part',
+    parts: [['Part 1', 'Write it the way you would say it.']],
+  },
 } satisfies Record<string, Outline>;
 
 /** What a script starts as. It only fills in the first parts: every one can be changed later. */
@@ -188,7 +189,13 @@ export function nameForNew(kind: ScriptKind, taken: string[]): string {
 }
 
 /** Names worth offering for another part: first those its own outline has, then the usual ones. */
-export function partIdeas({ kind, parts }: { kind: ScriptKind; parts: Pick<ScriptPart, 'title'>[] }): string[] {
+export function partIdeas({
+  kind,
+  parts,
+}: {
+  kind: ScriptKind;
+  parts: Pick<ScriptPart, 'title'>[];
+}): string[] {
   const points = parts.filter(({ title }) => /^point \d+$/i.test(title)).length;
   const own = kind === 'blank' ? [] : partTitles(kind).filter((title) => !/^point \d+$/i.test(title));
   const all = [...own, ...partTitles('review'), 'Question', `Point ${points + 1}`, 'Other side', 'Ending'];
@@ -273,8 +280,7 @@ export const secondsToSay = (text: string, speed: TalkSpeed): number =>
   Math.round((countWords(text) / talkSpeeds[speed].words) * 60);
 
 /** How many things there are to say: every line with words on it. */
-const countPoints = (text: string): number =>
-  text.split('\n').filter((line) => countWords(line) > 0).length;
+const countPoints = (text: string): number => text.split('\n').filter((line) => countWords(line) > 0).length;
 
 /** Such as 3:36. */
 export const clockOf = (seconds: number): string =>
@@ -284,10 +290,7 @@ export const clockOf = (seconds: number): string =>
 export function sayClock(seconds: number): string {
   const [minutes, rest] = [Math.floor(seconds / 60), seconds % 60];
   const count = (number: number, unit: string) => `${number} ${unit}${number === 1 ? '' : 's'}`;
-  return [
-    minutes > 0 && count(minutes, 'minute'),
-    (rest > 0 || minutes === 0) && count(rest, 'second'),
-  ]
+  return [minutes > 0 && count(minutes, 'minute'), (rest > 0 || minutes === 0) && count(rest, 'second')]
     .filter(Boolean)
     .join(' ');
 }

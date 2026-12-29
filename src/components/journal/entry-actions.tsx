@@ -187,8 +187,9 @@ export function useEntryActions(
                         void attempt(async () => {
                           const { id, goalAt, text } = held;
                           await journal.setGoal(id, !goalAt);
-                          offerUndo(`“${shorten(text)}” is ${goalAt ? 'no goal any more' : 'a goal now'}`, () =>
-                            journal.setGoal(id, Boolean(goalAt), goalAt),
+                          offerUndo(
+                            `“${shorten(text)}” is ${goalAt ? 'no goal any more' : 'a goal now'}`,
+                            () => journal.setGoal(id, Boolean(goalAt), goalAt),
                           );
                         }),
                     },
@@ -213,10 +214,7 @@ export function useEntryActions(
                       label: 'Start over',
                       onPress: () =>
                         void attempt(async () => {
-                          offerUndo(
-                            `Started “${shorten(held.text)}” over`,
-                            await journal.startOver(held.id),
-                          );
+                          offerUndo(`Started “${shorten(held.text)}” over`, await journal.startOver(held.id));
                         }),
                     },
                   ]

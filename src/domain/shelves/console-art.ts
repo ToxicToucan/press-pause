@@ -87,14 +87,20 @@ type ConsoleLook = { isOn: boolean; isLidUp?: boolean };
 
 /** The dots of a console, with its lid up or its lights on. */
 function dotsOf(art: ConsoleArt, { isOn, isLidUp }: ConsoleLook): Dots {
-  const dots: Dots = ((isLidUp && art.open) || art.picture).map((row) => [...row].map((dot) => art.colors[dot] ?? null));
+  const dots: Dots = ((isLidUp && art.open) || art.picture).map((row) =>
+    [...row].map((dot) => art.colors[dot] ?? null),
+  );
   if (!isOn) return dots;
-  const paint = ({ x, y, w, h }: Spot, color: (dx: number, dy: number, was: string | null) => string | null) => {
+  const paint = (
+    { x, y, w, h }: Spot,
+    color: (dx: number, dy: number, was: string | null) => string | null,
+  ) => {
     for (let dy = 0; dy < h; dy++)
       for (let dx = 0; dx < w; dx++)
         if (dots[y + dy]?.[x + dx] !== undefined) dots[y + dy][x + dx] = color(dx, dy, dots[y + dy][x + dx]);
   };
-  for (const light of art.lights) if (light.ring) paint(light, (_x, _y, was) => (was === light.off ? light.on : was));
+  for (const light of art.lights)
+    if (light.ring) paint(light, (_x, _y, was) => (was === light.off ? light.on : was));
   if (art.switch) {
     const { on } = art.switch;
     paint(art.switch, (dx, dy, was) => art.colors[on[dy]?.[dx]] ?? was);

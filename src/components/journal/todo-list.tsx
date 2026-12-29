@@ -1,22 +1,22 @@
 /** To-dos of several games on one page. */
 
-import { useState } from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { useState } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
-import { describeCount } from "@/domain/journal/counter";
-import { checklistOf, wordsOf, type Entry } from "@/domain/journal/entry";
-import type { Game } from "@/domain/games/game";
-import { splitTodos, type FirstTodos, type GameTodos } from "@/domain/journal/todos";
-import { space, useStyles, type Theme } from "@/theme";
-import { useLargeText } from "@/theme/layout";
+import { describeCount } from '@/domain/journal/counter';
+import { checklistOf, wordsOf, type Entry } from '@/domain/journal/entry';
+import type { Game } from '@/domain/games/game';
+import { splitTodos, type FirstTodos, type GameTodos } from '@/domain/journal/todos';
+import { space, useStyles, type Theme } from '@/theme';
+import { useLargeText } from '@/theme/layout';
 
-import { AppText } from "@/components/ui/app-text";
-import { Button } from "@/components/ui/button";
-import { Check } from "@/components/ui/check-row";
-import { Cover } from "@/components/pictures/cover";
-import { useHeld } from "@/components/touch/feel";
-import { openGame } from "@/components/library/game-card";
-import { openRead } from "./world-links";
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Check } from '@/components/ui/check-row';
+import { Cover } from '@/components/pictures/cover';
+import { useHeld } from '@/components/touch/feel';
+import { openGame } from '@/components/library/game-card';
+import { openRead } from './world-links';
 
 /** What can be done to any of them, by whoever shows the page. */
 type TodoActions = {
@@ -29,53 +29,40 @@ type TodoActions = {
 function aboutOf({ goalAt, pinned, place, steps, hidden }: Entry): string {
   const list = checklistOf(steps);
   return [
-    goalAt && "Goal",
-    pinned && "Pinned",
+    goalAt && 'Goal',
+    pinned && 'Pinned',
     list && `${list.done} of ${list.total} steps`,
     place,
-    hidden.length > 0 && "Something hidden",
+    hidden.length > 0 && 'Something hidden',
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(' · ');
 }
 
 /** One to-do in the list. */
-function TodoRow({
-  todo,
-  isFirst,
-  ...on
-}: TodoActions & { todo: Entry; isFirst: boolean }) {
+function TodoRow({ todo, isFirst, ...on }: TodoActions & { todo: Entry; isFirst: boolean }) {
   const styles = useStyles(makeStyles);
   const held = useHeld(() => on.onHold(todo));
-  const words = wordsOf(todo).replace(/\n\s*\n/g, "\n");
+  const words = wordsOf(todo).replace(/\n\s*\n/g, '\n');
   const about = aboutOf(todo);
   const { counter } = todo;
   const isDone = Boolean(todo.doneAt);
   const count = counter.count === null ? null : describeCount(counter);
   return (
     <Animated.View style={[styles.row, !isFirst && styles.line, held.style]}>
-      <Check
-        done={isDone}
-        label={`Finished: ${words}`}
-        onPress={() => on.onToggle(todo)}
-      />
+      <Check done={isDone} label={`Finished: ${words}`} onPress={() => on.onToggle(todo)} />
       <View style={styles.fill}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={[words, count, about].filter(Boolean).join(". ")}
+          accessibilityLabel={[words, count, about].filter(Boolean).join('. ')}
           accessibilityHint="Opens it to read, hear or change"
           onPress={() => openRead({ id: todo.gameId, entry: todo.id })}
           onLongPress={held.hold}
-          style={({ pressed }) => [styles.words, pressed && styles.pressed]}
-        >
-          <AppText
-            numberOfLines={3}
-            tone={isDone ? "textMuted" : "text"}
-            style={isDone && styles.done}
-          >
+          style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
+          <AppText numberOfLines={3} tone={isDone ? 'textMuted' : 'text'} style={isDone && styles.done}>
             {words}
           </AppText>
-          {about !== "" && <AppText variant="small">{about}</AppText>}
+          {about !== '' && <AppText variant="small">{about}</AppText>}
         </Pressable>
         {count !== null && (
           <View style={styles.count}>
@@ -96,8 +83,7 @@ function TodoRow({
         accessibilityRole="button"
         accessibilityLabel={`More actions for ${words}`}
         onPress={() => on.onHold(todo)}
-        style={({ pressed }) => [styles.more, pressed && styles.pressed]}
-      >
+        style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
         <AppText variant="control" tone="textMuted">
           ...
         </AppText>
@@ -134,19 +120,15 @@ export function TodoList({
             accessibilityRole="button"
             accessibilityState={{ expanded: showsAll }}
             onPress={() => setShowsAll(!showsAll)}
-            style={styles.link}
-          >
-            <AppText tone="link">
-              {showsAll ? "Show fewer" : `${others.length} more`}
-            </AppText>
+            style={styles.link}>
+            <AppText tone="link">{showsAll ? 'Show fewer' : `${others.length} more`}</AppText>
           </Pressable>
         )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={end.hint}
           onPress={end.onPress}
-          style={styles.link}
-        >
+          style={styles.link}>
           <AppText tone="link">{end.label}</AppText>
         </Pressable>
       </View>
@@ -155,13 +137,7 @@ export function TodoList({
 }
 
 /** The cover beside the to-dos. It opens the game, and large letters need its room. */
-export function CoverBeside({
-  game,
-  children,
-}: {
-  game: Game;
-  children: React.ReactNode;
-}) {
+export function CoverBeside({ game, children }: { game: Game; children: React.ReactNode }) {
   const styles = useStyles(makeStyles);
   const isLarge = useLargeText();
   if (isLarge) return children;
@@ -171,8 +147,7 @@ export function CoverBeside({
         accessibilityRole="button"
         accessibilityLabel={`Open ${game.title}`}
         onPress={() => openGame(game.id)}
-        style={({ pressed }) => [styles.cover, pressed && styles.pressed]}
-      >
+        style={({ pressed }) => [styles.cover, pressed && styles.pressed]}>
         <Cover game={game} />
       </Pressable>
       <View style={styles.fill}>{children}</View>
@@ -205,22 +180,15 @@ export function WaitingGames({
               accessibilityRole="button"
               accessibilityState={{ expanded: isOpen }}
               accessibilityLabel={`${game.title}, ${describe(game)}`}
-              onPress={() =>
-                setOpen(
-                  isOpen
-                    ? open.filter((id) => id !== game.id)
-                    : [...open, game.id],
-                )
-              }
-              style={({ pressed }) => [styles.game, pressed && styles.pressed]}
-            >
+              onPress={() => setOpen(isOpen ? open.filter((id) => id !== game.id) : [...open, game.id])}
+              style={({ pressed }) => [styles.game, pressed && styles.pressed]}>
               {mark(game)}
               <View style={styles.fill}>
                 <AppText numberOfLines={2}>{game.title}</AppText>
                 <AppText variant="small">{describe(game)}</AppText>
               </View>
               <AppText variant="control" tone="textMuted">
-                {isOpen ? "-" : "+"}
+                {isOpen ? '-' : '+'}
               </AppText>
             </Pressable>
             {isOpen && (
@@ -228,7 +196,7 @@ export function WaitingGames({
                 todos={todos}
                 first={first}
                 end={{
-                  label: "Open game",
+                  label: 'Open game',
                   hint: `Open ${game.title}`,
                   onPress: () => openGame(game.id),
                 }}
@@ -245,19 +213,19 @@ export function WaitingGames({
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     fill: { flex: 1 },
-    beside: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
+    beside: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
     cover: { width: 52, paddingTop: space.xs },
-    row: { flexDirection: "row" },
+    row: { flexDirection: 'row' },
     line: { borderTopWidth: 1, borderColor: colors.panelLine },
     words: {
       minHeight: 48,
-      justifyContent: "center",
+      justifyContent: 'center',
       paddingVertical: space.sm,
     },
-    done: { textDecorationLine: "line-through" },
+    done: { textDecorationLine: 'line-through' },
     count: {
-      flexDirection: "row",
-      alignItems: "center",
+      flexDirection: 'row',
+      alignItems: 'center',
       gap: space.sm,
       paddingBottom: space.sm,
     },
@@ -265,20 +233,20 @@ const makeStyles = ({ colors }: Theme) =>
     more: {
       width: 40,
       height: 44,
-      alignItems: "flex-end",
-      justifyContent: "center",
+      alignItems: 'flex-end',
+      justifyContent: 'center',
     },
     end: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      flexWrap: "wrap",
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
       columnGap: space.md,
     },
-    link: { minHeight: 44, justifyContent: "center" },
+    link: { minHeight: 44, justifyContent: 'center' },
     game: {
       minHeight: 52,
-      flexDirection: "row",
-      alignItems: "center",
+      flexDirection: 'row',
+      alignItems: 'center',
       gap: space.sm,
       paddingVertical: space.xs,
     },

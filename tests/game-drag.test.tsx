@@ -161,9 +161,19 @@ it('moves a game for VoiceOver, sorts by Custom from then on, and can undo both'
 it('keeps the page where it is when the shelf above the one a game was put on goes away', () => {
   const dragger = new GameDragger();
   let y = 500;
-  const row = { getBoundingClientRect: () => ({ x: 0, y, width: 400, height: 150 }) } as unknown as ViewInstance;
+  const row = {
+    getBoundingClientRect: () => ({ x: 0, y, width: 400, height: 150 }),
+  } as unknown as ViewInstance;
   const scrollBy = jest.fn();
-  dragger.serve({ onDrop: jest.fn(), onStay: jest.fn(), canPlace: () => true, scrollBy, isThere: () => true, top: () => null, toBin: () => ({ label: 'Delete', onDrop: jest.fn() }) });
+  dragger.serve({
+    onDrop: jest.fn(),
+    onStay: jest.fn(),
+    canPlace: () => true,
+    scrollBy,
+    isThere: () => true,
+    top: () => null,
+    toBin: () => ({ label: 'Delete', onDrop: jest.fn() }),
+  });
   dragger.addArea('onHold', 'row', row);
   const game = { id: 'a' } as GameDrop['game'];
   const land = (from: GameDrop['from'], to: number) => {
@@ -181,14 +191,24 @@ it('keeps the page where it is when the shelf above the one a game was put on go
 
 it('buzzes lightly for each step of moving a box, and slides a shelf once the box touches its side', () => {
   jest.useFakeTimers();
-  const felt = () => jest.mocked(buzz).mock.calls.splice(0).map(([kind]) => kind);
+  const felt = () =>
+    jest
+      .mocked(buzz)
+      .mock.calls.splice(0)
+      .map(([kind]) => kind);
   felt();
   const at = (pageX: number, pageY: number) =>
     ({ nativeEvent: { pageX, pageY, touches: [{ pageX, pageY }] } }) as unknown as GestureResponderEvent;
   const view = (x: number, y: number, width: number, height: number) =>
     ({ getBoundingClientRect: () => ({ x, y, width, height }) }) as unknown as ViewInstance;
   const dragger = new GameDragger();
-  dragger.serve({ onDrop: jest.fn(), onStay: jest.fn(), canPlace: () => true, scrollBy: jest.fn(), toBin: () => ({ label: 'Delete', onDrop: jest.fn() }) });
+  dragger.serve({
+    onDrop: jest.fn(),
+    onStay: jest.fn(),
+    canPlace: () => true,
+    scrollBy: jest.fn(),
+    toBin: () => ({ label: 'Delete', onDrop: jest.fn() }),
+  });
   const game = { id: 'a' } as GameDrop['game'];
   dragger.addCard('playing', 'a', view(150, 240, 90, 120));
   dragger.addArea('playing', 'row', view(0, 240, 400, 150));
@@ -257,7 +277,12 @@ it('takes every selected box along as soon as the finger moves, and lands them o
   dragger.addArea('beaten', 'row', view(0, 500));
   const landed: string[] = [];
   dragger.addPlanner('beaten', {
-    plan: (held) => ({ seats: held.map((_, index) => ({ x: index * 100, level: 0, up: 0 })), spot: null, shifts: {}, apart: false }),
+    plan: (held) => ({
+      seats: held.map((_, index) => ({ x: index * 100, level: 0, up: 0 })),
+      spot: null,
+      shifts: {},
+      apart: false,
+    }),
     leave: () => ({}),
     poseOf: () => 'cover',
     show: () => undefined,
@@ -328,7 +353,9 @@ it('sends a game back to its shelf by itself after Undo, and no others', () => {
   dragger.addBox('beaten/moved', null);
   put('playing', 'moved', 100);
   dragger.settle(undefined);
-  expect(dragger.get().trips).toMatchObject([{ id: 'moved', shelf: 'playing', at: { y: 400 }, to: { x: 40, y: 150 } }]);
+  expect(dragger.get().trips).toMatchObject([
+    { id: 'moved', shelf: 'playing', at: { y: 400 }, to: { x: 40, y: 150 } },
+  ]);
   // Its shelf still makes room.
   dragger.addCard('playing', 'moved', view(120));
   jest.advanceTimersByTime(100);
@@ -354,12 +381,22 @@ it('moves only the page or only the shelf in a corner', () => {
     ({ getBoundingClientRect: () => ({ x, y, width, height }) }) as unknown as ViewInstance;
   const [scrollBy, slideBy] = [jest.fn(), jest.fn()];
   const dragger = new GameDragger();
-  dragger.serve({ onDrop: jest.fn(), onStay: jest.fn(), canPlace: () => true, scrollBy, top: () => 200, toBin: () => ({ label: 'Delete', onDrop: jest.fn() }) });
+  dragger.serve({
+    onDrop: jest.fn(),
+    onStay: jest.fn(),
+    canPlace: () => true,
+    scrollBy,
+    top: () => 200,
+    toBin: () => ({ label: 'Delete', onDrop: jest.fn() }),
+  });
   dragger.addCard('playing', 'a', view(100, 300, 90, 120));
   dragger.addArea('playing', 'row', view(0, 180, 400, 300));
   dragger.addShelf('playing', slideBy);
   dragger.touch(at(145, 360));
-  dragger.lift({ id: 'a' } as GameDrop['game'], 'playing', { size: { width: 90, height: 120, depth: 34 }, pose: 'cover' } as never);
+  dragger.lift({ id: 'a' } as GameDrop['game'], 'playing', {
+    size: { width: 90, height: 120, depth: 34 },
+    pose: 'cover',
+  } as never);
   // A little over the top, and far over the side.
   dragger.move(at(395, 250));
   jest.advanceTimersByTime(300);
@@ -379,11 +416,19 @@ it('moves only the page or only the shelf in a corner', () => {
 it('slides a shelf back and forth without having to pick the box up again', () => {
   jest.useFakeTimers();
   const at = (pageX: number) =>
-    ({ nativeEvent: { pageX, pageY: 300, touches: [{ pageX, pageY: 300 }] } }) as unknown as GestureResponderEvent;
+    ({
+      nativeEvent: { pageX, pageY: 300, touches: [{ pageX, pageY: 300 }] },
+    }) as unknown as GestureResponderEvent;
   const view = (x: number, width: number) =>
     ({ getBoundingClientRect: () => ({ x, y: 240, width, height: 120 }) }) as unknown as ViewInstance;
   const dragger = new GameDragger();
-  dragger.serve({ onDrop: jest.fn(), onStay: jest.fn(), canPlace: () => true, scrollBy: jest.fn(), toBin: () => ({ label: 'Delete', onDrop: jest.fn() }) });
+  dragger.serve({
+    onDrop: jest.fn(),
+    onStay: jest.fn(),
+    canPlace: () => true,
+    scrollBy: jest.fn(),
+    toBin: () => ({ label: 'Delete', onDrop: jest.fn() }),
+  });
   const game = { id: 'a' } as GameDrop['game'];
   // It stands against the left side already.
   dragger.addCard('playing', 'a', view(-5, 90));
@@ -391,10 +436,21 @@ it('slides a shelf back and forth without having to pick the box up again', () =
   const steps: number[] = [];
   dragger.addShelf('playing', (by) => steps.push(by));
   const plan = jest.fn((_: unknown, __: unknown, { x }: { x: number }) => ({
-    seats: [{ x: x > 240 ? 300 : 100, level: 0, up: 0 }], apart: false, spot: { id: 'b', side: x > 240 ? 'after' : 'before' }, shifts: {},
+    seats: [{ x: x > 240 ? 300 : 100, level: 0, up: 0 }],
+    apart: false,
+    spot: { id: 'b', side: x > 240 ? 'after' : 'before' },
+    shifts: {},
   }));
-  dragger.addPlanner('playing', { plan, leave: () => ({}), poseOf: () => 'cover',
-    show: () => undefined, onLift: jest.fn(), still: jest.fn(), spotOf: () => null, onLand: jest.fn() } as unknown as Parameters<GameDragger['addPlanner']>[1]);
+  dragger.addPlanner('playing', {
+    plan,
+    leave: () => ({}),
+    poseOf: () => 'cover',
+    show: () => undefined,
+    onLift: jest.fn(),
+    still: jest.fn(),
+    spotOf: () => null,
+    onLand: jest.fn(),
+  } as unknown as Parameters<GameDragger['addPlanner']>[1]);
   const slid = () => {
     jest.advanceTimersByTime(300);
     return steps.splice(0);
@@ -433,7 +489,9 @@ it('slides a shelf back and forth without having to pick the box up again', () =
 it('waits for a finger to be still before it picks up, so a slow swipe takes nothing along', () => {
   jest.useFakeTimers();
   const at = (pageX: number) =>
-    ({ nativeEvent: { pageX, pageY: 300, touches: [{ pageX, pageY: 300 }] } }) as unknown as GestureResponderEvent;
+    ({
+      nativeEvent: { pageX, pageY: 300, touches: [{ pageX, pageY: 300 }] },
+    }) as unknown as GestureResponderEvent;
   const dragger = new GameDragger();
   const [pickUp, onBrief] = [jest.fn(), jest.fn()];
   dragger.touch(at(100));
@@ -470,7 +528,11 @@ it('adds up its steps, because iOS says where a list is only later, and stops at
   jest.useFakeTimers();
   const scroll = new SteadyScroll('x');
   const report = (x: number) =>
-    scroll.seen({ contentOffset: { x, y: 0 }, contentSize: { width: 1000, height: 100 }, layoutMeasurement: { width: 400, height: 100 } });
+    scroll.seen({
+      contentOffset: { x, y: 0 },
+      contentSize: { width: 1000, height: 100 },
+      layoutMeasurement: { width: 400, height: 100 },
+    });
   jest.advanceTimersByTime(1000);
   report(500);
   expect(scroll.by(40)).toBe(540);
@@ -495,7 +557,14 @@ it('takes one back that is let go too soon, and turns the one in the hand', () =
     ({ getBoundingClientRect: () => ({ x, y, width, height: 120 }) }) as unknown as ViewInstance;
   const dragger = new GameDragger();
   const [onDrop, onMissed] = [jest.fn(), jest.fn()];
-  dragger.serve({ onDrop, onMissed, onStay: jest.fn(), canPlace: () => true, scrollBy: jest.fn(), toBin: () => ({ label: 'Delete', onDrop: jest.fn() }) });
+  dragger.serve({
+    onDrop,
+    onMissed,
+    onStay: jest.fn(),
+    canPlace: () => true,
+    scrollBy: jest.fn(),
+    toBin: () => ({ label: 'Delete', onDrop: jest.fn() }),
+  });
   const box = { looks: {}, size: { width: 90, height: 120, depth: 34 }, pose: 'cover' } as never;
   const game = { id: 'a', playState: 'playing' } as GameDrop['game'];
   dragger.addCard('playing', 'a', view(0, 300));
@@ -532,8 +601,17 @@ it('adds a game to a collection whose name it is held over, and leaves it where 
     ({ getBoundingClientRect: () => ({ x, y, width, height }) }) as unknown as ViewInstance;
   const dragger = new GameDragger();
   const [onDrop, onNamed, scrollBy] = [jest.fn(), jest.fn(), jest.fn()];
-  const nameFor = (_: unknown, id: string) => (id === 'all' ? null : { label: 'RPGs', isIn: id === 'in:has' });
-  dragger.serve({ onDrop, onNamed, nameFor, onStay: jest.fn(), canPlace: () => true, scrollBy, toBin: () => ({ label: 'Delete', onDrop: jest.fn() }) });
+  const nameFor = (_: unknown, id: string) =>
+    id === 'all' ? null : { label: 'RPGs', isIn: id === 'in:has' };
+  dragger.serve({
+    onDrop,
+    onNamed,
+    nameFor,
+    onStay: jest.fn(),
+    canPlace: () => true,
+    scrollBy,
+    toBin: () => ({ label: 'Delete', onDrop: jest.fn() }),
+  });
   const box = { looks: {}, size: { width: 90, height: 120, depth: 34 }, pose: 'cover' } as never;
   const game = { id: 'a', playState: 'playing' } as GameDrop['game'];
   dragger.addCard('playing', 'a', view(0, 300));

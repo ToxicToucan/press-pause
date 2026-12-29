@@ -12,7 +12,13 @@ import { Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Panes } from '@/components/page/panes';
 import { Screen } from '@/components/page/screen';
-import { backTo, openBoard, openPeople, writeConnection, writePerson } from '@/components/journal/world-links';
+import {
+  backTo,
+  openBoard,
+  openPeople,
+  writeConnection,
+  writePerson,
+} from '@/components/journal/world-links';
 import { recordStep } from '@/state/board-history';
 import { useJournal } from '@/state/journal-context';
 import { useBoard, useConnections, usePeople } from '@/state/records';

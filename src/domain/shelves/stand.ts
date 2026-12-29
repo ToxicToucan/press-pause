@@ -64,7 +64,8 @@ export function pieceOf({ game, goes, sticks, shown }: ConsoleArt, dot: number, 
   const shape = isDisc ? 1 : game.height / game.width;
   const width = isDisc
     ? (caseWidth * 0.74 * game.width) / 118
-    : Math.min(goes.w * dot * 0.94, (caseWidth * 0.72) / Math.max(1, shape)) * clamp(game.width / 57, 0.62, 1);
+    : Math.min(goes.w * dot * 0.94, (caseWidth * 0.72) / Math.max(1, shape)) *
+      clamp(game.width / 57, 0.62, 1);
   const height = width * shape;
   return { isDisc, width, height, stick: goes.how === 'slot' && !shown ? Math.min(height, sticks * dot) : 0 };
 }
@@ -92,17 +93,26 @@ export function wirePaths({ dot, consoleX, consoleWidth, monitorX }: StandLayout
     const end = left + x;
     const floor = 2 - at;
     const points = [
-      [0, 7 - at], [end * 0.25, 4 - at], [Math.max(1, end * 0.45), floor],
-      [end - 3, floor], [end, floor + 1], [end, jackUp],
+      [0, 7 - at],
+      [end * 0.25, 4 - at],
+      [Math.max(1, end * 0.45), floor],
+      [end - 3, floor],
+      [end, floor + 1],
+      [end, jackUp],
     ];
     points.slice(1).forEach(([toX, toUp], index) => {
       const [fromX, fromUp] = points[index];
       const steps = Math.ceil(Math.max(Math.abs(toX - fromX), Math.abs(toUp - fromUp)) * 2) || 1;
       for (let step = 0; step <= steps; step++)
-        put(Math.round(fromX + ((toX - fromX) * step) / steps), Math.round(fromUp + ((toUp - fromUp) * step) / steps), color);
+        put(
+          Math.round(fromX + ((toX - fromX) * step) / steps),
+          Math.round(fromUp + ((toUp - fromUp) * step) / steps),
+          color,
+        );
     });
     for (let dx = -1; dx <= 1; dx++)
-      for (let up = -1; up <= 1; up++) put(end + dx, jackUp + up, dx === 1 || (up === -1 && dx !== 0) ? plug : color);
+      for (let up = -1; up <= 1; up++)
+        put(end + dx, jackUp + up, dx === 1 || (up === -1 && dx !== 0) ? plug : color);
   });
   return { x: from * dot, wide, high, paths: pathsOf(dots) };
 }
@@ -112,11 +122,21 @@ const monitorPaths = new Map<boolean, ReturnType<typeof pathsOf>>();
 export function monitorOf(isOn: boolean) {
   const known = monitorPaths.get(isOn);
   if (known) return known;
-  const dots: Dots = Array.from({ length: monitor.high }, () => Array.from({ length: monitor.wide }, () => null));
+  const dots: Dots = Array.from({ length: monitor.high }, () =>
+    Array.from({ length: monitor.wide }, () => null),
+  );
   const box = (color: string, x: number, y: number, w: number, h: number) => {
     for (let row = y; row < y + h; row++) dots[row].fill(color, x, x + w);
   };
-  const [line, lit, beige, shade, deep, dark, black] = ['#2a251f', '#e9dfc4', '#d3c6a5', '#b0a282', '#8f8367', '#3b352f', plug];
+  const [line, lit, beige, shade, deep, dark, black] = [
+    '#2a251f',
+    '#e9dfc4',
+    '#d3c6a5',
+    '#b0a282',
+    '#8f8367',
+    '#3b352f',
+    plug,
+  ];
   // Its top, seen a little from above.
   box(line, 3, 0, 42, 1);
   for (let row = 1; row < 5; row++) {

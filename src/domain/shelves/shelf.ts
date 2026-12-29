@@ -21,7 +21,10 @@ export const onShelf = (placements: Placement[], shelf: string): Map<string, Pla
   new Map(placements.filter((placement) => placement.shelf === shelf).map((each) => [each.id, each]));
 
 /** The player's order. What was put on the shelf since then comes first, so it isn't missed. */
-export function byPlacement<T extends { id: string }>(items: T[], placed: ReadonlyMap<string, Placement>): T[] {
+export function byPlacement<T extends { id: string }>(
+  items: T[],
+  placed: ReadonlyMap<string, Placement>,
+): T[] {
   const place = ({ id }: T) => placed.get(id)?.position ?? 0;
   return [...items].sort((a, b) => place(a) - place(b));
 }

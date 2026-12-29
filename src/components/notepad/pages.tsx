@@ -33,7 +33,17 @@ import {
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useScriptChoices, useScripts } from '@/state/preferences';
-import { useEntries, useGame, useInbox, useNotes, useOwnTabs, usePeople, usePlaces, useRevealed, useScript } from '@/state/records';
+import {
+  useEntries,
+  useGame,
+  useInbox,
+  useNotes,
+  useOwnTabs,
+  usePeople,
+  usePlaces,
+  useRevealed,
+  useScript,
+} from '@/state/records';
 import { holdPage } from '@/state/files/vault';
 import type { WrittenPage } from '@/storage/pages';
 import { space } from '@/theme';
@@ -489,7 +499,13 @@ function LinkedFrom({
   const isOn = useScripts();
   const scripts = useScript(gameId)?.scripts;
   const from = useMemo(
-    () => linkedFrom({ kind: ofKind, id: ofId }, records, notes ?? '', isOn ? scripts?.flatMap(({ parts }) => parts) : undefined),
+    () =>
+      linkedFrom(
+        { kind: ofKind, id: ofId },
+        records,
+        notes ?? '',
+        isOn ? scripts?.flatMap(({ parts }) => parts) : undefined,
+      ),
     [ofKind, ofId, records, notes, isOn, scripts],
   );
   if (from.length === 0) return null;

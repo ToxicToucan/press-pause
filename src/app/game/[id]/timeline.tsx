@@ -203,7 +203,9 @@ export default function TimelineScreen() {
         onScroll={onScroll}
         top={
           <>
-            <BackLink onPress={() => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }))} />
+            <BackLink
+              onPress={() => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }))}
+            />
             <View style={styles.top}>
               <View style={styles.title}>
                 <AppText variant="screenTitle">Timeline</AppText>

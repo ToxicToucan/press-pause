@@ -135,7 +135,9 @@ const tellers: Record<
   review: (row) => ({
     title: titleOf(row.text!),
     about: `${
-      Object.hasOwn(thoughtKinds, row.kind!) ? thoughtKinds[row.kind as keyof typeof thoughtKinds] : 'Thoughts'
+      Object.hasOwn(thoughtKinds, row.kind!)
+        ? thoughtKinds[row.kind as keyof typeof thoughtKinds]
+        : 'Thoughts'
     }, ${formatDate(row.day!)}`,
     isHidden: false,
     texts: [{ label: null, text: row.text! }],
@@ -239,7 +241,9 @@ async function readNotes(
   // What was deleted isn't there until it comes back.
   return rows.flatMap(({ id, part_id: partId, source, source_id: sourceId, is_used: used }) => {
     const words = told.get(`${source}/${sourceId}`);
-    return words ? [{ ...words, pictureId: words.pictureId ?? null, id, partId, source, sourceId, isUsed: used === 1 }] : [];
+    return words
+      ? [{ ...words, pictureId: words.pictureId ?? null, id, partId, source, sourceId, isUsed: used === 1 }]
+      : [];
   });
 }
 
@@ -401,7 +405,8 @@ export function createScriptRepository(db: Database, { now, newId }: RecordTools
     /** The parts in this order. One that isn't named keeps its place. */
     orderParts: (ids: string[]): Promise<void> =>
       db.transaction(async (sql) => {
-        for (const [index, id] of ids.entries()) await touch(sql, 'script_parts', `position = ${index + 1}`, id);
+        for (const [index, id] of ids.entries())
+          await touch(sql, 'script_parts', `position = ${index + 1}`, id);
       }),
     /** Its notes wait with the others until it comes back. */
     removePart: (id: string): Promise<void> =>

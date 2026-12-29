@@ -32,7 +32,15 @@ import {
 import type { TourStep } from '@/domain/app/tour';
 import { useJournal } from '@/state/journal-context';
 import { useScripts } from '@/state/preferences';
-import { useAchievements, useEntries, useOwnTabs, usePeople, useMaps, usePlaces, useScript } from '@/state/records';
+import {
+  useAchievements,
+  useEntries,
+  useOwnTabs,
+  usePeople,
+  useMaps,
+  usePlaces,
+  useScript,
+} from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 

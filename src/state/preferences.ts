@@ -59,7 +59,8 @@ const savedLibraryView = async (journal: Journal): Promise<LibraryView> =>
 
 export const useLibraryView = () => useKept(savedLibraryView);
 
-export const savedLibrarySort = async (journal: Journal) => toLibrarySort(await journal.settings.get('librarySort'));
+export const savedLibrarySort = async (journal: Journal) =>
+  toLibrarySort(await journal.settings.get('librarySort'));
 
 export const useLibrarySort = () => useKept(savedLibrarySort);
 

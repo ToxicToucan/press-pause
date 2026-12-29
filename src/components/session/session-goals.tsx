@@ -69,7 +69,9 @@ export function GoalsBox({ gameId }: { gameId: string }) {
   const lingering = useLingering(entries ?? []);
   if (!entries || !time) return null;
   const current = goalsOf(entries, time.sitting?.startedAt);
-  const goals = goalsOf(entries, '').filter(({ id }) => lingering.includes(id) || current.some((one) => one.id === id));
+  const goals = goalsOf(entries, '').filter(
+    ({ id }) => lingering.includes(id) || current.some((one) => one.id === id),
+  );
   const add = () => openGoals(gameId);
   return (
     <Panel

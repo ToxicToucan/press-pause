@@ -136,7 +136,9 @@ it('keeps an emptied note when the app is left, and lets the player write on', a
   const listen = jest.spyOn(AppState, 'addEventListener');
   listen.mockClear();
   const turn = (state: AppStateStatus) =>
-    act(async () => listen.mock.calls.forEach(([, listener]) => (listener as (to: AppStateStatus) => void)(state)));
+    act(async () =>
+      listen.mock.calls.forEach(([, listener]) => (listener as (to: AppStateStatus) => void)(state)),
+    );
   let entry = '';
   await start(
     async (journal, gameId) => {
@@ -198,7 +200,8 @@ it('goes back to Home, or to the game whose page was opened from there', async (
 });
 
 it('reads a page aloud, with pause, back and forward while it does', async () => {
-  const text = '# Plan\nOil the **lamp** before the long night, and leave the mill open for those who come after.';
+  const text =
+    '# Plan\nOil the **lamp** before the long night, and leave the mill open for those who come after.';
   await start(
     async (journal, gameId) => {
       const { id } = await journal.entries.add({ gameId, kind: 'note', text });

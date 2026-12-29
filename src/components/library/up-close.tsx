@@ -68,7 +68,10 @@ type Out = {
 const aboutBin = ({ title }: Game, { label, onDrop }: NonNullable<Binning>): AboutBin => ({
   label,
   ...(label === 'Delete'
-    ? { title: `Delete ${title}?`, words: 'Its notes, photos and time go with it. You can undo it right after.' }
+    ? {
+        title: `Delete ${title}?`,
+        words: 'Its notes, photos and time go with it. You can undo it right after.',
+      }
     : { title: `Take ${title} out?`, words: 'It stays in your library.' }),
   onConfirm: onDrop,
 });
@@ -131,7 +134,10 @@ export function useUpClose({ dragger, games, ...props }: Props) {
       const before = now.find((one) => one.id === id);
       // Another one that is out goes back meanwhile.
       const others = now.filter((one) => one.id !== id).map(back);
-      return [...others, { id, shelf: before?.shelf ?? shelf, home: null, view: 'front', born, casing: null }];
+      return [
+        ...others,
+        { id, shelf: before?.shelf ?? shelf, home: null, view: 'front', born, casing: null },
+      ];
     });
   /** Its page is on its way. A tap can bring it before the case is open, and then the case must not do it again. */
   const inside = useRef(new Set<string>());
@@ -167,7 +173,8 @@ export function useUpClose({ dragger, games, ...props }: Props) {
             out={one}
             onGoIn={
               props.onConsole &&
-              ((from, isStraight) => props.onConsole?.(game, from, { isStraight, onTaken: () => drop(one.id) }))
+              ((from, isStraight) =>
+                props.onConsole?.(game, from, { isStraight, onTaken: () => drop(one.id) }))
             }
             onBeside={(next) => {
               const shelf = shelfOf(one, game);
@@ -176,7 +183,9 @@ export function useUpClose({ dragger, games, ...props }: Props) {
               requestAnimationFrame(() => bring(next, shelf, { at: { x: 0, y: 0 }, time: 0 }));
             }}
             onView={(view) => show(one.id, view)}
-            onClose={() => !one.casing && setOut(out.map((other) => (other.id === one.id ? back(other) : other)))}
+            onClose={() =>
+              !one.casing && setOut(out.map((other) => (other.id === one.id ? back(other) : other)))
+            }
             onOpen={() => {
               inside.current.delete(one.id);
               if (isStill()) return goIn(one.id);
@@ -224,7 +233,24 @@ type OneProps = Omit<Props, 'games' | 'onConsole'> & {
 };
 
 /** One box while it is up close, from coming off its shelf to going back. */
-function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onGoIn, onBeside, onView, onClose, onOpen, onStraight, onOpened, onShut, onGone }: OneProps) {
+function UpClose({
+  dragger,
+  game,
+  out,
+  width,
+  poseOn,
+  rowOn,
+  onMenu,
+  onGoIn,
+  onBeside,
+  onView,
+  onClose,
+  onOpen,
+  onStraight,
+  onOpened,
+  onShut,
+  onGone,
+}: OneProps) {
   const { id } = game;
   const looks = useLooks(game);
   // The colors of a photo are read once and kept with it.
@@ -277,7 +303,10 @@ function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onGoIn, onB
   const [isDrawn, setIsDrawn] = useState(false);
   useEffect(() => {
     // Not in the way of its first moves, and soon enough for a second tap.
-    const timer = setTimeout(() => startTransition(() => setIsDrawn(true)), view === 'back' ? 0 : twiceMs / 2);
+    const timer = setTimeout(
+      () => startTransition(() => setIsDrawn(true)),
+      view === 'back' ? 0 : twiceMs / 2,
+    );
     return () => clearTimeout(timer);
   }, [view]);
   const isGoing = home !== null;
@@ -287,12 +316,19 @@ function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onGoIn, onB
     insets.left + (page.width - insets.left - insets.right - near.width) / 2,
     insets.top + (page.height - insets.top - insets.bottom - near.height) / 2,
   ];
-  const held = Math.max(1.2, Math.min((near.height - around.height) / size.height, (near.width - around.width) / (size.width * 1.16)));
+  const held = Math.max(
+    1.2,
+    Math.min((near.height - around.height) / size.height, (near.width - around.width) / (size.width * 1.16)),
+  );
   const heldUp = {
     middle: { x: x + near.width / 2, y: y + (around.top + near.height - around.bottom) / 2 },
     size: held,
     // With room for the lid beside it.
-    openSize: Math.min(held, (near.width - 30) / (size.width * 1.95), (near.height - around.top - around.bottom) / tallOpen(size)),
+    openSize: Math.min(
+      held,
+      (near.width - 30) / (size.width * 1.95),
+      (near.height - around.top - around.bottom) / tallOpen(size),
+    ),
   };
   const row = isFront ? rowOn(shelf) : [];
   const spot = row.findIndex((one) => one.id === id);
@@ -305,7 +341,12 @@ function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onGoIn, onB
     const [wide, high] = [size.width * by, size.height * by];
     return {
       isOpen: isLidUp,
-      rect: { x: page.x + heldUp.middle.x - wide / 2, y: page.y + heldUp.middle.y - high / 2, width: wide, height: high },
+      rect: {
+        x: page.x + heldUp.middle.x - wide / 2,
+        y: page.y + heldUp.middle.y - high / 2,
+        width: wide,
+        height: high,
+      },
     };
   };
   const turning = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -373,7 +414,10 @@ function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onGoIn, onB
         home={home && { x: home.x - page.x, y: home.y - page.y }}
         onHome={land}
         shade={(dark) => (
-          <Moving.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000000' }, dark]} />
+          <Moving.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { backgroundColor: '#000000' }, dark]}
+          />
         )}>
         {isDrawn ? (
           <ThemeContext value={backTheme}>

@@ -100,7 +100,11 @@ export type GameStatus = {
 /** The pictures of a game, as codes from picture.ts. */
 export type GamePictures = Pick<Game, 'cover' | 'banner' | 'spine'>;
 /** All of them as they are now, for Undo. */
-export const picturesOf = ({ cover, banner, spine }: GamePictures): GamePictures => ({ cover, banner, spine });
+export const picturesOf = ({ cover, banner, spine }: GamePictures): GamePictures => ({
+  cover,
+  banner,
+  spine,
+});
 
 export type Game = GameDetails &
   GameStatus & {

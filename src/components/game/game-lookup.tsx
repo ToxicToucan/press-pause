@@ -61,7 +61,9 @@ export function GameLookup({ words, onPick }: Props) {
         <Pressable
           key={game.id}
           accessibilityRole="button"
-          accessibilityLabel={[game.title, describeOtherTitle(game), describeFound(game)].filter(Boolean).join(', ')}
+          accessibilityLabel={[game.title, describeOtherTitle(game), describeFound(game)]
+            .filter(Boolean)
+            .join(', ')}
           accessibilityHint="Fills in the details"
           onPress={() => {
             setAnswer(undefined);

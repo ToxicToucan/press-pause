@@ -1,6 +1,13 @@
 /** One rating, however it is typed: stars, out of 10 or out of 100. */
 import { toParts } from '@/domain/games/review';
-import { describePercent, describeStars, numberIn, parseRating, rate, type Scale } from '@/domain/games/score';
+import {
+  describePercent,
+  describeStars,
+  numberIn,
+  parseRating,
+  rate,
+  type Scale,
+} from '@/domain/games/score';
 import { readWorkbook } from '@/domain/files/xlsx';
 import { openJournal } from '@/storage/journal';
 import { migrations } from '@/storage/migrations';
