@@ -17,6 +17,7 @@ import { titleOf } from '@/domain/markdown';
 import { placePath } from '@/domain/place';
 
 import type { Database, Sql } from './database';
+import { retireDraft } from './drafts';
 import { currentRunOf, ensurePlaythrough, type RecordTools } from './games';
 import type { TakeBack } from './many';
 import { readHider, saveHidden } from './hidden';
@@ -661,11 +662,21 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       await saveAmount(sql, id, amount);
       return counter.count;
     },
-    add: (input: NewEntry): Promise<Entry> => db.transaction((sql) => insert(sql, input)),
+    /** `draft` is what it was written in, which is used up in the same save. */
+    add: (input: NewEntry, draft?: string): Promise<Entry> =>
+      db.transaction(async (sql) => {
+        if (draft) await retireDraft(sql, draft);
+        return insert(sql, input);
+      }),
 
     /** With a `kind` a note can go to another category, which may be saved as another kind. */
-    edit(id: string, { kind: wanted, ...input }: EntryDetails & { kind?: EntryKind }): Promise<Entry> {
+    edit(
+      id: string,
+      { kind: wanted, ...input }: EntryDetails & { kind?: EntryKind },
+      draft?: string,
+    ): Promise<Entry> {
       return db.transaction(async (sql) => {
+        if (draft) await retireDraft(sql, draft);
         const next = parseEntryDetails(input);
         const entry = await mustRead(sql, id);
         const { gameId } = entry;

@@ -48,9 +48,10 @@ export function QuickNote({ gameId, besides, isOver, onDone }: Props) {
     run(async () => {
       const words = text.trim();
       if (!words) return;
-      const { id } = await entries.add({ ...blankEntry, ...fileAs('note', []), gameId, text: words });
+      const { id } = await draft.save((key) =>
+        entries.add({ ...blankEntry, ...fileAs('note', []), gameId, text: words }, key),
+      );
       setTyped('');
-      await draft.clear();
       play('file');
       offer('Note saved', () => entries.remove(id), { open: () => openRead({ id: gameId, entry: id }) });
       onDone?.();
