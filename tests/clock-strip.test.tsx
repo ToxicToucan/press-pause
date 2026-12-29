@@ -4,6 +4,7 @@ import {
   fireEvent,
   renderRouter,
   screen,
+  waitFor,
 } from "expo-router/testing-library";
 import { StyleSheet } from "react-native";
 
@@ -128,4 +129,47 @@ it("has one Back on a game that was opened from its box, in the strip and nowher
   await act(async () => router.setParams({ tab: "item" }));
   expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(1);
   mockEdge = "trailing";
+});
+
+it("puts Back in the strip while something is open on a main tab, and closes only that", async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id } = await journal.games.add({ title: "Tidewatch" });
+  await journal.games.setStatus(id, { favorite: true });
+  await journal.close();
+  await renderRouter("./src/app", { initialUrl: "/" });
+  const back = () => screen.queryAllByRole("button", { name: "Back" });
+  const press = async () => fireEvent.press(back()[0]);
+  const isOn = (name: string) =>
+    screen.getByRole("tab", { name }).props.accessibilityState.selected;
+  await fireEvent.press(await screen.findByRole("tab", { name: "Favorites" }));
+  expect(back()).toHaveLength(1);
+
+  // A box on another bookcase: first the box goes back, then the bookcase.
+  await fireEvent.press(
+    (await screen.findAllByRole("button", { name: /^Tidewatch/ })).at(-1)!,
+  );
+  await fireEvent.press(await screen.findByRole("button", { name: "Summary" }));
+  await screen.findByRole("button", { name: "Open Tidewatch" });
+  await press();
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Open Tidewatch" })).toBeNull(),
+  );
+  expect(isOn("Favorites")).toBe(true);
+  await press();
+  expect(isOn("All games")).toBe(true);
+  expect(back()).toHaveLength(0);
+
+  // A box that fills the page of Options: first that, then Home.
+  await fireEvent.press(screen.getByRole("tab", { name: "Options" }));
+  await fireEvent.press(
+    await screen.findByRole("button", {
+      name: "Fill the screen with Settings",
+    }),
+  );
+  await press();
+  await screen.findByRole("button", { name: "Fill the screen with Settings" });
+  expect(isOn("Options")).toBe(true);
+  await press();
+  expect(isOn("Home")).toBe(true);
+  expect(back()).toHaveLength(0);
 });

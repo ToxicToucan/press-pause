@@ -14,7 +14,7 @@ import {
 } from "@/theme/layout";
 
 import { TabsSessionBar } from "./session-bar";
-import { StripBack } from "./strip-back";
+import { StripBack, useTabBack } from "./strip-back";
 import { ActionBox, TabBox, tabGap, useTabLine } from "./tab-box";
 import type { TabIcon } from "./tab-icons";
 
@@ -38,6 +38,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
   const clockHeight = useClockHeight();
   const lastGame = useLastGame();
   const hasPlayer = usePlayerOn();
+  const closeOpen = useTabBack(state.routes[state.index].name);
   const edge = rail === "left" ? "right" : rail === "right" ? "left" : "top";
   const line = useTabLine(edge);
   const between = [line, rail ? { height: tabGap } : { width: tabGap }];
@@ -126,9 +127,11 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
             )}
             <View style={[line, styles.fill]} />
           </ScrollView>
-          {/* The end of the strip is only ever for Back, and Home has nothing to go back to. */}
-          {state.index > 0 && (
-            <StripBack onPress={() => navigateToTab(home.key)} />
+          {/* The end of the strip is only ever for Back. It closes what is open first, and Home itself has none. */}
+          {(closeOpen || state.index > 0) && (
+            <StripBack
+              onPress={closeOpen ?? (() => navigateToTab(home.key))}
+            />
           )}
         </View>
       </>

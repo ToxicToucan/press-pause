@@ -141,6 +141,8 @@ export function useUpClose({ dragger, games, ...props }: Props) {
   };
   return {
     isOpen: out.length > 0,
+    /** Not while it already goes back, or while its case is open. */
+    canClose: out.some(({ home, casing }) => home === null && !casing),
     putBack: () => setOut(out.filter(({ casing }) => !casing).map(back)),
     /** For a tap on the tab of the page it is on. A case that is opening goes on with that. */
     close: () => setOut((now) => now.map((one) => (one.casing ? one : back(one)))),

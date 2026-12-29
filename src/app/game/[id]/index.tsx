@@ -689,6 +689,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
       {open === 'journal' && (
         <FullWindow
           full={shownFull}
+          onBack={() => setFull(null)}
           viewOf={arranger.viewOf}
           top={
             session &&
@@ -702,7 +703,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
         </FullWindow>
       )}
       {open === 'notes' && (
-        <FullWindow full={notes.full} viewOf={notes.arranger.viewOf}>
+        <FullWindow full={notes.full} onBack={() => notes.setFull(null)} viewOf={notes.arranger.viewOf}>
           {(part) => notes.box(part, true)}
         </FullWindow>
       )}
