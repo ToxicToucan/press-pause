@@ -243,7 +243,7 @@ export function HeldUpControls({
             <IconButton icon="close" label="Put it back" onPress={on.onClose} />
             <IconButton icon="bin" label={bin.label} onPress={() => setAsks(true)} />
             {isOpen && (
-              <View style={styles.manual}>
+              <View pointerEvents="box-none" style={styles.manual}>
                 <Button
                   label={hasManual ? 'Manual' : '+ Manual'}
                   kind="quiet"
@@ -326,8 +326,16 @@ const styles = StyleSheet.create({
   shrinks: { flexShrink: 1 },
   white: { color: '#ffffff' },
   corner: { gap: space.sm },
-  // Under the two others, without taking room from the name.
-  manual: { position: 'absolute', top: '100%', right: 0, marginTop: space.sm },
+  // Under the two others, without taking room from the name. The width is room for its words on one line:
+  // without it, an iPhone gives it only the width of the buttons above and breaks the word.
+  manual: {
+    position: 'absolute',
+    top: '100%',
+    right: 0,
+    width: 160,
+    alignItems: 'flex-end',
+    marginTop: space.sm,
+  },
   keys: {
     flexDirection: 'row',
     alignItems: 'center',
