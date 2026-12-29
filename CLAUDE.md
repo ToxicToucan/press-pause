@@ -20,6 +20,7 @@ M1, essentials. All of M0 and M1 is built. Mitch checked most of it on the iPhon
 - `npm start` serves the app to Expo Go on the iPhone. Mitch double-clicks `start-windows.cmd` instead.
 - `npm run web` opens a browser preview. It is for quick checks and never counts as an iPhone test.
 - `.github/workflows/iphone-build.yml` makes the unsigned IPA Mitch sideloads. It runs only by hand or from a `build-ipa` or `simulator-check` label, so it never builds without being asked. Mac runners are free while the repo is public. `publish-ipa` then puts the newest build in a draft release, which only people with write access see, and needs no Mac. Mitch decides what goes on the public Releases page. The `app-store` task signs and uploads to App Store Connect, only from `main` and never for review. Its key is in the `app-store` environment on GitHub, which no other job may use. `docs/APP-STORE.md` has the setup.
+- `.github/workflows/windows.yml` tries the PC timer on a real Windows machine when `desktop` changes. The `windows-app` label also builds the installer and tries it, for a draft release.
 - `.github/workflows/simulator-tour.yml` taps through the app on an iPhone Duo simulator with `scripts/tour.py`, and prints its screens in the log. Start it with the `simulator-tour` label. Add a check there when a feature needs something only iOS has. It never counts as a check on Mitch's iPhone.
 - Never change `bundleIdentifier` in `app.json`. An app with a new ID starts with an empty journal.
 - Add packages with `npx expo install` so they match the SDK. Expo Go only runs native modules it already includes.
@@ -34,6 +35,7 @@ M1, essentials. All of M0 and M1 is built. Mitch checked most of it on the iPhon
 - `src/domain` rules with no React or database in them.
 - `src/storage` SQLite. Every write goes through `Database.transaction`. Add a new migration at the end of the list and never edit one that has shipped.
 - `server` is the small web service that looks games up in IGDB. It has its own packages and `npm run check`. `docs/GAME-LOOKUP.md` has its answer format, limits and setup. The app must work without it.
+- `desktop` is the Windows app: the same journal in a window, and a timer that watches games. Read `docs/WINDOWS.md` before touching it, `play-watch.ts` or `pc-timer.tsx`.
 - `src/state` connects screens to the journal and refreshes them after each save. `records.ts` has the hooks for records and `preferences.ts` those for settings.
 
 ## Decisions so far
