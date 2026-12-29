@@ -296,7 +296,7 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
         ))}
         {joke && (
           <AppText variant="small" numberOfLines={2} style={[styles.slogan, { color: print }]}>
-            {joke.slogan}
+            {joke.gag}
           </AppText>
         )}
       </View>

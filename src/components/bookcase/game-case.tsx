@@ -1,6 +1,7 @@
 import { useMemo, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ratingOf } from '@/domain/console-names';
 import type { Game } from '@/domain/game';
 import { stateOf } from '@/domain/kinds';
 import { caseBuildOf, dustAfter } from '@/domain/opening-case';
@@ -11,6 +12,7 @@ import { AppText } from '../app-text';
 import { InPageColors } from '../page-colors';
 import type { BoxLooks } from './box';
 import { ConsoleLogo } from './console-logo';
+import { frontOf } from './fronts';
 import { Inside } from './insides';
 import { OpeningCase, useDaysSince } from './opening-case';
 
@@ -41,7 +43,7 @@ function Case({ game, looks, ...props }: Props) {
       background={colors.background}
       dust={dustAfter(days)}
       build={build}
-      tint={kind.made === 'card' ? cardboard : looks.colors[1]}
+      tint={kind.made === 'card' ? cardboard : (frontOf(joke)?.shell ?? looks.colors[1])}
       thing={<Inside holds={kind.holds} picture={looks.picture} disc={joke?.disc} />}
       booklet={
         <View style={styles.booklet}>
@@ -52,7 +54,24 @@ function Case({ game, looks, ...props }: Props) {
           <AppText maxFontSizeMultiplier={1} numberOfLines={1} style={{ color: colors.onBackgroundMuted }}>
             {[stateOf(game), ...looks.facts].filter(Boolean).join(' - ')}
           </AppText>
-          {joke && <ConsoleLogo joke={joke} colors={looks.colors} height={44} />}
+          {joke && (
+            <>
+              <View style={styles.maker}>
+                <ConsoleLogo joke={joke} colors={looks.colors} height={44} />
+                <View style={styles.rated}>
+                  <AppText variant="label" maxFontSizeMultiplier={1} style={styles.black}>
+                    {ratingOf(joke)[0]}
+                  </AppText>
+                  <AppText variant="small" maxFontSizeMultiplier={1} style={styles.black}>
+                    {ratingOf(joke)[1]}
+                  </AppText>
+                </View>
+              </View>
+              <AppText variant="small" maxFontSizeMultiplier={1} numberOfLines={2} style={{ color: colors.onBackgroundMuted }}>
+                {joke.slogan}
+              </AppText>
+            </>
+          )}
         </View>
       }
     />
@@ -63,5 +82,8 @@ function Case({ game, looks, ...props }: Props) {
 const cardboard = '#a98256';
 const styles = StyleSheet.create({
   booklet: { flex: 1, padding: space.lg, gap: space.sm },
-  art: { height: '34%', borderWidth, overflow: 'hidden', justifyContent: 'center' },
+  maker: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  rated: { alignItems: 'center', paddingHorizontal: 6, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#111111' },
+  black: { color: '#111111' },
+  art: { height: '24%', borderWidth, overflow: 'hidden', justifyContent: 'center' },
 });

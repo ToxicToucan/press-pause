@@ -25,13 +25,15 @@ export const hasLogo = (name: string) => Object.hasOwn(logos, name);
 type Props = {
   joke: ConsoleJoke;
   colors: BoxLooks['colors'];
-  height: number;
+  /** One of the two. The other follows. */
+  height?: number;
+  width?: number;
   /** The short one, where there is one, for a small spot. */
   isShort?: boolean;
 };
 
 /** The joke logo of a console, on paper in the colors of the box. */
-export function ConsoleLogo({ joke, colors: [, bright, light, dark], height, isShort }: Props) {
+export function ConsoleLogo({ joke, colors: [, bright, light, dark], height, width, isShort }: Props) {
   const logo = (isShort && shortLogos[joke.logo]) || logos[joke.logo];
   if (!logo) return null;
   const inks: Record<string, string> = { ink: dark, paper: light, accent: bright };
@@ -41,7 +43,7 @@ export function ConsoleLogo({ joke, colors: [, bright, light, dark], height, isS
       accessible
       accessibilityRole="image"
       accessibilityLabel={joke.name}
-      style={{ backgroundColor: light, height, aspectRatio: logo.width / logo.height }}>
+      style={{ backgroundColor: light, height, width, aspectRatio: logo.width / logo.height }}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${logo.width} ${logo.height}`}>
         {logo.shapes.map(({ d, at, fill, stroke, wide, evenOdd, opacity }, index) => (
           <Path

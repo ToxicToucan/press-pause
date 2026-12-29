@@ -18,6 +18,8 @@ import type { Pose } from '@/domain/shelf';
 import { inkOn } from '@/theme/ink';
 
 import { AppText } from '../app-text';
+import { Art, DressedFront } from './front';
+import { frontOf, spineInks } from './fronts';
 
 /** Everything the bookcase knows about what stands in it. */
 export type BoxLooks = {
@@ -37,7 +39,7 @@ export type BoxLooks = {
   glow?: string;
   /** Whether it is selected. It then has one white glow, whatever its state and the theme. */
   isLit?: boolean;
-  /** Fills the front under the facts. It is upright, and `pictureShape` wide next to its height. */
+  /** Fills the front under the facts. It is upright, and 56 wide for every 75 of its height. */
   picture: ReactNode;
   /** Fills the back of the box, over the title. */
   spine?: ReactNode;
@@ -91,8 +93,17 @@ export function SideArt({
   const { colors, facts, rim } = looks;
   const { width, height } = size;
   const kind: BoxKind = boxKinds[looks.kind];
+  const front = frontOf(looks.joke);
   const isPlastic = kind.made === 'plastic';
-  const back = side === 'top' || isPlain ? colors[1] : side === 'side' ? colors[3] : colors[0];
+  const back = front
+    ? side === 'spine' || !front.shell
+      ? spineInks(front)[0]
+      : front.shell
+    : side === 'top' || isPlain
+      ? colors[1]
+      : side === 'side'
+        ? colors[3]
+        : colors[0];
   const glows = !isPlain && (looks.isLit || (looks.glow && side === 'front'));
   return (
     <View
@@ -102,9 +113,10 @@ export function SideArt({
         isPlastic && side === 'front' && styles.plastic,
         glows && { boxShadow: looks.isLit ? selectedGlow : `0 0 13px 1px ${looks.glow}` },
       ]}>
-      {side === 'front' && !isPlain && (
+      {side === 'front' && !isPlain && front && <DressedFront looks={looks} size={size} front={front} />}
+      {side === 'front' && !isPlain && !front && (
         <>
-          <Front looks={looks} width={width - 4} height={height - 4 - factsHeight} isWide={kind.isWide} />
+          <PlainFront looks={looks} width={width - 4} height={height - 4 - factsHeight} isWide={kind.isWide} />
           <View style={[styles.facts, { backgroundColor: colors[3] }]}>
             {facts.map((fact, at) => (
               <AppText key={at} {...still} numberOfLines={1} style={[styles.fact, { color: colors[2] }]}>
@@ -149,26 +161,18 @@ export const RestingBox = memo(function RestingBox({
   );
 });
 
-/** Fills the front with an upright cover. On a wide box it stands at the left, with the title beside it, so nothing lies on it. */
-function Front({ looks, width, height, isWide }: { looks: BoxLooks; width: number; height: number; isWide?: boolean }) {
+/** Without a design of its own. On a wide box the cover stands at the left, with the title beside it. */
+function PlainFront({ looks, width, height, isWide }: { looks: BoxLooks; width: number; height: number; isWide?: boolean }) {
   const { colors, picture, title } = looks;
-  const across = isWide ? Math.round(height * pictureShape) : Math.max(width, height * pictureShape);
-  const over = across / pictureShape - height;
+  const across = isWide ? Math.round((height * 56) / 75) : width;
   return (
     <View style={[styles.picture, { top: factsHeight, height, backgroundColor: colors[0] }]}>
-      <View
-        style={{
-          position: 'absolute',
-          width: across,
-          left: isWide ? 0 : (width - across) / 2,
-          // What matters on a cover is rarely at its very bottom.
-          top: -Math.max(0, over) * 0.35,
-        }}>
+      <Art wide={across} high={height}>
         {picture}
-      </View>
+      </Art>
       {isWide && (
         <View style={[styles.beside, { left: across, borderColor: colors[1] }]}>
-          <AppText {...still} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.title, { color: inkOn(colors[0], colors[2], colors[3]) }]}>
+          <AppText {...still} numberOfLines={3} style={[styles.title, { color: inkOn(colors[0], colors[2], colors[3]) }]}>
             {title}
           </AppText>
         </View>
@@ -184,13 +188,20 @@ const shortTag = (words: string) => Math.min(48, tagLength(words));
 
 /** The name of the console on top, and under it the title, which is always the largest. */
 function Spine({ looks, size: { height, depth } }: { looks: BoxLooks; size: BoxSize }) {
-  const { colors, title, tag } = looks;
+  const { title, tag } = looks;
+  const front = frontOf(looks.joke);
+  const [paper, ink, accent] = front ? spineInks(front) : [looks.colors[0], looks.colors[2], looks.colors[1]];
   // The console only gets its whole name where that costs the title nothing.
   const isWhole = tag && tagLength(tag[0]) + title.length * titleLetter + 26 <= height;
   const words = tag && tag[isWhole ? 0 : 1];
   const top = words ? (isWhole ? tagLength(words) : shortTag(words)) : 0;
-  const long = height - 20 - top;
+  const long = height - around - top;
   const across = depth - 4;
+  const lines = depth < 32 ? 1 : 2;
+  const name = lines === 2 && title.length * titleLetter > long ? inTwo(title) : title;
+  const widest = Math.max(...name.split('\n').map(({ length }) => length));
+  // As large as fits, and never too small to read. What is still too long ends in dots.
+  const letters = Math.max(11, Math.min(16, Math.floor((16 * long) / (widest * titleLetter)), Math.floor(across / lines)));
   const laid = (from: number, length: number) => ({
     width: length,
     height: across,
@@ -199,18 +210,18 @@ function Spine({ looks, size: { height, depth } }: { looks: BoxLooks; size: BoxS
   });
   return (
     <>
-      <View style={[styles.band, { backgroundColor: colors[1] }]} />
-      <View style={[styles.band, styles.lower, { backgroundColor: colors[1] }]} />
+      <View style={[styles.band, { backgroundColor: accent }]} />
+      <View style={[styles.band, styles.lower, { backgroundColor: accent }]} />
       {words && (
-        <View style={[styles.name, laid(5, top), { alignItems: 'center', backgroundColor: colors[2] }]}>
-          <AppText {...still} numberOfLines={1} style={[styles.tag, { color: colors[3] }]}>
+        <View style={[styles.name, laid(5, top), { alignItems: 'center', backgroundColor: ink }]}>
+          <AppText {...still} numberOfLines={1} style={[styles.tag, { color: front ? paper : looks.colors[3] }]}>
             {words}
           </AppText>
         </View>
       )}
       <View style={[styles.name, laid(7 + top, long)]}>
-        <AppText {...still} numberOfLines={depth < 32 ? 1 : 2} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.title, { color: colors[2] }]}>
-          {title}
+        <AppText {...still} numberOfLines={lines} style={{ color: ink, fontSize: letters, lineHeight: letters }}>
+          {name}
         </AppText>
       </View>
       {looks.spine}
@@ -220,13 +231,21 @@ function Spine({ looks, size: { height, depth } }: { looks: BoxLooks; size: BoxS
 
 /** Whether a title needs two lines beside the short name of its console. */
 export const isLongOn = (title: string, tag: BoxLooks['tag']) => (height: number) =>
-  title.length * titleLetter > height - 20 - (tag ? shortTag(tag[1]) : 0);
+  title.length * titleLetter > height - around - (tag ? shortTag(tag[1]) : 0);
 
+/** Over two lines that are as even as its words allow. */
+function inTwo(title: string): string {
+  const words = title.split(' ');
+  const ways = words.slice(1).map((_, at) => [words.slice(0, at + 1).join(' '), words.slice(at + 1).join(' ')]);
+  const longest = (way: string[]) => Math.max(...way.map(({ length }) => length));
+  return ways.reduce((best, way) => (longest(way) < longest(best) ? way : best), ways[0] ?? [title]).join('\n');
+}
+
+/** The strips at both ends of a spine, with a little room. */
+const around = 18;
 /** How wide a letter is on a spine, about, for titles and for consoles. */
-const titleLetter = 8;
+const titleLetter = 8.5;
 const tagLetter = 6;
-/** Covers are 56 by 75. */
-const pictureShape = 56 / 75;
 
 /** Soft, because nothing else glows. Mitch found a brighter one too much, and only a line too little. */
 const selectedRim = '#dedede';

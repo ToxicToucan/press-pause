@@ -110,7 +110,11 @@ export function useUpClose({ dragger, games, onTurn, ...props }: Props) {
       const others = now.filter((one) => one.id !== id).map(back);
       return [...others, { id, shelf: before?.shelf ?? shelf, home: null, waits, casing: null }];
     });
+  /** Its page is on its way. A tap can bring it before the case is open, and then the case must not do it again. */
+  const inside = useRef(new Set<string>());
   const goIn = (id: string) => {
+    if (inside.current.has(id)) return;
+    inside.current.add(id);
     goes(id, 'away');
     openGame(id, 'box');
   };
@@ -143,6 +147,7 @@ export function useUpClose({ dragger, games, onTurn, ...props }: Props) {
             onClose={() => !one.casing && setOut(out.map((other) => (other.id === one.id ? back(other) : other)))}
             onOpen={(spot) => {
               keepOpenSpot(spot);
+              inside.current.delete(one.id);
               if (isStill()) goIn(one.id);
               else goes(one.id, 'opens');
             }}
@@ -231,8 +236,9 @@ function UpClose({ dragger, game, out, width, poseOn, onMenu, onClose, onOpen, o
       ref={view}
       testID="up-close"
       pointerEvents={isBack || waits ? 'none' : 'auto'}
-      // A second tap on Open does nothing, and neither does the page behind it.
+      // Nothing behind the case can be tapped. While it opens, a tap goes straight to the page.
       onStartShouldSetResponderCapture={() => casing !== null}
+      onResponderRelease={() => casing === 'opens' && onOpened()}
       accessibilityViewIsModal={!isBack && !waits}
       accessibilityElementsHidden={waits}
       importantForAccessibility={waits ? 'no-hide-descendants' : 'auto'}

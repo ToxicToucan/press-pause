@@ -61,6 +61,6 @@ test('boxes of different sizes stand and lie without overlapping', () => {
   const covers = toSlots([{ id: 'a', pose: 'cover', size: wide }, { id: 'b', pose: 'cover', size: small }], size).slots;
   expect(covers[1].at).toBeGreaterThan(roomOf(wide, 'cover').wide);
   const items = [lying('a', big), lying('b', small)];
-  const plan = planDrop({ items, held: [lying('c', small)], size, divided: false }, 60);
+  const plan = planDrop({ items, held: [lying('c', small)], size, divided: false }, 90);
   expect(plan.seats[0].up).toBe(big.depth + (plan.seats[0].level === 2 ? small.depth : 0));
 });

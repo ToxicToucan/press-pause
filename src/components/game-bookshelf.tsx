@@ -26,7 +26,7 @@ import {
 } from '@/domain/bookcase';
 import { genres, type Game } from '@/domain/game';
 import { photoIdOf } from '@/domain/picture';
-import { highestBox } from '@/domain/box-kinds';
+import { boxKinds, highestBox } from '@/domain/box-kinds';
 import { shortPlatform } from '@/domain/platform';
 import type { Pose } from '@/domain/shelf';
 import { buzz, isStill } from '@/state/feel';
@@ -38,6 +38,7 @@ import { boxColors } from '@/theme/box-colors';
 import { AppText } from './app-text';
 import { Board, boardFront, Divider, underBox, useWood } from './bookcase/board';
 import { RestingBox, type BoxLooks } from './bookcase/box';
+import { frontOf } from './bookcase/fronts';
 import { packagingOf, sizeOfBox } from './bookcase/packaging';
 import { boxGrowsBy, TurningBox } from './bookcase/moving-box';
 import { Dust, Leans, Slides, type Leaning } from './bookcase/slot-moves';
@@ -86,21 +87,24 @@ export function useLooks(game: Game): BoxLooks {
   const glows = useShelfGlow();
   const jokes = useConsoleJokes();
   const state = glows && game.playState !== 'notStarted' ? status[game.playState].fill : undefined;
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const packaging = packagingOf(game, jokes);
+    const boxed = boxColors(photoIdOf(game.cover) ? game.coverColors : null, covers[coverFor(game).palette], dark);
+    // Plastic has the color of the console's cases, or of the cover.
+    const plastic = boxKinds[packaging.kind].made === 'plastic' ? (frontOf(packaging.joke)?.shell ?? boxed[1]) : colors.line;
+    return {
       id: game.id,
       title: game.title,
-      ...packagingOf(game, jokes),
+      ...packaging,
       facts: [game.platform ? shortPlatform(game.platform) : jokes ? 'PP' : null, game.releaseYear ? String(game.releaseYear) : null],
-      colors: boxColors(photoIdOf(game.cover) ? game.coverColors : null, covers[coverFor(game).palette], dark),
-      rim: state ?? colors.line,
+      colors: boxed,
+      rim: state ?? plastic,
       glow: state && `${state}8c`,
       picture: <Picture game={game} />,
       spine: photoIdOf(game.spine) && <SpinePicture code={game.spine!} />,
       foot: game.rating && <CoverRating rating={game.rating} />,
-    }),
-    [game, covers, colors, dark, state, jokes],
-  );
+    };
+  }, [game, covers, colors, dark, state, jokes]);
 }
 
 /** A box as it stands in the bookcase, only to look at. */

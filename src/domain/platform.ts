@@ -16,6 +16,7 @@ const short: Record<string, string> = {
   'nintendo dsi': 'DSi',
   'nintendo 3ds': '3DS',
   'new nintendo 3ds': 'N3DS',
+  'game boy': 'GB',
   'game boy color': 'GBC',
   'game boy advance': 'GBA',
   'virtual boy': 'VB',
@@ -52,4 +53,7 @@ const short: Record<string, string> = {
 };
 
 /** A name that leaves room for the year under a cover on a closed iPhone Duo, so four letters or so. One that isn't known stays as it is. */
-export const shortPlatform = (name: string) => short[name.trim().toLowerCase()] ?? name;
+export const shortPlatform = (name: string) => {
+  const known = name.trim().toLowerCase();
+  return Object.hasOwn(short, known) ? short[known] : name;
+};

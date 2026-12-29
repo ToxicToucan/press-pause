@@ -50,7 +50,7 @@ const kindOf: Record<string, BoxKindName> = Object.fromEntries(
   Object.entries({
     tall: ['NES', 'FC', 'SFC', 'TG-16', 'Atari 2600'],
     wide: ['SNES', 'N64'],
-    small: ['Game Boy', 'GB', 'GBC', 'GBA', 'VB'],
+    small: ['GB', 'GBC', 'GBA', 'VB'],
     big: ['C64'],
     snap: ['GEN', 'MD', 'SMS', 'GG'],
     jewel: ['PS1', 'DC'],
