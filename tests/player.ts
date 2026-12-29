@@ -55,6 +55,7 @@ export class Player {
   readonly written = new Map<string, string[]>();
   /** Only what the last message offers, as in the app. */
   private undo: (() => Promise<unknown>) | null = null;
+  forgetUndo = () => void (this.undo = null);
   readonly done: string[] = [];
 
   constructor(
@@ -63,11 +64,13 @@ export class Player {
     private readonly wait: () => void,
   ) {}
 
-  private word = () => `word${++this.words}x`;
+  /** Letters that tell the words of two players apart. */
+  prefix = '';
+  private word = () => `word${this.prefix}${++this.words}x`;
   private wrote(kind: HideableKind, id: string, parts: Record<string, (string | null | undefined)[]>) {
     for (const [part, texts] of Object.entries(parts)) {
       const key = `${kind}/${id}/${part}`;
-      const found = texts.flatMap((text) => text?.match(/word\d+x/g) ?? []);
+      const found = texts.flatMap((text) => text?.match(/word[a-z]*\d+x/g) ?? []);
       this.written.set(key, [...(this.written.get(key) ?? []), ...found]);
     }
   }
@@ -985,5 +988,6 @@ export async function see(journal: Journal) {
     years: [...toYears(games, await journal.years.read())],
     found: await journal.search.records(),
     player: await journal.player.read(),
+    kept: await journal.sync.kept(),
   });
 }

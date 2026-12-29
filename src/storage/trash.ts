@@ -348,6 +348,8 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         await run(`DELETE FROM ${table} WHERE game_id = ?`);
       }
     }
+    // What two devices didn't agree on about it.
+    await run('DELETE FROM kept_versions WHERE ? IN (record_id, of_game)');
     // Half-written changes hold the same words.
     await run('DELETE FROM drafts WHERE instr(key, ?) > 0');
     await run(`DELETE FROM ${tableOf[kind]} WHERE id = ?`);

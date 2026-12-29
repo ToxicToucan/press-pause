@@ -268,7 +268,11 @@ export async function ensurePlaythrough(
   if (!edition) throw new Error('This game is no longer in the library.');
 
   const at = now().toISOString();
-  const playthrough = { id: newId(), gameId, editionId: edition.id, startedAt: at };
+  // The same ID on every device, or two that write about a new game at once would each start a playthrough
+  // of their own, and only one of them would show.
+  const usual = `first-${gameId}`;
+  const isTaken = await sql.first('SELECT 1 FROM playthroughs WHERE id = ?', usual);
+  const playthrough = { id: isTaken ? newId() : usual, gameId, editionId: edition.id, startedAt: at };
   await sql.run(
     `INSERT INTO playthroughs (id, game_id, edition_id, started_at, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)`,

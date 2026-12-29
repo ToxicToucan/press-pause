@@ -1,6 +1,6 @@
 # Press Pause for Windows
 
-The PC version is the same journal as on the iPhone, in a window of its own, with one thing a phone can't do: it notices the game you play and times it. It is a first try. Its journal is separate from the one on the phone, and nothing syncs yet.
+The PC version is the same journal as on the iPhone, in a window of its own, with one thing a phone can't do: it notices the game you play and times it. It is a first try. Its journal is separate from the one on the phone. The sync that joins them is built and still off, see [SYNC.md](SYNC.md).
 
 ## The parts
 
@@ -47,7 +47,7 @@ The identifier in `desktop/app/tauri.conf.json` and `use_https_scheme` in `main.
 
 ## Not there yet
 
-- Sync with the phone. A backup from the phone can be restored on the PC.
+- Sync with the phone, until its server is set up and `syncUrl` is filled in. A backup from the phone can be restored on the PC.
 - Looking a game up: the server only answers the iPhone app and a preview on `localhost`.
 - The daily copies of the journal that the phone keeps, and the copy from before a restore after the app was closed.
 - A signature, so Windows warns before the first start. A certificate costs money.

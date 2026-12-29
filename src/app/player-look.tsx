@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, SideChips } from '@/components/ui/chip';
+import { Field } from '@/components/writing/field';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { PlayerPicture } from '@/components/player/player-picture';
@@ -28,6 +29,7 @@ import {
 } from '@/domain/app/player';
 import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-context';
+import { useProfileName } from '@/state/preferences';
 import { usePlayerRecord } from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
@@ -56,20 +58,25 @@ const parts: readonly Part[] = [
 
 export default function PlayerLookScreen() {
   const record = usePlayerRecord();
-  if (!record) return null;
-  return <LookForm saved={record.look} level={levelFor(countFinished(record.finished)).level} />;
+  const name = useProfileName();
+  if (!record || name === undefined) return null;
+  return (
+    <LookForm saved={record.look} savedName={name} level={levelFor(countFinished(record.finished)).level} />
+  );
 }
 
-function LookForm({ saved, level }: { saved: Look; level: number }) {
+function LookForm({ saved, savedName, level }: { saved: Look; savedName: string; level: number }) {
   const styles = useStyles(makeStyles);
   const { settings } = useJournal();
   const { saving, problem, run } = useSave();
   const [look, setLook] = useState(saved);
+  const [name, setName] = useState(savedName);
   const [part, setPart] = useState(parts[0]);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/player'));
   const save = () =>
     run(async () => {
       await settings.set('playerLook', JSON.stringify(look));
+      if (name.trim() !== savedName) await settings.set('profileName', name.trim());
       close();
     });
   /** A hat or clothes can't be seen under a whole outfit, so picking one takes that off. */
@@ -97,6 +104,17 @@ function LookForm({ saved, level }: { saved: Look; level: number }) {
           <Problem text={problem} />
         </View>
       </View>
+      <Panel label="Name" fills={false}>
+        <Field
+          label="Your name"
+          value={name}
+          onChangeText={setName}
+          mic={false}
+          maxLength={40}
+          autoCapitalize="words"
+          autoComplete="off"
+        />
+      </Panel>
       <Panel main label="Look" fills={false}>
         <SideChips accessibilityRole="radiogroup">
           {parts.map((one) => (

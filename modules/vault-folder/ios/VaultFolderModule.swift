@@ -15,6 +15,8 @@ public final class VaultFolderModule: Module {
   private var root: URL?
   /// Only used on the main thread.
   private var task = UIBackgroundTaskIdentifier.invalid
+  /// How many still need it.
+  private var holding = 0
 
   public func definition() -> ModuleDefinition {
     Name("VaultFolder")
@@ -156,16 +158,22 @@ public final class VaultFolderModule: Module {
       }
     }.runOnQueue(queue)
 
-    /// Asks iOS for the few seconds it takes to finish after the player leaves the app.
+    /// Asks iOS for the few seconds it takes to finish after the player leaves the app. Obsidian and the
+    /// sync both ask, and the last one that is done ends it.
     AsyncFunction("holdOn") { () -> Void in
+      self.holding += 1
       guard self.task == .invalid else { return }
       self.task = UIApplication.shared.beginBackgroundTask { [weak self] in self?.endTask() }
     }.runOnQueue(.main)
 
-    AsyncFunction("isDone") { () -> Void in self.endTask() }.runOnQueue(.main)
+    AsyncFunction("isDone") { () -> Void in
+      self.holding -= 1
+      if self.holding <= 0 { self.endTask() }
+    }.runOnQueue(.main)
   }
 
   private func endTask() {
+    holding = 0
     guard task != .invalid else { return }
     UIApplication.shared.endBackgroundTask(task)
     task = .invalid

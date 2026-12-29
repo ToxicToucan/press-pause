@@ -487,6 +487,11 @@ async function replaceAll(sql: Sql, backup: Backup): Promise<void> {
   if (backup.schema < 29) await sql.exec(finishesFromStates);
   if (backup.schema < 36) await sql.exec(goalsFromSittings);
   if ((await sql.all('PRAGMA foreign_key_check')).length > 0) throw damaged();
+  // An older journal would undo everything on the player's other devices, so they are asked first.
+  await sql.exec(
+    `INSERT OR REPLACE INTO sync_state (key, value)
+     SELECT 'paused', 'restored' FROM sync_state WHERE key = 'secret'`,
+  );
   // Only a copy of this phone's own journal has any. What was half written in the replaced one stays out.
   for (const { key, body, updated_at: at } of backup.drafts ?? []) {
     if (key === copyKey) continue;

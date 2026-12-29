@@ -16,6 +16,7 @@ import { keepInVault, type VaultDisk, type VaultNews } from '@/storage/vault';
 
 import { autoCopies } from './auto-copies';
 import { draftKeeperOf } from '@/state/drafts';
+import { isHeld, isTyping, noteArrivals } from '@/state/open-pages';
 import { vaultFolder } from './vault-folder';
 
 /** How the switch "Keep notes in Obsidian" is doing. */
@@ -40,15 +41,8 @@ const startsAfter = 1500;
 const settles = 3000;
 /** For what had to wait while it was being written in the app. */
 const triesAgain = 10_000;
-/** Long enough to finish a word in. */
-const writes = 2500;
 
 let state: VaultState = { is: 'off' };
-/** How often each page got new words, so that one which holds its own words reads them again. */
-const arrivals = new Map<string, number>();
-/** Pages that are open in a text box over their form. */
-const held: string[] = [];
-let lastLetter = 0;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -60,18 +54,6 @@ const show = (next: VaultState) => {
 };
 
 export const useVault = () => useSyncExternalStore(subscribe, () => state);
-/** Goes up when words from Obsidian came in for this page, such as `entry/<id>`. */
-export const useArrivals = (page: string | undefined) =>
-  useSyncExternalStore(subscribe, () => (page && arrivals.get(page)) || 0);
-/** Nothing comes in for this page until what this returns is called. */
-export function holdPage(page: string): () => void {
-  held.push(page);
-  return () => void held.splice(held.indexOf(page), 1);
-}
-/** Called for each letter of a page that saves by itself. */
-export const noteLetter = () => {
-  lastLetter = Date.now();
-};
 
 /** The last thing that was asked of the folder. The next one waits for it. */
 let queue: Promise<unknown> = Promise.resolve();
@@ -105,14 +87,12 @@ async function look(journal: Journal, startsOver: boolean): Promise<void> {
         findPicture: async (id) => (await journal.games.findPhoto(id))?.data ?? null,
         // Every form of a game has the game in its name, and none of them writes its free page.
         isOpen: (page) =>
-          Date.now() - lastLetter < writes ||
-          held.includes(pageKey(page)) ||
-          (page.kind !== 'notes' && keeper.isOpen(page.id)),
+          isTyping() || isHeld(pageKey(page)) || (page.kind !== 'notes' && keeper.isOpen(page.id)),
         startsOver,
       },
       folder,
     );
-    for (const page of news.arrived) arrivals.set(page, (arrivals.get(page) ?? 0) + 1);
+    noteArrivals(news.arrived);
     seen = { journal, edition: journal.edition() };
     show(
       news.isGone

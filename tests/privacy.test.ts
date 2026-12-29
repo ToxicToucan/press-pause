@@ -14,13 +14,20 @@ it('says the same about privacy in the app and on the web', () => {
   }
 });
 
-it('leaves only the lookup out of the privacy page of a build without it', () => {
+it('leaves only the lookup or the sync out of the privacy page of a build without it', () => {
   const lines = (parts: typeof privacy) => parts.flatMap((part) => part.lines);
-  const gone = lines(privacy).filter((line) => !lines(privacyFor(false)).includes(line));
-  expect(gone).toHaveLength(1);
-  expect(gone[0]).toContain('IGDB');
-  expect(lines(privacyFor(false)).join()).not.toMatch(/Look it up|IGDB/);
-  expect(privacyFor(true)).toBe(privacy);
+  const all = { hasLookup: true, canSync: true };
+  for (const [without, word] of [
+    [{ hasLookup: false }, /Look it up|IGDB/],
+    [{ canSync: false }, /\bsync/i],
+  ] as const) {
+    const left = lines(privacyFor({ ...all, ...without }));
+    const gone = lines(privacy).filter((line) => !left.includes(line));
+    expect(gone).toHaveLength(1);
+    expect(gone[0]).toMatch(word);
+    expect(left.join()).not.toMatch(word);
+  }
+  expect(privacyFor(all)).toBe(privacy);
 });
 
 it('names one address for questions and problem reports everywhere', () => {

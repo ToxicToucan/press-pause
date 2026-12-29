@@ -11,6 +11,8 @@ export const appInfo = {
   tagline: String(Constants.expoConfig?.extra?.tagline ?? ''),
   /** The game lookup server, without a slash at the end. Empty hides the lookup. */
   lookupUrl: String(process.env.EXPO_PUBLIC_LOOKUP_URL ?? Constants.expoConfig?.extra?.lookupUrl ?? ''),
+  /** The sync server, the same way. Empty hides the sync. docs/SYNC.md says how to set it up. */
+  syncUrl: String(process.env.EXPO_PUBLIC_SYNC_URL ?? Constants.expoConfig?.extra?.syncUrl ?? ''),
   /** Where problem reports go. Everyone can see it. Empty lets the player pick from the share sheet. */
   reportEmail: String(Constants.expoConfig?.extra?.reportEmail ?? ''),
   /** What links into the app start with. Players put these in shortcuts, so it can't change. */

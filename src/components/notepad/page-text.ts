@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { noteLetter, useArrivals } from '@/state/files/vault';
+import { noteLetter, useArrivals } from '@/state/open-pages';
 
 /** Where the words of a page go. */
 export type Store = {
@@ -37,7 +37,7 @@ export function usePageText(saved: string, store: Store, startsWriting: boolean)
     // Changed in a form over this page, or just settled.
     if (!isWriting) setWritten(null);
   }
-  // Written in Obsidian meanwhile. The box has the older words, and the next letter would bring them back.
+  // Written in Obsidian or on another device meanwhile. The box has the older words, and the next letter would bring them back.
   const arrivals = useArrivals(store.page);
   const [known, setKnown] = useState(arrivals);
   if (known !== arrivals) {
