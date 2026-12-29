@@ -39,3 +39,18 @@ it('moves a session by minutes, saves that, and can undo it', async () => {
   await act(async () => app.unmount());
   await journal.close();
 });
+
+it('adds time the clock was not on for, a tap at a time', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  await journal.playTime.setTotal(id, 50);
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/time` });
+  await press('Add 15 min to the total');
+  await press('Add 1 h to the total');
+  expect(screen.getByLabelText('Total, hours').props.value).toBe('2');
+  expect(screen.getByLabelText('Total, minutes').props.value).toBe('5');
+  await press('Save');
+  expect(await screen.findByRole('button', { name: /^2 h 5 min played/ })).toBeTruthy();
+  await act(async () => app.unmount());
+  await journal.close();
+});
