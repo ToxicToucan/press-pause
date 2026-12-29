@@ -46,3 +46,6 @@ desktop/**/target/
 desktop/dist/
 desktop/app/gen/
 desktop/try-app/
+
+# Website, all in one file to look at
+website/preview/
