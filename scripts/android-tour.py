@@ -42,7 +42,7 @@ def shell(command, **options):
 
 def elements():
     """What TalkBack would find on the screen, as (words, left, top, right, bottom)."""
-    for _ in range(4):
+    for _ in range(2):
         said = adb("exec-out", "uiautomator dump /dev/tty 2>/dev/null", timeout=30)
         if "<hierarchy" in said:
             break
@@ -149,6 +149,7 @@ def stop():
 def put_journal():
     """Starts with the made-up journal, whatever a check before did to it."""
     stop()
+    shell("cmd statusbar collapse")
     folder = f"/data/data/{app}/files/SQLite"
     shell(f"mkdir -p {folder} && rm -f {folder}/*")
     adb("push", seed, f"{folder}/journal.db")
@@ -287,16 +288,18 @@ def markdown():
 def session():
     open_page("game/id-1", 4)
     tap("Start session")
+    # A page with a running clock is never still, so uiautomator can't read it from here on.
     time.sleep(2)
-    if find("Allow"):
-        tap("Allow")
     screen("24-session")
     shell("cmd statusbar expand-notifications")
     time.sleep(1.5)
     screen("25-notification")
-    assert find("Playing"), f"No notification: {[words for words, *_ in elements()][:40]}"
     shell("cmd statusbar collapse")
-    print("     ", shell("dumpsys notification --noredact | grep -iE 'promoted|flags=' | head -5"))
+    notices = shell("dumpsys notification --noredact").split("NotificationRecord(")
+    notice = next((one for one in notices if f"pkg={app}" in one), "")
+    assert "Lantern Hollow" in notice, "there is no notification"
+    assert "android.showChronometer=Boolean (true)" in notice, "the notification has no running clock"
+    print("     flags:", re.findall(r"flags=\S+", notice)[:1])
 
 
 def lock():
@@ -366,10 +369,14 @@ def widget():
     tap("Widgets")
     time.sleep(2)
     screen("42-widget-list")
-    shell(f"input tap {width // 2} {height * 6 // 10}")
-    time.sleep(1.5)
-    screen("43-widget-picked")
-    tap("Add")
+    x, y = width // 2, height * 76 // 100
+    shell(f"input motionevent DOWN {x} {y}")
+    time.sleep(1.2)
+    for part in range(1, 6):
+        shell(f"input motionevent MOVE {x} {y - part * height * 8 // 100}")
+        time.sleep(0.2)
+    screen("43-widget-lifted")
+    shell(f"input motionevent UP {x} {y - 5 * height * 8 // 100}")
     time.sleep(3)
     shell("input keyevent KEYCODE_HOME")
     time.sleep(2)
