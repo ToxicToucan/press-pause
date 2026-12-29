@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
+import { DayField } from '@/components/day-field';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { Gone } from '@/components/missing-game';
@@ -13,7 +14,7 @@ import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo } from '@/components/world-links';
 import { today } from '@/domain/dates';
-import { parseDay } from '@/domain/game';
+import { readDay } from '@/domain/day-words';
 import { thoughtKinds, type GameThought, type ThoughtDetails, type ThoughtKind } from '@/domain/review';
 import { useDraft } from '@/state/drafts';
 import { useGame, useJournal, useThoughts } from '@/state/journal-provider';
@@ -60,7 +61,7 @@ export default function ThoughtsScreen() {
         close();
       }}
       onSave={async (written) => {
-        const input = { ...written, day: parseDay(written.day) ?? today() };
+        const input = { ...written, day: readDay(written.day) ?? today() };
         if (saved) await reviews.edit(saved.id, input);
         else await reviews.add(id, input);
         await draft.clear();
@@ -125,15 +126,7 @@ function ThoughtForm({ title, saved, start, onDraft, onCancel, onSave, onRemove 
           value={draft.text}
           onChangeText={(text) => change({ text })}
         />
-        {saved && (
-          <Field
-            label="Day"
-            placeholder={today()}
-            keyboardType="numbers-and-punctuation"
-            value={draft.day}
-            onChangeText={(day) => change({ day })}
-          />
-        )}
+        {saved && <DayField label="Day" value={draft.day} onChange={(day) => change({ day })} />}
         <Problem text={problem} />
         <Button
           label="Save"
