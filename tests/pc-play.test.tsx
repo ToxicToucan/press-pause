@@ -53,9 +53,11 @@ it('turns Start session into Play once the program is picked, and says when it d
 
   await act(async () => setFollower(follower));
   await screen.findByRole('button', { name: /^Start session/ });
+  await fireEvent.press(await screen.findByRole('button', { name: /^Open Details/ }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Pick its program on this PC' }));
   expect(pick).toHaveBeenCalledWith({ journalId: id, name: 'Tidewatch' });
   await screen.findByText('tide.exe');
+  await fireEvent.press(screen.getByRole('button', { name: 'Make Details smaller' }));
 
   play.mockRejectedValueOnce('gone');
   await fireEvent.press(screen.getByRole('button', { name: /^Play Tidewatch/ }));

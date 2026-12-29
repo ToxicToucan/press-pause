@@ -155,3 +155,18 @@ export function isTabOn(
   if (id === 'script') return writesScripts && choices.script !== false;
   return choices[id] ?? (counts[id] > 0 || starting.includes(id));
 }
+
+/** What a note can be filed as: the tabs that are on, and those that fit the genre and still wait for their first thing. */
+export const canFileIn = (
+  {
+    genre,
+    tabs: saved,
+    startingTabs,
+  }: { genre: Genre | null; tabs: string | null; startingTabs: string | null },
+  on: readonly TabId[],
+): TabId[] =>
+  tabIds.filter(
+    (id) =>
+      on.includes(id) ||
+      (startingTabs === null && toTabChoices(saved)[id] !== false && tabsOfGenre(genre).includes(id)),
+  );

@@ -225,6 +225,7 @@ it('turns everything that is selected with the button that comes up beside the n
   await journal.shelves.turn('notStarted', [tide], 'spine');
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'View' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Select games' }));
   expect(screen.queryByRole('button', { name: /^Turn .*selected/ })).toBeNull();
   await fireEvent.press(await screen.findByRole('checkbox', { name: /^Tidewatch/ }));
@@ -275,6 +276,7 @@ it('moves the selected games together and takes them out together, each with one
   await journal.games.saveQueue([games[2].id]);
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'View' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Select games' }));
   // Everything stays where it is, so a game can stand in Up next and on its own shelf.
   expect(await screen.findAllByRole('checkbox', { name: /^Red Relay/ })).toHaveLength(2);

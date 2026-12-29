@@ -49,7 +49,7 @@ const count = (many: number | undefined) =>
 
 /** What is in each of them, in a word or two. */
 function useValues(game: Game): Partial<Record<SectionId | 'timeline', string>> {
-  const { id, hidesProgress, story, overall, rating, platform, genre } = game;
+  const { id, hidesProgress, story, overall, rating, partRatings, review, platform, genre } = game;
   const entries = useEntries(id);
   const links = useLinks(id);
   const photos = usePhotos(id);
@@ -64,7 +64,7 @@ function useValues(game: Game): Partial<Record<SectionId | 'timeline', string>> 
     maps: count(useMaps(id)?.length),
     photos: count(photos && photosAbout(photos, wholeGame).length),
     status: stateOf(game),
-    rating: rated.join(', ') || 'Not set',
+    rating: rated.join(', ') || (partRatings.length > 0 ? 'Parts rated' : review ? 'Reviewed' : 'Not set'),
     timeline: events?.length ? `${events.length} ${events.length === 1 ? 'event' : 'events'}` : undefined,
     links: count(about?.filter((link) => !isGuide(link)).length),
     details: platform ?? (genre ? genres[genre] : undefined),
@@ -95,6 +95,9 @@ export function MoreBox({ game, ids, onOpen }: Props) {
             key={id}
             label={id === 'timeline' ? 'Timeline' : sections[id]}
             value={values[id]}
+            spoken={[`Open ${id === 'timeline' ? 'Timeline' : sections[id]}`, values[id]]
+              .filter(Boolean)
+              .join(', ')}
             picture={
               <View style={styles.icon}>
                 <TabGlyph name={icons[id]} color={colors.text} />

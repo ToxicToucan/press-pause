@@ -29,6 +29,7 @@ it('makes a picture of a game for a friend, and remembers what stays off it', as
   });
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await fireEvent.press(await screen.findByRole('button', { name: /^Open Progress and rating/ }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Send to a friend' }));
   expect(await screen.findByLabelText('Finished. Lantern Hollow. 4 stars. Story 80%')).toBeTruthy();
   // Nothing was timed, so there is no switch for it.

@@ -544,7 +544,7 @@ def a_picture_on_a_spine():
     link("game/id-1/picture", "Show the title")
     scroll_to("Cut it from the cover")
     shot("29-spine-page")
-    link("", "Show, ")
+    link("", "Search your journal")
     put_year_away()
     clear_of_heading("Lantern Hollow (sample), ")
     shot("29-spine-on-shelf")
@@ -1036,9 +1036,10 @@ def filing_a_find():
 
 
 def tabs():
-    link("game/id-1/tabs", "Puzzles")
-    tap("Puzzles")
+    link("game/id-1/tabs", "+ Puzzles")
     shot("21-choose-tabs")
+    tap("+ Puzzles")
+    expect("Choose tabs")
     link("game/id-1?tab=mystery", "Choose tabs")
     shot("21-tabs")
     column = {name: frame for name, frame in elements() if name.startswith(("Journal", "Powers", "Choose tabs"))}
@@ -1815,11 +1816,13 @@ def more_about_a_game():
     link("game/id-1", "Journal")
     tap("More for ")
     shot("25-more-menu")
+    tap("Playthroughs and copies")
     tap("Another copy")
     expect("Platform")
     shot("25-copy")
     link("game/id-1", "Journal")
     tap("More for ")
+    tap("Look of this page")
     tap("Change picture")
     expect("Search web")
 
@@ -2276,6 +2279,12 @@ def a_picture_while_busy():
 
 def moving_a_tab():
     """Holds a tab, drags it down the strip, puts it back and turns one off."""
+    # Tabs without anything in them wait until they are started.
+    for name in ("Items", "Mysteries", "Maps", "Characters", "Codes", "Powers"):
+        link("game/id-1/tabs", "Your own tabs")
+        if find(f"+ {name}"):
+            tap(f"+ {name}")
+            expect("Choose tabs")
     link("game/id-1", "Journal")
     # From the first check on, "Mysteries" may hold a count, so its start is enough.
     x, y = middle(expect("Mysteries"))
@@ -2498,15 +2507,20 @@ def page_colors():
 
 def holding_a_box():
     """Moving, hiding, shutting and filling the page with a box, on the game's own page."""
+    # What it moves and shuts has to be on the page, where most games have it in More.
+    before = (journal("SELECT value FROM settings WHERE key = 'gameSections'") or [{"value": None}])[0]["value"]
+    simctl("terminate", bundle)
+    keep_settings({"gameSections": "goals,stops,guides,journal,photos,status,rating,links,details,~maps,-controls"})
+    launch()
     link("game/id-1?tab=journal", "Start session")
     order_of = lambda: (journal("SELECT value FROM settings WHERE key = 'gameSections'") or [{"value": ""}])[0]["value"].split(",")
     _, y = scroll_to("Minimize Details")
     # Up over the box before it, in one go.
-    before = order_of()
+    first = order_of()
     hold_and_drag((60, y), (70, y - 160))
     shot("21-dragged-box")
-    print("order:", before, "to", order_of())
-    assert order_of() != before, "the box did not move"
+    print("order:", first, "to", order_of())
+    assert order_of() != first, "the box did not move"
     _, y = scroll_to("Minimize Details")
     hold(60, y)
     expect("Move boxes")
@@ -2514,12 +2528,17 @@ def holding_a_box():
     tap("Move boxes")
     expect("Done arranging")
     shot("21-arranging")
-    tap("Hide Photos")
-    expect("Stop hiding Photos")
-    shot("21-hidden-box")
-    tap("Stop hiding Photos")
+    tap("Put Photos in More")
+    time.sleep(1)
+    shot("21-box-in-more")
+    assert "-photos" in order_of(), "the box is still on the page"
     tap("Done arranging")
-    assert "-photos" not in order_of(), "the box is still hidden"
+    scroll_to("Open Photos")
+    tap("Open Photos")
+    shot("21-opened-from-more")
+    tap("Keep Photos on the page")
+    time.sleep(1)
+    assert "photos" in order_of(), "the box is still in More"
     scroll_to("Minimize Photos")
     tap("Minimize Photos")
     assert closed_boxes() == ["game.photos"], f"closed: {closed_boxes()}"
@@ -2530,6 +2549,12 @@ def holding_a_box():
     assert not find("Minimize Details"), "the other boxes are still there"
     tap("Make Photos smaller")
     expect("Start session")
+    simctl("terminate", bundle)
+    keep_settings({"gameSections": before})
+    launch()
+    link("game/id-1?tab=journal", "Start session")
+    scroll_to("Open Status")
+    shot("21-more-box")
 
 
 def main_page():
@@ -2918,15 +2943,19 @@ def reminder():
 
 
 def lists():
-    link("", "Show, ")
+    link("", "Search your journal")
     time.sleep(1)
     shot("23-library")
+    tap("View")
+    expect("Select games")
+    shot("24-view-menu")
     tap("Show, ")
     shot("24-library-menu")
     # Outside the list. VoiceOver stays inside it, so nothing there has a name.
     ui("tap", 330, 600)
     time.sleep(1)
     assert not find("Not rated, "), "the list is still open"
+    tap("Close")
     link("search", "Search")
     ui("text", "ferryman")
     time.sleep(1)
@@ -2969,9 +2998,9 @@ def home_as_a_list():
     hide_keyboard()
     tap("Save")
     expect("Start session")
-    link("", "Show, ")
-    if find("Show a list"):
-        tap("Show a list")
+    link("", "Search your journal")
+    tap("View")
+    tap("List")
     # Finding a row takes a slow Mac longer than its title slides. So this game comes first, and the app starts again.
     simctl("terminate", bundle)
     ids = [row["id"] for row in journal("SELECT id FROM games ORDER BY title NOT LIKE 'The Lantern Keepers%'")]
@@ -2988,8 +3017,9 @@ def home_as_a_list():
     # Until it rests again, the row stays where it is and opens as any other.
     ui("tap", x, y)
     expect("Start session")
-    link("", "Show, ")
-    tap("Show covers")
+    link("", "Search your journal")
+    tap("View")
+    tap("Covers")
     simctl("terminate", bundle)
     keep_settings({name: before.get(name) for name in first})
     launch()
@@ -3014,7 +3044,7 @@ def look_at_the_back(title):
     """Taps a box in the bookcase, which holds it up, and turns it to its back."""
     for _ in range(3):
         put_it_back()
-        link("", "Show, ")
+        link("", "Search your journal")
         # The last one with that name is on a shelf. The first can be on the stand.
         ui("tap", *clear_of_heading(f"{title}, "))
         if not wait_for("Summary", 3):
@@ -3083,7 +3113,7 @@ def bookcase():
     # Without the stand its case opens instead, as it does in every other bookcase.
     has_stand(False)
     try:
-        link("", "Show, ")
+        link("", "Search your journal")
         put_year_away()
         was = state()
         own = states[was]
@@ -3127,12 +3157,12 @@ def bookcase():
         landed = middle(expect(title))[1]
         print("dropped at", on[target][1], "and it stands at", landed)
         assert 200 < landed < 645, "the page jumped away from the game"
-        link("", "Show, ")
+        link("", "Search your journal")
         look_at_the_back("Lantern Hollow (sample)")
         shot("27-bookcase-back")
         put_it_back()
         assert not find("Put it back"), "it did not go back"
-        expect("Show, ")
+        expect("Search your journal")
         shot("27-bookcase-put-back")
         for _ in range(3):  # While the page still glides, a tap only stops it.
             put_it_back()
@@ -3170,7 +3200,7 @@ def bookcase():
         with filmed("27-bookcase-opens"):
             tap("Open Lantern Hollow (sample)")
             time.sleep(3)
-        assert not find("Show, ") and not find("Put it back"), "Open did not go into the game"
+        assert not find("Search your journal") and not find("Put it back"), "Open did not go into the game"
         shot("27-bookcase-inside")
         # There is one Back, in the strip that holds the clock.
         backs = [middle(frame) for name, frame in elements() if name == "Back"]
@@ -3195,13 +3225,13 @@ def current_game():
     """The game on the stand goes into its console, its page comes out of the monitor, and goes back in."""
     state = lambda: journal("SELECT play_state FROM library_entries WHERE game_id = 'id-1'")[0]["play_state"]
     title = "Lantern Hollow (sample)"
-    link("", "Show, ")
+    link("", "Search your journal")
     put_year_away()
     if state() != "playing":
         open_menu(title)
         tap("Playing")
         put_it_back()
-        link("", "Show, ")
+        link("", "Search your journal")
     for _ in range(3):
         ui("swipe", "--duration", 0.3, 372, 300, 372, 600)
         time.sleep(0.6)
@@ -3210,7 +3240,7 @@ def current_game():
     with filmed("29-stand-plays"):
         ui("tap", *at)
         time.sleep(3)
-    assert not find("Show, "), "its page did not open"
+    assert not find("Search your journal"), "its page did not open"
     with filmed("29-stand-back"):
         ui("tap", *middle(expect("Back")))
         time.sleep(2.5)
@@ -3234,16 +3264,16 @@ def current_game():
     with filmed("29-little-console"):
         hold_and_drag((x, y), (345, int(names["y"] + names["height"] + 32)), 0.8)
         time.sleep(3)
-    assert not find("Show, "), "the little console did not play it"
+    assert not find("Search your journal"), "the little console did not play it"
     tap("Back")
-    expect("Show, ")
+    expect("Search your journal")
 
 
 def bookcase_stays():
     """A box that was up close goes back, and the shelves are where they were. They used to end up at the top."""
     title = "Lantern Hollow (sample)"
     row = lambda: journal("SELECT play_state FROM library_entries WHERE game_id = 'id-1'")[0]["play_state"]
-    link("", "Show, ")
+    link("", "Search your journal")
     put_year_away()
     was = row()
     clear_of_heading(f"{title}, ")
@@ -3289,7 +3319,7 @@ def bookcase_stays():
     put_it_back()
     time.sleep(1)
     shot("29-stays-moved")
-    print("state", was, "to", row(), [(n, middle(f)) for n, f in elements() if n.endswith((" game", " games")) and ", " in n], find("Show, "))
+    print("state", was, "to", row(), [(n, middle(f)) for n, f in elements() if n.endswith((" game", " games")) and ", " in n], find("Search your journal"))
     assert all(results.values()), f"the shelves moved: {results}"
 
 
@@ -3312,7 +3342,7 @@ def bookcases():
     """Goes to another bookcase and back to the same spot. The bin there only takes a game out of it."""
     trash_bin(True)
     favorite = lambda: journal("SELECT favorite FROM library_entries WHERE game_id = 'id-1'")[0]["favorite"]
-    link("", "Show, ")
+    link("", "Search your journal")
     put_year_away()
     ui("swipe", "--duration", 0.6, 372, 560, 372, 260)
     time.sleep(1.5)
@@ -3408,7 +3438,7 @@ def manual_as_pdf():
         link("game/id-1", "Journal")
         scroll_to("Full page, Tour manual", 10)
         shot("38-pdf-box")
-        link("", "Show, ")
+        link("", "Search your journal")
         ui("tap", *clear_of_heading("Lantern Hollow (sample), "))
         shot("38-pdf-held")
         tap("Manual")
@@ -3533,7 +3563,7 @@ def console_boxes():
     keep_settings({"closedBoxes": None, "yearPutAway": time.strftime("%Y"), "librarySort": None, "nowPicked": None})
     try:
         launch()
-        link("", "Show, ")
+        link("", "Search your journal")
         time.sleep(2)
         shot("29-consoles-home")
         clear_of_heading("Glass Orchard, ")
@@ -3560,7 +3590,7 @@ def console_boxes():
             with filmed(f"29-{name}-plays"):
                 tap(f"Play {title}")
                 time.sleep(3)
-            assert not find("Show, ") and not find("Put it back"), f"{title} did not open"
+            assert not find("Search your journal") and not find("Put it back"), f"{title} did not open"
             ui("tap", *middle(expect("Back")))
             assert wait_for(f"Play {title}", 6), f"{title} is not on the stand"
             shot(f"29-{name}-stand")
@@ -3590,7 +3620,7 @@ def dragging_a_game():
     """Drags a game to another shelf, then to another place on its own."""
     states = lambda: {row["id"]: row["play_state"] for row in journal("SELECT game_id AS id, play_state FROM library_entries")}
     saved = lambda key: (journal(f"SELECT value FROM settings WHERE key = '{key}'") or [{"value": None}])[0]["value"]
-    link("", "Show, ")
+    link("", "Search your journal")
     put_year_away()
     sorted_by = lambda: saved("librarySort") or "lastPlayed"  # Nothing is saved until the player picks one.
     before, sort = states(), sorted_by()
@@ -3612,7 +3642,7 @@ def dragging_a_game():
             break
         print("no Undo in time:", states())
         before, sort = states(), sorted_by()
-        link("", "Show, ")
+        link("", "Search your journal")
         x, y = clear_of_heading("Lantern Hollow (sample), ")
         heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
         own = max(head[1] for head in heads if head[1] < y)
@@ -3622,7 +3652,7 @@ def dragging_a_game():
     shot("26-back-on-shelf")
     assert states() == before, "Undo did not put it back"
     assert sorted_by() == sort, "Undo did not bring the sort back"
-    link("", "Show, ")
+    link("", "Search your journal")
     row = two_on_a_shelf()
     for go in range(3):
         if row:
@@ -3641,7 +3671,7 @@ def dragging_a_game():
         assert cover is None or head < cover - 60, "a shelf's heading lies on its games"
         hold_and_drag((x, y), (150, target[1]), 5, f"26-again-{go}")
         print("moved in:", states())
-        link("", "Show, ")
+        link("", "Search your journal")
         clear_of_heading("Lantern Hollow (sample), ")
         row = two_on_a_shelf()
     assert row, "no shelf with two games is on the screen"
@@ -3665,7 +3695,7 @@ def dragging_a_game():
 def a_game_in_the_bin():
     deleted = lambda: [game["title"] for game in journal("SELECT title FROM games WHERE deleted_at IS NOT NULL")]
     trash_bin(False)
-    link("", "Show, ")
+    link("", "Search your journal")
     old = deleted()
     hold_and_drag(clear_of_heading("Lantern Hollow (sample), "), bin_at, 1, "26-no-bin")
     assert deleted() == old, "a game was deleted with the bin off"
@@ -3673,7 +3703,7 @@ def a_game_in_the_bin():
     # Undo shows for six seconds, which a slow Mac can miss. Then another game has a go.
     for title in ("Lantern Hollow (sample)", "Tidewatch", "Night Ferry"):
         old = deleted()
-        link("", "Show, ")
+        link("", "Search your journal")
         x, y = clear_of_heading(f"{title}, ")
         started = time.time()
         hold_and_drag((x, y), bin_at)
@@ -3782,7 +3812,7 @@ def large_text_and_light():
         shot(name)
     simctl("ui", "content_size", "large")
     simctl("ui", "appearance", "light")
-    link("", "Show, ")
+    link("", "Search your journal")
     time.sleep(1.5)
     shot("32-light-library")
 
@@ -3858,7 +3888,7 @@ def lock():
     simctl("openurl", "gamejournal://")
     expect_locked("44-locked-from-a-link")
     show_a_face()
-    expect("Show, ")
+    expect("Search your journal")
 
     simctl("terminate", bundle)
     launch()

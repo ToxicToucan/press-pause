@@ -172,7 +172,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 4. Goals for this session are at the top of the Journal box. Tick one, and add one with + Goal.
 5. Tap the small shape in the banner to change the status. Find wiki is in Details, by the cover.
 6. Hold the banner. Tap Move picture, drag it, pinch it, then Done. Hold it again for Reset position. Only a photo can be moved.
-7. Move, collapse and hide a box on a game's page. Show hidden is at the end of the page.
+7. Move, collapse and hide a box on a game's page. What you take off is a line in More, the last box.
 8. On Home, open Pinned, tap ... on something in it and tap Unpin. It stays in the game.
 9. Hold a photo in Photos, tick another and delete both. Undo. They are still in the iPhone's Photos app.
 10. Tap Tabs, then + New tab. Give it a name and an emoji. It takes the color of the theme. Save a note in it.
@@ -712,7 +712,7 @@ It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom 
 1. Hold a game on Home and move it. A bin peeks out of the bottom left corner. Drag straight down until the page scrolls: it stays out of your way.
 2. Move towards the bin. It comes up and its lid opens. Over it, it turns red and the phone buzzes. Move away again and drop the game on its shelf: nothing is deleted.
 3. Drop a game in the bin. It is gone, Undo brings it back, and without Undo it is in Deleted. From the Up next shelf, the bin only takes it out of the line.
-4. On a game's page, do the same with a box (Hide), a tab (Turn off, or Delete for one you made) and a step of a to-do. Journal has no bin, and neither have the boxes in Options.
+4. On a game's page, do the same with a box (Put in More), a tab (Turn off, or Delete for one you made) and a step of a to-do. Journal has no bin, and neither have the boxes in Options.
 5. While editing a to-do, drop a step in the bin. The line with Undo is under the steps.
 6. On the board, drop a card in the bin. Only the card goes, and Undo at the top brings it back.
 
@@ -907,3 +907,14 @@ Only with a made-up journal, and once the server is set up with docs/SYNC.md. On
 6. Turn on Reduce Motion in the iPhone's settings and open the app again. Nothing slides, and a long title in the list takes two lines.
 7. Turn off the glow in Options, Look and feel. The boxes in the list lose their color too.
 8. With VoiceOver on, a game in the list says its whole title and every fact once.
+
+### What is used most in front
+
+1. Open a game you never arranged. Goals, Recap, Guides and Journal come first, and More is the last box. Open a game or a layout you arranged yourself: its boxes are where you put them, and hidden ones are in More.
+2. Tap each line in More. The box grows out of it, and Back puts it back. In one, tap Keep on the page. Then tap its X and Undo.
+3. Add a first photo to a game. Its box comes onto the page by itself. Delete it, and the box waits in More again.
+4. On the open Duo, hold a box and drag it to the other side. Close the phone, open it, and it is still there.
+5. Tap Tabs and start one that waits. It opens at once.
+6. On Home, tap View. Try the list, Show, Sort, Select games and Notepad mode. Pick On hold under Show, then tap the button that says so to see all games again.
+7. Read a guide of the game you are playing, then go Home. Its name and place are under where you left off, and a tap goes on reading.
+8. With VoiceOver, move a box with the actions on its title bar, also to the other side.

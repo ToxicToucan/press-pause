@@ -139,7 +139,7 @@ export function WindowButtons({
       {!isArranging && (
         <MinimizeButton
           {...look}
-          side="left"
+          side={onMaximize ? 'left' : 'right'}
           glyph={isClosed ? 'open' : 'minimize'}
           label={isClosed ? `Open ${title}` : `Minimize ${title}`}
           onPress={onMinimize}

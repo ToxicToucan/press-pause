@@ -40,6 +40,7 @@ it('starts a blind replay from the game page, undoes it, starts it again and goe
   expect(screen.queryByText(/playthroughs$/)).toBeNull();
 
   await press('More for Lantern Hollow');
+  await press('Playthroughs and copies');
   await press('Another playthrough');
   await press('Start');
   await waitFor(() => expect(screen.queryByText('Moon door code')).toBeNull());
@@ -48,6 +49,7 @@ it('starts a blind replay from the game page, undoes it, starts it again and goe
   expect(await screen.findByText('Moon door code')).toBeTruthy();
 
   await press('More for Lantern Hollow');
+  await press('Playthroughs and copies');
   await press('Another playthrough');
   await fireEvent.press(await screen.findByRole('radio', { name: 'New Game+' }));
   await fireEvent.press(await screen.findByRole('checkbox', { name: /^Bring my links/ }));

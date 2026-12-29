@@ -171,10 +171,13 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   // Coming back to a game opens the tab from settings, unless a link asked for something else.
   const [choice, setPicked] = useState(wanted);
   const picked = choice ?? start ?? 'journal';
+  /** The one box that fills the page, if any. */
+  const [full, setFull] = useState<SectionId | null>(null);
   // A tab made just now is opened from its form, over a page that is already here.
   const [asked, setAsked] = useState(wanted);
   if (asked !== wanted) {
     setAsked(wanted);
+    setFull(null);
     setPicked(wanted);
   }
   // The tour opens the tab it talks about.
@@ -197,8 +200,6 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const isTabThere = shownTabs?.all.some((tab) => tab.id === picked);
   useEffect(() => keepLastTab(id, isTabThere ? picked : 'journal'), [id, picked, isTabThere]);
   const session = useSessionClock(id);
-  /** The one box that fills the page, if any. */
-  const [full, setFull] = useState<SectionId | null>(null);
   const { scroller, place, remember } = useKeptPlace();
   /** Saved where the arrangement came from: this game's own, or the one for every game. */
   const arrange = (next: Section[]) =>
@@ -369,7 +370,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const own = shownTabs.own.find((tab) => tab.id === open);
   // The boxes that can be moved now, and the one that fills the page.
   const boxes = open === 'notes' ? notes.arranger : arranger;
-  const isFilled = open === 'notes' ? notes.full !== null : full !== null;
+  const isFilled = open === 'notes' ? notes.full !== null : open === 'journal' && full !== null;
   // One that is off still shows while a link has it open.
   const extra = !isShown && isTab(open) && open !== 'journal' ? open : null;
   const tabProps = {
@@ -650,7 +651,9 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
           onClose={() => setIsSharing(false)}
         />
       )}
-      <View style={styles.fill} {...coveredBy(open === 'notes' ? notes.full : full)}>
+      <View
+        style={styles.fill}
+        {...coveredBy(open === 'notes' ? notes.full : open === 'journal' ? full : null)}>
         <Screen
           wide
           scroller={scroller}
@@ -780,7 +783,9 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
             <>
               {section(part, true)}
               {more.includes(part) && (
-                <Button label="Keep on the page" kind="quiet" onPress={() => keep(part)} />
+                <View style={styles.keep}>
+                  <Button label="Keep on the page" kind="quiet" onPress={() => keep(part)} />
+                </View>
               )}
             </>
           )}
@@ -831,6 +836,7 @@ const styles = StyleSheet.create({
   beside: { flex: 1, flexDirection: 'row' },
   besideRight: { flexDirection: 'row-reverse' },
   journal: { flexGrow: 1 },
+  keep: { paddingTop: space.md },
   behind: { display: 'none' },
   notes: { flexGrow: 1, gap: 18 },
   top: {

@@ -1,15 +1,24 @@
-import { countTabs, fromTabChoices, isTabOn, tabIds, toTabChoices } from '@/domain/games/tabs';
+import { canFileIn, countTabs, fromTabChoices, isTabOn, tabIds, toTabChoices } from '@/domain/games/tabs';
 import { genres, type Genre } from '@/domain/games/game';
 
 const none = countTabs([], 0, 0, 0);
 const on = (genre: Genre | null, saved: string | null = null, counts = none) =>
   tabIds.filter((id) => isTabOn(id, genre, toTabChoices(saved), counts));
 
-it('starts almost every game with the usual tabs, and leaves mysteries out of a few', () => {
-  expect(on(null)).toEqual(['journal', 'notes', 'mystery', 'item', 'place', 'person']);
-  expect(on('horror')).toContain('puzzle');
-  expect(on('puzzle')).toEqual(expect.arrayContaining(['mystery', 'puzzle', 'code']));
-  const without = (Object.keys(genres) as Genre[]).filter((genre) => !on(genre).includes('mystery'));
+it('starts every game with Notes, and the other tabs wait for something to be in them', () => {
+  expect(on(null)).toEqual(['journal', 'notes']);
+  expect(on('horror')).toEqual(['journal', 'notes']);
+  expect(on('horror', null, { ...none, puzzle: 1 })).toEqual(['journal', 'notes', 'puzzle']);
+});
+
+it('files things in the tabs that fit the genre before those are on, unless they were turned off', () => {
+  const files = (genre: Genre | null, tabs: string | null = null, startingTabs: string | null = null) =>
+    canFileIn({ genre, tabs, startingTabs }, on(genre, tabs));
+  expect(files(null)).toEqual(['journal', 'notes', 'mystery', 'item', 'place', 'person']);
+  expect(files('puzzle')).toEqual(expect.arrayContaining(['mystery', 'puzzle', 'code']));
+  expect(files(null, '-item')).not.toContain('item');
+  expect(files(null, null, 'notes')).toEqual(['journal', 'notes']);
+  const without = (Object.keys(genres) as Genre[]).filter((genre) => !files(genre).includes('mystery'));
   expect(without).toEqual(['fighting', 'racing', 'sports']);
 });
 
