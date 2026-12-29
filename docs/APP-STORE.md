@@ -155,7 +155,8 @@ Mitch wants to invite people to TestFlight. Apple's rules, read on 28 December 2
 | How many | 100 | 10,000 |
 | Apple's review | None | The first build of each version is reviewed. Later ones may not need it |
 
-- Friends are external testers. Never add one to the App Store Connect account to skip the review, because a role there shows them the account.
+- Mitch's first friend is an internal tester, which Mitch chose on 29 December 2026. So he gets builds without a review and needs none of the steps for external testers below. With automatic distribution on, every upload reaches him as well as Mitch.
+- An internal tester has a role in the App Store Connect account. Give the smallest one that works, for this app only, and never Admin. Anyone who shouldn't see the account is an external tester.
 - An internal group has to exist before the first external one.
 - A build stops opening 90 days after its upload. Sending a newer one before that keeps everyone going, with their journal.
 - For someone invited by email, Mitch sees the name and address. Someone who used the public link is anonymous. For both, Mitch sees the iPhone model, iOS version, and number of sessions and crashes. That comes from TestFlight, not from the app.
@@ -163,7 +164,7 @@ Mitch wants to invite people to TestFlight. Apple's rules, read on 28 December 2
 
 **Which build.** The same one for Mitch and the friends, once Mitch has tried it, with `commit` set to it and `lookup` on. Mitch decided on 29 December 2026 that a friend gets Look it up too, because the test is free and nothing is sold to them. IGDB hasn't answered yet, and by its own words an app that plans to make money can count as commercial before it sells. Mitch knows that. It's a choice for a few invited friends: before a public link, or anything that is sold, ask Mitch again and see Without the lookup.
 
-**What Mitch does**, in App Store Connect, the app, TestFlight:
+**What Mitch does for external testers**, in App Store Connect, the app, TestFlight:
 
 1. Test Information: paste the texts below, and fill in a name, phone number and email for Apple's reviewer. Only Apple sees those.
 2. The + beside External Testing: make a group. Add Builds, pick the build, paste What to Test, and Submit Review.
