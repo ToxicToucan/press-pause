@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
+import { CaseSounds } from '@/components/case-sounds';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
@@ -13,6 +14,7 @@ import {
   gamePictures,
   useBuzz,
   useSoundsOn,
+  useCaseSound,
   useCoverGlow,
   useShelfGlow,
   useCoverPercent,
@@ -34,6 +36,7 @@ export default function LookScreen() {
   const easy = useEasyText();
   const buzz = useBuzz();
   const sounds = useSoundsOn();
+  const caseSound = useCaseSound();
   const player = usePlayerOn();
   const shelves = useShelfStyle();
   const turn = useTurn();
@@ -104,6 +107,7 @@ export default function LookScreen() {
           Cloth, cards, wood and leather when you move, open and save things, and a pencil for a tick. In
           silent mode the iPhone plays none.
         </AppText>
+        {sounds && <CaseSounds picked={caseSound} />}
       </Panel>
       <Panel label="Your player">
         <SwitchRow

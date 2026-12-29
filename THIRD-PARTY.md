@@ -15,8 +15,8 @@
 
 ## Sounds
 
-- **RPG Audio, Casino Audio and Impact Sounds**, by [Kenney](https://kenney.nl). [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so no credit is required. The files in `assets/sounds` named `lift`, `slide`, `drop`, `turn`, `open`, `shut` and `file` are cut from its recordings of cloth, cards, wood, leather and a book, made softer and brought to one loudness. They came through the npm package `game-sound-effects` 0.2.6. The other two, `tick` and `toss`, were made for Press Pause.
-- **00 Taking VHS out of case** and **23 Inserting VHS in case**, by gear_clinkz on Freesound, sounds [613336](https://freesound.org/people/gear_clinkz/sounds/613336/) and [613345](https://freesound.org/people/gear_clinkz/sounds/613345/). [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so no credit is required. `unlatch` and `latch` in `assets/sounds` are cut from them, made deeper and softer. They came through the dataset `benjamin-paine/freesound-laion-640k` on Hugging Face.
+- **RPG Audio, Casino Audio and Impact Sounds**, by [Kenney](https://kenney.nl). [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so no credit is required. The files in `assets/sounds` named `lift`, `slide`, `drop`, `turn`, `open`, `shut` and `file` are cut from its recordings of cloth, cards, wood, leather and a book, made softer and brought to one loudness. They came through the npm package `game-sound-effects` 0.2.6. `tick` and `toss` were made for Press Pause, and `unlatch`, `latch`, `unlatchPlain` and `latchPlain` are the owner's own recordings of a case.
+- **00 Taking VHS out of case** and **23 Inserting VHS in case**, by gear_clinkz on Freesound, sounds [613336](https://freesound.org/people/gear_clinkz/sounds/613336/) and [613345](https://freesound.org/people/gear_clinkz/sounds/613345/). [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so no credit is required. `unlatchDeep` and `latchDeep` in `assets/sounds` are cut from them, made deeper and softer. They came through the dataset `benjamin-paine/freesound-laion-640k` on Hugging Face.
 
 ## Code inside the app
 
