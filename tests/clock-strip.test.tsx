@@ -116,15 +116,14 @@ it("opens the last game from the strip, and Back returns to Home", async () => {
   await later.close();
 });
 
-it("has one Back on a game that was opened from its box, along the bottom and not in the strip", async () => {
+it("has one Back on a game that was opened from its box, in the strip and nowhere else", async () => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
   const { id } = await journal.games.add({ title: "Tidewatch" });
   await journal.close();
   await renderRouter("./src/app", { initialUrl: `/game/${id}?from=box` });
   await screen.findByRole("tab", { name: "Items" });
-  const back = screen.getByRole("button", { name: "Back" });
-  expect(back.props.accessibilityHint).toBe("Shuts the box again");
-  // Without the strip the row of tabs has none either.
+  expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(1);
+  // Without the strip it is on the picture on top, as on any game's page.
   mockEdge = null;
   await act(async () => router.setParams({ tab: "item" }));
   expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(1);

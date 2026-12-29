@@ -149,7 +149,7 @@ const shutsAt = (from: CaseState['from']) => {
 };
 
 /**
- * One short step, of `seconds` on a clock. Opening: it moves away and turns, the lid gives a little, and
+ * One short step, of `seconds` on a clock. Opening: it moves away and turns, something in it gives, and
  * after a pause it clicks, hops and swings open. Shutting: the page sinks into the booklet, the lid comes
  * down in one go and clicks as the halves meet, and its back comes up close again.
  */
@@ -177,7 +177,7 @@ export function stepCase(before: CaseState, seconds: number): CaseState {
       }
       const hop = clamp((time - clicksAt) / 80, 0, 1);
       now.hop = 4 * hop * (1 - hop) * 11;
-      const ajar = time > clicksAt + 80 ? 17 : time > clicksAt ? 6 : time > givesAt ? 0.6 : 0;
+      const ajar = time > clicksAt + 80 ? 17 : time > clicksAt ? 6 : 0;
       now.lid += (ajar - now.lid) * (1 - Math.exp(-85 * dt));
       return now;
     }
@@ -286,6 +286,12 @@ export function backOfCase({ near, width, height }: CaseShape, { lid }: Placed):
   );
 }
 
+/** How far the booklet is above the back of its half. The edge of that half is at `deep`. */
+const heightOf = (deep: number, grown: number) => {
+  'worklet';
+  return mix(deep * 0.6, deep + 6, Math.min(1, grown * 4));
+};
+
 /** One side of the page, laid out as large as it is at the end. The first one is the booklet. */
 export function sheetOf(shape: CaseShape, placed: Placed, { grown }: CaseState, isSecond: boolean) {
   'worklet';
@@ -295,7 +301,7 @@ export function sheetOf(shape: CaseShape, placed: Placed, { grown }: CaseState, 
   const inY = mix(height * 0.05, 0, grown);
   const wide = mix(width * 0.85, width + (isTwo ? deep : 0), grown);
   const tall = height - 2 * inY;
-  const up = mix(deep * 0.6, deep + 6, Math.min(1, grown * 4));
+  const up = heightOf(deep, grown);
   const at = move(inX + wide / 2, inY + tall / 2, up);
   // Printed so that it reads right in a case that lies down.
   const laid = lies
@@ -330,6 +336,8 @@ export function piecesOf({ width: w, height: h, deep, edge: e, round: r, lies }:
   const half = (part: 'booklet' | 'lid'): Piece[] => {
     // The booklet's half opens on its left, and the lid on its right.
     const opens = part === 'lid' ? 1 : -1;
+    // A little more than its half, so no light comes through where the two meet.
+    const lip = part === 'booklet' ? deep + 1 : deep;
     const add = (key: string, look: Look, width: number, height: number, at: Matrix, facing?: Piece['facing']): Piece => ({
       key: `${part}/${key}`,
       part,
@@ -341,9 +349,9 @@ export function piecesOf({ width: w, height: h, deep, edge: e, round: r, lies }:
       way: facing && at[8] * facing[0] + at[9] * facing[1] + at[10] * facing[2] < 0 ? -1 : 1,
     });
     const across = (key: string, look: Look, x: number, y: number, long: number, way: number) =>
-      add(key, look, long, deep, times(move(x, y, 0), turnX(90)), [0, way, 0]);
+      add(key, look, long, look === 'wall' ? deep : lip, times(move(x, y, 0), turnX(90)), [0, way, 0]);
     const down = (key: string, look: Look, x: number, y: number, long: number, way: number) =>
-      add(key, look, deep, long, times(move(x, y, 0), turnY(-90)), [way, 0, 0]);
+      add(key, look, look === 'wall' ? deep : lip, long, times(move(x, y, 0), turnY(-90)), [way, 0, 0]);
     const flat = (key: string, look: Look, width: number, height: number, x: number, y: number, z: number, facing?: Piece['facing']) =>
       add(key, look, width, height, move(x, y, z), facing);
     const [left, right] = opens < 0 ? [r, 0] : [0, r];
@@ -362,7 +370,7 @@ export function piecesOf({ width: w, height: h, deep, edge: e, round: r, lies }:
           `corner/${low}/${step}`,
           'lipAcross',
           Math.hypot(two.x - one.x, two.y - one.y) + 1,
-          deep,
+          lip,
           times(times(move(one.x, one.y, 0), turnZ(turned)), turnX(90)),
           [opens * Math.sin(middle), (low ? 1 : -1) * Math.cos(middle), 0],
         );
@@ -403,6 +411,33 @@ export function piecesOf({ width: w, height: h, deep, edge: e, round: r, lies }:
     way: 1,
   };
   return [spine, ...half('booklet'), ...half('lid')];
+}
+
+const inner: readonly Look[] = ['floor', 'wall', 'thing', 'rim'];
+
+/**
+ * The pieces around the booklet, in the order they are drawn: `under` it, then the edge of its half once
+ * more `over` it, and the lid after both. Drawn last, the booklet showed through the side that opens.
+ */
+export function aroundBooklet(pieces: readonly Piece[]) {
+  const mine = pieces.filter(({ part }) => part !== 'lid');
+  return {
+    under: mine,
+    over: mine.filter(({ part, look }) => part === 'booklet' && (look === 'rim' || !inner.includes(look))),
+    lid: pieces.filter(({ part }) => part === 'lid'),
+  };
+}
+
+/** Once the booklet is above the edge of its half, nothing of that edge is over it. */
+export function hasRisen({ deep }: Pick<CaseShape, 'deep'>, { grown }: Pick<CaseState, 'grown'>): boolean {
+  'worklet';
+  return heightOf(deep, grown) > deep;
+}
+
+/** Nothing inside a shut case can be seen, from any side. */
+export function isInSight(look: Look | 'sheet', { lid }: Pick<CaseState, 'lid'>): boolean {
+  'worklet';
+  return lid > 0.5 || !(look === 'sheet' || inner.includes(look));
 }
 
 /**

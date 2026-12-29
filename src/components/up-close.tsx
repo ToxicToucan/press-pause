@@ -19,7 +19,6 @@ import { GameCase } from './bookcase/game-case';
 import { UpCloseBox, type Point } from './bookcase/moving-box';
 import type { CasedBack } from './bookcase/opening-case';
 import { sizeOfBox } from './bookcase/packaging';
-import { keepOpenSpot } from './case-back';
 import { useLooks } from './game-bookshelf';
 import { openGame } from './game-card';
 import type { GameDragger, ShelfId } from './game-drag';
@@ -145,8 +144,7 @@ export function useUpClose({ dragger, games, onTurn, ...props }: Props) {
             game={game}
             out={one}
             onClose={() => !one.casing && setOut(out.map((other) => (other.id === one.id ? back(other) : other)))}
-            onOpen={(spot) => {
-              keepOpenSpot(spot);
+            onOpen={() => {
               inside.current.delete(one.id);
               if (isStill()) goIn(one.id);
               else goes(one.id, 'opens');
@@ -165,8 +163,7 @@ type OneProps = Omit<Props, 'games' | 'onTurn'> & {
   game: Game;
   out: Out;
   onClose: () => void;
-  /** With where the button is in the window. */
-  onOpen: (spot: Rect | null) => void;
+  onOpen: () => void;
   onOpened: () => void;
   onShut: () => void;
   onGone: () => void;

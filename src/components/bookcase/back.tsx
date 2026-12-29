@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { describeDay } from '@/domain/dates';
@@ -29,7 +29,6 @@ import { CroppedPhoto } from '../cropped-photo';
 import { Problem, useSave } from '../form-screen';
 import { IconButton } from '../icon-button';
 import { PageScroll } from '../page-scroll';
-import { rectOf, type Rect } from '../rect';
 import { SmallStars, Stars, useSayRating } from '../stars';
 import { StatusBadge, useMarkChange } from '../status-menu';
 import { StatusTag, TagIcon } from '../status-tag';
@@ -109,7 +108,7 @@ type Props = {
   onClose: () => void;
   onMore: () => void;
   /** With where the button is in the window. */
-  onOpen: (spot: Rect | null) => void;
+  onOpen: () => void;
 };
 
 /**
@@ -134,7 +133,6 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
   const [isNoting, setIsNoting] = useState(false);
   const { colors } = useTheme();
   const { room, makeRoom } = useKeyRoom();
-  const openButton = useRef<ViewInstance>(null);
   const scroller = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
   const scroll = useMemo(() => ({ scroller, place: () => offset.current, lock: () => undefined, makeRoom }), [makeRoom]);
@@ -358,9 +356,7 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
         </ScrollView>
         {isPinned && smallPrint}
         <View style={styles.foot}>
-          <View ref={openButton} collapsable={false}>
-            <Button label="Open" tall accessibilityLabel={`Open ${title}`} onPress={() => onOpen(rectOf(openButton.current))} />
-          </View>
+          <Button label="Open" tall accessibilityLabel={`Open ${title}`} onPress={onOpen} />
         </View>
         {isNoting && !isWide && (
           <>
