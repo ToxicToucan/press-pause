@@ -92,6 +92,7 @@ const journalSheets = {
   ],
   Places: [text('Game', 28), text('Place', 40), long('Notes'), text('Other names', 24)],
   Achievements: [text('Game', 28), text('Title', 34), date('Earned'), long('Notes')],
+  Events: [text('Game', 28), text('What happened', 34), date('Day'), text('In the story', 24), long('Notes')],
   Links: [text('Game', 28), text('Name', 34), text('Kind', 10), text('Address', 60)],
 } satisfies Record<string, SheetColumn[]>;
 type JournalSheet = keyof typeof journalSheets;
@@ -112,20 +113,33 @@ function inPieces(words: string): string[] {
 
 /** Like a readable copy, it only asks for what a screen may show, and never says that a hidden thing exists. */
 async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows): Promise<void> {
-  const [entries, sessions, places, people, links, ownTabs, page, controls, achievements, thoughts, goings] =
-    await Promise.all([
-      journal.entries.list(id),
-      journal.sessions.list(id),
-      journal.places.list(id),
-      journal.people.list(id),
-      journal.links.list(id),
-      journal.ownTabs.list(id),
-      journal.games.findNotes(id),
-      journal.games.findControls(id),
-      journal.achievements.list(id),
-      journal.reviews.list(id),
-      journal.goings.list(id),
-    ]);
+  const [
+    entries,
+    sessions,
+    places,
+    people,
+    links,
+    ownTabs,
+    page,
+    controls,
+    achievements,
+    events,
+    thoughts,
+    goings,
+  ] = await Promise.all([
+    journal.entries.list(id),
+    journal.sessions.list(id),
+    journal.places.list(id),
+    journal.people.list(id),
+    journal.links.list(id),
+    journal.ownTabs.list(id),
+    journal.games.findNotes(id),
+    journal.games.findControls(id),
+    journal.achievements.list(id),
+    journal.events.list(id),
+    journal.reviews.list(id),
+    journal.goings.list(id),
+  ]);
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
       ? null
@@ -202,6 +216,9 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
   for (const { title, earnedOn, notes, hidden } of achievements) {
     if (!hidden.includes('title')) rows.Achievements.push([game, title, earnedOn, notes]);
   }
+  for (const { title, day: on, storyDate, notes, hidden } of events) {
+    if (!hidden.includes('title')) rows.Events.push([game, title, on, storyDate, notes]);
+  }
   for (const link of links) {
     // A link about someone whose name is hidden can give that name away.
     const isAboutShown =
@@ -243,7 +260,15 @@ async function readLibrary(sql: Sql): Promise<LibraryGame[]> {
 /** Every game and what was written about it, as an Excel file. */
 export async function createSpreadsheet(journal: Journal): Promise<Uint8Array> {
   const games = (await journal.spreadsheet.library()).sort((a, b) => a.title.localeCompare(b.title));
-  const rows: Rows = { Journal: [], Sessions: [], Characters: [], Places: [], Achievements: [], Links: [] };
+  const rows: Rows = {
+    Journal: [],
+    Sessions: [],
+    Characters: [],
+    Places: [],
+    Achievements: [],
+    Events: [],
+    Links: [],
+  };
   for (const game of games) await addGame(journal, game, rows);
   const [visible, original] = gameSheets(games, ({ lastPlayedAt }) => day(lastPlayedAt));
   const others: Sheet[] = (Object.keys(journalSheets) as JournalSheet[])

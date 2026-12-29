@@ -1,6 +1,7 @@
 /** Turns everything that has a day into the days of a timeline, and says what counts as a milestone. */
 
 import type { Achievement } from '@/domain/journal/achievement';
+import type { GameEvent } from '@/domain/journal/event';
 import { describeBreak, today } from '@/domain/basics/dates';
 import { placeIdsOf, type Entry } from '@/domain/journal/entry';
 import { canSolve, findGroups, general, groupOf, type FindGroup } from '@/domain/journal/finds';
@@ -45,6 +46,7 @@ type TimelineRecords = {
   photos: GamePhoto[];
   maps: GameMap[];
   achievements: Achievement[];
+  events: GameEvent[];
   thoughts: GameThought[];
   ownTabs: OwnTab[];
   changes: TimelineChange[];
@@ -56,7 +58,7 @@ export type NoteIcon = FindGroup | 'todo' | 'notes' | 'done' | 'person' | 'place
 /** The page that a tap opens. */
 export type TimelineLink =
   | {
-      kind: 'entry' | 'session' | 'thought' | 'achievement' | 'person' | 'place' | 'map' | 'photo';
+      kind: 'entry' | 'session' | 'thought' | 'achievement' | 'event' | 'person' | 'place' | 'map' | 'photo';
       id: string;
     }
   | { kind: 'places' | 'rating' };
@@ -77,8 +79,8 @@ export type Moment = Common &
         kind: 'milestone';
         title: string;
         about: string | null;
-        /** Whose color and icon it has. An emoji is for an achievement. */
-        mark: PlayState | 'added' | { emoji: string };
+        /** Whose color and icon it has. An emoji is for what the player made up. */
+        mark: PlayState | 'added' | { emoji: string; isEvent?: true };
       }
   );
 
@@ -141,7 +143,7 @@ function isMilestone({ was, state, at, source, filledDay }: TimelineChange, game
 }
 
 /** When the game was added, started and beaten, and the achievements earned. */
-function milestonesOf({ game, runs, changes, achievements }: TimelineRecords): Moment[] {
+function milestonesOf({ game, runs, changes, achievements, events }: TimelineRecords): Moment[] {
   const list: Moment[] = [];
   const run = runs.find(({ isCurrent }) => isCurrent);
   const isLater = run !== undefined && runs[0].id !== run.id;
@@ -203,6 +205,19 @@ function milestonesOf({ game, runs, changes, achievements }: TimelineRecords): M
       about: 'Your achievement',
       mark: { emoji: icon },
       link: { kind: 'achievement', id },
+    });
+  }
+  for (const { id, title, icon, notes, day } of events) {
+    // Without a day it is in the story, which has a timeline of its own.
+    if (!day) continue;
+    list.push({
+      kind: 'milestone',
+      id: `event/${id}`,
+      at: day,
+      title,
+      about: notes && titleOf(notes),
+      mark: { emoji: icon, isEvent: true },
+      link: { kind: 'event', id },
     });
   }
   return list;

@@ -3,6 +3,7 @@
  * both come from here.
  */
 
+import { storyOf, type GameEvent } from '@/domain/journal/event';
 import { describeClue, stages } from '@/domain/journal/clues';
 import { describeConnection, otherEnd, touches } from '@/domain/world/connection';
 import { describeCount } from '@/domain/journal/counter';
@@ -203,6 +204,7 @@ async function writeGame(
     photos: await journal.photos.list(id),
     links: await journal.links.list(id),
     achievements: await journal.achievements.list(id),
+    events: await journal.events.list(id),
   };
   const [sessions, ownTabs, freeNotes, controls, runs, thoughts, copies, scripts, goings] = await Promise.all(
     [
@@ -309,6 +311,11 @@ async function writeGame(
     return { raw, file: linked };
   };
   const itemWords = (text: string) => indented(words(text));
+  const eventLine = ({ title, day: on, storyDate, notes: what, hidden }: GameEvent) => {
+    if (hidden.includes('title')) return [];
+    const at = on ?? storyDate;
+    return [`- ${at ? `${words(at)}: ` : ''}${words(title)}`, ...(what ? [`  ${itemWords(what)}`] : [])];
+  };
   const linksTo = (ids: string[]) => ids.map((target) => linkTo(target)).filter(isText);
 
   const pictures = new Map<string, string>();
@@ -702,6 +709,14 @@ async function writeGame(
             .filter(isText)
             .join('\n'),
         ),
+    ),
+    section('The story so far', storyOf(all.events).flatMap(eventLine)),
+    section(
+      'Events',
+      all.events
+        .filter(({ day }) => day)
+        .sort((one, other) => one.day!.localeCompare(other.day!))
+        .flatMap(eventLine),
     ),
     section('Finished', [...sorted.finished.map(line), ...bullets(found.finished)]),
     section('Characters', bullets(people)),

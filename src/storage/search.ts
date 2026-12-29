@@ -57,6 +57,7 @@ const partOf: Partial<Record<SearchRecord['kind'], Record<string, string>>> = {
   map: { title: 'name', text: 'name', needs: 'name' },
   connection: { title: 'label', notes: 'notes' },
   achievement: { title: 'title', notes: 'notes' },
+  event: { title: 'title', story_date: 'date', notes: 'notes' },
   link: { url: 'url', title: 'label' },
 };
 
@@ -189,6 +190,12 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
        photos.updated_at AS at
      FROM photos JOIN games ON games.id = photos.game_id AND games.deleted_at IS NULL
      WHERE photos.deleted_at IS NULL AND photos.description IS NOT NULL AND ${inCurrentRun('photos')}`,
+  );
+  await add(
+    'event',
+    `SELECT events.id, events.game_id, events.title, ${label('event', 'events')},
+       events.updated_at AS at, events.story_date, events.notes
+     FROM events ${inPlay('events')}`,
   );
   await add(
     'review',

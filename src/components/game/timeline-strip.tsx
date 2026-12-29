@@ -28,7 +28,9 @@ type Mark = Extract<Moment, { kind: 'milestone' }>['mark'];
 /** The colors of a milestone, which are those of its play state. */
 export function useMarkColors(mark: Mark): { fill: string; ink: string } {
   const { colors, status } = useTheme();
-  if (typeof mark === 'object') return status.favorite;
+  if (typeof mark === 'object') {
+    return mark.isEvent ? { fill: colors.surfaceRaised, ink: colors.onSurfaceRaised } : status.favorite;
+  }
   if (mark === 'added' || mark === 'notStarted') return { fill: colors.header, ink: colors.onHeader };
   return status[mark];
 }

@@ -13,6 +13,8 @@ export type RecordKind =
   | 'achievement'
   /** By what it shows, in the player's words. */
   | 'photo'
+  /** On a timeline. */
+  | 'event'
   | 'review'
   /** One part of a script. */
   | 'script'

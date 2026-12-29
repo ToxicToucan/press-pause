@@ -6,6 +6,7 @@ import { ReadEntry } from '@/components/read/entry';
 import {
   ReadAchievement,
   ReadConnection,
+  ReadEvent,
   ReadNotepad,
   ReadReview,
   ReadScript,
@@ -19,13 +20,14 @@ import { useGame } from '@/state/records';
 /** One thing the player wrote, whole, with Listen and Edit at the top. See `openRead`. */
 export default function ReadScreen() {
   const params = useLocalSearchParams<ReadParams>();
-  const { id, entry, session, thought, achievement, connection, about, play, board } = params;
+  const { id, entry, session, thought, achievement, event, connection, about, play, board } = params;
   const game = useGame(id);
   if (!game) return <Screen />;
   const shared = { game, startsItself: play === 'yes' };
   if (session) return <ReadSession {...shared} record={session} />;
   if (thought) return <ReadThought {...shared} record={thought} />;
   if (achievement) return <ReadAchievement {...shared} record={achievement} />;
+  if (event) return <ReadEvent {...shared} record={event} />;
   if (connection) return <ReadConnection {...shared} record={connection} fromBoard={board === 'yes'} />;
   if (about === 'review') return <ReadReview {...shared} />;
   if (about === 'script') return <ReadScript {...shared} />;

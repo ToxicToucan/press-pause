@@ -102,6 +102,7 @@ it('exports the journal and finds nothing to change when it comes straight back'
     ['Characters', false],
     ['Places', false],
     ['Achievements', false],
+    ['Events', false],
     [originalSheet, true],
   ]);
   expect(await preview(file)).toMatchObject({ ...nothing, same: 2, kept: 0 });
