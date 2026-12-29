@@ -18,7 +18,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 17;
+export const sampleVersion = 18;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 

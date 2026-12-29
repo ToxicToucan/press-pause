@@ -68,7 +68,7 @@ it('draws from the button beside + Note, and leaves a note with the drawing and 
   await press('Done');
   await fireEvent.press((await screen.findAllByLabelText(/^Mill door/)).at(-1)!);
   expect(await screen.findByRole('button', { name: '+ Drawing' })).toBeTruthy();
-  app.unmount();
+  await act(async () => app.unmount());
 
   const after = await open();
   const [{ id }] = await after.sketches.list(gameId);
@@ -88,7 +88,7 @@ it('draws straight lines with Line, and remembers that tool', async () => {
   // It wanders and turns back, and only where it began and ended counts.
   await drag([10, 10], [60, 90], [300, 200], [110, 60]);
   await press('Done');
-  app.unmount();
+  await act(async () => app.unmount());
   const after = await open();
   const [{ id }] = await after.sketches.list(gameId);
   expect((await after.sketches.find(id))!.sketch.strokes).toMatchObject([{ points: [10, 10, 110, 60] }]);
@@ -112,16 +112,15 @@ it('leaves nothing when nothing was drawn, and deletes a drawing with Undo', asy
   await press('Drawing options');
   await press('Delete drawing');
   await press('Undo');
-  app.unmount();
+  await act(async () => app.unmount());
   const after = await open();
   await waitFor(async () => expect(await after.sketches.reveal(entryId)).toHaveLength(1));
   await after.close();
-  await waitFor(() => undefined);
 
   const again = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/draw` });
   await layOut();
   await press('Done');
-  again.unmount();
+  await act(async () => again.unmount());
   const last = await open();
   expect(await last.entries.list(gameId)).toHaveLength(1);
   await last.close();

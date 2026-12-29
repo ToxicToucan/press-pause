@@ -12,15 +12,20 @@ import {
   nameOfLink,
   searchFor,
   siteOf,
+  isGuide,
   type Link,
+  type LinkKind,
   type LinkOwner,
 } from '@/domain/journal/link';
 import type { Game } from '@/domain/games/game';
+import { sections } from '@/domain/games/sections';
+import { describePlace } from '@/domain/journal/reading-place';
 import { linesOf } from '@/domain/journal/controls';
 import { useControls, useLinks } from '@/state/records';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
+import { openGuide } from '@/components/guides/ways';
 import { useHold } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
 import { writeControls } from '@/components/session/controls-box';
@@ -28,7 +33,15 @@ import { Panel } from '@/components/page/panel';
 import { buttonRow } from '@/components/session/session-button';
 
 /** Only the ids that matter, for the address of the link page. */
-export type LinkParams = { id: string; link?: string; person?: string; place?: string; entry?: string };
+export type LinkParams = {
+  id: string;
+  link?: string;
+  person?: string;
+  place?: string;
+  entry?: string;
+  /** What a new one starts as. */
+  kind?: LinkKind;
+};
 
 const writeLink = (params: LinkParams) => router.push({ pathname: '/game/[id]/link', params });
 
@@ -59,7 +72,7 @@ function LinkLine({ link, onOpen }: { link: Link; onOpen: (address: string) => v
     link.isMain ? 'Main wiki' : linkKinds[link.kind],
     isHidden ? 'hidden' : link.label && siteOf(link.url),
     link.language,
-    link.start && `from ${describeStart(link.start)}`,
+    describePlace(link.place) ?? (link.start && `from ${describeStart(link.start)}`),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -68,8 +81,16 @@ function LinkLine({ link, onOpen }: { link: Link; onOpen: (address: string) => v
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={`${name}, ${about}`}
-        accessibilityHint={isHidden ? 'Asks before showing it' : 'Opens the page in a browser'}
-        onPress={isHidden ? edit : () => onOpen(addressOf(link))}
+        accessibilityHint={
+          isHidden
+            ? 'Asks before showing it'
+            : isGuide(link)
+              ? 'Opens it where you stopped'
+              : 'Opens the page in a browser'
+        }
+        onPress={
+          isHidden ? edit : () => (isGuide(link) ? openGuide(link.gameId, link.id) : onOpen(addressOf(link)))
+        }
         onLongPress={hold}
         style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
         <AppText bold={link.isMain} numberOfLines={2}>
@@ -90,16 +111,16 @@ function LinkLine({ link, onOpen }: { link: Link; onOpen: (address: string) => v
   );
 }
 
-/** The wikis, guides and videos about the whole game. */
+/** The wikis, saved pages and videos about the whole game. Manuals and guides have a box of their own. */
 export function GameLinks({ gameId }: { gameId: string }) {
   const every = useLinks(gameId);
   const controls = useControls(gameId);
   const browser = useBrowser();
   if (!every || controls === undefined) return null;
-  const links = every.filter(({ personId, placeId, entryId }) => !personId && !placeId && !entryId);
+  const links = every.filter((link) => !link.personId && !link.placeId && !link.entryId && !isGuide(link));
   return (
     <Panel
-      label="Wiki and guides"
+      label={sections.links}
       note={links.length > 0 ? String(links.length) : undefined}
       menu={[{ label: '+ Link', onPress: () => writeLink({ id: gameId }) }]}>
       {browser.problem}

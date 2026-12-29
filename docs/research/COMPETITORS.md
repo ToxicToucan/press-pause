@@ -44,7 +44,7 @@ A living document. Add to it before building any feature that another app alread
 |---|---|---|
 | LastSave | An overlay saves notes and screenshots without leaving the game, and sessions build a timeline by themselves | M3-111, M4-48, M5-54 |
 | Save Slot | Share a clip or post and it adds the game to your backlog | M3-42 |
-| Questbook | Web pages, PDFs, images and pinned maps in one guide. Deleted items can be restored for 30 days | M1-22, M1-23, M3-36 |
+| Questbook | Web pages, PDFs, images and pinned maps in one guide. Deleted items can be restored for 30 days | M1-22, M1-23, M3-36, M3-127 |
 | Gamepanion | Every entry has a spoiler level, and "one function decides what you see" | M1-23. Our brief already asks for a single visibility boundary |
 | NextSave | Routes toward 100% that other people can copy and change | M5-57 |
 | Pause Menu | Social features, which are a low priority for us | None planned |

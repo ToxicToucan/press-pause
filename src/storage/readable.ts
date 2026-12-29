@@ -11,7 +11,7 @@ import { canSolve } from '@/domain/journal/finds';
 import type { Game } from '@/domain/games/game';
 import { stateOf } from '@/domain/games/kinds';
 import { goingOf, nextOf, wordsOfGoing } from '@/domain/sessions/going';
-import { addressOf, nameOfLink, type LinkOwner } from '@/domain/journal/link';
+import { asMarkdown, type LinkOwner } from '@/domain/journal/link';
 import { readMarkdown, toWords, wordsBetween } from '@/domain/writing/markdown';
 import { placeChain, placePath, placeTree } from '@/domain/world/place';
 import { runTitle } from '@/domain/games/playthrough';
@@ -241,7 +241,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     'Links',
     links
       .filter((link) => link.hidden.length === 0 && isAboutShown(link))
-      .map((link) => `- [${nameOfLink(link)}](${addressOf(link)})`),
+      .map((link) => `- ${asMarkdown(link)}`),
   );
   for (const { script } of scripts) {
     const said = script.parts.filter(({ text }) => text.trim());

@@ -17,6 +17,8 @@ export const appInfo = {
   reportEmail: String(Constants.expoConfig?.extra?.reportEmail ?? ''),
   /** What links into the app start with. Players put these in shortcuts, so it can't change. */
   scheme: String(Constants.expoConfig?.scheme ?? ''),
+  /** Who YouTube is told is showing its player. It asks apps for this. */
+  appId: Constants.expoConfig?.ios?.bundleIdentifier ?? 'app',
   version: Constants.expoConfig?.version ?? 'unknown',
   /** Written into app.json by the workflow that makes the iPhone build. */
   build: Constants.expoConfig?.ios?.buildNumber ?? null,

@@ -229,7 +229,7 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
   }),
   link: (link, hides, label) => ({
     ...link,
-    ...(hides('url') && { url: '', start: null, language: null }),
+    ...(hides('url') && { url: '', start: null, language: null, place: null }),
     // A page's name comes from its address, so hiding the address leaves nothing to call it.
     ...((hides('label') || (hides('url') && !link.label)) && { label: nameWhenHidden('link', label) }),
   }),

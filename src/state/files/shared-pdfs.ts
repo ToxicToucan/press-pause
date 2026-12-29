@@ -1,0 +1,68 @@
+/** PDFs that another app sent here, until the player says which game they are for. */
+
+import { Directory, File, Paths } from 'expo-file-system';
+
+import type { SharedIn } from '@/domain/files/shared-in';
+import { titleOfFile } from '@/domain/files/pdf';
+
+import { toAddress } from './opened-files';
+
+/** iOS puts a copy here of a file that is opened with the app. */
+const inbox = () => new Directory(Paths.document, 'Inbox');
+const folder = () => new Directory(Paths.document, 'shared-pdfs');
+/** On the end of the name once the player is done with one. It stays until the app starts again, so Undo works. */
+const done = '.done';
+let isTidy = false;
+/** Files of which iOS gave the address and no copy. */
+const given = new Set<string>();
+
+/** Takes the address of a PDF. False for anything else. */
+export function takePdf(address: string): boolean {
+  if (!/^file:\/\/\/[^?#]+\.pdf$/i.test(address)) return false;
+  if (!/\/Documents\/Inbox\/[^/]+$/.test(address)) given.add(address);
+  return true;
+}
+
+type SharedPdf = Extract<SharedIn, { kind: 'pdf' }>;
+
+/** Everything that waits for a game. */
+export async function readPdfs(): Promise<SharedPdf[]> {
+  const place = folder();
+  /** Beside one with the same name that still waits. */
+  const spotFor = (name: string) => {
+    let spot = new File(place, name);
+    for (let turn = 2; spot.exists; turn++) spot = new File(place, name.replace(/(\.pdf)$/i, ` ${turn}$1`));
+    return spot;
+  };
+  const isPdf = (item: File | Directory): item is File => item instanceof File && /\.pdf$/i.test(item.name);
+  const came = inbox().exists ? inbox().list().filter(isPdf) : [];
+  if (came.length + given.size > 0) place.create({ intermediates: true, idempotent: true });
+  for (const file of came) await file.move(spotFor(file.name));
+  for (const address of [...given]) {
+    given.delete(address);
+    const file = new File(toAddress(address));
+    await file.copy(spotFor(file.name));
+  }
+  if (!place.exists) return [];
+  if (!isTidy) {
+    for (const item of place.list()) if (item.name.endsWith(done)) item.delete();
+    isTidy = true;
+  }
+  return place
+    .list()
+    .filter(isPdf)
+    .map((file) => ({
+      id: `pdf-${file.name}`,
+      at: file.modificationTime ?? 0,
+      kind: 'pdf',
+      file: file.uri,
+      name: titleOfFile(file.name),
+    }));
+}
+
+export function setPdfDone(id: string, isDone: boolean): void {
+  if (!id.startsWith('pdf-')) return;
+  const name = id.slice('pdf-'.length);
+  const file = new File(folder(), isDone ? name : `${name}${done}`);
+  if (file.exists) file.rename(isDone ? `${name}${done}` : name);
+}

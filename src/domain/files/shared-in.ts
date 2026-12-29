@@ -1,6 +1,7 @@
 /** Decides what something from another app is: pictures, a link or a note. */
 
 import { parseUrl, siteOf, type LinkKind } from '@/domain/journal/link';
+import { youtubeVideoIn } from '@/domain/journal/link-address';
 
 /** What the share extension writes down, in modules/share-in. All of it was made by another app. */
 export type Parcel = {
@@ -20,6 +21,8 @@ export type SharedIn = { id: string; at: number } & (
   | { kind: 'pictures'; pictures: string[]; names?: Record<string, string> }
   | { kind: 'link'; url: string; name: string }
   | { kind: 'text'; text: string }
+  /** Where the file is, and its name without the end. */
+  | { kind: 'pdf'; file: string; name: string }
 );
 
 const longestName = 100;
@@ -98,6 +101,8 @@ export function toSharedIn({ id, at, pictures, names, url, title, text }: Parcel
 
 /** A first guess, which the player can change. */
 export function kindOfLink(url: string): LinkKind {
+  // It plays in the app then, and goes on where the player stopped.
+  if (youtubeVideoIn(url)) return 'guide';
   const site = siteOf(url);
   if (/(^|\.)(youtube\.com|youtu\.be|twitch\.tv|vimeo\.com)$/.test(site)) return 'video';
   if (/(^|\.)(fandom\.com|wiki\.gg)$/.test(site) || /wiki/.test(site) || /\/wiki\//.test(url)) return 'wiki';
@@ -108,5 +113,6 @@ export function kindOfLink(url: string): LinkKind {
 export function describeSharedIn(shared: SharedIn): string {
   if (shared.kind === 'link') return shared.name || siteOf(shared.url);
   if (shared.kind === 'text') return 'Some text';
+  if (shared.kind === 'pdf') return shared.name || 'A PDF';
   return shared.pictures.length === 1 ? 'A picture' : `${shared.pictures.length} pictures`;
 }

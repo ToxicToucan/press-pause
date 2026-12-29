@@ -13,6 +13,7 @@ import { createDraftRepository, type DraftRepository } from './drafts';
 import { createEntryRepository, type EntryRepository } from './entries';
 import { cleanUpPhotos, createGameRepository, type GameRepository, type RecordTools } from './games';
 import { createGoingRepository, type GoingRepository } from './goings';
+import { createGuideNoteRepository, type GuideNoteRepository } from './guide-notes';
 import { createHiddenRepository, type HiddenRepository } from './hidden';
 import { createInboxRepository, type InboxRepository } from './inbox';
 import { createKeptFileRepository, type KeptFileRepository } from './kept-files';
@@ -65,6 +66,7 @@ export type Journal = {
   achievements: AchievementRepository;
   events: EventRepository;
   reviews: ReviewRepository;
+  guideNotes: GuideNoteRepository;
   screenNames: ScreenNameRepository;
   scripts: ScriptRepository;
   hidden: HiddenRepository;
@@ -136,6 +138,7 @@ export async function openJournal(
     achievements: createAchievementRepository(db, tools),
     events: createEventRepository(db, tools),
     reviews: createReviewRepository(db, tools),
+    guideNotes: createGuideNoteRepository(db, tools, entries),
     screenNames: createScreenNameRepository(db, tools, { entries, places, people }),
     scripts: createScriptRepository(db, tools),
     hidden: createHiddenRepository(db, tools),

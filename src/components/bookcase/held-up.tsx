@@ -5,7 +5,14 @@ import { Animated, StyleSheet, View, type GestureResponderEvent } from 'react-na
 import type { SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-import { boxMatrix, lidMatrix, roomSeen, sideMatrix, type BoxSize } from '@/domain/shelves/bookcase';
+import {
+  boxMatrix,
+  lidMatrix,
+  roomSeen,
+  sideMatrix,
+  type BoxSize,
+  type Matrix,
+} from '@/domain/shelves/bookcase';
 import type { Game } from '@/domain/games/game';
 import { stateOf } from '@/domain/games/kinds';
 import { caseSounds } from '@/domain/app/sounds';
@@ -16,11 +23,12 @@ import { borderWidth, space, useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import type { Rect } from '@/components/ui/rect';
 import { IconButton } from '@/components/ui/icon-button';
 import { goIcon, TagIcon } from '@/components/library/status-tag';
 import { sameSpot, twiceMs } from '@/components/touch/two-taps';
 import type { Point } from './moving-box';
-import { asideFor, restYaw, type Grip, type HeldUp } from './up-close-box';
+import { asideFor, bookletPart, restYaw, type Grip, type HeldUp } from './up-close-box';
 
 /** A finger that went this far turns the box, and is no tap any more. */
 const turnsAt = 7;
@@ -51,6 +59,9 @@ type Props = {
   /** Without waiting for anything to move. */
   onStraight: () => void;
   onBack: () => void;
+  /** The booklet, from where it lies in the lid. Without a manual it asks for one. */
+  onBooklet: (from: Rect) => void;
+  hasManual: boolean;
   onClose: () => void;
 };
 
@@ -68,6 +79,7 @@ export function HeldUpControls({
   born,
   room,
   bin,
+  hasManual,
   ...on
 }: Props) {
   const { title } = game;
@@ -107,12 +119,30 @@ export function HeldUpControls({
     buzz(lid ? 'tick' : 'pick');
     play(lid ? opens : shuts);
   };
-  /** What is at a point of the window. */
-  const under = ({ x, y }: Point): 'thing' | 'box' | null => {
+  /** The box as it is held now. */
+  const held = () => {
     const { turn, tip, lid } = grip.get();
     const large = lid ? heldUp.openSize : heldUp.size;
     const box = boxMatrix(size, { yaw: restYaw(lid) + turn, roll: 0, lean: 0, tip });
     const middle = { x: heldUp.middle.x + size.width * large * asideFor * lid, y: heldUp.middle.y };
+    return { box, lid, large, middle };
+  };
+  const bookletSeen = (box: Matrix) =>
+    roomSeen(lidMatrix(box, size, 1, true), size.width * bookletPart.width, size.height * bookletPart.height);
+  const takeBooklet = () => {
+    const { box, large, middle } = held();
+    const { left, right, top, bottom } = bookletSeen(box);
+    buzz('pick');
+    on.onBooklet({
+      x: middle.x + left * large,
+      y: middle.y + top * large,
+      width: (right - left) * large,
+      height: (bottom - top) * large,
+    });
+  };
+  /** What is at a point of the window. */
+  const under = ({ x, y }: Point): 'thing' | 'booklet' | 'box' | null => {
+    const { box, lid, large, middle } = held();
     const at = { x: (x - middle.x) / large, y: (y - middle.y) / large };
     const isIn = (seen: ReturnType<typeof roomSeen>, more = 0) =>
       at.x > seen.left - more &&
@@ -121,6 +151,7 @@ export function HeldUpControls({
       at.y < seen.bottom + more;
     const front = sideMatrix(box, 'front', size);
     if (lid && isIn(roomSeen(front, size.width * 0.8, size.height * 0.6))) return 'thing';
+    if (lid && hasManual && isIn(bookletSeen(box))) return 'booklet';
     const pieces = [
       roomSeen(front, size.width, size.height),
       roomSeen(sideMatrix(box, 'back', size), size.width, size.height),
@@ -138,6 +169,7 @@ export function HeldUpControls({
     if (what === null) return on.onClose();
     tapped.current = { ...at, time: now };
     if (what === 'thing') on.onPlay();
+    else if (what === 'booklet') takeBooklet();
     else lift();
   };
   const touch = {
@@ -210,6 +242,18 @@ export function HeldUpControls({
           <View style={styles.corner}>
             <IconButton icon="close" label="Put it back" onPress={on.onClose} />
             <IconButton icon="bin" label={bin.label} onPress={() => setAsks(true)} />
+            {isOpen && (
+              <View style={styles.manual}>
+                <Button
+                  label={hasManual ? 'Manual' : '+ Manual'}
+                  kind="quiet"
+                  small
+                  largest={1}
+                  accessibilityHint={hasManual ? 'Opens it where you stopped' : 'Adds one to the case'}
+                  onPress={takeBooklet}
+                />
+              </View>
+            )}
           </View>
         </View>
         <View pointerEvents="box-none" style={styles.keys}>
@@ -282,6 +326,8 @@ const styles = StyleSheet.create({
   shrinks: { flexShrink: 1 },
   white: { color: '#ffffff' },
   corner: { gap: space.sm },
+  // Under the two others, without taking room from the name.
+  manual: { position: 'absolute', top: '100%', right: 0, marginTop: space.sm },
   keys: {
     flexDirection: 'row',
     alignItems: 'center',

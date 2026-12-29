@@ -17,6 +17,7 @@ import { describeDay } from '@/domain/basics/dates';
 import { toWords } from '@/domain/writing/markdown';
 import { fold } from '@/domain/world/person';
 import { trashKinds, type TrashItem } from '@/domain/journal/trash';
+import { eraseWithFiles } from '@/state/files/erase';
 import { useJournal } from '@/state/journal-context';
 import { useTrash } from '@/state/records';
 import { space } from '@/theme';
@@ -28,7 +29,8 @@ const keyOf = ({ kind, id }: TrashItem) => `${kind}/${id}`;
 
 /** Everything deleted, to bring back or to erase for good. */
 export default function DeletedScreen() {
-  const { trash } = useJournal();
+  const journal = useJournal();
+  const { trash } = journal;
   const deleted = useTrash();
   const { saving, problem, run } = useSave();
   /** What the player still has to confirm: one of them, or 'all'. */
@@ -44,7 +46,7 @@ export default function DeletedScreen() {
 
   const erase = (work: () => Promise<void>) =>
     run(async () => {
-      await work();
+      await eraseWithFiles(journal, work);
       setAsking(null);
     });
 

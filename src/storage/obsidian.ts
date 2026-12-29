@@ -15,7 +15,7 @@ import { canSolve } from '@/domain/journal/finds';
 import { genres, ownerships, playStates, type Game, type PlayState } from '@/domain/games/game';
 import { stateOf } from '@/domain/games/kinds';
 import { goingLabel, goingOf } from '@/domain/sessions/going';
-import { addressOf, nameOfLink, type LinkOwner } from '@/domain/journal/link';
+import { asMarkdown, nameOfLink, type LinkOwner } from '@/domain/journal/link';
 import { sayFloor } from '@/domain/maps/floors';
 import { readSheet } from '@/domain/maps/map';
 import { labelsOn, shutDoors } from '@/domain/maps/map-words';
@@ -350,10 +350,7 @@ async function writeGame(
           link.placeId === owner.placeId &&
           link.entryId === owner.entryId,
       )
-      .map(
-        (link) =>
-          `[${oneLine(nameOfLink(link)).replace(/[[\]]/g, ' ')}](${addressOf(link).replace(/[()]/g, (mark) => (mark === '(' ? '%28' : '%29'))})`,
-      );
+      .map((link) => asMarkdown(link, oneLine(nameOfLink(link)).replace(/[[\]]/g, ' ')));
   const photosOf = (owner: LinkOwner, what: string) =>
     photosAbout(all.photos, owner)
       .filter(({ pictureId }) => pictureId)

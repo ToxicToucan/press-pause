@@ -4,12 +4,14 @@ import { getStringAsync } from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
+import { Platform } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Choices } from '@/components/ui/choices';
 import { Field } from '@/components/writing/field';
+import { Row } from '@/components/ui/row';
 import { FormScreen, Problem, SaveBelow, useSave } from '@/components/page/form-screen';
 import { HiddenGate, HideButton } from '@/components/journal/hidden';
 import type { LinkParams } from '@/components/journal/links';
@@ -20,6 +22,7 @@ import { useCancel } from '@/components/page/use-cancel';
 import { backTo } from '@/components/journal/world-links';
 import {
   describeStart,
+  isGuide,
   linkKinds,
   parseLink,
   parseUrl,
@@ -27,9 +30,23 @@ import {
   type Link,
   type LinkKind,
 } from '@/domain/journal/link';
+import { pdfIn, youtubeVideoIn } from '@/domain/journal/link-address';
+import { pickPdf } from '@/state/files/guide-files';
+import { nothingPicked, otherWay } from '@/state/files/opened-files';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useGame, useLinks, useRevealed } from '@/state/records';
+
+const isPhone = Platform.OS === 'ios';
+
+/** Only half of an address can be there while it is typed. */
+function isYoutube(typed: string): boolean {
+  try {
+    return youtubeVideoIn(parseUrl(typed)) !== null;
+  } catch {
+    return false;
+  }
+}
 
 type Draft = {
   kind: LinkKind;
@@ -41,7 +58,7 @@ type Draft = {
 };
 
 export default function LinkScreen() {
-  const { id, link: linkId, person, place, entry } = useLocalSearchParams<LinkParams>();
+  const { id, link: linkId, person, place, entry, kind } = useLocalSearchParams<LinkParams>();
   const journal = useJournal();
   const game = useGame(id);
   const links = useLinks(id);
@@ -49,7 +66,9 @@ export default function LinkScreen() {
   const revealed = useRevealed('link', saved);
   const { record: link } = revealed;
   const offerUndo = useUndo();
-  const draft = useDraft<Draft>(['link', id, linkId, person, place, entry].filter(Boolean).join('/'));
+  const draft = useDraft<Draft>(
+    ['link', id, linkId, person, place, entry, kind && `new-${kind}`].filter(Boolean).join('/'),
+  );
   const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
   const cancel = useCancel(draft, close);
   if (!game || !links || draft.saved === undefined) return <Screen />;
@@ -60,12 +79,12 @@ export default function LinkScreen() {
   if (saved && !link) return <Screen />;
   const isAbout = Boolean(person || place || entry);
   const start: Draft = {
-    kind: link?.kind ?? 'wiki',
+    kind: link?.kind ?? kind ?? 'wiki',
     url: link?.url ?? '',
     label: link?.label ?? '',
     language: link?.language ?? '',
     start: link?.start ? describeStart(link.start) : '',
-    isMain: link ? link.isMain : !isAbout && !links.some(({ isMain }) => isMain),
+    isMain: link ? link.isMain : !isAbout && !kind && !links.some(({ isMain }) => isMain),
   };
   return (
     <LinkForm
@@ -73,7 +92,7 @@ export default function LinkScreen() {
       title={game.title}
       link={link}
       start={draft.saved ?? start}
-      search={isAbout || link ? null : `${game.title} wiki`}
+      search={isAbout || link || kind ? null : `${game.title} wiki`}
       canBeMain={!isAbout && !link?.personId && !link?.placeId && !link?.entryId}
       onDraft={draft.keep}
       onCancel={cancel}
@@ -119,6 +138,9 @@ type Props = {
 function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, onSave, onDelete }: Props) {
   const [draft, setDraft] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();
+  const [hint, setHint] = useState<string | null>(null);
+  /** Something to read in the app, which can also be a PDF. */
+  const reads = isGuide(draft);
   function change(part: Partial<Draft>) {
     const next = { ...draft, ...part };
     setDraft(next);
@@ -130,7 +152,19 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
       title={title}
       onCancel={onCancel}
       save={{ problem, disabled: saving || !draft.url.trim(), onPress: () => run(() => onSave(draft)) }}>
-      <Panel main label={onDelete ? 'Link' : canBeMain && draft.isMain ? 'Find wiki' : 'New link'}>
+      <Panel
+        main
+        label={
+          reads
+            ? onDelete
+              ? linkKinds[draft.kind]
+              : `New ${linkKinds[draft.kind].toLowerCase()}`
+            : onDelete
+              ? 'Link'
+              : canBeMain && draft.isMain
+                ? 'Find wiki'
+                : 'New link'
+        }>
         {search && (
           <>
             <Button
@@ -142,13 +176,39 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
             </AppText>
           </>
         )}
+        {reads && (
+          <>
+            {pdfIn(draft.url) && <Row label="PDF" value="Picked" />}
+            <Button
+              label={pdfIn(draft.url) ? 'Pick another PDF' : 'Pick a PDF'}
+              kind={pdfIn(draft.url) ? 'quiet' : 'primary'}
+              disabled={saving}
+              onPress={() =>
+                run(async () => {
+                  const picked = await pickPdf();
+                  if (!picked) return setHint(nothingPicked);
+                  setHint(null);
+                  change({ url: picked.url, label: draft.label.trim() || picked.name });
+                })
+              }
+            />
+            {hint && <AppText accessibilityLiveRegion="polite">{hint}</AppText>}
+            {isPhone && !draft.url && <AppText variant="small">{otherWay('PDF')}</AppText>}
+            {!pdfIn(draft.url) && (
+              <AppText variant="small">
+                Or add a website or a YouTube video. It opens in the app, where you stopped.
+              </AppText>
+            )}
+          </>
+        )}
         <Field
           label="Link"
           placeholder="https://"
           keyboardType="url"
           textContentType="URL"
           autoCapitalize="none"
-          value={draft.url}
+          // A PDF has no address to show, and a link typed here takes its place.
+          value={pdfIn(draft.url) ? '' : draft.url}
           onChangeText={(url) => change({ url })}
         />
         <Button
@@ -176,7 +236,7 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
           onChange={(kind) => change({ kind: kind ?? 'wiki' })}
         />
         <Field
-          label="Name, if the site's own name isn't enough"
+          label={pdfIn(draft.url) ? 'Name' : "Name, if the site's own name isn't enough"}
           autoCapitalize="sentences"
           value={draft.label}
           onChangeText={(label) => change({ label })}
@@ -188,7 +248,7 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
           value={draft.language}
           onChangeText={(language) => change({ language })}
         />
-        {draft.kind === 'video' && (
+        {(draft.kind === 'video' || (reads && isYoutube(draft.url))) && (
           <Field
             label="Start at"
             placeholder="12:34"
