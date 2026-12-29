@@ -45,7 +45,11 @@ pub fn bytes_of<'a>(request: &'a Request<'a>) -> Said<&'a [u8]> {
 
 /// A header can only hold plain letters, so the page sends `%C5%8D` for ō.
 pub fn header(request: &Request, name: &str) -> Said<String> {
-    let text = request.headers().get(name).and_then(|value| value.to_str().ok()).ok_or("The file has no name.")?;
+    let text = request
+        .headers()
+        .get(name)
+        .and_then(|value| value.to_str().ok())
+        .ok_or("The file has no name.")?;
     let mut bytes = Vec::new();
     let mut rest = text.bytes();
     while let Some(byte) = rest.next() {
@@ -88,7 +92,9 @@ pub fn safety_stage(journals: State<Journals>, request: Request) -> Said<()> {
 pub fn safety_list(journals: State<Journals>) -> Said<Vec<String>> {
     let names = fs::read_dir(journals.folder()).map_err(say)?;
     let names = names.filter_map(|file| file.ok()?.file_name().into_string().ok());
-    Ok(names.filter(|name| name == KEPT || staged_name(name).is_ok()).collect())
+    Ok(names
+        .filter(|name| name == KEPT || staged_name(name).is_ok())
+        .collect())
 }
 
 #[tauri::command(async)]
@@ -99,13 +105,19 @@ pub fn safety_promote(journals: State<Journals>, name: &str) -> Said<()> {
 
 #[tauri::command(async)]
 pub fn safety_drop(journals: State<Journals>, name: &str) -> Said<()> {
-    let name = if name == KEPT { name } else { staged_name(name)? };
+    let name = if name == KEPT {
+        name
+    } else {
+        staged_name(name)?
+    };
     remove(&journals.folder().join(name))
 }
 
 #[tauri::command(async)]
 pub fn safety_read(journals: State<Journals>) -> Said<Response> {
-    fs::read(journals.folder().join(KEPT)).map(Response::new).map_err(say)
+    fs::read(journals.folder().join(KEPT))
+        .map(Response::new)
+        .map_err(say)
 }
 
 /// Asks where the file should go and saves it there. False when the player closes the window.
@@ -113,25 +125,36 @@ pub fn safety_read(journals: State<Journals>) -> Said<Response> {
 pub fn save_file(app: AppHandle, request: Request) -> Said<bool> {
     let bytes = bytes_of(&request)?;
     let name = header(&request, "name")?;
-    let kind = Path::new(&name).extension().and_then(|end| end.to_str()).unwrap_or_default().to_owned();
+    let kind = Path::new(&name)
+        .extension()
+        .and_then(|end| end.to_str())
+        .unwrap_or_default()
+        .to_owned();
     let mut window = app.dialog().file().set_file_name(&name);
     if !kind.is_empty() {
         window = window.add_filter(kind.to_uppercase(), &[&kind]);
     }
-    let Some(place) = window.blocking_save_file() else { return Ok(false) };
+    let Some(place) = window.blocking_save_file() else {
+        return Ok(false);
+    };
     let place: PathBuf = place.into_path().map_err(say)?;
     write_whole(&place, bytes)?;
     Ok(true)
 }
 
 /// The only places the app asks for something: the lookup server and the pictures it points to.
-const PLACES: [&str; 2] = ["press-pause-lookup.presspausejournal.workers.dev", "images.igdb.com"];
+const PLACES: [&str; 2] = [
+    "press-pause-lookup.presspausejournal.workers.dev",
+    "images.igdb.com",
+];
 const LARGEST: u64 = 12 * 1024 * 1024;
 
 fn is_known(address: &str) -> bool {
     address.parse::<Uri>().is_ok_and(|uri| {
         uri.scheme_str() == Some("https")
-            && uri.authority().is_some_and(|place| PLACES.contains(&place.as_str()))
+            && uri
+                .authority()
+                .is_some_and(|place| PLACES.contains(&place.as_str()))
     })
 }
 
@@ -153,7 +176,12 @@ pub fn look_up(address: &str) -> Said<Response> {
         return Err(format!("The lookup answered {}.", answer.status().as_u16()));
     }
     let mut bytes = Vec::new();
-    answer.body_mut().as_reader().take(LARGEST).read_to_end(&mut bytes).map_err(say)?;
+    answer
+        .body_mut()
+        .as_reader()
+        .take(LARGEST)
+        .read_to_end(&mut bytes)
+        .map_err(say)?;
     Ok(Response::new(bytes))
 }
 
@@ -163,8 +191,12 @@ mod tests {
 
     #[test]
     fn only_asks_the_places_it_knows() {
-        assert!(is_known("https://press-pause-lookup.presspausejournal.workers.dev/v1/games?q=okami"));
-        assert!(is_known("https://images.igdb.com/igdb/image/upload/t_720p/co1.jpg"));
+        assert!(is_known(
+            "https://press-pause-lookup.presspausejournal.workers.dev/v1/games?q=okami"
+        ));
+        assert!(is_known(
+            "https://images.igdb.com/igdb/image/upload/t_720p/co1.jpg"
+        ));
         for address in [
             "http://images.igdb.com/a.jpg",
             "https://images.igdb.com.example.org/a.jpg",
@@ -179,14 +211,20 @@ mod tests {
     #[test]
     fn only_touches_its_own_copies() {
         assert!(staged_name("before-restore.1a-2b.json").is_ok());
-        for name in ["journal.db", KEPT, "before-restore.x", "before-restore./../a.json"] {
+        for name in [
+            "journal.db",
+            KEPT,
+            "before-restore.x",
+            "before-restore./../a.json",
+        ] {
             assert!(staged_name(name).is_err(), "{name}");
         }
     }
 
     #[test]
     fn replaces_a_file_as_a_whole() {
-        let file = std::env::temp_dir().join(format!("press-pause-whole-{}.json", std::process::id()));
+        let file =
+            std::env::temp_dir().join(format!("press-pause-whole-{}.json", std::process::id()));
         write_whole(&file, b"one").unwrap();
         write_whole(&file, b"two").unwrap();
         assert_eq!(fs::read(&file).unwrap(), b"two");

@@ -1,5 +1,6 @@
 /** Hearing a page read, with its buttons. */
 
+import { thisDevice } from '@/config/desktop';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -164,7 +165,7 @@ export function ReadingTrouble({ reader: { state, isPreparing } }: { reader: Rea
   if (state !== 'unavailable') return null;
   return (
     <AppText accessibilityLiveRegion="polite">
-      This phone can&apos;t read aloud right now. Everything it would say is below.
+      This {thisDevice} can&apos;t read aloud right now. Everything it would say is below.
     </AppText>
   );
 }

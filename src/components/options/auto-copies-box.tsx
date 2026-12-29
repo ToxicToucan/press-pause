@@ -1,5 +1,6 @@
 /** The copies the app keeps by itself, to go back to. */
 
+import { thisDevice } from '@/config/desktop';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -69,7 +70,7 @@ export function AutoCopiesBox({
   if (!copies && !problem) return null;
   const off = disabled || working;
   return (
-    <Panel label="Copies on this phone" note={copies?.length ? String(copies.length) : undefined}>
+    <Panel label={`Copies on this ${thisDevice}`} note={copies?.length ? String(copies.length) : undefined}>
       {problem ? <AppText tone="danger">{problem}</AppText> : null}
       <AppText>
         {`The app keeps the last ${copiesKept} by itself: one a day when something changed, and one before an update that changes how your journal is stored.`}
@@ -95,7 +96,7 @@ export function AutoCopiesBox({
         onPress={() =>
           void run(
             () => autoCopies()?.make('asked'),
-            "The copy wasn't made. There may be too little room on the phone.",
+            `The copy wasn't made. There may be too little room on the ${thisDevice}.`,
           )
         }
       />

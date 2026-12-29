@@ -49,7 +49,9 @@ pub struct Listed {
 
 impl Vault {
     fn lock(&self) -> MutexGuard<'_, Option<PathBuf>> {
-        self.root.lock().unwrap_or_else(|broken| broken.into_inner())
+        self.root
+            .lock()
+            .unwrap_or_else(|broken| broken.into_inner())
     }
 
     fn root(&self) -> Said<PathBuf> {
@@ -64,7 +66,9 @@ impl Vault {
         if !path.split('/').all(is_plain) {
             return Err("This file isn't in the folder.".into());
         }
-        Ok(path.split('/').fold(self.root()?, |folder, part| folder.join(part)))
+        Ok(path
+            .split('/')
+            .fold(self.root()?, |folder, part| folder.join(part)))
     }
 }
 
@@ -76,19 +80,32 @@ fn is_hidden(name: &str) -> bool {
 fn walk(folder: &Path, inside: &str, files: &mut Vec<Found>) -> std::io::Result<()> {
     for file in fs::read_dir(folder)? {
         let file = file?;
-        let Ok(name) = file.file_name().into_string() else { continue };
+        let Ok(name) = file.file_name().into_string() else {
+            continue;
+        };
         let kind = file.file_type()?;
         if is_hidden(&name) || kind.is_symlink() {
             continue;
         }
-        let path = if inside.is_empty() { name } else { format!("{inside}/{name}") };
+        let path = if inside.is_empty() {
+            name
+        } else {
+            format!("{inside}/{name}")
+        };
         if kind.is_dir() {
             walk(&file.path(), &path, files)?;
             continue;
         }
         let about = file.metadata()?;
-        let modified = about.modified().ok().and_then(|time| time.duration_since(UNIX_EPOCH).ok());
-        files.push(Found { path, size: about.len(), modified: modified.map_or(0, |time| time.as_millis() as u64) });
+        let modified = about
+            .modified()
+            .ok()
+            .and_then(|time| time.duration_since(UNIX_EPOCH).ok());
+        files.push(Found {
+            path,
+            size: about.len(),
+            modified: modified.map_or(0, |time| time.as_millis() as u64),
+        });
     }
     Ok(())
 }
@@ -102,10 +119,18 @@ fn or_none<T>(result: std::io::Result<T>) -> Said<Option<T>> {
 }
 
 #[tauri::command(async)]
-pub fn vault_pick(app: AppHandle, journals: State<Journals>, vault: State<Vault>) -> Said<&'static str> {
-    let Some(picked) = app.dialog().file().blocking_pick_folder() else { return Ok("cancelled") };
+pub fn vault_pick(
+    app: AppHandle,
+    journals: State<Journals>,
+    vault: State<Vault>,
+) -> Said<&'static str> {
+    let Some(picked) = app.dialog().file().blocking_pick_folder() else {
+        return Ok("cancelled");
+    };
     let picked = picked.into_path().map_err(say)?;
-    let Some(path) = picked.to_str() else { return Ok("blocked") };
+    let Some(path) = picked.to_str() else {
+        return Ok("blocked");
+    };
     write_whole(&journals.folder().join(PLACE), path.as_bytes())?;
     *vault.lock() = None;
     Ok("picked")
@@ -120,20 +145,40 @@ pub fn vault_open(
     name: &str,
     record_file: &str,
 ) -> Said<Option<Opened>> {
-    let Some(path) = or_none(fs::read_to_string(journals.folder().join(PLACE)))? else { return Ok(None) };
+    let Some(path) = or_none(fs::read_to_string(journals.folder().join(PLACE)))? else {
+        return Ok(None);
+    };
     let picked = PathBuf::from(path);
     *vault.lock() = None;
     let Ok(inside) = fs::read_dir(&picked) else {
-        return Ok(Some(Opened { is_open: false, name: None, is_vault: false }));
+        return Ok(Some(Opened {
+            is_open: false,
+            name: None,
+            is_vault: false,
+        }));
     };
-    let inside: Vec<_> = inside.filter_map(|file| file.ok()?.file_name().into_string().ok()).collect();
+    let inside: Vec<_> = inside
+        .filter_map(|file| file.ok()?.file_name().into_string().ok())
+        .collect();
     let has = |wanted: &str| inside.iter().any(|one| one == wanted);
     // Picking the app's own folder means the same as picking the vault around it.
     let is_ours = has(record_file);
     let is_vault = is_ours || has(".obsidian");
-    *vault.lock() = Some(if is_ours { picked.clone() } else { picked.join(name) });
-    let name = picked.file_name().unwrap_or(picked.as_os_str()).to_string_lossy().into_owned();
-    Ok(Some(Opened { is_open: true, name: Some(name), is_vault }))
+    *vault.lock() = Some(if is_ours {
+        picked.clone()
+    } else {
+        picked.join(name)
+    });
+    let name = picked
+        .file_name()
+        .unwrap_or(picked.as_os_str())
+        .to_string_lossy()
+        .into_owned();
+    Ok(Some(Opened {
+        is_open: true,
+        name: Some(name),
+        is_vault,
+    }))
 }
 
 #[tauri::command(async)]
@@ -150,7 +195,10 @@ pub fn vault_list(vault: State<Vault>) -> Said<Listed> {
     if root.try_exists().map_err(say)? {
         walk(&root, "", &mut files).map_err(say)?;
     }
-    Ok(Listed { files, waiting: Vec::new() })
+    Ok(Listed {
+        files,
+        waiting: Vec::new(),
+    })
 }
 
 /// What isn't text gets a sign in it that says so.
@@ -195,9 +243,23 @@ mod tests {
 
     #[test]
     fn never_leaves_the_folder() {
-        let vault = Vault { root: Mutex::new(Some(PathBuf::from("/vault/Press Pause"))) };
-        assert_eq!(vault.at("Ōkami/Notes.md"), Ok(PathBuf::from("/vault/Press Pause/Ōkami/Notes.md")));
-        for path in ["", "../a.md", "a/../../b.md", "/etc/passwd", "a//b", "C:/x", "a\\..\\b", "./a"] {
+        let vault = Vault {
+            root: Mutex::new(Some(PathBuf::from("/vault/Press Pause"))),
+        };
+        assert_eq!(
+            vault.at("Ōkami/Notes.md"),
+            Ok(PathBuf::from("/vault/Press Pause/Ōkami/Notes.md"))
+        );
+        for path in [
+            "",
+            "../a.md",
+            "a/../../b.md",
+            "/etc/passwd",
+            "a//b",
+            "C:/x",
+            "a\\..\\b",
+            "./a",
+        ] {
             assert!(vault.at(path).is_err(), "{path}");
         }
         assert!(Vault::default().at("a.md").is_err());

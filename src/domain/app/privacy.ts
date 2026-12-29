@@ -1,3 +1,7 @@
+/** The privacy texts. */
+
+import { isDesktop } from '@/config/desktop';
+
 /**
  * What the app does with what the player writes. docs/PRIVACY.md says the same for the web, and
  * tests/privacy.test.ts compares the two. Change them only together with what the app does.
@@ -45,10 +49,47 @@ export const privacy: { title: string; lines: string[] }[] = [
   },
 ];
 
+/** The same for a PC, which has no lock, album, camera or microphone here, and a timer that watches games. */
+const privacyOnPc: typeof privacy = [
+  {
+    title: 'Your journal',
+    lines: [
+      'Everything you write, every photo and every hour stays on this PC, in one file under your own Windows account. There is no account to make, and the people who made this app can’t read it.',
+      'The app has no ads, no tracking and no analytics.',
+      'The file isn’t locked. Someone who uses your Windows account, or a program that runs in it, can open it. A program that backs up your PC may copy it too.',
+      'The app also keeps up to five copies of your journal on this PC, in case something goes wrong. Options, Backup shows them and can delete them.',
+      'A backup file, an Excel file, or notes saved as a PDF, text or Markdown file go only where you put them. A backup file has everything in it, hidden parts too. The others leave hidden parts out, except a script when you turn on Hidden spoilers for that one file. So does the ZIP for Obsidian.',
+      'If you turn on Keep notes in Obsidian, your notes, photos and maps are also files in the vault you pick, without the hidden parts. They stay when you turn it off.',
+    ],
+  },
+  {
+    title: 'The game timer',
+    lines: [
+      'It asks Windows which window is in front, when something was last touched, and what the screen shows, to tell a cutscene from a menu. It never learns which key was pressed, and never looks into a game.',
+      'The picture of the screen is made into a few gray dots, compared with the ones before, and forgotten. None is ever saved or sent.',
+      'Where your games are on this PC is kept beside the journal and never in it, so it isn’t in a backup.',
+    ],
+  },
+  {
+    title: 'When it uses the internet',
+    lines: [
+      ...privacy[1].lines.filter((line) => !line.startsWith('A better voice')),
+      'Listen uses only the voices that are on this PC, so what it reads is never sent away.',
+    ],
+  },
+  {
+    title: 'Deleting it',
+    lines: [
+      'What you delete goes to Deleted in Options, and Delete forever erases it from the journal. The copies the app keeps can still have it until newer ones take their place or you delete them in Backup. Uninstalling asks whether the journal should go too, and keeps it unless you say so.',
+    ],
+  },
+];
+
 /** What is true of this build. One without the game lookup has no Look it up to explain. */
 export function privacyFor(hasLookup: boolean): typeof privacy {
-  if (hasLookup) return privacy;
-  return privacy.map((part) => ({
+  const text = isDesktop ? privacyOnPc : privacy;
+  if (hasLookup) return text;
+  return text.map((part) => ({
     ...part,
     lines: part.lines.filter((line) => !line.startsWith('Look it up')),
   }));

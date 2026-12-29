@@ -44,7 +44,11 @@ pub struct Journals {
 
 impl Journals {
     pub fn new(folder: PathBuf) -> Self {
-        Journals { folder, open: Mutex::default(), next: AtomicU32::new(1) }
+        Journals {
+            folder,
+            open: Mutex::default(),
+            next: AtomicU32::new(1),
+        }
     }
 
     pub fn folder(&self) -> &Path {
@@ -58,7 +62,11 @@ impl Journals {
     }
 
     fn open(&self, name: &str, in_copies: bool) -> Said<u32> {
-        let folder = if in_copies { self.folder.join(COPIES) } else { self.folder.clone() };
+        let folder = if in_copies {
+            self.folder.join(COPIES)
+        } else {
+            self.folder.clone()
+        };
         fs::create_dir_all(&folder).map_err(say)?;
         let connection = Connection::open(folder.join(plain(name)?)).map_err(say)?;
         connection.busy_timeout(PATIENCE).map_err(say)?;
@@ -68,7 +76,10 @@ impl Journals {
     }
 
     fn with<T>(&self, id: u32, work: impl FnOnce(&Connection) -> Said<T>) -> Said<T> {
-        let connection = lock(&self.open).get(&id).cloned().ok_or("This journal was closed.")?;
+        let connection = lock(&self.open)
+            .get(&id)
+            .cloned()
+            .ok_or("This journal was closed.")?;
         let connection = lock(&connection);
         work(&connection)
     }
@@ -101,7 +112,11 @@ fn to_json(value: ValueRef) -> Said<Json> {
 fn rows(connection: &Connection, sql: &str, params: Vec<Json>) -> Said<Vec<Map<String, Json>>> {
     let params = params.into_iter().map(to_sql).collect::<Said<Vec<_>>>()?;
     let mut statement = connection.prepare_cached(sql).map_err(say)?;
-    let names: Vec<String> = statement.column_names().into_iter().map(Into::into).collect();
+    let names: Vec<String> = statement
+        .column_names()
+        .into_iter()
+        .map(Into::into)
+        .collect();
     let mut found = Vec::new();
     let mut rows = statement.query(params_from_iter(params)).map_err(say)?;
     while let Some(row) = rows.next().map_err(say)? {
@@ -149,7 +164,10 @@ pub fn journal_close(journals: State<Journals>, id: u32) {
 /// Where the journal and its copies are. SQLite needs the whole path to look into a second file.
 #[tauri::command(async)]
 pub fn journal_folder(journals: State<Journals>) -> Said<String> {
-    let folder = journals.folder.to_str().ok_or("The folder of the journal has a name that can't be read.")?;
+    let folder = journals
+        .folder
+        .to_str()
+        .ok_or("The folder of the journal has a name that can't be read.")?;
     Ok(folder.into())
 }
 
@@ -184,7 +202,8 @@ mod tests {
         }
     }
     fn place(name: &str) -> Place {
-        let folder = std::env::temp_dir().join(format!("press-pause-{name}-{}", std::process::id()));
+        let folder =
+            std::env::temp_dir().join(format!("press-pause-{name}-{}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         Place(folder)
     }
@@ -196,11 +215,22 @@ mod tests {
         let id = journals.open("journal.db", false).unwrap();
         journals
             .with(id, |db| {
-                db.execute_batch("CREATE TABLE t (a TEXT, b INTEGER, c REAL, d TEXT)").map_err(say)?;
-                let row = vec![json!("Ōkami 🐺"), json!(1798565352758i64), json!(4.35), Json::Null];
+                db.execute_batch("CREATE TABLE t (a TEXT, b INTEGER, c REAL, d TEXT)")
+                    .map_err(say)?;
+                let row = vec![
+                    json!("Ōkami 🐺"),
+                    json!(1798565352758i64),
+                    json!(4.35),
+                    Json::Null,
+                ];
                 rows(db, "INSERT INTO t VALUES (?, ?, ?, ?)", row)?;
-                let found = rows(db, "SELECT * FROM t WHERE b = ?", vec![json!(1798565352758i64)])?;
-                let wanted = json!([{ "a": "Ōkami 🐺", "b": 1798565352758i64, "c": 4.35, "d": null }]);
+                let found = rows(
+                    db,
+                    "SELECT * FROM t WHERE b = ?",
+                    vec![json!(1798565352758i64)],
+                )?;
+                let wanted =
+                    json!([{ "a": "Ōkami 🐺", "b": 1798565352758i64, "c": 4.35, "d": null }]);
                 assert_eq!(json!(found), wanted);
                 Ok(())
             })
@@ -219,7 +249,9 @@ mod tests {
         assert!(exec(id, "COMMIT").is_err());
         let id = journals.open("journal.db", false).unwrap();
         exec(id, "BEGIN IMMEDIATE; COMMIT").unwrap();
-        let found = journals.with(id, |db| rows(db, "SELECT count(*) AS n FROM t", vec![])).unwrap();
+        let found = journals
+            .with(id, |db| rows(db, "SELECT count(*) AS n FROM t", vec![]))
+            .unwrap();
         assert_eq!(json!(found), json!([{ "n": 0 }]));
     }
 
@@ -228,6 +260,9 @@ mod tests {
         for name in ["", "../journal.db", "a/b", "a\\b", "C:x", ".hidden"] {
             assert!(plain(name).is_err(), "{name}");
         }
-        assert_eq!(plain("before-restore.1a-2b.json"), Ok("before-restore.1a-2b.json"));
+        assert_eq!(
+            plain("before-restore.1a-2b.json"),
+            Ok("before-restore.1a-2b.json")
+        );
     }
 }

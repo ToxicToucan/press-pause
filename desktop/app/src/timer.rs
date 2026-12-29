@@ -36,7 +36,9 @@ const SETTINGS: &str = "games-on-this-pc.json";
 const LAST_SEEN: &str = "last-seen.json";
 
 fn now() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_millis() as i64)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |time| time.as_millis() as i64)
 }
 
 /// A panic while it was held changes nothing about what is inside.
@@ -70,7 +72,9 @@ pub fn play_settings(shared: State<Shared>) -> Settings {
 
 #[tauri::command]
 pub fn save_play_settings(shared: State<Shared>, settings: Settings) -> Result<(), String> {
-    shared.write(SETTINGS, &settings).map_err(|error| error.to_string())?;
+    shared
+        .write(SETTINGS, &settings)
+        .map_err(|error| error.to_string())?;
     *lock(&shared.settings) = settings;
     Ok(())
 }
@@ -123,13 +127,26 @@ pub fn start(app: AppHandle) {
             };
             match timed {
                 Some(journal_id) if !is_noted || seconds % SAVE_EVERY == 0 => {
-                    is_noted = shared.write(LAST_SEEN, &LeftOver { journal_id, at: status.at }).is_ok();
+                    is_noted = shared
+                        .write(
+                            LAST_SEEN,
+                            &LeftOver {
+                                journal_id,
+                                at: status.at,
+                            },
+                        )
+                        .is_ok();
                 }
-                None if is_noted => is_noted = fs::remove_file(shared.folder.join(LAST_SEEN)).is_err(),
+                None if is_noted => {
+                    is_noted = fs::remove_file(shared.folder.join(LAST_SEEN)).is_err()
+                }
                 _ => {}
             }
             let _ = app.emit("play", status);
         }
     };
-    thread::Builder::new().name("timer".into()).spawn(run).expect("a thread for the timer");
+    thread::Builder::new()
+        .name("timer".into())
+        .spawn(run)
+        .expect("a thread for the timer");
 }

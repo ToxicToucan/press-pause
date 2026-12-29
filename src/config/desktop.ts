@@ -24,3 +24,6 @@ export const desktop = tauri && {
 };
 
 export const isDesktop = desktop !== undefined;
+
+/** What the player has in front of them, for sentences such as "on this phone". */
+export const thisDevice = isDesktop ? 'PC' : 'phone';

@@ -11,7 +11,8 @@ mod vault;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_window_state::StateFlags;
 
 const WINDOW: &str = "main";
 
@@ -23,11 +24,24 @@ fn show(app: &AppHandle) {
     }
 }
 
+/// Fills the whole screen, or gives it back.
+#[tauri::command]
+fn window_fill(window: WebviewWindow) -> tauri::Result<()> {
+    window.set_fullscreen(!window.is_fullscreen()?)
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                // Not whether it was hidden, or it would open without a window.
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .build(),
+        )
         .invoke_handler(tauri::generate_handler![
+            window_fill,
             timer::play_settings,
             timer::save_play_settings,
             timer::hold,
@@ -67,6 +81,8 @@ fn main() {
                 .title(&name)
                 .inner_size(1000.0, 780.0)
                 .min_inner_size(380.0, 560.0)
+                // Ctrl with plus and minus.
+                .zoom_hotkeys_enabled(true)
                 // Some of what a browser can do, such as the microphone, needs a safe address.
                 .use_https_scheme(true)
                 .on_page_load(|window, page| {
@@ -131,7 +147,16 @@ fn open_in_browser(url: &str) {
 
     // Nothing but web pages, or a link could start a program.
     if url.starts_with("https://") || url.starts_with("http://") {
-        unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(url), None, None, SW_SHOWNORMAL) };
+        unsafe {
+            ShellExecuteW(
+                None,
+                w!("open"),
+                &HSTRING::from(url),
+                None,
+                None,
+                SW_SHOWNORMAL,
+            )
+        };
     }
 }
 
