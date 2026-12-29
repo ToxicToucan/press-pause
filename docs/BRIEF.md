@@ -989,7 +989,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M5-128, M3-127
   - **Build** — PDFs lie beside the journal and show with the same controls as on the phone. The website of a guide opens inside the window and comes back to the same spot, and can become a PDF, notes and to-dos. YouTube plays in the app.
   - **Verify** — On the owner's PC, read a manual and a long website beside a game, close the app and go on in both. Watch a YouTube guide.
-  - **Evidence** — 2026-12-29 · Jest and Rust · Chromium · a made-up PDF was read, searched and opened again at its page · The app on Linux · a made-up website opened inside, its place was kept, and it was refused when it asked for the journal · Left: Windows, the owner's PC and real websites
+  - **Evidence** — 2026-12-29 · Jest and Rust · Chromium · a made-up PDF was read, searched and opened again at its page · The app on Linux · a made-up website opened inside, its place was kept, and it was refused when it asked for the journal · Windows on GitHub, run 27 · the PDF, the website, back at its spot within 5 pixels, notes from it and Save as a PDF worked, and YouTube loaded · Left: the owner's PC, real websites and real games
 
 - [ ] **M5-55 · Optional cloud sync and backup**
   - **Needs** — M1-24, M3-34, M2-33, M5-127
