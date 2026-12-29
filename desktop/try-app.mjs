@@ -165,7 +165,7 @@ try {
     page.getByRole('button', { name: 'Choose a backup file' }).last().click(),
   ]);
   await chooser.setFiles(backup);
-  await page.getByText('Restore this backup?').waitFor({ timeout: 10_000 });
+  await page.getByRole('heading', { name: 'Restore this backup?' }).waitFor({ timeout: 10_000 });
   await page.screenshot({ path: join(shots, '6-restore.png') });
   await page.getByRole('button', { name: 'Replace my journal' }).click();
   await page.getByText('Backup restored').first().waitFor({ timeout: 10_000 });
