@@ -22,7 +22,7 @@ import type { StandHandle, StandSpots } from './stand';
 const lightMs = 150;
 const growMs = 190;
 /** The stand should know the game long before this. If not, its page opens by itself. */
-const longestAsk = 1500;
+const longestAsk = 800;
 
 /** Where its box is now, in the window. Without it, the box comes from the stand. */
 export type PlayFrom = { rect: Rect; isOpen: boolean } | null;

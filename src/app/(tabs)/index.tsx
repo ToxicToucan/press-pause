@@ -1150,7 +1150,9 @@ export default function HomeScreen() {
               scroller.current?.scrollTo({ y: goTo.current, animated: false });
               goTo.current = 0;
             }}
-            initialNumToRender={shelves.length * 3}
+            // A heading, a shelf and its end each: what is in sight, and one more. The others follow at once.
+            initialNumToRender={9}
+            windowSize={5}
             ref={(list) => {
               scroller.current = (list?.getScrollResponder() ?? null) as ScrollViewInstance | null;
             }}

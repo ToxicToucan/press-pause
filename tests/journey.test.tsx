@@ -364,8 +364,7 @@ it('shows where you left off on Home, and has steps and counting behind one butt
   expect(
     await screen.findByLabelText('What you did: Pier. Where you were going: Ask the ferryman'),
   ).toBeTruthy();
-  await press('Open Tidewatch');
-  await press('+ To-do');
+  await press('Write a to-do for Tidewatch');
   expect(screen.queryByLabelText('Step 1')).toBeNull();
   await fireEvent.press(await screen.findByRole('checkbox', { name: 'Add steps' }));
   expect(await screen.findByLabelText('Step 1')).toBeTruthy();

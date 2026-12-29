@@ -277,6 +277,10 @@ it('takes every selected box along as soon as the finger moves, and lands them o
   expect(dragger.get().held?.mates.map(({ game }) => game.id)).toEqual(['a', 'c']);
   dragger.move(at(145, 550));
   expect(dragger.wasDrag).toBe(true);
+  // Another shelf takes them only after a moment.
+  expect(dragger.get()).toMatchObject({ waits: 'beaten', over: null });
+  jest.advanceTimersByTime(450);
+  expect(dragger.get()).toMatchObject({ waits: null, over: { shelf: 'beaten' } });
   dragger.release();
   expect(onDropMany).toHaveBeenCalledWith({ games, from: 'playing', to: 'beaten', spot: null, apart: false });
   dragger.settle(() => true);
@@ -480,5 +484,42 @@ it('adds up its steps, because iOS says where a list is only later, and stops at
   jest.advanceTimersByTime(200);
   expect(scroll.current).toBe(588);
   expect(scroll.by(-900)).toBe(0);
+  jest.useRealTimers();
+});
+
+it('takes one back that is let go too soon, and turns the one in the hand', () => {
+  jest.useFakeTimers();
+  const at = (pageX: number, pageY: number) =>
+    ({ nativeEvent: { pageX, pageY, touches: [{ pageX, pageY }] } }) as unknown as GestureResponderEvent;
+  const view = (x: number, y: number, width = 90) =>
+    ({ getBoundingClientRect: () => ({ x, y, width, height: 120 }) }) as unknown as ViewInstance;
+  const dragger = new GameDragger();
+  const [onDrop, onMissed] = [jest.fn(), jest.fn()];
+  dragger.serve({ onDrop, onMissed, onStay: jest.fn(), canPlace: () => true, scrollBy: jest.fn(), toBin: () => ({ label: 'Delete', onDrop: jest.fn() }) });
+  const box = { looks: {}, size: { width: 90, height: 120, depth: 34 }, pose: 'cover' } as never;
+  const game = { id: 'a', playState: 'playing' } as GameDrop['game'];
+  dragger.addCard('playing', 'a', view(0, 300));
+  dragger.addArea('playing', 'row', view(0, 300, 400));
+  dragger.addArea('onHold', 'row', view(0, 500, 400));
+  dragger.addArea('stand', 'mini', view(300, 60));
+  const carry = (x: number, y: number) => {
+    dragger.touch(at(45, 360));
+    dragger.lift(game, 'playing', box);
+    dragger.move(at(x, y));
+  };
+  carry(45, 560);
+  jest.advanceTimersByTime(200);
+  dragger.release();
+  expect(onDrop).not.toHaveBeenCalled();
+  expect(onMissed).toHaveBeenCalledWith(expect.objectContaining({ game, from: 'playing', to: 'onHold' }));
+  dragger.stop();
+
+  // The little console takes it at once.
+  carry(340, 120);
+  dragger.turnHeld();
+  expect(dragger.get().held?.box?.pose).toBe('spine');
+  dragger.release();
+  expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ to: 'stand', pose: 'spine' }));
+  dragger.stop();
   jest.useRealTimers();
 });

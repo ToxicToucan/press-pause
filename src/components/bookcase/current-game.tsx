@@ -15,8 +15,9 @@ import { ShelvedGame, useLooks } from '../game-bookshelf';
 import { openGame } from '../game-card';
 import { DropArea, useShelfPlanner } from '../game-drag';
 import { Menu } from '../menu';
-import { SwitchGame } from '../now-playing';
+import { LeftOff, SwitchGame } from '../now-playing';
 import { rectOf } from '../rect';
+import { Selecting } from '../selecting';
 import { SessionButtons } from '../session-button';
 import { openRecap } from '../session-list';
 import { StatusTag } from '../status-tag';
@@ -64,7 +65,7 @@ export function CurrentGame({ ref, playing, coverWidth, width, sides, isClosed, 
   return (
     <View>
       <BoardFront height={18} />
-      <DropArea shelf="stand" part="head" isPlain={!isClosed}>
+      <DropArea shelf="stand" part="head">
         <SignHeading
           mark={<StatusTag state="playing" />}
           name={currentName}
@@ -82,18 +83,23 @@ export function CurrentGame({ ref, playing, coverWidth, width, sides, isClosed, 
       {isClosed ? (
         <BoardFront />
       ) : (
-        <DropArea shelf="stand" part="row">
+        <>
+          <DropArea shelf="stand" part="row">
           <Board>
-            <View style={{ paddingLeft: sides.paddingLeft + inset, paddingTop: headroom, paddingBottom: underBox - 2 }}>
+            <View pointerEvents={isPicking ? 'none' : 'auto'} style={{ paddingLeft: sides.paddingLeft + inset, paddingTop: headroom, paddingBottom: underBox - 2 }}>
               {game ? (
+                // It isn't there to be ticked. That is what its own shelf is for.
+                <Selecting value={null}>
                 <OnStand key={game.id} ref={ref} game={game} layout={layout} width={coverWidth} console={console} onPlay={() => onPlay(game)} onMenu={onMenu} />
+                </Selecting>
               ) : (
                 <Stand ref={ref} layout={layout} art={null} title={null} picture={null} isIn={false} isOn={false} plate="Nothing yet" onPlay={() => undefined} onPick={() => router.push('/pick')} />
               )}
             </View>
           </Board>
+          </DropArea>
           {game && !isPicking && <Actions game={game} sides={sides} onMore={() => setMenu('more')} />}
-        </DropArea>
+        </>
       )}
       {menu === 'switch' && <SwitchGame playing={playing} onClose={() => setMenu(null)} />}
       {menu === 'more' && game && (
@@ -191,6 +197,7 @@ function Actions({ game, sides, onMore }: { game: Game; sides: Props['sides']; o
   const { id, title } = game;
   return (
     <View style={[styles.actions, sides]}>
+      <LeftOff game={game} />
       <View style={styles.row}>
         <SessionButtons small memo game={game} />
       </View>

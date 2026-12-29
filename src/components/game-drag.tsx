@@ -496,7 +496,9 @@ export class GameDragger {
         (all.length === 1 && (apart !== wasApart || this.wasTurned)));
     if (!moves) return this.fly(from, null, false);
     const drop = { to: over.shelf, spot: over.spot, apart };
-    this.fly(over.shelf, over.plan ?? null, true);
+    // A copy of the one on the stand is on its own shelf, so the shelves may stay as they are.
+    const isThere = over.shelf !== from && all.length === 1 && this.host?.isThere?.(game, over.shelf) === true;
+    this.fly(over.shelf, over.plan ?? null, !isThere);
     if (all.length === 1) return this.drop({ ...drop, game, from, ...(this.wasTurned && { pose: held.box?.pose }) });
     this.watchPlace({ from: from === over.shelf ? all.find((one) => one.from !== from)?.from ?? from : from, to: over.shelf });
     this.host?.onDropMany?.({ ...drop, games: all.map((one) => one.game), from });

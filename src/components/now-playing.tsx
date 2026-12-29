@@ -37,6 +37,38 @@ function useLeftOff(gameId: string) {
   return { did, next, isEmpty: !did && !next };
 }
 
+/** Both in a line each, or nothing. A tap opens the recap. */
+export function LeftOff({ game: { id }, isFull = false }: { game: Game; isFull?: boolean }) {
+  const { colors } = useTheme();
+  const { did, next, isEmpty } = useLeftOff(id);
+  if (isEmpty) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[did && `${didLabel}: ${did}`, next && `${goingLabel}: ${next}`].filter(Boolean).join('. ')}
+      accessibilityHint="Opens the recap"
+      onPress={() => openRecap(id)}
+      style={({ pressed }) => [styles.leftOff, pressed && styles.pressed]}>
+      {did && (
+        <View style={styles.line}>
+          <TabGlyph name="done" color={colors.textMuted} />
+          <AppText variant="small" style={styles.fills} numberOfLines={isFull ? undefined : next ? 1 : 2}>
+            {did}
+          </AppText>
+        </View>
+      )}
+      {next && (
+        <View style={styles.line}>
+          <TabGlyph name="forward" color={colors.accent} />
+          <AppText style={styles.fills} numberOfLines={isFull ? undefined : 2}>
+            {next}
+          </AppText>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 type Props = {
   /** Every game that could be here, starting with the one that is. */
   playing: Game[];
@@ -54,10 +86,8 @@ type Props = {
 export function NowPlaying({ playing, name, onMenu, box }: Props) {
   const [game] = playing;
   const held = useHeld(() => onMenu(game));
-  const { colors } = useTheme();
   const largeText = useLargeText();
   const [isSwitching, setIsSwitching] = useState(false);
-  const { did, next, isEmpty } = useLeftOff(game.id);
   const { id, title } = game;
   const time = useSessionClock(id);
   const total = time?.hasTime ? `${time.total} played` : undefined;
@@ -98,36 +128,7 @@ export function NowPlaying({ playing, name, onMenu, box }: Props) {
             </AppText>
           </Pressable>
           {total && <AppText variant="small">{total}</AppText>}
-          {!isEmpty && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={[did && `${didLabel}: ${did}`, next && `${goingLabel}: ${next}`]
-                .filter(Boolean)
-                .join('. ')}
-              accessibilityHint="Opens the recap"
-              onPress={() => openRecap(id)}
-              style={({ pressed }) => [styles.leftOff, pressed && styles.pressed]}>
-              {did && (
-                <View style={styles.line}>
-                  <TabGlyph name="done" color={colors.textMuted} />
-                  <AppText
-                    variant="small"
-                    style={styles.fills}
-                    numberOfLines={isFull ? undefined : next ? 1 : 2}>
-                    {did}
-                  </AppText>
-                </View>
-              )}
-              {next && (
-                <View style={styles.line}>
-                  <TabGlyph name="forward" color={colors.accent} />
-                  <AppText style={styles.fills} numberOfLines={isFull ? undefined : 2}>
-                    {next}
-                  </AppText>
-                </View>
-              )}
-            </Pressable>
-          )}
+          <LeftOff game={game} isFull={isFull} />
         </View>
       </View>
       <View style={[buttonRow, styles.session]}>
