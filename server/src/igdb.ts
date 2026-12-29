@@ -17,6 +17,15 @@ export type IgdbGame = IgdbMatch & {
   platforms?: { id: number; name?: string }[];
   release_dates?: { platform?: number; y?: number; release_region?: number }[];
   websites?: { type?: number; url?: string }[];
+  summary?: string;
+  involved_companies?: { company?: { name?: string }; developer?: boolean; publisher?: boolean }[];
+  game_modes?: number[];
+  multiplayer_modes?: {
+    offlinemax?: number;
+    offlinecoopmax?: number;
+    onlinemax?: number;
+    onlinecoopmax?: number;
+  }[];
 };
 
 const maxResults = 20;
@@ -70,7 +79,10 @@ export function looseTitlesQuery(text: string): string | null {
 export const detailsQuery = (ids: number[]) =>
   'fields name,game_type,total_rating_count,alternative_names.name,alternative_names.comment,' +
   'game_localizations.name,game_localizations.region.name,game_localizations.cover.image_id,first_release_date,cover.image_id,genres,themes,platforms.name,' +
-  'release_dates.platform,release_dates.y,release_dates.release_region,websites.type,websites.url; ' +
+  'release_dates.platform,release_dates.y,release_dates.release_region,websites.type,websites.url,' +
+  // Never `storyline`: it tells the whole plot.
+  'summary,involved_companies.company.name,involved_companies.developer,involved_companies.publisher,game_modes,' +
+  'multiplayer_modes.offlinemax,multiplayer_modes.offlinecoopmax,multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax; ' +
   `where id = (${ids.join(',')}); limit ${ids.length};`;
 
 export const hasOtherScript = (text: string) => /[^\p{Script=Latin}\P{L}]/u.test(text);
@@ -227,6 +239,51 @@ export function pickGenre(genres: number[] = [], themes: number[] = []): Genre |
   return about(scifi) ? 'scifi' : null;
 }
 
+const longestDescription = 1200;
+
+/** The summary as plain text. A long one ends after a whole sentence, or else a whole word. */
+export function toDescription(summary = ''): string | null {
+  const text = summary
+    .replace(/\r\n?/g, '\n')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  if (text.length <= longestDescription) return text || null;
+  const start = text.slice(0, longestDescription);
+  const sentence = /^[^]*[.!?…]["'”’)]?(?=\s)/.exec(start)?.[0];
+  if (sentence && sentence.length > longestDescription / 2) return sentence;
+  return `${start.slice(0, start.lastIndexOf(' ') + 1 || start.length).trim()}…`;
+}
+
+const mostCompanies = 2;
+
+function companies(game: IgdbGame, role: 'developer' | 'publisher'): string[] {
+  const names = (game.involved_companies ?? []).flatMap((one) =>
+    one[role] && one.company?.name ? [one.company.name.trim()] : [],
+  );
+  return [...new Set(names)].slice(0, mostCompanies);
+}
+
+/** How many can play. IGDB often says only that it is more than one. */
+export function countPlayers({ game_modes: modes = [], multiplayer_modes: counts = [] }: IgdbGame) {
+  const [single, massive] = [1, 5];
+  const alone = modes.includes(single);
+  const most = (...keys: (keyof (typeof counts)[number])[]) =>
+    Math.max(0, ...counts.flatMap((count) => keys.map((key) => count[key] ?? 0)));
+  const here = most('offlinemax', 'offlinecoopmax');
+  const online = most('onlinemax', 'onlinecoopmax');
+  const isOnline = online > 1 || modes.includes(massive);
+  const together = modes.some((mode) => mode !== single && mode !== massive);
+
+  const parts: string[] = [];
+  if (here > 1) parts.push(alone ? `1-${here}` : here === 2 ? '2' : `2-${here}`);
+  else if (together && !isOnline) parts.push(alone ? '1 or more' : '2 or more');
+  else if (alone) parts.push('1');
+  if (isOnline) parts.push(online > 1 ? `${online} online` : parts.length ? 'online' : 'Online');
+  return parts.join(', ') || null;
+}
+
 const coverAddress = (imageId: string, size: string) =>
   `https://images.igdb.com/igdb/image/upload/t_${size}/${imageId}.jpg`;
 
@@ -261,6 +318,10 @@ export function toFoundGame(game: IgdbGame, typed = ''): FoundGame {
       return [{ platform: name, year: years.length ? Math.min(...years) : null }];
     }),
     genre: pickGenre(game.genres, game.themes),
+    description: toDescription(game.summary),
+    developers: companies(game, 'developer'),
+    publishers: companies(game, 'publisher'),
+    players: countPlayers(game),
     cover: toCover(game.cover?.image_id),
     links: {
       wiki: link(websiteTypes.wiki),

@@ -26,7 +26,7 @@ import {
 } from '@/domain/games/pick';
 import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-context';
-import { useGames } from '@/state/records';
+import { useDescription, useGames } from '@/state/records';
 import { space } from '@/theme';
 
 /** Picks a game by chance, from the ones the player still wants to get to. */
@@ -40,6 +40,7 @@ export default function PickScreen() {
   });
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const about = useDescription(pickedId ?? '');
   if (!games) return <Screen />;
 
   const possible = candidates(games, rules);
@@ -74,6 +75,11 @@ export default function PickScreen() {
             <View style={styles.words}>
               <AppText variant="cardTitle">{picked.title}</AppText>
               <AppText variant="small">{describeGame(picked)}</AppText>
+              {Boolean(about) && (
+                <AppText variant="small" tone="text" numberOfLines={5}>
+                  {about}
+                </AppText>
+              )}
               {reasonsFor(picked).map((reason) => (
                 <AppText key={reason}>{reason}</AppText>
               ))}

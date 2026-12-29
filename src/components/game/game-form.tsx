@@ -8,14 +8,14 @@ import {
   genres,
   parseReleaseYear,
   type Game,
-  type GameDetails,
+  type GameInput,
   type GameStatus,
   type Genre,
   type PlayState,
 } from '@/domain/games/game';
 import { applyLayout, type GameLook, type LayoutChoice } from '@/domain/games/layouts';
 import { likelyDuplicates } from '@/domain/games/library';
-import { fillIn, type FoundGame } from '@/domain/games/lookup';
+import { aboutOf, fillAbout, fillIn, type About, type FoundGame } from '@/domain/games/lookup';
 import { parseRating, type Rating } from '@/domain/games/score';
 import { useLayouts } from '@/state/preferences';
 import { useGames } from '@/state/records';
@@ -40,10 +40,12 @@ type Props = {
   heading: string;
   /** Left out when adding, which also asks how far it is and for a rating. Those have their own places later. */
   game?: Game;
+  /** What the game is about, when there is something already. */
+  description?: string;
   onCancel: () => void;
   /** `found` is the game the player picked in the lookup, if any. */
   onSave: (
-    details: GameDetails,
+    details: GameInput,
     found: FoundGame | null,
     status: Pick<GameStatus, 'playState' | 'rating'>,
     /** Left out when the player picked no layout, so the game gets the one for new games. */
@@ -52,13 +54,19 @@ type Props = {
 };
 
 /** Adding needs a title and nothing else, so the rest starts folded away. */
-export function GameForm({ heading, game, onCancel, onSave }: Props) {
+export function GameForm({ heading, game, description, onCancel, onSave }: Props) {
   const styles = useStyles(makeStyles);
   const games = useGames();
   const [title, setTitle] = useState(game?.title ?? '');
   const [officialTitle, setOfficialTitle] = useState(game?.officialTitle ?? '');
   const [copy, setCopy] = useState(typedCopy(game));
   const [genre, setGenre] = useState<Genre | null>(game?.genre ?? null);
+  const [about, setAbout] = useState<About>({
+    description: description ?? '',
+    developer: game?.developer ?? '',
+    publisher: game?.publisher ?? '',
+    players: game?.players ?? '',
+  });
   const [playState, setPlayState] = useState<PlayState>(game?.playState ?? 'notStarted');
   const [rating, setRating] = useState<Rating | null>(game?.rating ?? null);
   /** A rating that is typed counts too, also without a tap on Save rating. */
@@ -79,13 +87,17 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
     setProblem(null);
   };
 
+  const write = (key: keyof About) => change((text) => setAbout((now) => ({ ...now, [key]: text })));
+
   function pick(match: FoundGame) {
     const filled = fillIn(match, game);
     setFound(match);
     setTitle(filled.title);
     setOfficialTitle(filled.officialTitle);
-    setCopy({ ...copy, platform: filled.platform, releaseYear: filled.releaseYear });
-    setGenre(filled.genre);
+    // Looking up a game again, such as for its description, leaves the copy the player has alone.
+    if (!game?.platform) setCopy({ ...copy, platform: filled.platform, releaseYear: filled.releaseYear });
+    setGenre(game?.genre ?? filled.genre);
+    setAbout((now) => fillAbout(now, aboutOf(match), found ? aboutOf(found) : undefined));
     setShowMore(true);
     setProblem(null);
   }
@@ -99,7 +111,7 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
     try {
       const releaseYear = parseReleaseYear(copy.releaseYear);
       await onSave(
-        { ...copy, title, officialTitle, releaseYear, genre },
+        { ...copy, title, officialTitle, releaseYear, genre, ...about },
         found,
         {
           playState,
@@ -236,6 +248,26 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
             value={genre}
             onChange={setGenre}
           />
+          <Field
+            label="What it’s about"
+            lines={5}
+            autoCapitalize="sentences"
+            value={about.description}
+            onChangeText={write('description')}
+          />
+          <Field
+            label="Developer"
+            autoCapitalize="words"
+            value={about.developer}
+            onChangeText={write('developer')}
+          />
+          <Field
+            label="Publisher"
+            autoCapitalize="words"
+            value={about.publisher}
+            onChangeText={write('publisher')}
+          />
+          <Field label="Players" placeholder="1-4" value={about.players} onChangeText={write('players')} />
           <CopyFields
             copy={copy}
             onChange={(part) => {

@@ -335,6 +335,13 @@ export const useControls = (gameId: string) =>
     `controls/${gameId}`,
   );
 
+/** What the game is about. Read by itself, so lists of games stay light. */
+export const useDescription = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.games.findDescription(gameId), [gameId]),
+    `description/${gameId}`,
+  );
+
 export const useLinks = (gameId: string) =>
   useJournalQuery(
     useCallback((journal: Journal) => journal.links.list(gameId), [gameId]),

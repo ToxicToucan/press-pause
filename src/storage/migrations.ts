@@ -1057,6 +1057,14 @@ export const migrations: readonly string[] = [
   -- the photo, so SQLite had to read through every cover to list the games.
   CREATE INDEX picture_colors ON pictures (id, colors);
   `,
+
+  `
+  -- What a game is about and who made it, from the lookup or written by the player.
+  ALTER TABLE games ADD COLUMN description TEXT;
+  ALTER TABLE games ADD COLUMN developer TEXT;
+  ALTER TABLE games ADD COLUMN publisher TEXT;
+  ALTER TABLE games ADD COLUMN players TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

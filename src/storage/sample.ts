@@ -16,7 +16,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 14;
+export const sampleVersion = 15;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -56,7 +56,15 @@ export async function addSampleBasics({
   settings,
 }: Journal): Promise<string> {
   const { id: gameId } = await games.add(
-    { title: sampleTitle, genre: 'mystery' },
+    {
+      title: sampleTitle,
+      genre: 'mystery',
+      developer: 'Made-up Works',
+      publisher: 'Paper Moon Games',
+      players: '1',
+      description:
+        'One by one, the lamps of a small harbor town go out. Light your own and find out who is putting them out, and why nobody will talk about it.\n\nWalk the docks, the mill and the castle on the hill. Everyone here knows something, and nobody says it twice.',
+    },
     undefined,
     // It has something of everything, whatever new games start with.
     plainLook,

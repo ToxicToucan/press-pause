@@ -757,6 +757,14 @@ It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom 
 10. With eight or more, Places and Deleted have a box to find one in. In a large library, Up next has one too, under Add a game.
 11. Start a session, finish a to-do and write a note. Tap I'm done, then Session notes. Both are under the box, and a tap puts one in your note or takes it out.
 
+### What a game is about
+
+1. Open a game you looked up before. In Details, tap Look up a description. It shows there, with who made it and how many can play.
+2. Look at the back of its box. A game you haven't started has it on top, and one you play has it under your own story. Tap it to read all of it.
+3. Tap Edit, change the words and save. Look the game up again: your words stay.
+4. In Search, type the name of a developer.
+5. Turn on airplane mode and tap Look up a description on another game. A line says that the lookup isn't working.
+
 ### Search the web from a note
 
 1. Open a note about something you are stuck on. At the end of the page, tap Search web. A box shows the game and the first line of the note.

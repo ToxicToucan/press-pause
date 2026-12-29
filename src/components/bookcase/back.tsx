@@ -24,7 +24,15 @@ import { buildRecap, didIn } from '@/domain/sessions/recap';
 import { rate, starsOf } from '@/domain/games/score';
 import { describeShortTime } from '@/domain/sessions/session';
 import { useJournal } from '@/state/journal-context';
-import { useEntries, useGoings, useMaps, usePhotos, usePinned, useSessions } from '@/state/records';
+import {
+  useDescription,
+  useEntries,
+  useGoings,
+  useMaps,
+  usePhotos,
+  usePinned,
+  useSessions,
+} from '@/state/records';
 import { alsoInAlbum } from '@/state/pictures/photo-album';
 import { pickPhoto, usePhoto } from '@/state/pictures/photos';
 import { borderWidth, keyDepth, keyDown, keyUp, space, useTheme } from '@/theme';
@@ -45,6 +53,7 @@ import { StatusBadge, useMarkChange } from '@/components/library/status-menu';
 import { goIcon, StatusTag, TagIcon } from '@/components/library/status-tag';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { useUndo } from '@/components/ui/undo';
+import { BackAbout } from './back-about';
 import { BackGoals } from './back-goals';
 import type { BoxLooks } from './box';
 import { ConsoleLogo } from './console-logo';
@@ -164,7 +173,7 @@ type Props = {
 
 /**
  * The back of a game's box, held up close: pictures, where the player left off, how far along it is and
- * the small print. Everything on it is the player's own. The play button at its corner goes into the game.
+ * the small print. Everything on it is the player's own, but for what the lookup says about the game. The play button at its corner goes into the game.
  * It is drawn in the colors of the cover (`boxTheme`). A wide one has room for a note, the stars and two
  * buttons, and a narrow one has a small button that opens the note over it.
  */
@@ -184,6 +193,7 @@ export function BoxBack({
   const entries = useEntries(id);
   const goings = useGoings(id);
   const photos = usePhotos(id);
+  const about = useDescription(id);
   const pinned = usePinned();
   const maps = useMaps(id);
   const { toggleFavorite, toggleQueued } = useMarkChange();
@@ -228,6 +238,7 @@ export function BoxBack({
       : []),
     ...(game.releaseYear ? [['Year', String(game.releaseYear)] as [string, string]] : []),
     ...(game.genre ? [['Type', genres[game.genre]] as [string, string]] : []),
+    ...(game.players ? [['Players', game.players] as [string, string]] : []),
     ['Played', game.playMinutes > 0 ? describeShortTime(game.playMinutes) : 'Not yet'],
     ...(game.lastPlayedAt ? [['Last', describeDay(game.lastPlayedAt)] as [string, string]] : []),
     ...(game.overall !== null && !game.hidesProgress
@@ -261,8 +272,7 @@ export function BoxBack({
     });
 
   const pictures = (
-    <View
-      style={[styles.shots, isWide && styles.half, isWide ? styles.large : shots.length > 0 && styles.tall]}>
+    <View style={[styles.shots, isWide ? styles.large : shots.length > 0 && styles.tall]}>
       {shots.map(({ id: shot, pictureId, description }, at) => (
         <Shot key={shot} code={photoCode(pictureId!)} words={description} at={at} />
       ))}
@@ -325,7 +335,7 @@ export function BoxBack({
           </AppText>
         </View>
       )}
-      {recap && !did && !next && (
+      {recap && !did && !next && !about && (
         <AppText style={{ color: ink }}>
           Write down what you did and where you are going next, and it shows here.
         </AppText>
@@ -391,6 +401,26 @@ export function BoxBack({
       </View>
     </View>
   );
+  const makers = [
+    game.developer && `Made by ${game.developer}`,
+    game.publisher && game.publisher !== game.developer && `Published by ${game.publisher}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  /** Before a game is started it is what the back is for. Later the player's own story comes first. */
+  const isStarted = Boolean(did || next);
+  const blurb = (about || makers) !== '' && about !== undefined && (
+    <View style={styles.story}>
+      {about !== '' && (
+        <BackAbout text={about} lines={isWide || !isStarted ? 6 : 3} accent={accent} ink={ink} />
+      )}
+      {makers !== '' && !isWide && (
+        <AppText variant="small" style={{ color: ink }}>
+          {makers}
+        </AppText>
+      )}
+    </View>
+  );
   const smallPrint = (
     <View style={[styles.print, { backgroundColor: dark }]}>
       <View style={styles.facts}>
@@ -412,6 +442,11 @@ export function BoxBack({
             )}
           </View>
         ))}
+        {makers !== '' && isWide && (
+          <AppText variant="small" numberOfLines={2} style={[styles.slogan, { color: print }]}>
+            {makers}
+          </AppText>
+        )}
         {joke && (
           <AppText variant="small" numberOfLines={2} style={[styles.slogan, { color: print }]}>
             {joke.gag}
@@ -461,7 +496,10 @@ export function BoxBack({
             )}
             {isWide ? (
               <View style={[styles.pair, styles.high]}>
-                {pictures}
+                <View style={[styles.half, styles.besides]}>
+                  {pictures}
+                  {blurb}
+                </View>
                 <View style={[styles.half, styles.column]}>
                   {story}
                   <QuickNote gameId={id} besides={quote?.id} />
@@ -471,7 +509,9 @@ export function BoxBack({
             ) : (
               <>
                 {pictures}
+                {!isStarted && blurb}
                 {story}
+                {isStarted && blurb}
               </>
             )}
           </PageScroll>
@@ -567,6 +607,7 @@ const styles = StyleSheet.create({
   coverShot: { width: 94, boxShadow: '3px 3px 0 rgba(0, 0, 0, 0.4)' },
   add: { justifyContent: 'center' },
   story: { gap: 5 },
+  besides: { gap: 16 },
   column: { gap: 12, alignSelf: 'stretch', justifyContent: 'space-between' },
   settings: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   rate: { borderWidth, justifyContent: 'center' },

@@ -164,7 +164,12 @@ export class Player {
 
   private readonly acts: Record<string, () => Promise<unknown>> = {
     addGame: async () => {
-      if ((await this.journal.games.list()).length < 4) await this.journal.games.add({ title: this.word() });
+      if ((await this.journal.games.list()).length < 4)
+        await this.journal.games.add({
+          title: this.word(),
+          description: this.word(),
+          developer: this.word(),
+        });
     },
     addEntry: async () => {
       const { id: gameId } = await this.game();
