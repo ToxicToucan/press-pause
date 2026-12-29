@@ -8,6 +8,7 @@
   android:resizeMode="horizontal|vertical"
   android:updatePeriodMillis="0"
   android:initialLayout="@layout/glance_widget"
-  android:previewLayout="@layout/glance_widget"
+  android:previewImage="@drawable/glance_preview"
+  android:previewLayout="@layout/glance_preview"
   android:description="@string/glance_widget_about"
   android:widgetCategory="home_screen" />

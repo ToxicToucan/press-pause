@@ -342,7 +342,7 @@ export default function BackupScreen() {
         <Panel main label="Save a copy">
           {messageIn('save')}
           <AppText>
-            Puts your games, notes and stopping points in one file. Keep it somewhere off this phone, such as
+            Puts your games, notes and stopping points in one file. Keep it somewhere off this phone, such as{' '}
             {isAndroid ? 'Google Drive' : 'iCloud Drive'} or your PC.
           </AppText>
           <Button label="Save backup file" disabled={working} onPress={save} />

@@ -42,7 +42,7 @@ def shell(command, **options):
 
 def elements():
     """What TalkBack would find on the screen, as (words, left, top, right, bottom)."""
-    for _ in range(2):
+    for _ in range(3):
         said = adb("exec-out", "uiautomator dump /dev/tty 2>/dev/null", timeout=30)
         if "<hierarchy" in said:
             break
@@ -99,10 +99,10 @@ def swipe(x1, y1, x2, y2, ms=400):
 
 def bring(label, seconds=10):
     """Scrolls until it is well on the screen, and gives its box."""
-    wait_for(label, seconds)
+    first = wait_for(label, seconds)
     width, height = size()
     for turn in range(24):
-        box = find(label)
+        box = first if turn == 0 and first else find(label)
         if box and 0.06 * height < middle(box)[1] < 0.85 * height:
             return box
         # Down the page first, then back up.
@@ -285,12 +285,19 @@ def markdown():
     screen("23-markdown-list-ended")
 
 
+def is_playing():
+    return f"pkg={app}" in shell("dumpsys notification --noredact | grep NotificationRecord")
+
+
 def session():
     open_page("game/id-1", 4)
     tap("Start session")
     # A page with a running clock is never still, so uiautomator can't read it from here on.
     time.sleep(2)
     screen("24-session")
+    if not is_playing():
+        # The page still moved when it was tapped.
+        tap("Start session")
     shell("cmd statusbar expand-notifications")
     time.sleep(1.5)
     screen("25-notification")
