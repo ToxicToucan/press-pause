@@ -57,8 +57,8 @@ pub fn is_game_path(path: &str) -> bool {
     folder_of(path).is_some() && !HELPERS.iter().any(|helper| file.contains(helper))
 }
 
-/// The name Steam has for the game in that folder, from the small text files it keeps beside them.
-fn steam_name(path: &str) -> Option<String> {
+/// What Steam wrote about the game in that folder, in the small text files it keeps beside them.
+fn steam_note(path: &str) -> Option<String> {
     let end = path.to_ascii_lowercase().find(r"\common\")?;
     let (_, folder) = folder_of(path)?;
     let notes = fs::read_dir(Path::new(&path[..end])).ok()?;
@@ -71,7 +71,12 @@ fn steam_name(path: &str) -> Option<String> {
         })
         .filter_map(|note| fs::read_to_string(note.path()).ok())
         .find(|text| value(text, "installdir").is_some_and(|dir| dir.eq_ignore_ascii_case(folder)))
-        .and_then(|text| value(&text, "name"))
+}
+
+/// The number Steam has for the game at `path`, which starts it with everything Steam does for it.
+pub fn steam_number(path: &str) -> Option<String> {
+    let number = value(&steam_note(path)?, "appid")?;
+    (!number.is_empty() && number.bytes().all(|sign| sign.is_ascii_digit())).then_some(number)
 }
 
 /// Reads `"name"    "Hades"` out of a file of Steam's.
@@ -92,7 +97,8 @@ fn tidy(name: &str) -> String {
 /// engine or nothing at all, so Steam and the folder come first.
 pub fn name_of(path: &str, own: Option<&str>) -> String {
     let own = own.map(tidy).filter(|name| name.len() > 1);
-    steam_name(path)
+    steam_note(path)
+        .and_then(|text| value(&text, "name"))
         .map(|name| tidy(&name))
         .or_else(|| folder_of(path).map(|(_, folder)| tidy(folder)))
         .or(own)
@@ -142,6 +148,7 @@ mod tests {
         let text = "\"AppState\"\n{\n\t\"appid\"\t\t\"1\"\n\t\"name\"\t\t\"Lantern Keep\"\n\t\"installdir\"\t\t\"LK\"\n}";
         assert_eq!(value(text, "name").as_deref(), Some("Lantern Keep"));
         assert_eq!(value(text, "installdir").as_deref(), Some("LK"));
+        assert_eq!(value(text, "appid").as_deref(), Some("1"));
         assert_eq!(value(text, "size"), None);
     }
 }

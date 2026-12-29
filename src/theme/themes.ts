@@ -1,5 +1,6 @@
 /** The list of themes to choose from, and which one is on. */
 
+import { thisDevice } from '@/config/desktop';
 import { themes } from './palettes';
 import type { Palette } from './theme';
 
@@ -22,4 +23,5 @@ export function resolveTheme(choice: ThemeChoice, phoneIsDark: boolean): Palette
   return themes[choice];
 }
 
-export const choiceName = (choice: ThemeChoice) => (choice === 'auto' ? 'Match phone' : themes[choice].name);
+export const choiceName = (choice: ThemeChoice) =>
+  choice === 'auto' ? `Match ${thisDevice}` : themes[choice].name;

@@ -1,5 +1,6 @@
 /** Lock and privacy. */
 
+import { thisDevice } from '@/config/desktop';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -27,7 +28,10 @@ export default function LockScreen() {
       )}
       <Panel label="Privacy">
         <View>
-          <Line label="Your journal is kept" value={syncs ? 'On your devices' : 'On this phone only'} />
+          <Line
+            label="Your journal is kept"
+            value={syncs ? 'On your devices' : `On this ${thisDevice} only`}
+          />
           <LinkRow
             label="Privacy"
             about="What the app does with what you write"

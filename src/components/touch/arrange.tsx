@@ -3,6 +3,7 @@
  * until the finger lets go. Until then the others only slide aside.
  */
 
+import { useHandling } from '@/components/touch/handling';
 import { useFocusEffect } from 'expo-router';
 import {
   useCallback,
@@ -35,7 +36,7 @@ import { useScreenInsets } from '@/theme/layout';
 import { AppText } from '@/components/ui/app-text';
 import type { Slide } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
-import { MakesRoom, stayMs, useMovement, useReach } from './feel';
+import { MakesRoom, stayTime, useMovement, useReach } from './feel';
 import { useBin, type Bin, type Binning } from './trash-bin';
 
 const tickMs = 33;
@@ -362,7 +363,7 @@ export function useArranging({
       stay.current = setTimeout(() => {
         letGo();
         onStay();
-      }, stayMs);
+      }, stayTime());
     },
     touch: (event) => {
       finger.current = where(event);
@@ -510,14 +511,17 @@ export function Slot({
   );
   const degrees = tab ? 2 : 0.5;
   const reach = useReach(fills);
+  const touches = useHandling({
+    onTouchStart: touch,
+    onTouchMove: move,
+    onTouchEnd: release,
+    onTouchCancel: cancel,
+  });
   return (
     <Moving.View
       ref={view}
       collapsable={false}
-      onTouchStart={touch}
-      onTouchMove={move}
-      onTouchEnd={release}
-      onTouchCancel={cancel}
+      {...touches}
       style={[isHeld && styles.above, tab ? styles.grow : reach]}>
       <MakesRoom
         isOn={heldId !== null}

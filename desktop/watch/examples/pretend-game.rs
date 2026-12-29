@@ -25,13 +25,17 @@ mod windows_game {
     const ROWS: i32 = 9;
 
     pub fn run() {
-        let parts: Vec<(String, u64)> = std::env::args()
+        let mut parts: Vec<(String, u64)> = std::env::args()
             .skip(1)
             .map(|part| {
                 let (kind, seconds) = part.split_once(':').expect("kind:seconds");
                 (kind.to_owned(), seconds.parse().expect("seconds"))
             })
             .collect();
+        // Play in the journal opens it without a word.
+        if parts.is_empty() {
+            parts.push(("scene".to_owned(), 15));
+        }
         unsafe {
             let module = GetModuleHandleW(None).unwrap();
             let class = WNDCLASSW {
