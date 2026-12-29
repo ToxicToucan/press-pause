@@ -1,8 +1,8 @@
 // The joke logos for consoles, drawn from scratch: they tease how a brand presents itself, and copy no real
 // logo, symbol or lettering. Each is a width, a height and shapes. Change one here, then run
 // `python3 scripts/console-logos/bake.py`, which turns the letters into shapes for the app.
-// A judge's gavel in a square of 24: the head on a slant, the handle, the block it hits.
-const hammer=(x,y,k,fill='')=>`<g transform="translate(${x} ${y}) scale(${k})" ${fill}><g transform="rotate(-35 9 9)"><rect x="4" y="5" width="10" height="8"/><rect x="1" y="3.5" width="2.2" height="11"/><rect x="14.8" y="3.5" width="2.2" height="11"/></g><path d="M12.6 11.2l1.6-2.3 9.6 6.7-1.6 2.3z"/><rect x="2" y="20" width="15" height="3.4"/></g>`;
+// A judge's gavel in a square of 24: a head with two bands on a slant, the handle, the block it hits.
+const hammer=(x,y,k,fill='')=>`<g transform="translate(${x} ${y}) scale(${k})" ${fill}><g transform="rotate(45 9 8)"><rect x="5" y="1" width="8" height="14"/><rect x="3.4" y="-1.6" width="11.2" height="3.4"/><rect x="3.4" y="14.2" width="11.2" height="3.4"/><rect x="13" y="6.4" width="14" height="3.2"/></g><rect x="-3" y="20.6" width="13" height="3.4"/></g>`;
 const tx=(x,y,s,str,len,more='')=>`<text x="${x}" y="${y}" font-size="${s}"${len?` textLength="${len}" lengthAdjust="spacingAndGlyphs"`:''} ${more}>${str}</text>`,bx=(x,y,w,h,more='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" ${more}/>`,
  px=(rows,x,y,s=1,more='')=>`<path transform="translate(${x} ${y}) scale(${s})" ${more} d="${rows.split(' ').map((r,j)=>[...r.matchAll(/#+/g)].map(m=>`M${m.index} ${j}h${m[0].length}v1h-${m[0].length}z`).join('')).join('')}"/>`,
  mid='text-anchor="middle"',lo='fill="var(--p1)"',pale='fill="var(--p2)"',hazard=(y,w=120)=>Array.from({length:Math.ceil(w/8)+1},(_,i)=>`<path d="M${i*8-4} ${y+4}l4 -4h4l-4 4z"/>`).join(''),
