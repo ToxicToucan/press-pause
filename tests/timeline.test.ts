@@ -5,10 +5,13 @@ import {
   dayAt,
   filterTimeline,
   foldDay,
+  mainMoments,
   marksOn,
   monthsOn,
   nameDay,
   sayMoment,
+  signOf,
+  statesOn,
   strip,
   type Moment,
   type TimelineDay,
@@ -174,4 +177,33 @@ it('lays the days out on the strip', () => {
   expect(monthsOn(days, 2).length).toBeLessThanOrEqual(2);
   // A game with a single day has no strip, and nothing divides by zero.
   expect([...strip(days.slice(0, 1)).values()]).toEqual([0.5]);
+});
+
+it('says for the line from left to right how the game stood, and the main things of a day', async () => {
+  const { games, id, goTo, write, play, read } = await openAt('2026-03-02');
+  goTo('2026-03-04');
+  await games.setStatus(id, { playState: 'playing' });
+  for (const text of ['One', 'Two', 'Three']) await write(text);
+  await play('Got in', 30);
+  goTo('2026-03-09');
+  await write('Four');
+  goTo('2026-03-12');
+  await games.setStatus(id, { playState: 'onHold' });
+  const days = await read();
+  expect([...statesOn(days)]).toEqual([
+    ['2026-03-02', null],
+    ['2026-03-04', 'playing'],
+    ['2026-03-09', 'playing'],
+    ['2026-03-12', 'onHold'],
+  ]);
+  const { shown, more } = mainMoments(days[1].moments, 3);
+  expect(shown.map(({ kind }) => kind).sort()).toEqual(['milestone', 'note', 'session']);
+  expect(more).toBe(2);
+  expect(shown).toEqual(days[1].moments.filter((moment) => shown.includes(moment)));
+});
+
+it('puts a day in a round sign', () => {
+  expect(signOf('2026-12-04')).toEqual({ small: 'Dec', big: '4' });
+  expect(signOf('2026-12')).toEqual({ small: 'Dec', big: '2026' });
+  expect(signOf('2026')).toEqual({ small: '', big: '2026' });
 });

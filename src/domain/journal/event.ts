@@ -100,3 +100,14 @@ export function placeInStory(date: string, story: Pick<EventDetails, 'storyDate'
   });
   return after ?? first;
 }
+
+/** Longer dates don't fit in the round sign of a timeline. */
+const longestSign = 12;
+
+/** A story date for a round sign: "Year" over "988". Null when there is none, or when it is too long. */
+export function signOfStory(date: string | null): { small: string; big: string } | null {
+  if (!date) return null;
+  const [, small, big] = /^(\D{0,8}?)\s*(\d{1,5})$/.exec(date) ?? [];
+  if (big) return { small, big };
+  return date.length > longestSign ? null : { small: date, big: '' };
+}

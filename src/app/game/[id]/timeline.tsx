@@ -18,7 +18,9 @@ import { MissingGame } from '@/components/ui/missing-game';
 import { Screen } from '@/components/page/screen';
 import { Day } from '@/components/game/timeline-day';
 import { StoryTimeline } from '@/components/game/story-timeline';
+import { SidewaysDays, SidewaysStory, type SidewaysHandle } from '@/components/game/timeline-sideways';
 import { TimelineStrip } from '@/components/game/timeline-strip';
+import { Menu } from '@/components/ui/menu';
 import { useUndo } from '@/components/ui/undo';
 import { backTo, writeEvent } from '@/components/journal/world-links';
 import {
@@ -33,10 +35,13 @@ import {
 import { storyOf } from '@/domain/journal/event';
 import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-context';
-import { useNewestFirst } from '@/state/preferences';
+import { useTimelineLook } from '@/state/preferences';
 import { useEvents, useGame, useTimeline } from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
+
+/** The ways to look at a timeline. The story has one order, so its list is only a list. */
+type Way = 'list' | 'newest' | 'oldest' | 'sideways';
 
 /** Days drawn at once, and how many come after that each time. Hundreds in one go would stop the phone. */
 const atFirst = 12;
@@ -46,6 +51,7 @@ const pauseMs = 40;
 const under = 40;
 /** The page is still moving to where the strip sent it. */
 const settleMs = 200;
+const justMoved = (at: number) => Date.now() - at < settleMs;
 
 const icons = { all: 'journal', session: 'forward', note: 'notes', milestone: 'achievement' } as const;
 const nothing: Record<TimelineFilter, string> = {
@@ -69,9 +75,10 @@ export default function TimelineScreen() {
   const game = useGame(id);
   const days = useTimeline(id);
   const events = useEvents(id);
-  const saved = useNewestFirst();
+  const saved = useTimelineLook();
   // Turns at once, without waiting for the save.
-  const [turned, setTurned] = useState<boolean | null>(null);
+  const [turned, setTurned] = useState<Partial<{ isNewest: boolean; isSideways: boolean }>>({});
+  const [isChoosing, setIsChoosing] = useState(false);
   const [filter, setFilter] = useState<TimelineFilter>('all');
   const [current, setCurrent] = useState<string | null>(null);
   const [isHeld, setIsHeld] = useState(false);
@@ -84,6 +91,7 @@ export default function TimelineScreen() {
   /** A day to go to as soon as it is drawn. */
   const wanted = useRef<string | null>(null);
   const movedAt = useRef(0);
+  const sideways = useRef<SidewaysHandle>(null);
 
   const covered = insets.top;
   const goTo = useCallback(
@@ -110,15 +118,16 @@ export default function TimelineScreen() {
     [goTo],
   );
 
-  const isNewest = turned ?? saved ?? true;
+  const isNewest = turned.isNewest ?? saved?.isNewest ?? true;
+  const isSideways = turned.isSideways ?? saved?.isSideways ?? false;
   const shown = days ? filterTimeline(days, filter) : [];
   const ordered = isNewest ? [...shown].reverse() : shown;
   const total = ordered.length;
   useEffect(() => {
-    if (count >= total) return;
+    if (count >= total || isSideways) return;
     const timer = setTimeout(() => setCount(count + step), pauseMs);
     return () => clearTimeout(timer);
-  }, [count, total]);
+  }, [count, total, isSideways]);
 
   if (game === null || days === null) return <MissingGame />;
   if (!game || !days || !events || saved === undefined) return <Screen />;
@@ -140,15 +149,45 @@ export default function TimelineScreen() {
     const isTurned = next.isNewest ?? isNewest;
     setCount(isAtTop ? atFirst : Math.max(atFirst, (isTurned ? list.length - index : index) + step));
     if (next.filter) setFilter(next.filter);
-    if (next.isNewest !== undefined) setTurned(next.isNewest);
+    if (next.isNewest !== undefined) setTurned((now) => ({ ...now, isNewest: next.isNewest }));
   };
-  const flip = () => {
-    change({ isNewest: !isNewest });
-    const save = () => settings.set('timelineOrder', isNewest ? 'oldest' : 'newest');
+  const keep = (key: 'timelineOrder' | 'timelineView', value: string) => {
+    const save = () => settings.set(key, value);
     save().catch(() => offer("That didn't save", save, 'Try again'));
   };
+  /** The list, at this day when there is one, or else where the page is. */
+  const showList = (day: string | null) => {
+    places.current.clear();
+    const index = ordered.findIndex((one) => one.day === day);
+    wanted.current = index > 0 ? day : null;
+    setCurrent(day);
+    setCount(Math.max(atFirst, index + step));
+    setTurned((now) => ({ ...now, isSideways: false }));
+    keep('timelineView', 'list');
+  };
+  const way = isSideways ? 'sideways' : isStory ? 'list' : isNewest ? 'newest' : 'oldest';
+  const ways: Partial<Record<Way, string>> = isStory
+    ? { list: 'List', sideways: 'Sideways' }
+    : { newest: 'List, newest first', oldest: 'List, oldest first', sideways: 'Sideways' };
+  const look = (next: Way) => {
+    setIsChoosing(false);
+    if (next === way) return;
+    if (next === 'sideways') {
+      wanted.current = null;
+      setCurrent(at);
+      scroller.current?.scrollTo({ y: 0, animated: false });
+      setTurned((now) => ({ ...now, isSideways: true }));
+      keep('timelineView', 'sideways');
+      return;
+    }
+    if (isSideways) showList(isStory ? null : at);
+    if (next !== 'list' && (next === 'newest') !== isNewest) {
+      change({ isNewest: next === 'newest' });
+      keep('timelineOrder', next);
+    }
+  };
   const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (isHeld || wanted.current || Date.now() - movedAt.current < settleMs) return;
+    if (isSideways || isHeld || wanted.current || justMoved(movedAt.current)) return;
     // Another list just took the place of this one.
     if (ordered.length > 0 && !places.current.has(ordered[0].day)) return;
     const { contentOffset, layoutMeasurement, contentSize } = nativeEvent;
@@ -191,6 +230,11 @@ export default function TimelineScreen() {
           onDay={(day) => {
             buzz('pick');
             setCurrent(day);
+            if (isSideways) {
+              movedAt.current = Date.now();
+              sideways.current?.goTo(day);
+              return;
+            }
             const index = ordered.findIndex((one) => one.day === day);
             if (index >= count) setCount(index + step);
             goTo(day);
@@ -218,6 +262,7 @@ export default function TimelineScreen() {
       <Screen
         scroller={scroller}
         locked={isHeld}
+        wide={isSideways}
         onScroll={onScroll}
         top={
           <>
@@ -251,28 +296,44 @@ export default function TimelineScreen() {
                   onPress={() => !isStory && show('story')}
                 />
               </Chips>
-              {!isStory && (
-                <Button
-                  label={isNewest ? 'New first' : 'Old first'}
-                  accessibilityHint="Turns the order around"
-                  kind="quiet"
-                  small
-                  onPress={flip}
-                />
-              )}
+              <Button
+                label="View"
+                accessibilityHint="Picks a list or a line that runs sideways"
+                kind="quiet"
+                small
+                onPress={() => setIsChoosing(true)}
+              />
             </View>
           </>
         }
         tabs={isStory ? undefined : bar}>
         {isStory ? (
           story.length > 0 ? (
-            <StoryTimeline gameId={id} story={story} />
+            isSideways ? (
+              <SidewaysStory gameId={id} story={story} />
+            ) : (
+              <StoryTimeline gameId={id} story={story} />
+            )
           ) : (
             <AppText>
               Nothing here yet. Tap + Event and write what happened in the game, such as “Year 988, the great
               flood”.
             </AppText>
           )
+        ) : isSideways && total > 0 ? (
+          <SidewaysDays
+            key={filter}
+            gameId={id}
+            days={days}
+            shown={shown}
+            breaks={breaks}
+            current={at}
+            onCurrent={(day) => {
+              if (!isHeld && !justMoved(movedAt.current)) setCurrent(day);
+            }}
+            onOpen={showList}
+            handle={sideways}
+          />
         ) : (
           <View
             key={`${filter}/${isNewest}`}
@@ -294,6 +355,21 @@ export default function TimelineScreen() {
           </View>
         )}
       </Screen>
+      {isChoosing && (
+        <Menu title="View" onClose={() => setIsChoosing(false)}>
+          <Chips accessibilityRole="radiogroup">
+            {(Object.keys(ways) as Way[]).map((each) => (
+              <Chip
+                key={each}
+                role="radio"
+                label={ways[each]!}
+                selected={each === way}
+                onPress={() => look(each)}
+              />
+            ))}
+          </Chips>
+        </Menu>
+      )}
     </>
   );
 }
