@@ -1413,8 +1413,7 @@ def turning_a_map():
             break
         time.sleep(1)
     x, y = grip()
-    to_bin = min(x + 170, page["x"] + page["width"] - 54) if x < page["x"] + page["width"] / 2 else max(x - 170, 54)
-    hold_and_drag((x, y), (round(to_bin), 610))
+    hold_and_drag((x, y), bin_at, 1, "34-over-the-bin")
     # Undo shows for six seconds, so one look has to do for both.
     on = elements()
     undo = find("Undo", on)
