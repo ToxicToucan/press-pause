@@ -258,6 +258,22 @@ it('reads a list made in another program, and only fills in what is empty', asyn
   expect((await journal.games.list()).map(({ title }) => title)).toEqual(['lantern hollow']);
 });
 
+it('reaches the hours in a list, also after a corrected total and a deleted session', async () => {
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.sessions.add({
+    ...{ id: 's', gameId: id, place: 'Pier', doing: null, nextStep: null, accomplished: null, notes: null },
+    ...{ playedAt: '2026-01-01T20:00:00.000Z', minutes: 95 },
+  });
+  await journal.playTime.setTotal(id, 30);
+  await journal.sessions.remove('s');
+  expect((await byTitle('Tidewatch')).playMinutes).toBe(0);
+  const before = await journal.playTime.find(id);
+  const undo = await journal.spreadsheet.apply(await preview(strToU8('Title,Hours played\nTidewatch,12')));
+  expect((await byTitle('Tidewatch')).playMinutes).toBe(12 * 60);
+  await undo();
+  expect(await journal.playTime.find(id)).toEqual(before);
+});
+
 it('adds another copy when a list has a game you own on something else', async () => {
   const { id } = await journal.games.add({ title: 'Tidewatch', platform: 'PC', releaseYear: 2020 });
   await bringIn(csv('Title,Platform,Year', 'Tidewatch,PS5,2022'));
