@@ -101,11 +101,12 @@ def bring(label, seconds=10):
     """Scrolls until it is well on the screen, and gives its box."""
     wait_for(label, seconds)
     width, height = size()
-    for _ in range(15):
+    for turn in range(24):
         box = find(label)
         if box and 0.06 * height < middle(box)[1] < 0.85 * height:
             return box
-        up = not box or middle(box)[1] >= 0.85 * height
+        # Down the page first, then back up.
+        up = middle(box)[1] >= 0.85 * height if box else turn < 10
         swipe(12, height * (6 if up else 4) // 10, 12, height * (4 if up else 6) // 10)
     return expect(label, 1)
 
@@ -251,6 +252,9 @@ def quick_add():
     screen("17-quick-add-back-twice")
     assert is_in_front(), "two times Back left the app"
     assert find("Write it down"), "two times Back did not close the box"
+    assert not keys_are_up(), "the keyboard came back after the box closed"
+    tap("Note")
+    assert keys_are_up(), "a second tap did not open the box"
 
 
 def notepad():
@@ -312,7 +316,10 @@ def lock():
         shell("input keyevent KEYCODE_HOME")
         time.sleep(1)
         open_page("", 3)
-        back()  # Puts the question away, so the page under it shows.
+        for _ in range(3):  # Puts the question away, so the page under it shows.
+            if find("Unlock"):
+                break
+            back()
         screen("29-locked")
         expect("Unlock")
         tap("Unlock")
@@ -339,6 +346,35 @@ def sharing_in():
     )
     expect("A guide to the gate", 8)
     screen("40-shared-link")
+    tap("Cancel")  # It waits for an answer, also after the app was closed.
+    assert not find("A guide to the gate"), "Cancel did not put it away"
+
+
+def widget():
+    """Puts the widget on the Home Screen the way a person would, from the menu of the app's icon."""
+    open_page("game/id-1", 4)
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(2)
+    width, height = size()
+    swipe(width // 2, height * 8 // 10, width // 2, height * 2 // 10, 300)
+    time.sleep(1)
+    x, y = middle(expect("Press Pause"))
+    shell(f"input swipe {x} {y} {x} {y} 1200")
+    time.sleep(1.5)
+    screen("41-icon-menu")
+    expect("Voice memo", 3)
+    tap("Widgets")
+    time.sleep(2)
+    screen("42-widget-list")
+    shell(f"input tap {width // 2} {height * 6 // 10}")
+    time.sleep(1.5)
+    screen("43-widget-picked")
+    tap("Add")
+    time.sleep(3)
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(2)
+    screen("44-widget")
+    print("     on screen:", [words for words, *_ in elements()][:30])
 
 
 def dragging():
@@ -404,6 +440,7 @@ check("Session", session)
 check("Lock", lock)
 check("Sharing in", sharing_in)
 check("Dragging", dragging)
+check("Widget", widget)
 check("Every page", every_page)
 check("Wide", wide)
 

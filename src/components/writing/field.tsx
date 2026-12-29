@@ -8,6 +8,7 @@ import { use, useEffect, useRef, useState, type ComponentProps, type ReactNode }
 import { Keyboard, Platform, Pressable, StyleSheet, TextInput, View, type ViewInstance } from 'react-native';
 
 import type { Selection } from '@/domain/writing/markdown-edit';
+import { isAndroid } from '@/config/phone';
 import { pageKey, type PageRef } from '@/domain/writing/notepad';
 import { canDictate } from '@/state/dictation';
 import { holdPage } from '@/state/files/vault';
@@ -275,6 +276,9 @@ function PageField({
   const place = () => rectOf(frame.current)?.y ?? 0;
   const open = (from = place()) => {
     dictation.onTyped();
+    // Android gives the cursor back to the box underneath afterwards. That would bring the keys back, and a tap
+    // in it would do nothing.
+    if (isAndroid) Keyboard.dismiss();
     const end = latest.current.value.length;
     setSheet({
       from,
