@@ -185,6 +185,8 @@ export function HeldUpControls({ game, size, heldUp, grip, isOpen, setIsOpen, bo
             <Button
               label="Play"
               tall
+              small
+              largest={1}
               accessibilityLabel={`Play ${title}`}
               accessibilityHint="Opens its page"
               icon={(color) => (
@@ -195,8 +197,8 @@ export function HeldUpControls({ game, size, heldUp, grip, isOpen, setIsOpen, bo
               onPress={on.onPlay}
             />
           </View>
-          <View style={styles.key}>
-            <Button label="Summary" tall kind="quiet" accessibilityHint="Shows the back of the box" onPress={on.onBack} />
+          <View style={styles.wideKey}>
+            <Button label="Summary" tall small largest={1} kind="quiet" accessibilityHint="Shows the back of the box" onPress={on.onBack} />
           </View>
           {on.onAfter ? <IconButton icon="forward" label="Next game" onPress={on.onAfter} /> : <View style={styles.none} />}
         </View>
@@ -231,6 +233,8 @@ const styles = StyleSheet.create({
   corner: { gap: space.sm },
   keys: { flexDirection: 'row', alignItems: 'center', gap: space.sm, width: '100%', maxWidth: 460, alignSelf: 'center' },
   key: { flex: 1 },
+  // The longer word, which has to stay on one line between two arrows on a small iPhone.
+  wideKey: { flex: 1.15 },
   // Its place is kept, so the others don't move.
   none: { width: 46 },
   asks: { alignItems: 'center', justifyContent: 'center', padding: space.lg },

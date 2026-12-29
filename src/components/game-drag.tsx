@@ -1249,35 +1249,43 @@ function Fills() {
 const turnSize = 34;
 /** The round arrow stays under the finger this long, so that one tap can follow another. */
 const turnsAgainMs = 800;
+/** Where the round arrow is, from the middle of a box. */
+const turnSpot = (size: BoxSize, pose: Pose) => {
+  const { wide, tall } = roomOf(size, pose);
+  return { left: wide / 2 - turnSize * 0.6, top: -tall / 2 - turnSize * 0.4 };
+};
+
 /** The round arrow at the corner of a box. In the hand it says that another finger can turn it. */
 function TurnMark({ size, pose }: { size: BoxSize; pose: Pose }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
-  const { wide, tall } = roomOf(size, pose);
   return (
-    <View pointerEvents="none" style={[styles.turn, { left: wide / 2 - turnSize * 0.6, top: -tall / 2 - turnSize * 0.4 }]}>
+    <View pointerEvents="none" style={[styles.turn, turnSpot(size, pose)]}>
       <TabGlyph name="turn" color={colors.onSurfaceRaised} />
     </View>
   );
 }
-/** The same on a chosen game, where a tap turns it. `at` is the middle of its place. */
+
+/** The same on a chosen game, where a tap turns it. It fills the box's place with a view that has a size, or iOS never shows it. */
 export function TurnButton({ title, size, pose, onTurn }: { title: string; size: BoxSize; pose: Pose; onTurn: () => void }) {
+  const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
   const [shown, setShown] = useState(pose);
   useEffect(() => {
     if (shown === pose) return;
     const timer = setTimeout(() => setShown(pose), turnsAgainMs);
     return () => clearTimeout(timer);
   }, [pose, shown]);
-  const now = roomOf(size, pose);
+  const spot = turnSpot(size, shown);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Turn ${title}`}
       accessibilityHint="Cover, spine or lying down"
       onPress={onTurn}
-      hitSlop={26}
-      style={{ position: 'absolute', left: now.wide / 2, bottom: roomOf(size, shown).tall / 2, width: 0, height: 0 }}>
-      <TurnMark size={size} pose={shown} />
+      hitSlop={9}
+      style={[styles.turn, { left: '50%', top: '50%', marginLeft: spot.left, marginTop: spot.top }]}>
+      <TabGlyph name="turn" color={colors.onSurfaceRaised} />
     </Pressable>
   );
 }

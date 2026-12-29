@@ -253,7 +253,7 @@ export const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size,
           )}
         </Pressable>
         {isChosen && !selecting && turn && (
-          <View pointerEvents="box-none" style={[styles.middle, { left: wide / 2, top: tall / 2 }]}>
+          <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
             <TurnButton title={game.title} size={size} pose={pose} onTurn={turn} />
           </View>
         )}

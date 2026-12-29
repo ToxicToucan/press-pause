@@ -237,7 +237,8 @@ def tap_twice(x, y):
 
 
 # The middle of the bin, in the bottom left corner of the page.
-bin_at = (34, 640)
+# A session keeps a bar at the bottom, and the bin then sits above it, so this is near its middle either way.
+bin_at = (34, 605)
 
 
 def put_it_back():
@@ -2843,105 +2844,108 @@ def bookcase():
     }
     # Without the stand its case opens instead, as it does in every other bookcase.
     has_stand(False)
-    link("", "Show, ")
-    put_year_away()
-    was = state()
-    own = states[was]
-    clear_of_heading(title)
-    shot("27-bookcase-covers")
-    tap(f"Spines on {own}")
-    assert pose().get(was) == "spine", f"the shelf did not turn: {pose()}"
-    shot("27-bookcase-spines")
-    # Dragged down over its own shelf and back to it, which used to scroll the page.
-    x, y = clear_of_heading(title)
-    before = heads()
-    for _ in range(3):
-        hold_and_drag((x, y), (x + 30, y + 90), 1, "27-bookcase-in-hand")
-        time.sleep(1)
-        after = heads()
-        if after:
-            break
-        # A slow Mac can take the hold and miss the drag, which opens the menu. A tap beside it shuts that.
-        ui("tap", 6, 690)
-        time.sleep(1)
-    print("headings before and after:", before, after)
-    assert state() != was or abs(after[own][1] - before[own][1]) <= 3, "the page moved along with the game"
-    if state() != was:
-        tap("Undo")
-        time.sleep(1)
-    x, y = clear_of_heading(title)
-    on = heads()
-    print("game at", (x, y), "shelves at", on)
-    target = max((word for word in on if word != own and 130 < on[word][1] < 600), key=lambda word: abs(on[word][1] - y))
-    for go in range(3):  # A slow Mac can miss a drag.
-        hold_and_drag((x, y), (150, on[target][1]), 2, f"27-bookcase-over-{go}")
+    try:
+        link("", "Show, ")
+        put_year_away()
+        was = state()
+        own = states[was]
+        clear_of_heading(title)
+        shot("27-bookcase-covers")
+        tap(f"Spines on {own}")
+        assert pose().get(was) == "spine", f"the shelf did not turn: {pose()}"
+        shot("27-bookcase-spines")
+        # Dragged down over its own shelf and back to it, which used to scroll the page.
+        x, y = clear_of_heading(title)
+        before = heads()
+        for _ in range(3):
+            hold_and_drag((x, y), (x + 30, y + 90), 1, "27-bookcase-in-hand")
+            time.sleep(1)
+            after = heads()
+            if after:
+                break
+            # A slow Mac can take the hold and miss the drag, which opens the menu. A tap beside it shuts that.
+            ui("tap", 6, 690)
+            time.sleep(1)
+        print("headings before and after:", before, after)
+        assert state() != was or abs(after[own][1] - before[own][1]) <= 3, "the page moved along with the game"
         if state() != was:
-            break
-    now = state()
-    assert now != was, "the game did not move to the other shelf"
-    assert pose().get(now) == "spine", f"it does not stand as it did: {pose()}"
-    shot("27-bookcase-moved")
-    # Its old shelf went away with it, and the page used to jump by as much.
-    landed = middle(expect(title))[1]
-    print("dropped at", on[target][1], "and it stands at", landed)
-    assert 200 < landed < 645, "the page jumped away from the game"
-    link("", "Show, ")
-    look_at_the_back("Lantern Hollow (sample)")
-    shot("27-bookcase-back")
-    put_it_back()
-    assert not find("Put it back"), "it did not go back"
-    expect("Show, ")
-    shot("27-bookcase-put-back")
-    for _ in range(3):  # While the page still glides, a tap only stops it.
+            tap("Undo")
+            time.sleep(1)
+        x, y = clear_of_heading(title)
+        on = heads()
+        print("game at", (x, y), "shelves at", on)
+        target = max((word for word in on if word != own and 130 < on[word][1] < 600), key=lambda word: abs(on[word][1] - y))
+        for go in range(3):  # A slow Mac can miss a drag.
+            hold_and_drag((x, y), (150, on[target][1]), 2, f"27-bookcase-over-{go}")
+            if state() != was:
+                break
+        now = state()
+        assert now != was, "the game did not move to the other shelf"
+        assert pose().get(now) == "spine", f"it does not stand as it did: {pose()}"
+        shot("27-bookcase-moved")
+        # Its old shelf went away with it, and the page used to jump by as much.
+        landed = middle(expect(title))[1]
+        print("dropped at", on[target][1], "and it stands at", landed)
+        assert 200 < landed < 645, "the page jumped away from the game"
+        link("", "Show, ")
+        look_at_the_back("Lantern Hollow (sample)")
+        shot("27-bookcase-back")
         put_it_back()
-        tap_twice(*clear_of_heading(title))
-        if wait_for("Turn it around", 3):
-            break
-    assert find("Turn it around"), "two taps did not show its back"
-    tap("Turn it around")
-    expect("Summary")
-    shot("27-bookcase-held-up")
-    held = middle(expect("Box of Lantern Hollow (sample)"))
-    with filmed("27-bookcase-lid"):
-        ui("tap", *held)
-        time.sleep(1.5)
-    ui("swipe", "--duration", 0.5, *held, held[0] - 90, held[1] + 40)
-    time.sleep(1)
-    shot("27-bookcase-turned")
-    put_it_back()
-    # Held and let go, only this one is chosen, and the round arrow turns it.
-    for _ in range(3):
-        spot = clear_of_heading(title)
-        hold_and_drag(spot, spot, 1)
-        if find("Turn Lantern Hollow (sample)"):
-            break
-    stood = pose().get(now)
-    shot("27-bookcase-chosen")
-    tap("Turn Lantern Hollow (sample)")
-    time.sleep(1)
-    assert pose().get(now) != stood, "the arrow did not turn the chosen game"
-    look_at_the_back("Lantern Hollow (sample)")
-    with filmed("27-bookcase-opens"):
-        tap("Open Lantern Hollow (sample)")
-        time.sleep(3)
-    assert not find("Show, ") and not find("Put it back"), "Open did not go into the game"
-    shot("27-bookcase-inside")
-    # There is one Back, in the strip that holds the clock.
-    backs = [middle(frame) for name, frame in elements() if name == "Back"]
-    assert len(backs) == 1, f"Back is at {backs}"
-    with filmed("27-bookcase-shuts"):
-        ui("tap", *backs[0])
-        time.sleep(3)
-    assert wait_for("Put it back", 5), "the case did not shut to its back"
-    expect("Open Lantern Hollow (sample)")
-    shot("27-bookcase-shut")
-    put_it_back()
-    ui("swipe", "--duration", 0.4, 372, 560, 372, 200)
-    time.sleep(1)
-    shot("27-bookcase-further")
-    link("shelves", "Games on Home")
-    shot("27-shelves-page")
-    has_stand(True)
+        assert not find("Put it back"), "it did not go back"
+        expect("Show, ")
+        shot("27-bookcase-put-back")
+        for _ in range(3):  # While the page still glides, a tap only stops it.
+            put_it_back()
+            tap_twice(*clear_of_heading(title))
+            if wait_for("Turn it around", 3):
+                break
+        assert find("Turn it around"), "two taps did not show its back"
+        tap("Turn it around")
+        expect("Summary")
+        shot("27-bookcase-held-up")
+        held = middle(expect("Box of Lantern Hollow (sample)"))
+        with filmed("27-bookcase-lid"):
+            ui("tap", *held)
+            time.sleep(1.5)
+        ui("swipe", "--duration", 0.5, *held, held[0] - 90, held[1] + 40)
+        time.sleep(1)
+        shot("27-bookcase-turned")
+        put_it_back()
+        # Held and let go, only this one is chosen, and the round arrow turns it.
+        for _ in range(3):
+            spot = clear_of_heading(title)
+            with filmed("27-bookcase-lifted"):
+                hold_and_drag(spot, spot, 1)
+            if find("Turn Lantern Hollow (sample)"):
+                break
+        stood = pose().get(now)
+        shot("27-bookcase-chosen")
+        tap("Turn Lantern Hollow (sample)")
+        time.sleep(1)
+        assert pose().get(now) != stood, "the arrow did not turn the chosen game"
+        look_at_the_back("Lantern Hollow (sample)")
+        with filmed("27-bookcase-opens"):
+            tap("Open Lantern Hollow (sample)")
+            time.sleep(3)
+        assert not find("Show, ") and not find("Put it back"), "Open did not go into the game"
+        shot("27-bookcase-inside")
+        # There is one Back, in the strip that holds the clock.
+        backs = [middle(frame) for name, frame in elements() if name == "Back"]
+        assert len(backs) == 1, f"Back is at {backs}"
+        with filmed("27-bookcase-shuts"):
+            ui("tap", *backs[0])
+            time.sleep(3)
+        assert wait_for("Put it back", 5), "the case did not shut to its back"
+        expect("Open Lantern Hollow (sample)")
+        shot("27-bookcase-shut")
+        put_it_back()
+        ui("swipe", "--duration", 0.4, 372, 560, 372, 200)
+        time.sleep(1)
+        shot("27-bookcase-further")
+        link("shelves", "Games on Home")
+        shot("27-shelves-page")
+    finally:
+        has_stand(True)
 
 
 def current_game():
@@ -3097,6 +3101,8 @@ def console_boxes():
         launch()
         link("", "Show, ")
         time.sleep(2)
+        shot("29-consoles-home")
+        clear_of_heading("Glass Orchard, ")
         shot("29-consoles-covers")
         tap("Spines on Playing")
         time.sleep(1.5)
@@ -3190,8 +3196,10 @@ def dragging_a_game():
         # Run without the checks that add games, every shelf has one. So the game moves in with another.
         # A slow Mac can miss a drag, so it gets a few goes.
         # The page may have moved, so it asks again where the game is.
-        x, y = middle(expect("Lantern Hollow (sample), "))
+        x, y = clear_of_heading("Lantern Hollow (sample), ")
         heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
+        own = max(head[1] for head in heads if head[1] < y)
+        target = max((head for head in heads if 130 < head[1] < 600 and head[1] != own), key=lambda head: abs(head[1] - y))
         print("game at", (x, y), "shelves at", heads)
         # A heading that stuck to the top must not stay where it stuck.
         head = middle(expect("On hold, "))[1]
@@ -3200,6 +3208,7 @@ def dragging_a_game():
         hold_and_drag((x, y), (150, target[1]), 5, f"26-again-{go}")
         print("moved in:", states())
         link("", "Show, ")
+        clear_of_heading("Lantern Hollow (sample), ")
         row = two_on_a_shelf()
     assert row, "no shelf with two games is on the screen"
     was_saved = False

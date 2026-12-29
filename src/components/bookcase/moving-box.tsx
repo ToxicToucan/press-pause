@@ -368,7 +368,10 @@ export function HeldBox({
       aria-hidden
       style={[{ position: 'absolute', left: 0, top: 0 }, place]}>
       <View>
-        <Sides looks={looks} size={size} stance={stance} />
+        {/* A layer of its own, or iOS lets the box's depth cut into what is drawn on it. */}
+        <View collapsable={false}>
+          <Sides looks={looks} size={size} stance={stance} />
+        </View>
         {children}
       </View>
     </Moving.View>
