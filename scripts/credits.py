@@ -102,6 +102,10 @@ packages = [
     item("SQLite", "Public domain"),
     item("kokoro-coreml", "Matt Mireles, its part that runs Kokoro, Apache License 2.0", apache),
     item("FluidAudio", "FluidInference, its part for Pocket TTS, Apache License 2.0", apache),
+    # What pdf.js brings for scanned pages. Only in the Windows app and the browser.
+    item("JBIG2 decoder", "PDFium, for PDFs on a PC", file("node_modules/pdfjs-dist/wasm/LICENSE_JBIG2")),
+    item("OpenJPEG", "For PDFs on a PC", file("node_modules/pdfjs-dist/wasm/LICENSE_OPENJPEG")),
+    item("qcms", "Mozilla Corporation, for PDFs on a PC", file("node_modules/pdfjs-dist/wasm/LICENSE_QCMS")),
 ]
 for name in sorted(names):
     folder = modules / name

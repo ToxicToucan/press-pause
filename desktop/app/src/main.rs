@@ -4,6 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod files;
+mod guides;
 mod journal;
 mod timer;
 mod vault;
@@ -11,13 +12,13 @@ mod vault;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, Window, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
 
 const WINDOW: &str = "main";
 
 fn show(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(WINDOW) {
+    if let Some(window) = app.get_window(WINDOW) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
@@ -26,7 +27,7 @@ fn show(app: &AppHandle) {
 
 /// Fills the whole screen, or gives it back.
 #[tauri::command]
-fn window_fill(window: WebviewWindow) -> tauri::Result<()> {
+fn window_fill(window: Window) -> tauri::Result<()> {
     window.set_fullscreen(!window.is_fullscreen()?)
 }
 
@@ -62,6 +63,15 @@ fn main() {
             files::safety_read,
             files::save_file,
             files::look_up,
+            guides::guide_keep,
+            guides::guide_read,
+            guides::guide_drop,
+            guides::site_open,
+            guides::site_place,
+            guides::site_run,
+            guides::site_hear,
+            guides::site_close,
+            guides::site_save,
             vault::vault_pick,
             vault::vault_open,
             vault::vault_forget,
@@ -76,6 +86,7 @@ fn main() {
             std::fs::create_dir_all(&folder)?;
             app.manage(journal::Journals::new(folder.clone()));
             app.manage(vault::Vault::default());
+            app.manage(guides::Site::default());
             app.manage(timer::Shared::open(folder));
 
             let name = app.package_info().name.clone();
@@ -90,6 +101,7 @@ fn main() {
                 .on_page_load(|window, page| {
                     if page.event() == PageLoadEvent::Started {
                         window.state::<journal::Journals>().close_all();
+                        guides::close(window.app_handle());
                     }
                 })
                 // Pages about a game open in the player's own browser.
@@ -156,8 +168,16 @@ fn open_with_windows(what: &str, folder: Option<&std::path::Path>) -> Result<(),
     use windows::core::{HSTRING, w};
 
     let folder = HSTRING::from(folder.unwrap_or(std::path::Path::new("")).as_os_str());
-    let answer =
-        unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(what), None, &folder, SW_SHOWNORMAL) };
+    let answer = unsafe {
+        ShellExecuteW(
+            None,
+            w!("open"),
+            &HSTRING::from(what),
+            None,
+            &folder,
+            SW_SHOWNORMAL,
+        )
+    };
     // Windows answers with a number, and up to 32 is an error.
     match answer.0 as usize {
         0..=32 => Err(format!("Windows said {}", answer.0 as usize)),
