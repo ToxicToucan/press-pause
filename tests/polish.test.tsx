@@ -66,3 +66,32 @@ it('shows what was written last before anything is typed in search', async () =>
   await waitFor(() => expect(app.getPathname()).toMatch(/person/));
   await act(async () => app.unmount());
 });
+
+it('hides all of a note with one tap, and shows the parts only to who wants to pick', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
+  const { id } = await journal.entries.add({ ...blankEntry, gameId, kind: 'note', text: 'The king did it' });
+  const page = `/game/${gameId}/hide?kind=entry&record=${id}`;
+
+  let app = await renderRouter('./src/app', { initialUrl: page });
+  await screen.findByRole('radio', { name: 'All of it', checked: true });
+  expect(screen.queryByRole('checkbox', { name: 'What it says' })).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Only some parts' }));
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'What it says', checked: true }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Hide' }));
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${gameId}`));
+  await act(async () => app.unmount());
+  const some = (await journal.hidden.find('entry', id))!.parts;
+  expect(some).not.toContain('text');
+  expect(some).toContain('details');
+
+  // A page about something with only some parts hidden opens with those.
+  app = await renderRouter('./src/app', { initialUrl: page });
+  await screen.findByRole('checkbox', { name: 'What it says', checked: false });
+  await fireEvent.press(screen.getByRole('radio', { name: 'All of it' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Hide' }));
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${gameId}`));
+  await act(async () => app.unmount());
+  expect((await journal.hidden.find('entry', id))!.parts).toContain('text');
+  await journal.close();
+});
