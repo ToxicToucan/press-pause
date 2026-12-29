@@ -268,7 +268,14 @@ function pick<K extends keyof GameValues>(values: Partial<GameValues>, fields: r
 }
 
 /** What was there before, so it can be put back. */
-type Undo = { games: string[]; copies: string[]; collections: string[]; changes: GameChange[] };
+type Undo = {
+  games: string[];
+  copies: string[];
+  collections: string[];
+  changes: GameChange[];
+  /** Minutes added to a game. The total alone isn't enough, because it never shows less than 0. */
+  minutes: { id: string; by: number }[];
+};
 
 export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
@@ -305,6 +312,14 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
     }
   }
 
+  const addMinutes = (sql: Sql, id: string, by: number) =>
+    sql.run(
+      'UPDATE library_entries SET extra_minutes = extra_minutes + ?, updated_at = ? WHERE game_id = ?',
+      by,
+      now().toISOString(),
+      id,
+    );
+
   async function setValues(sql: Sql, id: string, values: Partial<GameValues>, undo: Undo) {
     const game = await writer.mustRead(sql, id);
     const details = pick(values, detailFields);
@@ -315,12 +330,9 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
     };
     if (Object.keys(status).length > 0) await writer.setStatus(sql, id, status, 'file');
     if (values.hours !== undefined) {
-      await sql.run(
-        'UPDATE library_entries SET extra_minutes = extra_minutes + ?, updated_at = ? WHERE game_id = ?',
-        Math.round((values.hours ?? 0) * 60) - game.playMinutes,
-        now().toISOString(),
-        id,
-      );
+      const by = Math.round((values.hours ?? 0) * 60) - game.playMinutes;
+      await addMinutes(sql, id, by);
+      undo.minutes.push({ id, by });
     }
     if (values.collections) await setCollections(sql, id, values.collections, undo);
   }
@@ -344,13 +356,13 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
   ) {
     const game = library.find((one) => one.id === id);
     if (!game) throw new Error('This game is no longer in the library.');
-    // To the minute, where a spreadsheet rounds.
-    const before: GameValues = { ...valuesOf(game), hours: game.playMinutes / 60 };
+    const before = valuesOf(game);
+    const { hours: _, ...others } = set;
     undo.changes.push({
       id,
       title,
       copies: [],
-      set: Object.fromEntries(Object.keys(set).map((field) => [field, before[field as keyof GameValues]])),
+      set: Object.fromEntries(Object.keys(others).map((field) => [field, before[field as keyof GameValues]])),
     });
     await setValues(sql, id, set, undo);
     for (const copy of copies) undo.copies.push(await writer.insertCopy(sql, id, copy));
@@ -375,7 +387,7 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
 
     /** Does all of it, or nothing. Returns what puts it back. */
     async apply({ added, changed }: Pick<ImportPlan, 'added' | 'changed'>): Promise<() => Promise<void>> {
-      const undo: Undo = { games: [], copies: [], collections: [], changes: [] };
+      const undo: Undo = { games: [], copies: [], collections: [], changes: [], minutes: [] };
       await db.transaction(async (sql) => {
         // Last first, because the newest game goes on top.
         for (const game of [...added].reverse()) await add(sql, game, undo);
@@ -388,6 +400,7 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
             if (set.playState) await writer.undoState(sql, id, set.playState);
             await setValues(sql, id, set, undo);
           }
+          for (const { id, by } of undo.minutes) await addMinutes(sql, id, -by);
           for (const id of undo.copies) await setDeleted(sql, 'editions', id);
           for (const id of undo.games) {
             await dropFinishesFromFile(sql, id);
