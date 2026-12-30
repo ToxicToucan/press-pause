@@ -125,6 +125,7 @@ fn main() {
                 .title(&name)
                 .inner_size(1000.0, 780.0)
                 .min_inner_size(380.0, 560.0)
+                .background_color(lock::backdrop(app.handle()))
                 // Shown at the end, so nothing of a locked journal is seen.
                 .visible(false)
                 // Ctrl with plus and minus.

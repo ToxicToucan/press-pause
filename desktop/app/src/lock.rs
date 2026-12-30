@@ -12,7 +12,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
-use tauri::webview::WebviewBuilder;
+use tauri::webview::{Color, WebviewBuilder};
 use tauri::{AppHandle, Emitter, LogicalPosition, Manager, State, WebviewUrl, http};
 
 use crate::files::write_whole;
@@ -142,6 +142,15 @@ impl Lock {
     }
 }
 
+/// The background of the theme, for the moment before a page is drawn. It is white otherwise.
+pub fn backdrop(app: &AppHandle) -> Color {
+    let lock = app.state::<Lock>();
+    let kept = lock.now().kept.look.get("background").cloned();
+    kept.filter(|color| is_color(color))
+        .and_then(|color| color.parse().ok())
+        .unwrap_or(Color(0xcb, 0xc2, 0xa9, 0xff))
+}
+
 fn tell(app: &AppHandle) {
     let _ = app.emit("lock", app.state::<Lock>().status());
 }
@@ -158,6 +167,7 @@ fn make_cover(app: &AppHandle) -> Said<()> {
     let address = format!("{SCHEME}://localhost/").parse().map_err(say)?;
     let page = WebviewBuilder::new(COVER, WebviewUrl::CustomProtocol(address))
         .use_https_scheme(true)
+        .background_color(backdrop(app))
         .auto_resize()
         .on_navigation(move |url| {
             if url.path() == "/unlock" {
@@ -226,7 +236,11 @@ pub fn ask_to_open(app: &AppHandle) {
     };
     let app = app.clone();
     std::thread::spawn(move || {
-        let answer = ask(&app, "Open your journal");
+        // `try-app.mjs` looks at the cover this way. It can only keep the app shut.
+        let answer = match std::env::var_os("PRESS_PAUSE_STAYS_LOCKED") {
+            Some(_) => Answer::No,
+            None => ask(&app, "Open your journal"),
+        };
         let lock = app.state::<Lock>();
         if !lock.end(turn, answer) {
             return;

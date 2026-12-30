@@ -27,11 +27,12 @@ const rules = { wait: 18, looks: true };
 const games = { [path.toLowerCase()]: { name: 'Pretend Game', isGame: true, rules, journalId: null } };
 writeFileSync(join(data, 'games-on-this-pc.json'), JSON.stringify({ isOn: true, starts: true, games }));
 
-async function open(isRetry = false) {
+async function open(isRetry = false, more = {}) {
   const child = spawn(app, {
     stdio: 'inherit',
     env: {
       ...process.env,
+      ...more,
       RUST_BACKTRACE: '1',
       // Not read when this runs as administrator. windows.yml sets the same in the registry for that.
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222',
@@ -66,7 +67,7 @@ async function open(isRetry = false) {
     console.log('Trying once more.');
     child.kill();
     await wait(5000);
-    return open(true);
+    return open(true, more);
   }
   console.log(execFileSync('tasklist', ['/fi', 'imagename eq msedgewebview2.exe']).toString());
   throw new Error('The app did not open.', { cause: trouble });
@@ -459,8 +460,26 @@ try {
   // This machine has no PIN, so nobody can turn it on here. As if there had been one, and it was removed.
   const lockFile = join(data, 'lock.json');
   writeFileSync(lockFile, JSON.stringify({ ...JSON.parse(readFileSync(lockFile, 'utf8')), isOn: true }));
-  ({ child, browser, page } = await open());
+  ({ child, browser, page } = await open(false, { PRESS_PAUSE_STAYS_LOCKED: '1' }));
+  await wait(5000);
   screenshot('21-locked.png');
+  const theCover = () =>
+    browser
+      .contexts()[0]
+      .pages()
+      .find((one) => one.url().includes('lock.localhost'));
+  await theCover().getByRole('link', { name: 'Unlock' }).click();
+  await wait(2000);
+  assert.ok(await theCover().getByText('Your journal is locked').isVisible(), 'a no leaves it locked');
+  const states = await Promise.all(
+    [theCover(), page].map((one) => one.evaluate(() => document.visibilityState)),
+  );
+  console.log('the cover and the journal are', states.join(' and '));
+  assert.deepEqual(states, ['visible', 'hidden']);
+  await browser.close();
+  child.kill();
+  await wait(3000);
+  ({ child, browser, page } = await open());
   await page.getByText('Pretend Game').first().waitFor({ timeout: 30_000 });
   await wait(4000);
   screenshot('22-opened.png');
