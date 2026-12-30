@@ -50,7 +50,7 @@ type Options = {
 export function useDictation({ value, onChange, oneLine, atOnce, gameId }: Options) {
   const journal = useJournal();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const [state, setState] = useState<'off' | 'starting' | 'listening'>('off');
+  const [state, setState] = useState<'off' | 'waiting' | 'listening'>('off');
   const [problem, setProblem] = useState<string | null>(null);
   /** The microphone was clicked, and what types up speech isn't on the PC yet. */
   const [asks, setAsks] = useState(false);
@@ -76,7 +76,7 @@ export function useDictation({ value, onChange, oneLine, atOnce, gameId }: Optio
     const at = cursor.current ?? { start: base.length, end: base.length };
     put.current = { texts: [base], seen: 0 };
     setProblem(null);
-    setState('starting');
+    setState('waiting');
     const mine = dictate(() => namesIn(journal, gameId ?? id), {
       onStart: () => setState('listening'),
       onWords: (words) => {
@@ -120,8 +120,10 @@ export function useDictation({ value, onChange, oneLine, atOnce, gameId }: Optio
     problem,
     asks,
     toggle: () => {
-      if (running.current) running.current.stop();
-      else start();
+      if (!running.current) return start();
+      // The last words can take a moment.
+      setState('waiting');
+      running.current.stop();
     },
     /** The player types, so their words win. */
     onTyped: () => {
