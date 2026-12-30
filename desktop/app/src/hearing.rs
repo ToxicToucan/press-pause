@@ -35,6 +35,13 @@ const STEP: usize = RATE * 6 / 10;
 /// Whisper has room for about this many letters of names and earlier words.
 const ROOM: usize = 500;
 
+/// Only to find a fault.
+fn log(what: impl std::fmt::Display) {
+    static BEGUN: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    let at = BEGUN.get_or_init(std::time::Instant::now).elapsed();
+    eprintln!("hear {:.2} {what}", at.as_secs_f32());
+}
+
 fn lock<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
     what.lock().unwrap_or_else(|broken| broken.into_inner())
 }
@@ -228,7 +235,9 @@ fn type_up(state: &mut WhisperState, sound: &[f32], hint: &str, is_final: bool) 
     if sound.len() < RATE * 11 / 10 {
         sound.resize(RATE * 11 / 10, 0.0);
     }
+    log(format!("typing {is_final} {}", sound.len()));
     state.full(rules, &sound).map_err(say)?;
+    log("typed");
     let mut text = String::new();
     for part in state.as_iter() {
         text.push_str(&part.to_str_lossy().map_err(say)?);
@@ -250,6 +259,9 @@ fn listen(
     let mut typed = 0;
     loop {
         let (arrived, wish) = talk.next();
+        if wish != Wish::Listen {
+            log("wish seen");
+        }
         if wish == Wish::Drop {
             return Ok(());
         }
@@ -329,6 +341,7 @@ pub fn hearing_start(
             })
         })();
         let problem = result.err();
+        log(format!("end {id} {problem:?}"));
         let _ = app.emit("heard", News::End { id, problem });
     });
     Ok(id)
@@ -345,6 +358,7 @@ pub fn hearing_sound(hearing: State<Hearing>, request: Request) -> Said<()> {
     };
     let bytes = bytes_of(&request)?.chunks_exact(4);
     let numbers = bytes.map(|four| f32::from_le_bytes([four[0], four[1], four[2], four[3]]));
+    log("sound");
     lock(&talk.sound).arrived.extend(numbers);
     talk.news.notify_all();
     Ok(())
@@ -353,6 +367,7 @@ pub fn hearing_sound(hearing: State<Hearing>, request: Request) -> Said<()> {
 /// Ends it. With `at_once` the last words are dropped.
 #[tauri::command(async)]
 pub fn hearing_stop(hearing: State<Hearing>, id: u32, at_once: bool) {
+    log(format!("stop {id} {at_once}"));
     if let Some(talk) = hearing.talk(id) {
         talk.wish(if at_once { Wish::Drop } else { Wish::Finish });
     }

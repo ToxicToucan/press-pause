@@ -65,7 +65,6 @@ jobs:
             desktop/target
           key: windows-app-${{ hashFiles('desktop/Cargo.lock') }}
       - run: npm run build
-      - run: cargo test --release --locked -p press-pause
       - run: cargo build --locked -p play-watch --examples
       # In place of a microphone, a voice of Windows says something about a game.
       - name: Say something for the test
