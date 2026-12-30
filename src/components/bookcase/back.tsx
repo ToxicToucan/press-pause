@@ -253,9 +253,8 @@ export function BoxBack({
     ...(game.players ? [['Players', game.players] as [string, string]] : []),
     ['Played', game.playMinutes > 0 ? describeShortTime(game.playMinutes) : 'Not yet'],
     ...(game.lastPlayedAt ? [['Last', describeDay(game.lastPlayedAt)] as [string, string]] : []),
-    ...(game.overall !== null && !game.hidesProgress
-      ? [['Done', `${game.overall}%`] as [string, string]]
-      : []),
+    // Until then a bar says it, further down.
+    ...(game.overall === 100 && !game.hidesProgress ? [['Done', '100%'] as [string, string]] : []),
     // A wide back has them to tap.
     ...(game.rating && !isWide
       ? [
@@ -283,30 +282,39 @@ export function BoxBack({
       offer(await alsoInAlbum(whole, [photo], `Added a photo to ${title}`), () => whole.photos.remove(added));
     });
 
-  const pictures = (
-    <View style={[styles.shots, isWide ? styles.large : shots.length > 0 && styles.tall]}>
+  /** The cover, and beside it what is known about the game, like a card in a shop. */
+  const art = (
+    <View style={[styles.art, isWide && styles.wideArt]}>
+      <View style={[styles.coverShot, isWide && styles.largeCover]}>
+        <Cover game={game} />
+      </View>
+      <View style={[styles.facts, { backgroundColor: dark, borderColor: bright }]}>
+        {facts.map(([name, value, whole]) => (
+          <View
+            key={name}
+            accessible
+            accessibilityLabel={`${name}: ${whole ?? String(value)}`}
+            style={styles.fact}>
+            <AppText variant="small" style={{ color: print, opacity: 0.8 }}>
+              {name}
+            </AppText>
+            {typeof value === 'string' ? (
+              <AppText variant="small" numberOfLines={1} style={[styles.value, { color: print }]}>
+                {value}
+              </AppText>
+            ) : (
+              value
+            )}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+  const pictures = shots.length > 0 && (
+    <View style={styles.shots}>
       {shots.map(({ id: shot, pictureId, description }, at) => (
         <Shot key={shot} code={photoCode(pictureId!)} words={description} at={at} />
       ))}
-      {shots.length === 0 && (
-        <>
-          <View
-            style={[styles.coverShot, isWide && styles.largeCover, { transform: [{ rotate: '-1.6deg' }] }]}>
-            <Cover game={game} />
-          </View>
-          {photos && (
-            <View style={styles.add}>
-              <Button
-                label="+ Photo"
-                accessibilityLabel={`Add a photo to ${title}`}
-                kind="quiet"
-                small
-                onPress={addPhoto}
-              />
-            </View>
-          )}
-        </>
-      )}
     </View>
   );
   const story = (
@@ -328,8 +336,17 @@ export function BoxBack({
           entries={entries}
           besides={isGoal ? undefined : going?.todo?.id}
           room={isWide ? 5 : 3}
-          ink={ink}
-        />
+          ink={ink}>
+          {photos && shots.length === 0 && (
+            <Button
+              label="+ Photo"
+              accessibilityLabel={`Add a photo to ${title}`}
+              kind="quiet"
+              small
+              onPress={addPhoto}
+            />
+          )}
+        </BackGoals>
       )}
       {game.overall !== null && !game.hidesProgress && game.overall < 100 && (
         <View accessible accessibilityLabel={`${game.overall}% done`} style={[styles.line, styles.level]}>
@@ -426,7 +443,7 @@ export function BoxBack({
       {about !== '' && (
         <BackAbout text={about} lines={isWide || !isStarted ? 6 : 3} accent={accent} ink={ink} />
       )}
-      {makers !== '' && !isWide && (
+      {makers !== '' && (
         <AppText variant="small" style={{ color: ink }}>
           {makers}
         </AppText>
@@ -437,34 +454,11 @@ export function BoxBack({
   const smallPrint = (
     <View>
       <Dither color={dark} width={width} />
-      <View style={[styles.facts, { backgroundColor: dark }]}>
+      <View style={[styles.end, { backgroundColor: dark }]}>
         {/* Pulled further up than it goes, it is black there too. */}
         {!isWeb && <View pointerEvents="none" style={[styles.under, { backgroundColor: dark }]} />}
-        {facts.map(([name, value, about]) => (
-          <View
-            key={name}
-            accessible
-            accessibilityLabel={`${name}: ${about ?? String(value)}`}
-            style={[styles.fact, isWide && styles.sixth]}>
-            <AppText variant="small" style={{ color: print, opacity: 0.8 }}>
-              {name}
-            </AppText>
-            {typeof value === 'string' ? (
-              <AppText variant="small" numberOfLines={1} style={{ color: print }}>
-                {value}
-              </AppText>
-            ) : (
-              value
-            )}
-          </View>
-        ))}
-        {makers !== '' && isWide && (
-          <AppText variant="small" numberOfLines={2} style={[styles.slogan, { color: print }]}>
-            {makers}
-          </AppText>
-        )}
         {joke && (
-          <AppText variant="small" numberOfLines={2} style={[styles.slogan, { color: print }]}>
+          <AppText variant="small" numberOfLines={2} style={{ color: print }}>
             {joke.gag}
           </AppText>
         )}
@@ -521,6 +515,7 @@ export function BoxBack({
               {isWide ? (
                 <View style={[styles.pair, styles.high]}>
                   <View style={[styles.half, styles.besides]}>
+                    {art}
                     {pictures}
                     {blurb}
                   </View>
@@ -532,9 +527,10 @@ export function BoxBack({
                 </View>
               ) : (
                 <>
-                  {pictures}
+                  {art}
                   {!isStarted && blurb}
                   {story}
+                  {pictures}
                   {isStarted && blurb}
                 </>
               )}
@@ -611,9 +607,9 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', gap: 18 },
   high: { flexGrow: 1, alignItems: 'flex-start' },
   half: { flex: 1, minWidth: 0 },
-  shots: { flexDirection: 'row', justifyContent: 'center', gap: 10, height: 128, paddingHorizontal: 4 },
-  // Pictures take what is left of the page.
-  tall: { height: 'auto', minHeight: 128, maxHeight: 230, flexGrow: 1 },
+  art: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingRight: 3 },
+  wideArt: { gap: 18 },
+  shots: { flexDirection: 'row', justifyContent: 'center', gap: 10, height: 150, paddingHorizontal: 4 },
   shot: {
     flex: 1,
     borderWidth: 3,
@@ -629,10 +625,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.7)',
     paddingHorizontal: 5,
   },
-  large: { height: 250 },
   largeCover: { width: 185 },
-  coverShot: { width: 94, boxShadow: '3px 3px 0 rgba(0, 0, 0, 0.4)' },
-  add: { justifyContent: 'center' },
+  coverShot: { width: 118, alignSelf: 'center', boxShadow: '3px 3px 0 rgba(0, 0, 0, 0.4)' },
   story: { gap: 5 },
   besides: { gap: 16 },
   column: { gap: 12, alignSelf: 'stretch', justifyContent: 'space-between' },
@@ -661,18 +655,19 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   facts: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: 6,
-    paddingHorizontal: 10,
-    paddingTop: 4,
-    paddingBottom: 6,
+    flex: 1,
+    minWidth: 0,
+    borderWidth,
+    paddingHorizontal: space.sm,
+    paddingVertical: 6,
+    gap: 2,
+    justifyContent: 'space-evenly',
   },
+  fact: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  value: { flexShrink: 1, textAlign: 'right' },
+  end: { paddingHorizontal: 10, paddingTop: 4, paddingBottom: 6 },
   under: { position: 'absolute', left: 0, right: 0, top: '100%', height: 600 },
-  fact: { minWidth: '33%', paddingRight: space.sm },
   dither: { height: 4 * ditherDot, overflow: 'hidden' },
-  slogan: { width: '100%' },
-  sixth: { minWidth: '16%' },
   bars: {
     backgroundColor: '#ffffff',
     paddingVertical: 3,

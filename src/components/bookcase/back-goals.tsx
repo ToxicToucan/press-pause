@@ -1,6 +1,6 @@
 /** The goals of a game, on the back of its box. */
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { goalsOf, withoutHiddenText, type Entry } from '@/domain/journal/entry';
@@ -25,10 +25,12 @@ type Props = {
   /** How many other to-dos there is room for. */
   room: number;
   ink: string;
+  /** Another button beside the one that adds a goal. */
+  children?: ReactNode;
 };
 
 /** On the back of a box: the goals and then other to-dos, to tick, and a way to add a goal. */
-export function BackGoals({ gameId, entries, besides, room, ink }: Props) {
+export function BackGoals({ gameId, entries, besides, room, ink, children }: Props) {
   const { entries: journal } = useJournal();
   const { failed, toggle, hold, menu } = useEntryActions(entries);
   const { saving, problem, run, clearProblem } = useSave();
@@ -76,6 +78,7 @@ export function BackGoals({ gameId, entries, besides, room, ink }: Props) {
             small
             onPress={() => setTyped('')}
           />
+          {children}
         </View>
       ) : (
         <Field
@@ -105,5 +108,5 @@ const styles = StyleSheet.create({
   all: { gap: 5 },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   words: { flex: 1 },
-  add: { alignSelf: 'flex-start' },
+  add: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });
