@@ -117,6 +117,7 @@ function Sideways<T extends Stop>(props: LineProps<T>) {
     latest.current = goTo;
   });
   const start = useRef(current);
+  const byHand = useRef(false);
   useEffect(() => {
     start.current = current;
   }, [current]);
@@ -142,6 +143,12 @@ function Sideways<T extends Stop>(props: LineProps<T>) {
           // Tapping the clock scrolls the page, not this.
           scrollsToTop={false}
           scrollEventThrottle={32}
+          onScrollBeginDrag={() => {
+            byHand.current = true;
+          }}
+          onScrollEndDrag={() => {
+            byHand.current = false;
+          }}
           onScroll={({ nativeEvent }) => {
             if (!onCurrent || farthest === 0) return;
             const { x } = nativeEvent.contentOffset;
@@ -149,7 +156,10 @@ function Sideways<T extends Stop>(props: LineProps<T>) {
             const point = x + width * Math.min(1, Math.max(0, x / farthest));
             const index = starts.findLastIndex((from) => from <= point);
             const id = stops[Math.max(0, index)]?.id;
-            if (id !== undefined && id !== current) onCurrent(id);
+            if (id === undefined || id === current) return;
+            // Each day clicks by under the finger. Moved from the strip, that has said so already.
+            if (byHand.current) buzz('pick');
+            onCurrent(id);
           }}
           renderItem={({ item: stop, index }) => {
             const isUp = index % 2 === 0;

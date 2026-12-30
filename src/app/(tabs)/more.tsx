@@ -154,7 +154,7 @@ export default function MoreScreen() {
               {room && room.count > 0 && (
                 <LinkRow
                   label="Photos"
-                  value={`${room.count}, ${describeSize(room.bytes)}`}
+                  value={`${room.count === 1 ? '1 picture' : `${room.count} pictures`}, ${describeSize(room.bytes)}`}
                   onPress={() => router.push('/photos')}
                 />
               )}

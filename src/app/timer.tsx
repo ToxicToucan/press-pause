@@ -81,7 +81,7 @@ export default function TimerScreen() {
           </View>
           <AppText variant="small">
             {outside?.island
-              ? 'The timer shows on the Lock Screen too. With the name on, the game’s picture shows there as well, and anyone who picks up your phone can see them.'
+              ? 'The timer shows on the Lock Screen too. With the name on, anyone who picks up your phone can see the game’s name and picture.'
               : 'The timer would show on the Lock Screen too.'}
           </AppText>
         </Panel>

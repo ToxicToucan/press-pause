@@ -125,8 +125,8 @@ export default function LookScreen() {
           onChange={(on) => turn('trashBin', on)}
         />
         <AppText variant="small">
-          A bin peeks out of the corner while you drag something, and what you let go over it is deleted,
-          hidden or taken out. Off, dragging only moves things, and Delete is in the menus.
+          While you drag something, a bin comes out of the corner. Drop it there to delete, hide or take it
+          out. Without the bin, Delete is in the menus.
         </AppText>
       </Panel>
       <Panel label="Your player">

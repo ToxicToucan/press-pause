@@ -12,6 +12,7 @@ import { PagePreview } from '@/components/game/page-preview';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { pageViews, viewOf } from '@/domain/games/sections';
+import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-context';
 import {
   gamePictures,
@@ -66,7 +67,10 @@ export default function GamePageScreen() {
                 accessibilityLabel={gamePictures[picture]}
                 accessibilityState={{ checked: selected }}
                 aria-checked={selected}
-                onPress={() => void save('gamePicture', picture)}
+                onPress={() => {
+                  buzz('pick');
+                  void save('gamePicture', picture);
+                }}
                 style={({ pressed }) => [styles.choice, pressed && styles.pressed]}>
                 <PagePreview game={games[0] ?? example} picture={picture} selected={selected} />
                 <View style={[styles.name, selected && styles.selected]}>
@@ -106,7 +110,7 @@ export default function GamePageScreen() {
       <Panel label="Parts of the page">
         <LinkRow
           label="Arrange the page"
-          about="Hide what you don't use, or move it"
+          about="Move its boxes, or tuck them into More"
           value={view ? pageViews[view].label : 'Your own'}
           onPress={() => router.push('/sections')}
         />

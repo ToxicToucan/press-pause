@@ -25,9 +25,9 @@ const folder = toFileName(appInfo.name);
 const nothingCame = {
   cancelled: isDesktop
     ? 'No folder was picked, so nothing was changed.'
-    : 'No folder came, so nothing was changed. If you did tap Open, iOS kept the folder to itself. It does that to sideloaded apps, and not to ones from TestFlight or the App Store.',
+    : 'No folder came, so nothing was changed. If you did tap Open, iOS didn’t let the app have it. That happens with sideloaded apps, not with ones from TestFlight or the App Store.',
   blocked:
-    'iOS kept the folder to itself, so nothing was changed. It does that to sideloaded apps, and not to ones from TestFlight or the App Store.',
+    'iOS didn’t let the app have the folder, so nothing was changed. That happens with sideloaded apps, not with ones from TestFlight or the App Store.',
 };
 
 function KeepNotes() {
@@ -71,7 +71,7 @@ function KeepNotes() {
       {!isOn && !message && (
         <>
           <AppText>
-            {`Your notes become files in a folder called ${folder} in your vault. Write in the app or in Obsidian, and the other one catches up when you open this app. New games get their own folder.`}
+            {`Your notes become files in a folder called ${folder} in your vault. Write in either app, and the other catches up when you open this one. New games get their own folder.`}
           </AppText>
           {isDesktop ? (
             <AppText>Pick the folder of your vault.</AppText>
@@ -95,9 +95,8 @@ function KeepNotes() {
         />
       )}
       <AppText variant="small">
-        The app always keeps a copy of its own. A note that changed in both places is kept twice, and a file
-        that goes missing never deletes a note here. To-dos, maps and play time stay in the app, and Obsidian
-        shows them to read.
+        This app always keeps its own copy. A note changed in both places is kept twice, and a missing file
+        never deletes a note here. To-dos, maps and play time are only to read in Obsidian.
       </AppText>
     </Panel>
   );
@@ -142,8 +141,8 @@ export default function ObsidianScreen() {
           }
         />
         <AppText variant="small">
-          A ZIP doesn&apos;t know what you changed in Obsidian. Unpacking a newer one over the folder replaces
-          your changes on a computer, and can make a second folder on {isAndroid ? 'a phone' : 'an iPhone'}.
+          A ZIP doesn&apos;t have what you changed in Obsidian. On a computer, unpacking a newer one over the
+          folder replaces your changes. On {isAndroid ? 'a phone' : 'an iPhone'} it can make a second folder.
         </AppText>
       </Panel>
       <Panel label="What's in it">

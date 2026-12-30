@@ -102,8 +102,8 @@ export default function VoiceMemosScreen() {
             </AppText>
           )}
           <AppText variant="small">
-            The game with its timer on is picked for you. Otherwise it asks which one. For a kind picked here,
-            talking is all that’s left. You can make as many shortcuts as you like.
+            The game with its timer on is picked for you. Without one, it asks. Pick a kind here and all
+            that’s left is to talk. You can make as many shortcuts as you like.
           </AppText>
         </Panel>
       )}

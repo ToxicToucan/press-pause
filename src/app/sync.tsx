@@ -146,8 +146,9 @@ function AddDevice() {
         />
       )}
       <AppText variant="small">
-        Whoever has the code can read and change your journal, so keep it like a password. Write it down
-        somewhere safe: with all your devices gone, it is the only way back in, and we can&apos;t look it up.
+        Anyone with the code can read and change your journal, so keep it like a password. Write it down
+        somewhere safe. If you lose all your devices, it is the only way back in, and we can&apos;t look it
+        up.
       </AppText>
     </Panel>
   );
@@ -251,8 +252,8 @@ function EraseCopy({ onClose }: { onClose: () => void }) {
         </>
       }>
       <AppText>
-        All your devices stop syncing, and each keeps the journal it has now. What one of them hasn&apos;t
-        sent yet stays only there. This can&apos;t be undone.
+        All your devices stop syncing and keep the journal they have now. What a device hasn&apos;t sent yet
+        stays only there. This can&apos;t be undone.
       </AppText>
     </PopUp>
   );
