@@ -3211,7 +3211,10 @@ def bookcase():
         tap("Quick note")
         time.sleep(1)
         shot("27-bookcase-back-note")
-        tap("Close the note")
+        expect("Close the note")
+        ui("tap", 110, 45)  # Its middle is under the note, so the tap goes on the name of the game.
+        time.sleep(1)
+        assert not find("Close the note"), "a tap beside the note did not close it"
         put_it_back()
         assert not find("Put it back"), "it did not go back"
         expect("Search your journal")
