@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { borderWidth, space } from '@/theme';
-import { Ribbon } from './ribbon';
+import { PrintedHeading } from './printed-heading';
 
 type Props = {
   text: string;
@@ -12,7 +12,7 @@ type Props = {
   lines: number;
   isOpen: boolean;
   onToggle: () => void;
-  /** The colors of a box around it, printed like the table of facts. Without it, a ribbon is above it. */
+  /** The colors of a box around it, printed like the table of facts. Without it, a heading is above it. */
   frame?: { back: string; line: string; head: string };
   accent: string;
   ink: string;
@@ -30,7 +30,7 @@ export function BackAbout({ text, lines, isOpen, onToggle, frame, accent, ink }:
           </AppText>
         </View>
       ) : (
-        <Ribbon words="What it’s about" color={accent} />
+        <PrintedHeading words="What it’s about" color={accent} />
       )}
       <Pressable
         accessibilityRole="button"

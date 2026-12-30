@@ -58,7 +58,7 @@ import { BackGoals } from './back-goals';
 import { BottomStrip } from './bottom-strip';
 import { isWeb, type BoxLooks } from './box';
 import { QuickNote } from './quick-note';
-import { Ribbon } from './ribbon';
+import { PrintedHeading } from './printed-heading';
 
 /** From here on the pictures stand beside the words. */
 const twoColumns = 640;
@@ -334,7 +334,7 @@ export function BoxBack({
   const isBoxed = !isWide && Boolean(about) && !isAboutOpen && fontScale <= roomyScale;
   const goals = (
     <View style={styles.story}>
-      <Ribbon words={isBoxed ? 'Your goals' : heading} color={accent} />
+      <PrintedHeading words={isBoxed ? 'Your goals' : heading} color={accent} />
       {next && !isGoal && (
         <View accessible accessibilityLabel={`Where you were going: ${next}`} style={styles.line}>
           <TabGlyph name="forward" color={accent} />
