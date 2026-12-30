@@ -1790,8 +1790,8 @@ def small_helps():
     ui("tap", *middle(expect("Cancel")))
     time.sleep(2)
 
-    link(f"game/{moon}/time", "+30 min")
-    tap("+30 min")
+    link(f"game/{moon}/time", "Add 30 min to the total")
+    tap("Add 30 min to the total")
     shot("37-play-time")
     tap("Save")
     time.sleep(1)
@@ -2209,7 +2209,8 @@ def restoring_from_files():
     left = list((app_folder() / "Documents/Inbox").glob("*"))
     assert not left, f"the copy from iOS was left behind: {left}"
     kept = [journal(f"SELECT count(*) AS n FROM {table}")[0]["n"] for table in ("games", "entries", "pictures")]
-    tap("Restore this backup")
+    # The button has the second name when something would go, such as words that are half written.
+    tap("Replace my journal" if find("Replace my journal") else "Restore this backup")
     expect("Done. Your journal is now", 60)
     shot("35-restored")
     now = [journal(f"SELECT count(*) AS n FROM {table}")[0]["n"] for table in ("games", "entries", "pictures")]
@@ -2554,6 +2555,9 @@ def holding_a_box():
     launch()
     link("game/id-1?tab=journal", "Start session")
     order_of = lambda: (journal("SELECT value FROM settings WHERE key = 'gameSections'") or [{"value": ""}])[0]["value"].split(",")
+    time.sleep(4)  # On a slow Mac the boxes above fill in late and push this one down.
+    _, y = scroll_to("Minimize Details")
+    time.sleep(1.5)
     _, y = scroll_to("Minimize Details")
     # Up over the box before it, in one go.
     first = order_of()
@@ -2992,7 +2996,7 @@ def lists():
     tap("Show, ")
     shot("24-library-menu")
     # Outside the list. VoiceOver stays inside it, so nothing there has a name.
-    ui("tap", 330, 600)
+    ui("tap", 200, 110)
     time.sleep(1)
     assert not find("Not rated, "), "the list is still open"
     tap("Close")
