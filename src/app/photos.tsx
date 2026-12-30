@@ -19,6 +19,7 @@ import { useMore } from '@/components/ui/use-more';
 import { openMap, openPerson, openRuns } from '@/components/journal/world-links';
 import { describeSize, type StoredPicture } from '@/domain/pictures/photo';
 import { photoCode } from '@/domain/pictures/picture';
+import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-context';
 import { useStoredPictures } from '@/state/records';
 import { space } from '@/theme';
@@ -99,7 +100,10 @@ export default function PhotosScreen() {
                   accessibilityLabel={`Pick ${title}, ${about}`}
                   accessibilityState={{ checked }}
                   aria-checked={checked}
-                  onPress={() => toggle(photoId)}
+                  onPress={() => {
+                    buzz('tick');
+                    toggle(photoId);
+                  }}
                   style={styles.check}>
                   <CheckBox checked={checked} />
                 </Pressable>

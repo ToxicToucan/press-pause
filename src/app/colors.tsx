@@ -10,6 +10,7 @@ import { BackLink } from '@/components/tabs/back-link';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
+import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-context';
 import { usePageColors, useSavedTheme } from '@/state/preferences';
 import { borderWidth, choiceName, resolveTheme, space, themeIds, useTheme, type ThemeChoice } from '@/theme';
@@ -62,7 +63,10 @@ export default function ColorsScreen() {
                 accessibilityLabel={name}
                 accessibilityState={{ checked: selected }}
                 aria-checked={selected}
-                onPress={() => void save('theme', choice)}
+                onPress={() => {
+                  buzz('pick');
+                  void save('theme', choice);
+                }}
                 style={({ pressed }) => [styles.choice, pressed && styles.pressed]}>
                 <View style={[styles.swatch, { borderColor: colors.boxLine }]}>
                   {[preview.background, preview.surface, preview.text, preview.accent].map((color, index) => (

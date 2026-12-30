@@ -62,7 +62,9 @@ it('keeps the notes in the vault while the switch is on', async () => {
   const app = await renderRouter('./src/app', { initialUrl: '/obsidian' });
   phone.answer = 'blocked';
   await turn();
-  expect(await screen.findByText(/^iOS kept the folder to itself, so nothing was changed\./)).toBeTruthy();
+  expect(
+    await screen.findByText(/^iOS didn’t let the app have the folder, so nothing was changed\./),
+  ).toBeTruthy();
   phone.answer = 'cancelled';
   await turn();
   expect(await screen.findByText(/^No folder came, so nothing was changed\./)).toBeTruthy();

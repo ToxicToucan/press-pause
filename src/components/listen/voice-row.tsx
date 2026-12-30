@@ -2,6 +2,7 @@
 
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { buzz } from '@/state/feel';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
@@ -17,7 +18,10 @@ export function VoiceRow({ name, about, selected, onPress }: RowProps) {
       accessibilityHint="Picks it and plays a sample"
       accessibilityState={{ checked: selected }}
       aria-checked={selected}
-      onPress={onPress}
+      onPress={() => {
+        buzz('pick');
+        onPress();
+      }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.name}>
         <AppText bold={selected}>{name}</AppText>

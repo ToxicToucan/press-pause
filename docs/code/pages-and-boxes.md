@@ -30,7 +30,7 @@ Something picked up right beside it has to leave it once before it counts, and n
 
 ## Shakes, pops and buzzes
 
-Shakes, pops and buzzes are in `src/components/touch/feel.tsx` and `src/state/feel.ts`. Every new hold uses `useHeld`, except things that can be moved, which grow. They follow Reduce Motion, and the buzz has its own switch in Options. Mitch wants haptics on everything handled: next to each `play` for a lift, a gap, a turn, a drop or the bin there is a `buzz`, and a gap or a turn gets the lightest (`pick`).
+Shakes, pops and buzzes are in `src/components/touch/feel.tsx` and `src/state/feel.ts`. Every new hold uses `useHeld`, except things that can be moved, which grow. They follow Reduce Motion, and the buzz has its own switch in Options. Mitch wants haptics on everything handled: next to each `play` for a lift, a gap, a turn, a drop or the bin there is a `buzz`, and a gap or a turn gets the lightest (`pick`). So does choosing one of several, and each day that clicks by on the sideways timeline. Undo gets a `tick`. Buttons that only open something stay still.
 
 ## Sounds
 

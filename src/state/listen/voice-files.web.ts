@@ -45,8 +45,12 @@ export const usePackState = (id: PackId) => useSyncExternalStore(subscribe, () =
 
 /** The state of every voice, for a page that shows them together. */
 export function usePackStates(): Record<PackId, PackState> {
-  useSyncExternalStore(subscribe, () => packIds.map((id) => JSON.stringify(stateOf(id))).join());
-  return Object.fromEntries(packIds.map((id) => [id, stateOf(id)])) as Record<PackId, PackState>;
+  // Made from the answer itself. The builds keep what a hook returns until something it uses changes,
+  // and asking `stateOf` again here wouldn't count.
+  const states = useSyncExternalStore(subscribe, () =>
+    JSON.stringify(packIds.map((id) => [id, stateOf(id)])),
+  );
+  return Object.fromEntries(JSON.parse(states)) as Record<PackId, PackState>;
 }
 
 const readyPacks = () => packIds.filter((id) => stateOf(id).kind === 'ready').join();

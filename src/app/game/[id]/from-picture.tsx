@@ -286,7 +286,7 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
               ? 'Only the boxes are read. Drag one to move it, or a corner to change its size. Two fingers zoom in.'
               : reading.lines.length === 0
                 ? 'No words were found. A box around them can help, because it is read from closer.'
-                : 'The marked words were found. To read only some of it, or what was missed, drag a box around it. You can draw as many as you like. Two fingers zoom in.'
+                : 'The marked words were found. To read only some of them, or one that was missed, draw boxes around them. Two fingers zoom in.'
         }
         clear={count > 0 && !isBusy ? () => setBoxes([]) : null}
         read={{
@@ -392,7 +392,7 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
             accessibilityRole="button"
             accessibilityState={{ expanded: showOthers }}
             onPress={() => setShowOthers(!showOthers)}
-            style={styles.fold}>
+            style={({ pressed }) => [styles.fold, pressed && { opacity: 0.6 }]}>
             <AppText tone="link">
               {showOthers
                 ? 'Hide the other words'

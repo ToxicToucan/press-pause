@@ -14,6 +14,7 @@ import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { mainPages } from '@/config/main-tabs';
+import { buzz } from '@/state/feel';
 import { useShortcut } from '@/state/shortcuts';
 import { useRunningGame } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
@@ -211,7 +212,10 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
                   )}
                   <Pressable
                     accessibilityRole="button"
-                    onPress={() => undo(offer)}
+                    onPress={() => {
+                      buzz('tick');
+                      undo(offer);
+                    }}
                     style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
                     <AppText variant="control" tone="onSelected" style={styles.underline}>
                       {offer.label}

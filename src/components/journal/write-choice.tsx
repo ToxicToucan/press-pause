@@ -73,7 +73,7 @@ export function WriteChoice({ icon, label, about, selected, small, onPress }: Pr
         )}
       </View>
       {!small && (
-        <AppText variant="small" tone={selected ? 'onSelected' : 'textMuted'} style={{ textAlign: 'center' }}>
+        <AppText variant="small" tone={tone} style={{ textAlign: 'center' }}>
           {about}
         </AppText>
       )}

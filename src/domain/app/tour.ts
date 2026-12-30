@@ -22,7 +22,7 @@ export const tourWords: Record<TourStep, string> = {
   pause: 'The clock is on. Tap it when you take a break, and it keeps your time.',
   done: 'I’m done ends it for today. It asks if you want to write anything. No notes is a fine answer.',
   hold: 'Hold the top of a box and it grows. Drag it to move it, or keep holding for its menu. Try it on the outlined one.',
-  end: 'That’s it. Use as much or as little as you like. You can delete this made-up game now, or keep it to try things on.',
+  end: 'That’s it. What you need less often is under More, at the end of the page. You can delete this made-up game now, or keep it to try things on.',
 };
 
 /** The game page tab each step talks about. */

@@ -102,7 +102,7 @@ export function NewGames({ games, picked, onPick }: Props) {
         <Pressable
           accessibilityRole="button"
           onPress={showMore}
-          style={{ minHeight: 44, justifyContent: 'center' }}>
+          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
           <AppText tone="link">{moreLabel}</AppText>
         </Pressable>
       )}

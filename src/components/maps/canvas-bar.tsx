@@ -23,7 +23,7 @@ export function CanvasBar({
   return (
     <View style={[styles.bar, { paddingTop: insets.top + space.xs }]}>
       <View style={styles.row}>
-        {inClockStrip ? title : <BackLink onPress={onBack} />}
+        {inClockStrip ? <View style={styles.title}>{title}</View> : <BackLink onPress={onBack} />}
         <View style={styles.buttons}>{children}</View>
       </View>
       {!inClockStrip && title}
@@ -41,5 +41,7 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: colors.mainLine,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    // A long name gives way to the buttons.
+    title: { flex: 1 },
     buttons: { flexDirection: 'row', gap: space.sm, marginLeft: 'auto' },
   });

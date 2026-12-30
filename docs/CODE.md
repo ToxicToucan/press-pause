@@ -121,6 +121,7 @@ Then run `npm run format` and `npm run check`. Before changing one part of the a
 - **Deleting only marks a row**, so Undo always works.
 - **Text and hidden parts.** `storage` takes out what the player hid before a page gets it, so a page can't give it away by mistake.
 - **`make…`, `to…`, `parse…`, `use…`.** `to…` turns one thing into another. `parse…` checks what was typed and complains in words the player can read. `use…` is a hook: it only works inside a component.
+- **A page shows what it was given.** The builds go through the React Compiler, which keeps what a hook or a page worked out until something it uses changes. So use the value `useSyncExternalStore` returns, and never read the same thing again from a variable outside. The tests run the compiled code too, set in `jest.config.js`.
 
 ## Words
 

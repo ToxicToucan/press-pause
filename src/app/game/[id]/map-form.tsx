@@ -186,8 +186,8 @@ function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
         )}
         {photo && isSmallMap(photo) && (
           <AppText variant="small">
-            This picture is small, so it gets blurry when you zoom in. On the web, tap a picture to open the
-            large one before you copy it.
+            This picture is small and gets blurry when you zoom in. On the web, open the large one before you
+            copy it.
           </AppText>
         )}
         <Field
