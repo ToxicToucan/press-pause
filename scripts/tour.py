@@ -1807,7 +1807,19 @@ def small_helps():
     tap("Add steps")
     tap("Paste a list")
     shot("37-paste-question")
-    allow_paste("Added 3 steps")
+    try:
+        allow_paste("Added 3 steps")
+    except AssertionError:
+        if not find("Nothing to paste"):
+            raise
+        # Some simulators keep an empty clipboard, whatever is put into it. The rest needs the steps all the same.
+        print("NOT CHECKED: pasting a list, because the simulator's clipboard is empty")
+        for number, words in enumerate(("Low bell", "Middle bell", "High bell"), 1):
+            if number > 1:
+                tap("+ Step")
+            tap(f"Step {number}")
+            write(words, starts_empty=True)
+        hide_keyboard()
     shot("37-pasted-steps")
     tap("Save")
     time.sleep(1.5)
