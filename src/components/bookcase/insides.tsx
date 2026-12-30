@@ -12,11 +12,18 @@ type Props = {
   picture: ReactNode;
   /** How much of the disc is there. */
   disc?: number;
+  /** Out of its box, so the tray around it isn't there. */
+  isLoose?: boolean;
 };
 
 /** What lies in a case or a box, with the cover on it. It looks like that of no system. */
-export function Inside({ holds, picture, disc = 1 }: Props) {
-  if (holds.what === 'disc') return <Disc left={disc}>{picture}</Disc>;
+export function Inside({ holds, picture, disc = 1, isLoose }: Props) {
+  if (holds.what === 'disc')
+    return (
+      <Disc left={disc} isLoose={isLoose}>
+        {picture}
+      </Disc>
+    );
   // As large as a disc beside it would make it, but never so small that nobody sees it.
   const large = Math.max(holds.width, holds.height);
   const share = Math.max(0.52, Math.min(0.9, large / 118));
@@ -53,10 +60,10 @@ export function Inside({ holds, picture, disc = 1 }: Props) {
 }
 
 /** A disc: its print, a clear ring in the middle and the hub that holds it. Quarters of it can be missing. */
-export function Disc({ left, children }: { left: number; children: ReactNode }) {
+export function Disc({ left, isLoose, children }: { left: number; isLoose?: boolean; children: ReactNode }) {
   const gone = Math.round((1 - left) * 4);
   return (
-    <View style={[styles.round, styles.well]}>
+    <View style={[styles.round, styles.well, isLoose && styles.loose]}>
       {left > 0 && <View style={[styles.round, styles.disc]}>{children}</View>}
       {left > 0 && quarters.slice(0, gone).map((at, index) => <View key={index} style={[styles.gone, at]} />)}
       <View style={[styles.round, styles.ring]}>
@@ -131,6 +138,7 @@ const shades = {
 const styles = StyleSheet.create({
   round: { borderRadius: 999 },
   well: { flex: 1, padding: '3%', backgroundColor: dark, overflow: 'hidden' },
+  loose: { backgroundColor: 'transparent' },
   disc: { flex: 1, overflow: 'hidden', borderWidth: 4, borderColor: '#cfccd8', justifyContent: 'center' },
   gone: { position: 'absolute', width: '50%', height: '50%', backgroundColor: dark },
   ring: {

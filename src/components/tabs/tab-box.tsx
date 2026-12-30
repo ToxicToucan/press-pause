@@ -1,10 +1,12 @@
 /** One tab, as both the main tabs and those of a game draw it. */
 
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { borderWidth, keyDown, keyUp, smallKeyDepth, space, useStyles, useTheme, type Theme } from '@/theme';
+
+import { isStill } from '@/state/feel';
 
 import { SlidingText } from '@/components/ui/sliding-text';
 import { tabIcons, type TabIcon } from './tab-icons';
@@ -46,12 +48,25 @@ type TabBoxProps = Pick<
   fixed?: boolean;
   /** Under the finger that moves it, so it covers what is below. */
   isLifted?: boolean;
+  /** Holding it does something too, and this fills up meanwhile. */
+  holdMs?: number;
   /** Does something instead of being a page. `selected` then says that what it opens is there. */
   isButton?: boolean;
 };
 
 /** A tab with its icon over its name: a page of the app or a part of a game. */
-export function TabBox({ icon, label, selected, edge, fixed, isLifted, isButton, ...props }: TabBoxProps) {
+export function TabBox({
+  icon,
+  label,
+  selected,
+  edge,
+  fixed,
+  isLifted,
+  isButton,
+  holdMs,
+  ...props
+}: TabBoxProps) {
+  const [isDown, setIsDown] = useState(false);
   const styles = useStyles(makeStyles);
   const theme = useTheme();
   const { colors, bevel, openTab } = theme;
@@ -61,6 +76,11 @@ export function TabBox({ icon, label, selected, edge, fixed, isLifted, isButton,
   return (
     <Pressable
       {...props}
+      {...(holdMs !== undefined && {
+        delayLongPress: holdMs,
+        onPressIn: () => setIsDown(true),
+        onPressOut: () => setIsDown(false),
+      })}
       accessibilityRole={isButton ? 'button' : 'tab'}
       accessibilityState={isButton ? { disabled: Boolean(props.disabled) } : { selected }}
       aria-selected={isButton ? undefined : selected}
@@ -86,7 +106,40 @@ export function TabBox({ icon, label, selected, edge, fixed, isLifted, isButton,
         {typeof icon === 'string' ? <TabGlyph name={icon} color={colors[tone]} /> : icon(colors[tone])}
       </View>
       <Label text={label} tone={tone} fixed={fixed} touched={selected} holds={isLifted} />
+      {holdMs !== undefined && isDown && !isStill() && <Fills ms={holdMs} />}
     </Pressable>
+  );
+}
+
+/** A tap is over before it shows. */
+const fillsAfterMs = 140;
+
+/** Says that holding on does something. */
+function Fills({ ms }: { ms: number }) {
+  const { colors } = useTheme();
+  const [part] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const fills = Animated.timing(part, {
+      toValue: 1,
+      delay: fillsAfterMs,
+      duration: ms - fillsAfterMs,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    });
+    fills.start();
+    return () => fills.stop();
+  }, [part, ms]);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        ...StyleSheet.absoluteFill,
+        opacity: 0.35,
+        backgroundColor: colors.onAccent,
+        transformOrigin: 'left',
+        transform: [{ scaleX: part }],
+      }}
+    />
   );
 }
 

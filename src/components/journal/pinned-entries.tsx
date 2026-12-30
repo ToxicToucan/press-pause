@@ -15,7 +15,8 @@ const pinnedAtFirst = 4;
 /** Pinned entries of every game, for the main page, where they open under a heading of their own. */
 export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Game[] }) {
   const styles = useStyles(makeStyles);
-  const { failed, toggle, toggleStep, orderSteps, count, remove, hold, menu } = useEntryActions(entries);
+  const { failed, toggle, toggleStep, orderSteps, count, remove, swipes, hold, menu } =
+    useEntryActions(entries);
   const { shown, moreLabel, showMore } = useMore(pinnedAtFirst)(entries);
   return (
     <InsideWindow value={true}>
@@ -36,6 +37,7 @@ export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Gam
               onStep={toggleStep}
               onOrder={(order, moved) => void orderSteps(entry, order, moved)}
               onRemoveStep={(step) => void remove(step)}
+              swipes={swipes(entry)}
               onHold={() => hold(entry)}
             />
           ))}

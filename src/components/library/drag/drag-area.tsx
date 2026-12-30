@@ -20,7 +20,14 @@ import { heavyBorder, useStyles, type Theme } from '@/theme';
 import { MakesRoom } from '@/components/touch/feel';
 import { TrashBin } from '@/components/touch/trash-bin';
 import { useBeforeUndo } from '@/components/ui/undo';
-import { type ShelfId, type HeldLooks, type ShelfPlanner, type Host, GameDragger } from './game-dragger';
+import {
+  type DropPlace,
+  type ShelfId,
+  type HeldLooks,
+  type ShelfPlanner,
+  type Host,
+  GameDragger,
+} from './game-dragger';
 import { Ghosts, Travelers } from './in-hand';
 
 const DraggerContext = createContext<GameDragger | null>(null);
@@ -52,8 +59,11 @@ export function GameDragArea({
       <View
         ref={setPage}
         collapsable={false}
-        // A tap of another finger turns what is carried.
-        onTouchStart={({ nativeEvent }) => nativeEvent.touches.length > 1 && dragger.turnHeld()}
+        // Another finger moves the shelves while a game is carried, and a tap of it turns the game.
+        onTouchStart={dragger.otherDown}
+        onTouchMove={dragger.otherMoved}
+        onTouchEnd={dragger.otherLeft}
+        onTouchCancel={dragger.otherLeft}
         style={style}>
         {children}
         <Ghosts dragger={dragger} page={page} />
@@ -87,6 +97,8 @@ type SpotProps = {
   onBrief?: () => void;
   /** After holding a box and letting go without moving it. */
   onRest?: () => void;
+  /** For the chosen game: a finger that swipes over it turns it one step on, or back. */
+  onSwipe?: (steps: 1 | -1) => void;
   /** `wasDrag` says that the touch which just ended moved it, so it was no tap. */
   children: (
     hold: () => void,
@@ -96,7 +108,18 @@ type SpotProps = {
 };
 
 /** The place of one game on a shelf. */
-export function GameSpot({ game, shelf, among, style, box, selected, onBrief, onRest, children }: SpotProps) {
+export function GameSpot({
+  game,
+  shelf,
+  among,
+  style,
+  box,
+  selected,
+  onBrief,
+  onRest,
+  onSwipe,
+  children,
+}: SpotProps) {
   const dragger = use(DraggerContext);
   if (!dragger) throw new Error('GameSpot needs a GameDragArea around it');
   const { id } = game;
@@ -152,20 +175,26 @@ export function GameSpot({ game, shelf, among, style, box, selected, onBrief, on
       if (!isMine()) return;
       dragger.touch(event);
       if (selected) dragger.still(shelf, true);
+      if (onSwipe) dragger.stillShelf(shelf, true);
     },
     onTouchMove: (event) => {
       if (!isMine()) return;
       if (selected && dragger.begins(event)) dragger.lift(game, shelf, box, { among: selected, pops: false });
+      const steps = onSwipe ? dragger.swiped(event) : 0;
+      if (steps) onSwipe?.(steps);
       dragger.move(event);
     },
-    onTouchEnd: () => {
-      if (!isMine()) return;
+    onTouchEnd: (event) => {
+      // Another finger can come down on the place that the held one left.
+      if (!isMine() || dragger.isStillDown(event)) return;
       if (selected) dragger.still(shelf, false);
+      if (onSwipe) dragger.stillShelf(shelf, false);
       dragger.release();
     },
     onTouchCancel: () => {
       if (!isMine()) return;
       if (selected) dragger.still(shelf, false);
+      if (onSwipe) dragger.stillShelf(shelf, false);
       dragger.stop();
     },
   });
@@ -201,7 +230,7 @@ export function DropArea({
   children,
 }: PropsWithChildren<{
   shelf: ShelfId;
-  part: 'head' | 'row' | 'mini';
+  part: 'head' | 'row';
   /** Its games make room, which says enough. */
   isPlain?: boolean;
 }>) {
@@ -213,7 +242,6 @@ export function DropArea({
     const { held, over } = dragger.get();
     return over?.shelf === shelf && held?.from !== shelf;
   });
-  const isWaiting = useSyncExternalStore(dragger.subscribe, () => dragger.get().waits === shelf);
   const view = useCallback(
     (next: ViewInstance | null) => dragger.addArea(shelf, part, next),
     [dragger, shelf, part],
@@ -221,15 +249,11 @@ export function DropArea({
   return (
     <View ref={view} collapsable={false}>
       {children}
-      {((isOver && !isPlain) || (isWaiting && part !== 'mini')) && (
+      {isOver && !isPlain && (
         <View
-          testID={isWaiting ? 'waiting-shelf' : 'drop-shelf'}
+          testID="drop-shelf"
           pointerEvents="none"
-          style={[
-            styles.over,
-            part === 'head' ? styles.overHead : part === 'row' && styles.overRow,
-            isWaiting && styles.waiting,
-          ]}
+          style={[styles.over, part === 'head' ? styles.overHead : styles.overRow]}
         />
       )}
     </View>
@@ -240,11 +264,22 @@ export function DropArea({
 export function useNameDrop(id: string) {
   const dragger = use(DraggerContext);
   const place = useCallback((next: ViewInstance | null) => dragger?.addName(id, next), [dragger, id]);
-  const state = useSyncExternalStore(dragger?.subscribe ?? (() => () => undefined), () => {
-    const named = dragger?.get().named;
-    return named?.id !== id ? null : named.takes ? 'takes' : 'waits';
-  });
-  return { place, state };
+  const isOver = useSyncExternalStore(
+    dragger?.subscribe ?? (() => () => undefined),
+    () => dragger?.get().named?.id === id,
+  );
+  return { place, isOver };
+}
+
+/** One of the two spots under those names, while a game is carried. */
+export function useDropSpot(name: DropPlace) {
+  const dragger = use(DraggerContext);
+  const place = useCallback((next: ViewInstance | null) => dragger?.addSpot(name, next), [dragger, name]);
+  const isOver = useSyncExternalStore(
+    dragger?.subscribe ?? (() => () => undefined),
+    () => dragger?.get().spot === name,
+  );
+  return { place, isOver };
 }
 
 /** Lets the row of names slide while a game is held at one of its ends. */
@@ -286,7 +321,6 @@ const makeStyles = ({ colors }: Theme) =>
     // Still there for a quick second tap: iOS passes over what can't be seen at all.
     gone: { opacity: 0.02 },
     over: { ...StyleSheet.absoluteFill, borderColor: colors.onBackground, borderWidth: heavyBorder },
-    waiting: { opacity: 0.45 },
     // Together they are one frame around the shelf.
     overHead: { left: 4, right: 4, borderBottomWidth: 0 },
     overRow: { left: 4, right: 4, borderTopWidth: 0 },

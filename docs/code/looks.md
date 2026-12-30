@@ -18,7 +18,7 @@ Once something is typed or picked, nothing on it may change by itself.
 
 On iPhone Duo the tabs sit in the strip that holds the clock, when iOS puts the clock at the side. Tabs are `TopTabs` with swiping turned off, which Mitch chose so a sideways swipe is free for the boxes, and `tab-bar.tsx` places itself outside the pager. Both kinds of tabs are a `TabBox`. `StripBack` is the Back button at the end of the strip, and `BackLink` puts itself there on pushed pages.
 
-Mitch wants that spot only for Back, on every page: it closes what is open first, such as a box up close, a window that fills the page or another bookcase than All games. After that Quick add and Options go to Home, and Home itself leaves it empty. What opens over a page says so with `useStripBack(close, isOpen)`, and `FullWindow` does it by itself. Selecting and moving have Done instead, so a slip can't lose the picks.
+Where there is no strip, the way out is at the top left on every page, also up close (Put back) and on a large photo, and nothing else goes there. Forms have Cancel there. Mitch wants the end of the strip only for Back, on every page: it closes what is open first, such as a box up close, a window that fills the page or another bookcase than All games. After that Quick add and Options go to Home, and Home itself leaves it empty. What opens over a page says so with `useStripBack(close, isOpen)`, and `FullWindow` does it by itself. Selecting and moving have Done instead, so a slip can't lose the picks.
 
 Last game floats under Options with the room of one button between them, where Mitch circled it.
 

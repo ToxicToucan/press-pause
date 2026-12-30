@@ -71,7 +71,7 @@ it('does not play a game that is put back while it still turns around', async ()
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   await summary('Tidewatch');
   await fireEvent.press(await screen.findByRole('button', { name: 'Open Tidewatch' }));
-  await fireEvent.press((await screen.findAllByRole('button', { name: 'Put it back' })).at(-1)!);
+  await fireEvent.press((await screen.findAllByRole('button', { name: 'Put back' })).at(-1)!);
   // One after another, because each step begins with what the last one drew.
   for (let step = 0; step < 8; step += 1) await settle();
   expect(app.getPathname()).toBe('/');
@@ -91,7 +91,7 @@ it('shows the back of a box with Flip it, where it can be played, changed and pu
   await settle();
   expect(await screen.findByLabelText('On hold, 1 game', { includeHiddenElements: true })).toBeTruthy();
   expect(screen.queryByRole('button', { name: /^Start session/ })).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'Put it back' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Put back' }));
   await waitFor(() => expect(screen.queryByTestId('up-close')).toBeNull());
   await summary('Tidewatch');
   await fireEvent.press(await screen.findByRole('button', { name: 'Open Tidewatch' }));
@@ -114,6 +114,29 @@ it('puts a box back with the Home tab instead of scrolling the shelves behind it
   await fireEvent.press(screen.getByRole('tab', { name: /^Home/, includeHiddenElements: true }));
   await waitFor(() => expect(screen.queryByTestId('up-close')).toBeNull());
   expect(await box('Tidewatch')).toBeTruthy();
+});
+
+it('opens the current game from a held Home tab, and shows how its play state changed', async () => {
+  const [tide] = await twoGames();
+  const journal = await open();
+  await journal.games.setStatus(tide, { playState: 'playing' });
+  await journal.games.setStatus(tide, { playState: 'onHold' });
+  await journal.games.setStatus(tide, { playState: 'playing' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await screen.findByRole('button', { name: 'Play Tidewatch' });
+  await summary('Tidewatch');
+  await fireEvent.press(screen.getByRole('button', { name: /^Status, / }));
+  expect(await screen.findByText('Play state history')).toBeTruthy();
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+  await settle();
+  await fireEvent(
+    screen.getByRole('tab', { name: /^Home/, includeHiddenElements: true }),
+    'accessibilityAction',
+    { nativeEvent: { actionName: 'current' } },
+  );
+  await opens(app, tide);
+  await act(async () => app.unmount());
 });
 
 it('takes a quick note on the back of a box, and Undo takes it out again', async () => {
@@ -197,33 +220,36 @@ it('asks before the bin beside a held up box deletes its game', async () => {
   await act(async () => app.unmount());
 });
 
-it('chooses only the game that was held and let go, for the round arrow, and a tap goes on as before', async () => {
+it('chooses only the game that was held and let go, turns it with a swipe, and a tap goes on as before', async () => {
   await twoGames();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
-  const at = { nativeEvent: { pageX: 60, pageY: 300, touches: [{ pageX: 60, pageY: 300 }] } };
+  const at = (pageX: number) => ({ nativeEvent: { pageX, pageY: 300, touches: [{ pageX, pageY: 300 }] } });
   const holdStill = async (title: string) => {
     const game = await box(title);
-    await fireEvent(game, 'touchStart', at);
+    await fireEvent(game, 'touchStart', at(60));
     await act(async () => void (await jest.advanceTimersByTimeAsync(400)));
     await fireEvent(game, 'longPress');
-    await fireEvent(game, 'touchEnd', at);
+    await fireEvent(game, 'touchEnd', at(60));
     await settle();
   };
   await holdStill('Tidewatch');
   await holdStill('Glass Orchard');
   expect(screen.getAllByRole('button', { selected: true })).toHaveLength(1);
   expect(screen.queryAllByRole('checkbox')).toEqual([]);
-  await fireEvent.press(screen.getByRole('button', { name: 'Turn Glass Orchard' }));
+  const chosen = await box('Glass Orchard');
+  await fireEvent(chosen, 'touchStart', at(60));
+  await fireEvent(chosen, 'touchMove', at(100));
+  await fireEvent(chosen, 'touchEnd', at(100));
   await settle();
   await waitFor(async () =>
     expect((await poses()).filter((one) => !one.endsWith('cover'))).toEqual(['Glass Orchard spine']),
   );
   expect(screen.queryByTestId('up-close')).toBeNull();
+  const other = await box('Tidewatch');
+  await fireEvent(other, 'touchStart', at(60));
+  await fireEvent(other, 'touchEnd', at(60));
   await summary('Tidewatch');
   expect(await screen.findByRole('button', { name: 'Open Tidewatch' })).toBeTruthy();
-  expect(
-    screen.queryByRole('button', { name: 'Turn Glass Orchard', includeHiddenElements: true }),
-  ).toBeNull();
   await act(async () => app.unmount());
 });
 
@@ -504,21 +530,29 @@ it('cuts a spine from the cover, moves it, and brings the title back', async () 
   await after.close();
 });
 
-it('offers to move one that was let go over another shelf too soon', async () => {
+it('takes a drop on another shelf back with Undo, and Redo moves it again', async () => {
   const serve = jest.spyOn(GameDragger.prototype, 'serve');
   const [, glass] = await twoGames();
-  const app = await renderRouter('./src/app', { initialUrl: '/' });
-  await box('Glass Orchard');
   const journal = await open();
   const game = (await journal.games.find(glass))!;
-  await act(async () =>
-    serve.mock.lastCall![0].onMissed!({ game, from: 'notStarted', to: 'onHold', spot: null }),
-  );
-  expect(await screen.findByText('Back in its place. Hold it a moment to move it to On hold')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Move it' }));
-  await waitFor(async () => expect(await journal.games.find(glass)).toMatchObject({ playState: 'onHold' }));
   await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await box('Glass Orchard');
+  const step = (name: RegExp) => screen.queryByRole('button', { name });
+  expect(step(/^Undo: /)).toBeNull();
+  await act(async () =>
+    serve.mock.lastCall![0].onDrop({ game, from: 'notStarted', to: 'onHold', spot: null }),
+  );
+  expect(await screen.findByLabelText('On hold, 1 game')).toBeTruthy();
+  await fireEvent.press(step(/^Undo: /)!);
+  await waitFor(() => expect(screen.queryByLabelText('On hold, 1 game')).toBeNull());
+  await fireEvent.press(await screen.findByRole('button', { name: /^Redo: / }));
+  expect(await screen.findByLabelText('On hold, 1 game')).toBeTruthy();
+  await settle();
   await act(async () => app.unmount());
+  const after = await open();
+  expect(await after.games.find(glass)).toMatchObject({ playState: 'onHold' });
+  await after.close();
 });
 
 it('plays a game on the stand and leaves its play state alone, and dropped there it is Playing', async () => {
@@ -550,5 +584,6 @@ it('plays a game on the stand and leaves its play state alone, and dropped there
   await waitFor(async () => expect(await states()).toEqual(['notStarted', 'playing']));
   await fireEvent.press(await screen.findByRole('button', { name: 'Back' }));
   expect(await screen.findByRole('button', { name: 'Play Glass Orchard' })).toBeTruthy();
+  await settle();
   await act(async () => app.unmount());
 });

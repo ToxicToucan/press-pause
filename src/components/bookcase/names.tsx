@@ -130,21 +130,18 @@ function NamePlace({
   children,
 }: PropsWithChildren<{ id: string; onPlace: (x: number, width: number) => void }>) {
   const { colors } = useTheme();
-  const { place, state } = useNameDrop(id);
+  const { place, isOver } = useNameDrop(id);
   return (
     <View
       ref={place}
       collapsable={false}
       onLayout={({ nativeEvent: { layout } }) => onPlace(layout.x, layout.width)}>
       {children}
-      {state && (
+      {isOver && (
         <View
           testID="drop-name"
           pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            { borderWidth: 3, borderColor: colors.accent, opacity: state === 'takes' ? 1 : 0.45 },
-          ]}
+          style={[StyleSheet.absoluteFill, { borderWidth: 3, borderColor: colors.accent }]}
         />
       )}
     </View>

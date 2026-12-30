@@ -3,10 +3,12 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { describeDay } from '@/domain/basics/dates';
 import { playStates, type Game, type PlayState } from '@/domain/games/game';
 import { stateOf } from '@/domain/games/kinds';
 import { countFinished } from '@/domain/app/player';
 import { useJournal } from '@/state/journal-context';
+import { useStateHistory } from '@/state/records';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
@@ -73,40 +75,49 @@ export function MarkChoices({ favorite, queued, onFavorite, onQueue, children }:
 export function useMarkChange() {
   const { games } = useJournal();
   const offerUndo = useUndo();
-  return {
-    toggleFavorite: async ({ id, title, favorite }: Game) => {
-      await games.setStatus(id, { favorite: !favorite });
-      offerUndo(favorite ? `Removed ${title} from favorites` : `Added ${title} to favorites`, () =>
-        games.setStatus(id, { favorite }),
-      );
-    },
-    toggleQueued: async ({ id, title, queuePosition }: Game) => {
-      if (queuePosition === null) {
-        await games.setQueued(id, true);
-        offerUndo(`Added ${title} to Up next`, () => games.setQueued(id, false));
-        return;
-      }
-      // Taking a game out and back again keeps its place in line.
-      const line = (await games.list())
-        .filter((game) => game.queuePosition !== null)
-        .sort((a, b) => (a.queuePosition ?? 0) - (b.queuePosition ?? 0))
-        .map((game) => game.id);
-      await games.setQueued(id, false);
-      offerUndo(`Took ${title} out of Up next`, () => games.saveQueue(line));
-    },
-  };
+  async function toggleFavorite(game: Game) {
+    const { id, title, favorite } = game;
+    await games.setStatus(id, { favorite: !favorite });
+    offerUndo(
+      favorite ? `Removed ${title} from favorites` : `Added ${title} to favorites`,
+      () => games.setStatus(id, { favorite }),
+      { again: () => toggleFavorite(game) },
+    );
+  }
+  async function toggleQueued(game: Game) {
+    const { id, title, queuePosition } = game;
+    const again = () => toggleQueued(game);
+    if (queuePosition === null) {
+      await games.setQueued(id, true);
+      offerUndo(`Added ${title} to Up next`, () => games.setQueued(id, false), { again });
+      return;
+    }
+    // Taking a game out and back again keeps its place in line.
+    const line = (await games.list())
+      .filter((one) => one.queuePosition !== null)
+      .sort((a, b) => (a.queuePosition ?? 0) - (b.queuePosition ?? 0))
+      .map((one) => one.id);
+    await games.setQueued(id, false);
+    offerUndo(`Took ${title} out of Up next`, () => games.saveQueue(line), { again });
+  }
+  return { toggleFavorite, toggleQueued };
 }
 
 /** Saves a new play state and offers the old one back. */
 export function useStatusChange() {
   const { games, player, settings } = useJournal();
   const offerUndo = useUndo();
-  /** `also` is what changed together with it: words for the message, and how to take it back, before the play state. */
-  return async (
-    { id, title, playState: before, finishedOn }: Game,
+  /**
+   * `also` is what changed together with it: words for the message, how to take it back, before the play
+   * state, and how to do all of it once more.
+   */
+  return async function change(
+    game: Game,
     playState: PlayState,
-    also?: { words?: string; undo: () => Promise<void> },
-  ) => {
+    also?: { words?: string; undo: () => Promise<unknown>; again?: () => unknown },
+  ): Promise<void> {
+    const { id, title, playState: before, finishedOn } = game;
+    const again = also ? also.again : () => change(game, playState);
     if (playState === before) return;
     const counts = playState === 'beaten' && (await settings.get('player')) !== 'off';
     const finished = counts ? await player.finished() : null;
@@ -120,9 +131,10 @@ export function useStatusChange() {
     };
     const now = finished && (await player.read());
     // One from before it was added is a quiet head start, and one that was finished already adds nothing.
-    if (!now || now.finished.played === finished.played) return offerUndo(message, undo);
+    if (!now || now.finished.played === finished.played) return offerUndo(message, undo, { again });
     const count = countFinished(now.finished);
     offerUndo(`${message}. ${sayFinished(count)}`, undo, {
+      again,
       body: <FinishedGame message={message} count={count} look={now.look} />,
     });
   };
@@ -174,9 +186,37 @@ export function StatusBadge({
               onQueue={() => void pick(() => toggleQueued(game))}
             />
           </View>
+          <StateHistory gameId={game.id} />
         </Menu>
       )}
     </>
+  );
+}
+
+/** Fits under the choices, also on a small phone. */
+const shownStates = 6;
+
+/** How its play state changed, newest first. */
+function StateHistory({ gameId }: { gameId: string }) {
+  const changes = useStateHistory(gameId);
+  if (!changes || changes.length === 0) return null;
+  return (
+    <View>
+      <AppText variant="small" accessibilityRole="header">
+        Play state history
+      </AppText>
+      {changes.slice(0, shownStates).map(({ id, state, at }) => (
+        <View
+          key={id}
+          accessible
+          accessibilityLabel={`${playStates[state]}, ${describeDay(at)}`}
+          style={styles.change}>
+          <StatusTag state={state} size={20} />
+          <AppText style={styles.state}>{playStates[state]}</AppText>
+          <AppText variant="small">{describeDay(at)}</AppText>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -184,5 +224,7 @@ const styles = StyleSheet.create({
   // Small to look at, full size to tap.
   badge: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   lists: { gap: space.sm },
+  change: { minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  state: { flex: 1 },
   pressed: { opacity: 0.6 },
 });

@@ -5,6 +5,7 @@
  */
 
 import { inTitleOrder } from '@/domain/basics/order';
+import { nowPlaying, toNowPicked } from '@/domain/games/library';
 import { useCallback, useMemo, useState } from 'react';
 
 import { readPenCase } from '@/domain/sketch/sketch';
@@ -254,6 +255,19 @@ const lastGame = async (journal: Journal) => {
 /** The game whose page was open last, while it is in the library. */
 export const useLastGame = () => useKept(lastGame);
 
+const gameOnStand = async (journal: Journal) => {
+  const [all, running, open, picked] = await Promise.all([
+    journal.games.list(),
+    journal.playTime.running(),
+    journal.playTime.openGames(),
+    journal.settings.get('nowPicked'),
+  ]);
+  return nowPlaying(all, running?.gameId, open, toNowPicked(picked))[0] ?? null;
+};
+
+/** The game that is being played, as it is on the stand of Home. */
+export const useGameOnStand = () => useKept(gameOnStand);
+
 const sampleGame = async (journal: Journal) => {
   const id = await journal.settings.get('sampleGame');
   const game = id && (await journal.games.find(id));
@@ -331,6 +345,17 @@ export const useTimeline = (gameId: string) =>
   useJournalQuery(
     useCallback((journal: Journal) => timelineOf(journal, gameId), [gameId]),
     `timeline/${gameId}`,
+  );
+
+/** How the play state of a game changed, newest first. */
+export const useStateHistory = (gameId: string) =>
+  useJournalQuery(
+    useCallback(
+      async (journal: Journal) =>
+        (await journal.games.listStateChanges()).filter((change) => change.gameId === gameId).reverse(),
+      [gameId],
+    ),
+    `states/${gameId}`,
   );
 
 /** The open script of a game, or the one with `partId` in it, and what is saved for it. Notepad mode writes in it, so it is always read fresh. */

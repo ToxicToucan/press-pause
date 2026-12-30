@@ -151,6 +151,28 @@ export function TurningBox({
   );
 }
 
+/** How long a box shows that it can be turned. */
+export const peekMs = 620;
+/** Not inside the frame, for the same reason as `clamp`. 0 at both ends and 1 in the middle, softly. */
+const swell = (part: number) => {
+  'worklet';
+  return part <= 0 || part >= 1 ? 0 : Math.sin(part * Math.PI) ** 2;
+};
+
+/** Turns a little to the side and back again, as if someone was about to turn it. */
+export function PeekingBox({ looks, size, pose }: { looks: BoxLooks; size: BoxSize; pose: Pose }) {
+  const rests = stances[pose];
+  const stance = useSharedValue<Stance>(rests);
+  const time = useSharedValue(0);
+  const by = pose === 'lying' ? 46 : pose === 'spine' ? -30 : 30;
+  useFrameCallback(({ timeSincePreviousFrame }) => {
+    const now = time.get() + Math.min(50, timeSincePreviousFrame ?? 16);
+    time.set(now);
+    stance.set({ ...rests, yaw: rests.yaw + by * swell(now / peekMs) });
+  });
+  return <Sides looks={looks} size={size} stance={stance} />;
+}
+
 export type Point = { x: number; y: number };
 
 /** The pop shakes this long. */
@@ -178,6 +200,7 @@ export function HeldBox({
   weight,
   pops,
   offset,
+  passing,
   home,
   falls,
   isSmall,
@@ -203,6 +226,8 @@ export function HeldBox({
   pops: boolean;
   /** How far the finger went since. */
   offset: RNAnimated.ValueXY;
+  /** How fast the shelves go by under it. It hangs back a little with them, and never lands elsewhere for it. */
+  passing?: RNAnimated.ValueXY;
   /** Let go: the middle of the place it goes to. */
   home: Point | null;
   /** Dropped in the bin: the middle of that. */
@@ -239,6 +264,13 @@ export function HeldBox({
     const listener = offset.addListener((by) => finger.set({ x: by.x, y: by.y }));
     return () => offset.removeListener(listener);
   }, [offset, finger]);
+  const wind = useSharedValue<Point>({ x: 0, y: 0 });
+  useEffect(() => {
+    const listener = passing?.addListener((by) => wind.set({ x: by.x, y: by.y }));
+    return () => {
+      if (listener) passing?.removeListener(listener);
+    };
+  }, [passing, wind]);
   // Not inside the frame, for the same reason as `clamp`.
   const behind = turnsTo ? { x: 0, y: 0 } : { x: Math.min(trail, 3) * 9, y: Math.min(trail, 3) * -8 };
   const waits = trail * betweenSeconds;
@@ -277,10 +309,17 @@ export function HeldBox({
     }
     gap.wasX = by.x;
     gap.wasY = by.y;
+    // It dies down by itself once nothing scrolls any more.
+    const blows = wind.get();
+    const fades = Math.exp(-frame * 9);
+    if (blows.x !== 0 || blows.y !== 0) {
+      const next = { x: blows.x * fades, y: blows.y * fades };
+      wind.set(Math.abs(next.x) + Math.abs(next.y) < 1 ? { x: 0, y: 0 } : next);
+    }
     // The ones behind fan out a little while they move.
     const aside = {
-      x: behind.x - clamp(v.x * 0.012, 7) * Math.min(trail, 3) * swing,
-      y: behind.y - 10 - (isSmall ? 34 : 0),
+      x: behind.x - clamp(v.x * 0.012, 7) * Math.min(trail, 3) * swing + clamp(blows.x * 0.012, 10) * swing,
+      y: behind.y - 10 - (isSmall ? 34 : 0) + clamp(blows.y * 0.012, 10) * swing,
     };
     let left = frame;
     while (left > 0) {
@@ -321,11 +360,13 @@ export function HeldBox({
           now.y += v.y * dt;
         }
       }
-      const lean = home ? 0 : clamp(v.x * 0.028, 24) * swing + trail * 2.5;
+      const lean = home ? 0 : (clamp(v.x * 0.028, 24) - clamp(blows.x * 0.02, 16)) * swing + trail * 2.5;
       v.lean += ((lean - held.lean) * (home ? 220 : 120 * heavy) - (home ? 22 : 8.5) * v.lean) * dt;
       held.lean += v.lean * dt;
       v.tip +=
-        (((home ? 0 : clamp(-v.y * 0.026, 26) * swing) - held.tip) * 150 - (home ? 22 : 11) * v.tip) * dt;
+        (((home ? 0 : (clamp(-v.y * 0.026, 26) + clamp(blows.y * 0.022, 20)) * swing) - held.tip) * 150 -
+          (home ? 22 : 11) * v.tip) *
+        dt;
       held.tip += v.tip * dt;
       // In the hand it shows more of its front, and turns into the way it goes.
       const yaw = home

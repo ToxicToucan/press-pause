@@ -27,6 +27,8 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   small?: boolean;
   /** For the one thing a page is there for. */
   tall?: boolean;
+  /** A larger picture over the label, for a few buttons side by side. */
+  over?: ReactNode;
   /** As high as the one beside it, whose label may need two lines. */
   fills?: boolean;
   /** Drawn before the label, in the same color. */
@@ -43,6 +45,7 @@ export function Button({
   small,
   tall,
   fills,
+  over,
   icon,
   badge,
   largest,
@@ -66,9 +69,11 @@ export function Button({
         small && styles.small,
         tall && styles.tall,
         fills && styles.fills,
+        over !== undefined && styles.stacked,
         disabled && styles.dimmed,
         pressed && styles.pressed,
       ]}>
+      {over}
       {icon?.(colors[tone])}
       <AppText
         variant="control"
@@ -117,6 +122,7 @@ const makeStyles = (theme: Theme) =>
     smallLabel: { fontSize: 15 },
     tall: { minHeight: 60 },
     fills: { flexGrow: 1 },
+    stacked: { flexDirection: 'column', gap: space.xs, paddingHorizontal: space.sm },
     tallLabel: { fontSize: 22, lineHeight: 28 },
     label: { textAlign: 'center', flexShrink: 1, fontVariant: ['tabular-nums'] },
   });

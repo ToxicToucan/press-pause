@@ -28,13 +28,13 @@ type Props = {
   isStacked: boolean;
   /** The room left and right, clear of the clock on an open phone. */
   sides: ViewStyle;
-  /** The button that turns the selected games, when its place is here. */
-  turnPicked: ReactNode;
+  /** Undo, Redo and the button that turns the selected games, when their place is here. */
+  end: ReactNode;
   onSelect: () => void;
 };
 
 /** The top of Home, outside the list, so it can never scroll out of reach. While games are being selected it says how many. */
-export function HomeHeader({ games, shown, picking, view, isStacked, sides, turnPicked, onSelect }: Props) {
+export function HomeHeader({ games, shown, picking, view, isStacked, sides, end, onSelect }: Props) {
   const { twoPane } = useLayout();
   const styles = useStyles(makeStyles);
   const isPicking = picking.isOn;
@@ -72,7 +72,7 @@ export function HomeHeader({ games, shown, picking, view, isStacked, sides, turn
             disabled={picking.count === 0}
             onPress={picking.clear}
           />
-          {turnPicked}
+          {end}
           {picking.elsewhere > 0 && (
             <AppText variant="small" style={styles.elsewhere}>
               {picking.elsewhere} not in this list
@@ -93,7 +93,7 @@ export function HomeHeader({ games, shown, picking, view, isStacked, sides, turn
               &gt;
             </AppText>
           </Pressable>
-          {turnPicked}
+          {end}
         </View>
       )}
     </>

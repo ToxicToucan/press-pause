@@ -22,7 +22,7 @@ import type { useShelfPoses } from '@/state/shelf-poses';
 import type { Journal } from '@/storage/journal';
 import type { TakeBack } from '@/storage/many';
 import type { Binning } from '@/components/touch/trash-bin';
-import type { useUndo } from '@/components/ui/undo';
+import type { OfferUndo } from '@/components/ui/undo';
 import { GameDragArea } from './drag/drag-area';
 import type { GameDragger, GameDrop, Host, ManyDrop, ShelfId } from './drag/game-dragger';
 import type { useStatusChange } from './status-menu';
@@ -52,18 +52,56 @@ type Home = {
   isPicking: boolean;
   /** Saves something, and offers to try again when that fails. */
   attempt: (save: () => Promise<unknown>, then?: () => void) => void;
-  offer: ReturnType<typeof useUndo>;
+  offer: OfferUndo;
   changeStatus: ReturnType<typeof useStatusChange>;
   playIt: (game: Game) => void;
+  /** Only puts it on the stand, for Redo. */
+  putOnStand: (game: Game) => void;
   clearPicked: () => void;
   /** Another game may take the stand from now on. */
   letGoOfStand: () => void;
   /** Goes to the bookcase with every game. */
   showAll: () => void;
+  /** The box that was put down shows that it can be turned. */
+  choose: (chosen: { shelf: ShelfId; id: string }) => void;
+  /** Its back comes up close. */
+  onFlip: Host['onFlip'];
+  matches: boolean;
   onStay: Host['onStay'];
   /** How the page scrolls, and where the shelves begin. */
   page: Pick<Host, 'still' | 'scrollBy' | 'top'>;
+  /** Does this move once more, after Undo. */
+  again?: () => void;
 };
+
+/** What is done to games by dragging them. Each can be done again after it was taken back. */
+function repeatable(home: Home): Host {
+  const at = (again: () => void, isAgain: boolean): Host =>
+    homeMoves({
+      ...home,
+      again,
+      playIt: isAgain ? home.putOnStand : home.playIt,
+      offer: (message, undo, more) =>
+        home.offer(message, undo, typeof more === 'string' ? more : { again, ...more }),
+    });
+  const act = (run: (host: Host) => void, isAgain = false) => run(at(() => act(run, true), isAgain));
+  const host = homeMoves(home);
+  const { toBin, manyToBin } = host;
+  return {
+    ...host,
+    onDrop: (drop) => act(({ onDrop }) => onDrop(drop)),
+    onDropMany: (drop) => act(({ onDropMany }) => onDropMany?.(drop)),
+    onNamed: (some, id) => act(({ onNamed }) => onNamed?.(some, id)),
+    toBin: (game, from) => {
+      const bin = toBin(game, from);
+      return bin && { ...bin, onDrop: () => act((next) => next.toBin(game, from)?.onDrop()) };
+    },
+    manyToBin: (some, from) => {
+      const bin = manyToBin!(some, from);
+      return { ...bin, onDrop: () => act((next) => next.manyToBin?.(some, from)?.onDrop()) };
+    },
+  };
+}
 
 /**
  * What happens when a dragged game is let go on Home. The dragger in `drag/` knows where the finger is and
@@ -75,6 +113,7 @@ function homeMoves(home: Home): Host {
   const { journal, settings, lists, many, games, shown, queue, sort, order, filter } = home;
   const { collections, bookcases, poses, picked, onStand, isBookcase, isPicking } = home;
   const { attempt, offer, changeStatus, playIt, clearPicked, letGoOfStand, showAll, onStay, page } = home;
+  const { again } = home;
   const isWhole = filter === 'all';
   const collectionId = collectionOf(filter);
 
@@ -102,7 +141,15 @@ function homeMoves(home: Home): Host {
   /** On the stand or on the little console, a game is being played from then on. */
   const dropOnStand = (game: Game) => {
     playIt(game);
-    if (game.playState !== 'playing') attempt(async () => void (await changeStatus(game, 'playing')));
+    const undo = () => standAgain(game.playState === 'playing');
+    if (game.playState !== 'playing')
+      attempt(async () => void (await changeStatus(game, 'playing', { undo, again })));
+    else if (onStand?.id !== game.id) offer(`${game.title} is on the stand`, undo, { quiet: true });
+  };
+  /** The one that was picked for the stand before is there again. */
+  const standAgain = async (isLast: boolean) => {
+    letGoOfStand();
+    await settings[isLast ? 'set' : 'setQuietly']('nowPicked', picked ? `${picked.id} ${picked.at}` : '');
   };
   /** A game was let go. Where it was and where it is now say what that means. */
   const drop = ({ game, from, to, spot, apart, pose: turnedTo }: GameDrop) => {
@@ -119,6 +166,8 @@ function homeMoves(home: Home): Host {
       if (picked?.id === id) attempt(() => settings.set('nowPicked', ''));
       if (to === game.playState) return;
     }
+    // Still in sight after it landed, it can be turned right away.
+    if (isBookcase && to !== 'all' && !isPicking) home.choose({ shelf: to, id });
     if (isBookcase && to !== 'all' && from !== 'all' && (to !== from || turnedTo)) {
       // It stands on the new shelf the way it was carried there.
       const pose = turnedTo ?? (from === 'stand' ? poses.of(game.playState)(id) : poses.of(from)(id));
@@ -164,7 +213,11 @@ function homeMoves(home: Home): Host {
       if (move) await saveOrder(move.next, 'custom', false);
       // It stays where it was put, so the games aren't sorted by themselves any more.
       const words = sort === 'custom' ? undefined : 'Sort is Custom now';
-      await changeStatus(game, to, move ? { words, undo: () => undoOrder(false) } : undefined);
+      const undo = async () => {
+        if (move) await undoOrder(false);
+        if (from === 'stand') await standAgain(false);
+      };
+      await changeStatus(game, to, { words: move ? words : undefined, undo, again });
     });
   };
   /** The selected games that were dragged together. They stand side by side, and one Undo takes all of it back. */
@@ -262,17 +315,8 @@ function homeMoves(home: Home): Host {
   return {
     onDrop: drop,
     onDropMany: dropMany,
-    onMissed: (missed: GameDrop) => {
-      const { to } = missed;
-      if (to === 'all') return;
-      const where =
-        to === 'stand' ? 'to play it' : `to move it to ${to === 'upNext' ? 'Up next' : playStates[to]}`;
-      offer(
-        `Back in its place. Hold it a moment ${where}`,
-        async () => drop(missed),
-        to === 'stand' ? 'Play' : 'Move it',
-      );
-    },
+    onFlip: home.onFlip,
+    matches: home.matches,
     manyToBin,
     nameFor: (some: Game[], id: string) => {
       const name = bookcases.find((one) => one.id === id)?.name;
@@ -323,5 +367,5 @@ type AreaProps = PropsWithChildren<{
 
 /** Everything on Home that can be dragged or dropped on goes inside. */
 export const HomeDragArea = ({ home, ...area }: AreaProps) => (
-  <GameDragArea host={homeMoves(home)} {...area} />
+  <GameDragArea host={repeatable(home)} {...area} />
 );

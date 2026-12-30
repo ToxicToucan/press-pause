@@ -31,11 +31,22 @@ type Offer = { message: string; undo: Undo; label: string; open?: () => void; bo
  * `label` offers something other than Undo. `open` shows what the message is about, when it is tapped.
  * `body` is drawn in place of the message, which VoiceOver still reads.
  */
-type More = { label?: string; open?: () => void; body?: ReactNode };
+type More = {
+  label?: string;
+  open?: () => void;
+  body?: ReactNode;
+  /** Does it once more after Undo, with its message. Home has a Redo button for that. */
+  again?: () => unknown;
+  /** One that goes on with the last, such as a second tap that turns the same games, has the same key. */
+  key?: string;
+  /** Too small for a message. Home remembers it for its Undo button. */
+  quiet?: boolean;
+};
+export type OfferUndo = (message: string, undo: Undo, more?: string | More) => void;
 
-const UndoContext = createContext<(message: string, undo: Undo, more?: string | More) => void>(
-  () => undefined,
-);
+const UndoContext = createContext<OfferUndo>(() => undefined);
+/** Around a page that remembers what is offered on it. */
+export const HearsOffers = UndoContext.Provider;
 
 /** How much of the page's end the message covers. The page gets that much longer, so it can scroll clear. */
 const CoveredContext = createContext(0);
@@ -64,6 +75,11 @@ export function useBeforeUndo(look: () => void) {
     watching.add(look);
     return () => void watching.delete(look);
   }, [look]);
+}
+
+/** For a button of its own that takes something back. */
+export function lookBeforeUndo() {
+  for (const look of watching) look();
 }
 
 const RaiseContext = createContext<(height: number) => void>(() => undefined);
@@ -116,7 +132,9 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
   const [isAside, setIsAside] = useState(false);
 
   const show = useCallback((message: string, undo: Undo, more: string | More = {}) => {
-    const { label = 'Undo', open, body } = typeof more === 'string' ? { label: more } : more;
+    const { label = 'Undo', open, body, quiet } = typeof more === 'string' ? { label: more } : more;
+    // The one before belongs to something older by now.
+    if (quiet) return setOffer(null);
     setOffer({ message, undo, label, open, body });
     AccessibilityInfo.announceForAccessibility(
       `${message}. ${open ? `Open and ${label} are` : `${label} is`} available.`,
@@ -144,7 +162,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
 
   async function undo({ undo: run, label }: Offer) {
     setOffer(null);
-    if (label === 'Undo') for (const look of watching) look();
+    if (label === 'Undo') lookBeforeUndo();
     try {
       await run();
     } catch {

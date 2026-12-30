@@ -6,7 +6,8 @@ import { Fragment, type ComponentProps } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { usePlayerOn } from '@/state/preferences';
-import { useLastGame } from '@/state/records';
+import { buzz } from '@/state/feel';
+import { useGameOnStand, useLastGame } from '@/state/records';
 import { lastTab } from '@/state/last-tab';
 import { space, useStyles, type Theme } from '@/theme';
 import { useClockHeight, useLayout, useRailWidth, useScreenInsets } from '@/theme/layout';
@@ -25,6 +26,9 @@ const icons: Record<string, TabIcon> = {
   more: 'options',
 };
 
+/** Home, held this long, opens the game that is being played. */
+const openMs = 540;
+
 /** Drawn like the tabs of a game. Along the bottom, or down the side on wide screens. */
 export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
   const insets = useScreenInsets();
@@ -33,6 +37,9 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
   const width = useRailWidth();
   const clockHeight = useClockHeight();
   const lastGame = useLastGame();
+  const onStand = useGameOnStand();
+  const openStand = () =>
+    onStand && router.push({ pathname: '/game/[id]', params: { id: onStand.id, tab: lastTab(onStand.id) } });
   const hasPlayer = usePlayerOn();
   const closeOpen = useTabBack(state.routes[state.index].name);
   const edge = rail === 'left' ? 'right' : rail === 'right' ? 'left' : 'top';
@@ -54,6 +61,16 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
             selected={selected}
             edge={edge}
             fixed={inClockStrip}
+            {...(route.name === 'index' &&
+              onStand && {
+                holdMs: openMs,
+                onLongPress: () => {
+                  buzz('hold');
+                  openStand();
+                },
+                accessibilityActions: [{ name: 'current', label: `Open ${onStand.title}` }],
+                onAccessibilityAction: openStand,
+              })}
             onPress={() => {
               const event = emitter.emit({
                 type: 'tabPress',
@@ -116,7 +133,10 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
           </ScrollView>
           {/* The end of the strip is only ever for Back. It closes what is open first, and Home itself has none. */}
           {(closeOpen || state.index > 0) && (
-            <StripBack onPress={closeOpen ?? (() => navigateToTab(home.key))} />
+            <StripBack
+              onPress={closeOpen?.press ?? (() => navigateToTab(home.key))}
+              label={closeOpen?.label}
+            />
           )}
         </View>
       </>

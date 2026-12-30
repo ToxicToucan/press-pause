@@ -1,7 +1,16 @@
 /** Holding a game up in front of the shelves: the box, its back and its case, one after another. */
 
 import { useFocusEffect } from 'expo-router';
-import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Image, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import Moving, { useSharedValue } from 'react-native-reanimated';
 
@@ -21,7 +30,8 @@ import { useScreenInsets } from '@/theme/layout';
 import { BoxBack } from '@/components/bookcase/back';
 import { GrowingBooklet } from '@/components/bookcase/growing-booklet';
 import { GameCase } from '@/components/bookcase/game-case';
-import { HeldUpControls, type AboutBin } from '@/components/bookcase/held-up';
+import { HeldUpControls, showsSpine, type AboutBin } from '@/components/bookcase/held-up';
+import { PutBack } from '@/components/bookcase/put-back';
 import type { PlayFrom } from '@/components/bookcase/console-play';
 import type { Point } from '@/components/bookcase/moving-box';
 import type { CasedBack } from '@/components/bookcase/opening-case';
@@ -65,6 +75,11 @@ type Out = {
   view: 'front' | 'back';
   /** The tap that brought it. A second one there soon goes to its back. */
   born: { at: Point; time: number };
+  /** Let go on the little back while it was carried: it comes from there, in the window. */
+  from?: Point;
+  /** Its back comes in from that side, or goes out to the other. */
+  enters?: 1 | -1;
+  leaves?: 1 | -1;
   /** Its case opens, is open behind the page of the game, or shuts again. */
   casing: 'opens' | 'away' | 'shuts' | null;
 };
@@ -95,6 +110,8 @@ type Props = {
   /** Everything on a shelf, in order. */
   rowOn: (shelf: ShelfId) => Game[];
   onMenu: (game: Game) => void;
+  /** It was turned while it was held up, and goes back to its shelf like that. */
+  onTurned: (shelf: ShelfId, game: Game, pose: Pose) => void;
   /** Puts it in the console on the stand. Left out where there is none, and then its case opens instead. */
   onConsole?: (game: Game, from: PlayFrom, how: { isStraight: boolean; onTaken: () => void }) => void;
 };
@@ -134,14 +151,23 @@ export function useUpClose({ dragger, games, ...props }: Props) {
   );
   const show = (id: string, view: Out['view']) =>
     setOut((now) => now.map((one) => (one.id === id ? { ...one, view } : one)));
-  const bring = (id: string, shelf: ShelfId, born: Out['born']) =>
+  const bring = (
+    id: string,
+    shelf: ShelfId,
+    born: Out['born'],
+    how: Partial<Pick<Out, 'view' | 'from' | 'enters'>> = {},
+  ) =>
     setOut((now) => {
       const before = now.find((one) => one.id === id);
-      // Another one that is out goes back meanwhile.
-      const others = now.filter((one) => one.id !== id).map(back);
+      // Another one that is out goes back meanwhile, or out of the way of this one.
+      const others = now
+        .filter((one) => one.id !== id)
+        .map((one) =>
+          how.enters && one.home === null ? { ...one, home: false as const, leaves: how.enters } : back(one),
+        );
       return [
         ...others,
-        { id, shelf: before?.shelf ?? shelf, home: null, view: 'front', born, casing: null },
+        { id, shelf: before?.shelf ?? shelf, home: null, view: 'front', born, casing: null, ...how },
       ];
     });
   /** Its page is on its way. A tap can bring it before the case is open, and then the case must not do it again. */
@@ -166,6 +192,9 @@ export function useUpClose({ dragger, games, ...props }: Props) {
       if (one && time - one.born.time < twiceMs) return show(id, 'back');
       bring(id, shelf, { at: dragger.tapped(), time });
     },
+    /** Its back comes up close at once, from where the box was let go in the window. */
+    flip: ({ id }: Game, shelf: ShelfId, from: Point) =>
+      bring(id, shelf, { at: from, time: 0 }, { view: 'back', from }),
     boxes: out.map((one) => {
       const game = games?.find(({ id }) => id === one.id);
       return (
@@ -181,11 +210,13 @@ export function useUpClose({ dragger, games, ...props }: Props) {
               ((from, isStraight) =>
                 props.onConsole?.(game, from, { isStraight, onTaken: () => drop(one.id) }))
             }
-            onBeside={(next) => {
+            onBeside={(next, enters) => {
               const shelf = shelfOf(one, game);
               dragger.show(shelf, next);
               // The shelf has it in sight by then.
-              requestAnimationFrame(() => bring(next, shelf, { at: { x: 0, y: 0 }, time: 0 }));
+              requestAnimationFrame(() =>
+                bring(next, shelf, { at: { x: 0, y: 0 }, time: 0 }, enters && { view: 'back', enters }),
+              );
             }}
             onView={(view) => show(one.id, view)}
             onClose={() =>
@@ -227,7 +258,8 @@ type OneProps = Omit<Props, 'games' | 'onConsole'> & {
   game: Game;
   out: Out;
   onGoIn?: (from: PlayFrom, isStraight: boolean) => void;
-  onBeside: (id: string) => void;
+  /** On its back the next one comes in from that side. */
+  onBeside: (id: string, enters?: 1 | -1) => void;
   onView: (view: Out['view']) => void;
   onStraight: () => void;
   onClose: () => void;
@@ -247,6 +279,7 @@ function UpClose({
   rowOn,
   onMenu,
   onGoIn,
+  onTurned,
   onBeside,
   onView,
   onClose,
@@ -268,14 +301,23 @@ function UpClose({
   const place = useRef<ViewInstance>(null);
   const [page, setPage] = useState(() => dragger.pageRect() ?? { x: 0, y: 0, ...window });
   const shelf = shelfOf(out, game);
-  const { home, view, born, casing } = out;
+  const { home, view, born, casing, enters, leaves } = out;
   const cased = useSharedValue<CasedBack>(null);
   const grip = useSharedValue<Grip>(atRest);
   const [isLidUp, setIsLidUp] = useState(false);
   /** What is in it is drawn once its lid was open. */
   const [wasOpen, setWasOpen] = useState(false);
   const pose = poseOn(shelf, id);
+  const isTurned = useEffectEvent(() => pose === 'cover' && view === 'front' && showsSpine(grip.get()));
+  // Whichever way it goes back.
+  const wasGoing = useRef(false);
+  const goesBack = useEffectEvent(() => {
+    if (home !== null && !wasGoing.current && !leaves && isTurned()) onTurned(shelf, game, 'spine');
+    wasGoing.current = home !== null;
+  });
+  useEffect(() => goesBack(), [home]);
   const [start] = useState(() => {
+    if (out.from) return { x: out.from.x - page.x, y: out.from.y - page.y };
     const rect = dragger.placeOf(shelf, id);
     if (!rect) return { x: page.width / 2, y: page.height / 2 };
     const { x, y } = middleOf(rect);
@@ -305,7 +347,7 @@ function UpClose({
     onGone();
   };
   // The box leaves its shelf at once. What is on its back is a lot, and follows a moment later.
-  const [isDrawn, setIsDrawn] = useState(false);
+  const [isDrawn, setIsDrawn] = useState(enters !== undefined);
   useEffect(() => {
     // Not in the way of its first moves, and soon enough for a second tap.
     const timer = setTimeout(
@@ -335,7 +377,7 @@ function UpClose({
       (near.height - around.top - around.bottom) / tallOpen(size),
     ),
   };
-  const row = isFront ? rowOn(shelf) : [];
+  const row = isGoing ? [] : rowOn(shelf);
   const spot = row.findIndex((one) => one.id === id);
   const [before, after] = [row[spot - 1], row[spot + 1]];
   const binning = isFront ? dragger.toBin(game, shelf) : null;
@@ -380,6 +422,8 @@ function UpClose({
     onView('front');
     turning.current = setTimeout(() => onGoIn(from, false), turnsAroundMs);
   };
+  /** The disc or cartridge is in the player's hand. */
+  const [isEmpty, setIsEmpty] = useState(false);
   /** Whatever its lid and the finger did, it goes back shut. */
   const letGo = () => {
     grip.set(atRest);
@@ -411,6 +455,9 @@ function UpClose({
         grip={grip}
         heldUp={heldUp}
         hasInside={wasOpen}
+        isEmpty={isEmpty}
+        enters={enters}
+        leaves={leaves}
         manual={manual ? { cover } : null}
         page={{ ...near, x, y }}
         cased={cased}
@@ -444,6 +491,13 @@ function UpClose({
               colors={looks.colors}
               joke={looks.joke}
               width={near.width}
+              grip={grip}
+              hasBefore={before !== undefined}
+              hasAfter={after !== undefined}
+              onBeside={(way) => {
+                const next = way === 1 ? after : before;
+                if (next) onBeside(next.id, way);
+              }}
               onClose={onClose}
               onMore={() => onMenu(game)}
               onTurn={() => onView('front')}
@@ -492,9 +546,12 @@ function UpClose({
           }}
           onBooklet={takeBooklet}
           hasManual={manual !== undefined}
+          looks={looks}
+          onOut={setIsEmpty}
           onClose={onClose}
         />
       )}
+      {!isGoing && !casing && <PutBack onPress={onClose} />}
       {booklet && (
         <GrowingBooklet
           from={booklet.from}

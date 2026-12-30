@@ -9,7 +9,9 @@ import {
   useWindowDimensions,
   View,
   type ScrollViewInstance,
+  type ViewInstance,
 } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { describeDay } from '@/domain/basics/dates';
@@ -53,12 +55,16 @@ import { StatusBadge, useMarkChange } from '@/components/library/status-menu';
 import { goIcon, TagIcon } from '@/components/library/status-tag';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { useUndo } from '@/components/ui/undo';
+import { rectOf } from '@/components/ui/rect';
 import { BackAbout } from './back-about';
 import { BackGoals } from './back-goals';
+import { useBackSwipes } from './back-swipes';
 import { BottomStrip } from './bottom-strip';
 import { isWeb, type BoxLooks } from './box';
 import { QuickNote } from './quick-note';
 import { PrintedHeading } from './printed-heading';
+import { putBackHeight, usePutBack } from './put-back';
+import type { Grip } from './up-close-box';
 
 /** From here on the pictures stand beside the words. */
 const twoColumns = 640;
@@ -174,6 +180,11 @@ type Props = {
   /** The made-up console, whose logo goes beside the bar code. */
   joke: BoxLooks['joke'];
   width: number;
+  grip: SharedValue<Grip>;
+  /** The ones beside it on its shelf. */
+  hasBefore: boolean;
+  hasAfter: boolean;
+  onBeside: (way: 1 | -1) => void;
   onClose: () => void;
   onMore: () => void;
   /** Around to the front again. */
@@ -192,6 +203,10 @@ export function BoxBack({
   colors: [paper, bright, light, dark],
   joke,
   width,
+  grip,
+  hasBefore,
+  hasAfter,
+  onBeside,
   onClose,
   onMore,
   onTurn,
@@ -489,12 +504,35 @@ export function BoxBack({
       </View>
     </View>
   );
+  const head = useRef<ViewInstance>(null);
+  const hasPutBack = usePutBack();
+  const swipes = useBackSwipes({
+    grip,
+    isAtTop: (y) => {
+      const top = rectOf(head.current);
+      return offset.current <= 0 || (top !== null && y < top.y + top.height);
+    },
+    still: (on) => scroller.current?.setNativeProps?.({ scrollEnabled: !on }),
+    isOff: isNoting || room > 0,
+    hasBefore,
+    hasAfter,
+    onBeside,
+    onClose,
+  });
   return (
     <View
+      {...swipes}
       onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
       style={[styles.back, { backgroundColor: dark }]}>
       <View style={[styles.sheet, { backgroundColor: paper }]}>
-        <View style={[styles.top, { backgroundColor: dark, borderColor: bright }]}>
+        <View
+          ref={head}
+          collapsable={false}
+          style={[
+            styles.top,
+            { backgroundColor: dark, borderColor: bright },
+            hasPutBack && { paddingTop: putBackHeight },
+          ]}>
           <View style={styles.name}>
             <AppText
               variant="cardTitle"
@@ -504,13 +542,14 @@ export function BoxBack({
               {title}
             </AppText>
             <PlayButton title={title} onPress={onOpen} />
-            <IconButton icon="close" label="Put it back" onPress={onClose} />
           </View>
           {marks}
         </View>
         <ScrollView
           ref={scroller}
           keyboardShouldPersistTaps="handled"
+          // Pulled down at its top, the whole box comes along instead.
+          bounces={false}
           scrollEventThrottle={32}
           onScroll={({ nativeEvent }) => {
             offset.current = nativeEvent.contentOffset.y;

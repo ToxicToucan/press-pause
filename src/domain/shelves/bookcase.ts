@@ -377,6 +377,12 @@ export function nextPose(poses: readonly Pose[]): Pose {
 }
 /** What a box turns to next. */
 export const turned: Record<Pose, Pose> = { cover: 'spine', spine: 'lying', lying: 'cover' };
+/** So many steps on, or back when it is less than 0. */
+export function stepPose(pose: Pose, steps: number): Pose {
+  let now = pose;
+  for (let left = ((steps % 3) + 3) % 3; left > 0; left--) now = turned[now];
+  return now;
+}
 /** The names of the button. */
 export const posesOfShelf: Record<Pose, string> = { cover: 'Covers', spine: 'Spines', lying: 'Stacks' };
 

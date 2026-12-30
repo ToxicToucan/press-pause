@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/button';
 import { Check, checkArea } from '@/components/ui/check-row';
 import { useHeld, useLingering } from '@/components/touch/feel';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { SwipeRow, type SwipeButton } from '@/components/touch/swipe-row';
 import { StepList } from './step-list';
 import { useMore } from '@/components/ui/use-more';
 import { openRead } from './world-links';
@@ -58,7 +59,7 @@ type EntriesProps = {
 export function Entries({ entries, all, people, finished: doneName, byHand, said }: EntriesProps) {
   const styles = useStyles(makeStyles);
   const [showFinished, setShowFinished] = useState(false);
-  const { failed, toggle, toggleStep, orderSteps, count, remove, hold, menu } = useEntryActions(all);
+  const { failed, toggle, toggleStep, orderSteps, count, remove, swipes, hold, menu } = useEntryActions(all);
   // What was just ticked stays in its place long enough to be seen.
   const lingering = useLingering(all);
   const sorted = sortEntries(
@@ -84,6 +85,7 @@ export function Entries({ entries, all, people, finished: doneName, byHand, said
         onStep={toggleStep}
         onOrder={orderSteps}
         onRemoveStep={remove}
+        swipes={swipes}
         onHold={hold}
       />
     );
@@ -120,6 +122,7 @@ type SectionProps = Omit<EntriesProps, 'finished' | 'byHand'> & {
   /** The steps in another order, because of this one. */
   onOrder: (entry: Entry, order: string[], moved: Step) => void;
   onRemoveStep: (step: Step) => void;
+  swipes: (entry: Entry) => SwipeButton[];
   onHold: (entry: Entry) => void;
 };
 
@@ -135,6 +138,7 @@ function Section({
   onStep,
   onOrder,
   onRemoveStep,
+  swipes,
   onHold,
 }: SectionProps) {
   const styles = useStyles(makeStyles);
@@ -160,6 +164,7 @@ function Section({
           onStep={onStep}
           onOrder={(order, moved) => onOrder(entry, order, moved)}
           onRemoveStep={onRemoveStep}
+          swipes={swipes(entry)}
           onHold={() => onHold(entry)}
         />
       ))}
@@ -188,6 +193,8 @@ type RowProps = {
   onStep: (step: Step) => void;
   onOrder: (order: string[], moved: Step) => void;
   onRemoveStep: (step: Step) => void;
+  /** The buttons that a swipe to the left shows. */
+  swipes: SwipeButton[];
   onHold: () => void;
 };
 
@@ -204,6 +211,7 @@ export function EntryRow({
   gameTitle,
   said,
   names,
+  swipes,
   onHold,
   ...on
 }: RowProps) {
@@ -245,64 +253,69 @@ export function EntryRow({
   const isCode = entry.discoveryType === 'code';
   const open = () => openRead({ id: entry.gameId, entry: entry.id });
   const held = useHeld(onHold);
+  const canTick = entry.kind === 'todo' || canSolve(entry);
   return (
-    <Animated.View style={[styles.row, first && styles.first, held.style]}>
-      {entry.kind === 'todo' ? (
-        <Check done={done} label={`${doneWord(entry)}: ${words}`} onPress={onToggle} />
-      ) : (
-        // Only a to-do has a box to tick. The rest show which tab they are in.
-        <View style={styles.checkArea}>
-          <Glyph name={groupOf(entry) ?? 'notes'} color={colors.textMuted} />
+    <SwipeRow
+      right={canTick ? { label: done ? 'Open again' : doneWord(entry), onDo: onToggle } : undefined}
+      left={swipes}>
+      <Animated.View style={[styles.row, first && styles.first, held.style]}>
+        {entry.kind === 'todo' ? (
+          <Check done={done} label={`${doneWord(entry)}: ${words}`} onPress={onToggle} />
+        ) : (
+          // Only a to-do has a box to tick. The rest show which tab they are in.
+          <View style={styles.checkArea}>
+            <Glyph name={groupOf(entry) ?? 'notes'} color={colors.textMuted} />
+          </View>
+        )}
+        <View style={styles.entry}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={[words, amount !== null && `${amount} of them`, ...known, about]
+              .filter(Boolean)
+              .join('. ')}
+            accessibilityHint="Opens it to read, hear or change"
+            accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
+            onAccessibilityAction={onHold}
+            onPress={open}
+            onLongPress={held.hold}
+            style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
+            <AppText
+              // A code is easier to copy by eye when every sign is as wide as the next.
+              variant={isCode ? 'cardTitle' : 'body'}
+              accessibilityRole="text"
+              numberOfLines={4}
+              tone={done ? 'textMuted' : 'text'}
+              style={done && styles.done}>
+              {words}
+            </AppText>
+            {entry.details && (
+              <AppText variant="small" numberOfLines={2}>
+                {toWords(entry.details)}
+              </AppText>
+            )}
+            {known.map((fact, index) => (
+              <AppText key={index} variant="small" tone="text" numberOfLines={2}>
+                {fact}
+              </AppText>
+            ))}
+            {about !== '' && <AppText variant="small">{about}</AppText>}
+          </Pressable>
+          <EntryTools entry={entry} inRow {...{ onToggle, onCount, onStep, onOrder, onRemoveStep }} />
         </View>
-      )}
-      <View style={styles.entry}>
+        {amount !== null && <AppText style={styles.amount}>×{amount}</AppText>}
+        <RowSketch entry={entry} />
+        {/* Holding the row does the same, but nothing on it says so. */}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={[words, amount !== null && `${amount} of them`, ...known, about]
-            .filter(Boolean)
-            .join('. ')}
-          accessibilityHint="Opens it to read, hear or change"
-          accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
-          onAccessibilityAction={onHold}
-          onPress={open}
-          onLongPress={held.hold}
-          style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
-          <AppText
-            // A code is easier to copy by eye when every sign is as wide as the next.
-            variant={isCode ? 'cardTitle' : 'body'}
-            accessibilityRole="text"
-            numberOfLines={4}
-            tone={done ? 'textMuted' : 'text'}
-            style={done && styles.done}>
-            {words}
+          accessibilityLabel={`More actions for ${words}`}
+          onPress={onHold}
+          style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+          <AppText variant="control" tone="textMuted">
+            ...
           </AppText>
-          {entry.details && (
-            <AppText variant="small" numberOfLines={2}>
-              {toWords(entry.details)}
-            </AppText>
-          )}
-          {known.map((fact, index) => (
-            <AppText key={index} variant="small" tone="text" numberOfLines={2}>
-              {fact}
-            </AppText>
-          ))}
-          {about !== '' && <AppText variant="small">{about}</AppText>}
         </Pressable>
-        <EntryTools entry={entry} inRow {...{ onToggle, onCount, onStep, onOrder, onRemoveStep }} />
-      </View>
-      {amount !== null && <AppText style={styles.amount}>×{amount}</AppText>}
-      <RowSketch entry={entry} />
-      {/* Holding the row does the same, but nothing on it says so. */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`More actions for ${words}`}
-        onPress={onHold}
-        style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
-        <AppText variant="control" tone="textMuted">
-          ...
-        </AppText>
-      </Pressable>
-    </Animated.View>
+      </Animated.View>
+    </SwipeRow>
   );
 }
 

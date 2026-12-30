@@ -10,6 +10,7 @@ type Setting =
   | 'consoleJokes'
   | 'shelfSections'
   | 'shelfNames'
+  | 'shelfMatches'
   | 'coverPercent'
   | 'easyText'
   | 'buzz'
