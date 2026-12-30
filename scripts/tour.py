@@ -1807,7 +1807,19 @@ def small_helps():
     tap("Add steps")
     tap("Paste a list")
     shot("37-paste-question")
-    allow_paste("Added 3 steps")
+    try:
+        allow_paste("Added 3 steps")
+    except AssertionError:
+        if not find("Nothing to paste"):
+            raise
+        # Some simulators keep an empty clipboard, whatever is put into it. The rest needs the steps all the same.
+        print("NOT CHECKED: pasting a list, because the simulator's clipboard is empty")
+        for number, words in enumerate(("Low bell", "Middle bell", "High bell"), 1):
+            if number > 1:
+                tap("+ Step")
+            tap(f"Step {number}")
+            write(words, starts_empty=True)
+        hide_keyboard()
     shot("37-pasted-steps")
     tap("Save")
     time.sleep(1.5)
@@ -3204,6 +3216,17 @@ def bookcase():
         link("", "Search your journal")
         look_at_the_back("Lantern Hollow (sample)")
         shot("27-bookcase-back")
+        # The small print is at the end of the page, and the strip under it stays where it is.
+        ui("swipe", "--duration", 0.4, 200, 520, 200, 220)
+        time.sleep(1)
+        shot("27-bookcase-back-further")
+        tap("Quick note")
+        time.sleep(1)
+        shot("27-bookcase-back-note")
+        expect("Close the note")
+        ui("tap", 110, 45)  # Its middle is under the note, so the tap goes on the name of the game.
+        time.sleep(1)
+        assert not find("Close the note"), "a tap beside the note did not close it"
         put_it_back()
         assert not find("Put it back"), "it did not go back"
         expect("Search your journal")
@@ -3225,6 +3248,12 @@ def bookcase():
         with filmed("27-bookcase-lid"):
             ui("tap", *held)
             time.sleep(1.5)
+        # A tap on the game inside does not go to its page. Only Play does.
+        for aside in (0, 60):
+            ui("tap", held[0] + aside, held[1])
+            time.sleep(1.5)
+            assert find("Put it back") and find("Box of Lantern Hollow (sample)"), "a tap on the open box went into the game"
+            shot(f"27-bookcase-lid-{aside}")
         ui("swipe", "--duration", 0.5, *held, held[0] - 90, held[1] + 40)
         time.sleep(1)
         shot("27-bookcase-turned")
@@ -3592,7 +3621,7 @@ def website_as_a_guide():
 
 
 def console_boxes():
-    """A cardboard box, a cartridge's box, a jewel case, the case of a DVD and a small box, side by side, turned and opened. The journal is put back after."""
+    """A cardboard box, the case of a disk, two of discs and one of a system without a drawing of its own, side by side, turned and opened. The journal is put back after."""
     file = app_folder() / "Documents/SQLite/journal.db"
     kept = Path(tempfile.mkdtemp()) / "journal.db"
     simctl("terminate", bundle)
@@ -3600,10 +3629,10 @@ def console_boxes():
         db.backup(copy)
     systems = {
         "Tidewatch": ("Nintendo Entertainment System", 1988),
-        "Night Ferry": ("Sega Genesis", 1992),
-        "Copper Moon": ("PlayStation", 1998),
+        "Night Ferry": ("PlayStation 4", 2016),
+        "Copper Moon": ("Commodore 64", 1984),
         "Glass Orchard": ("PlayStation 2", 2003),
-        "Paper Harbor": ("Game Boy", 1991),
+        "Paper Harbor": ("Famicom Disk System", 1987),
     }
     with sqlite3.connect(file) as db:
         db.execute("UPDATE library_entries SET play_state = 'dropped'")
@@ -3646,6 +3675,15 @@ def console_boxes():
             ui("tap", *middle(expect("Back")))
             assert wait_for(f"Play {title}", 6), f"{title} is not on the stand"
             shot(f"29-{name}-stand")
+            if system in ("PlayStation 4", "Famicom Disk System"):
+                # The game goes in on the shelf. On the first of these, a cat flies off the screen then.
+                with filmed(f"29-{name}-goes-in"):
+                    tap(f"Play {title}")
+                    time.sleep(5)
+                ui("tap", *middle(expect("Back")))
+                assert wait_for(f"Play {title}", 6), f"{title} is not on the stand after"
+                time.sleep(2)
+                shot(f"29-{name}-after")
     finally:
         simctl("terminate", bundle)
         with sqlite3.connect(kept) as copy, sqlite3.connect(file) as db:
@@ -3946,7 +3984,7 @@ def lock():
     launch()
     expect_locked("45-locked-at-the-start")
     show_a_face()
-    expect("Open Lantern Hollow (sample)", 20)
+    expect("Play Lantern Hollow (sample)", 20)
 
     link("lock", "Lock with")
     tap("Lock with")
