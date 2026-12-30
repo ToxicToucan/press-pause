@@ -2,14 +2,7 @@
 
 import { router } from 'expo-router';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type ScrollViewInstance,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { describeDay } from '@/domain/basics/dates';
@@ -55,7 +48,7 @@ import { TabGlyph } from '@/components/tabs/tab-box';
 import { useUndo } from '@/components/ui/undo';
 import { BackAbout } from './back-about';
 import { BackGoals } from './back-goals';
-import type { BoxLooks } from './box';
+import { isWeb, type BoxLooks } from './box';
 import { ConsoleLogo } from './console-logo';
 import { QuickNote } from './quick-note';
 
@@ -75,6 +68,25 @@ function barsOf(title: string) {
     x += wide + 1 + (Math.floor(seed / 7) % 3);
   }
   return path;
+}
+
+const ditherDot = 4;
+/** One color turns into the one under it, in dots that get closer with each row. */
+function Dither({ color, width }: { color: string; width: number }) {
+  const across = Math.ceil(width / ditherDot);
+  let path = '';
+  for (let x = 0; x < across; x += 1)
+    for (let y = 0; y < 4; y += 1) {
+      const isDrawn = [x % 4 === 0, x % 2 === 1, x % 2 === 0, x % 4 !== 1][y];
+      if (isDrawn) path += `M${x} ${y}h1v1h-1z`;
+    }
+  return (
+    <View accessible={false} pointerEvents="none" style={styles.dither}>
+      <Svg width={across * ditherDot} height={4 * ditherDot} viewBox={`0 0 ${across} 4`}>
+        <Path d={path} fill={color} />
+      </Svg>
+    </View>
+  );
 }
 
 /** A picture from the game, stuck on a little crooked. */
@@ -211,8 +223,6 @@ export function BoxBack({
     [makeRoom],
   );
   const isWide = width >= twoColumns;
-  // Always in sight, except with large text, which needs the room for the story.
-  const isPinned = useWindowDimensions().fontScale <= 1.3;
   const ink = inkOn(paper, light, dark);
   const print = inkOn(dark, light);
   const accent = inkOn(paper, bright, light, dark);
@@ -423,9 +433,13 @@ export function BoxBack({
       )}
     </View>
   );
+  /** The end of the page, as black as the strip under it, so that the two become one. */
   const smallPrint = (
-    <View style={[styles.print, { backgroundColor: dark }]}>
-      <View style={styles.facts}>
+    <View>
+      <Dither color={dark} width={width} />
+      <View style={[styles.facts, { backgroundColor: dark }]}>
+        {/* Pulled further up than it goes, it is black there too. */}
+        {!isWeb && <View pointerEvents="none" style={[styles.under, { backgroundColor: dark }]} />}
         {facts.map(([name, value, about]) => (
           <View
             key={name}
@@ -455,13 +469,20 @@ export function BoxBack({
           </AppText>
         )}
       </View>
-      <View style={styles.maker}>
-        {joke && <ConsoleLogo joke={joke} colors={[paper, bright, light, dark]} height={isWide ? 42 : 34} />}
-        <View accessible={false} style={styles.bars}>
-          <Svg width={62} height={30} viewBox="0 0 62 30">
-            <Path d={barsOf(title)} fill="#141210" />
-          </Svg>
-        </View>
+    </View>
+  );
+  /** All that stays in sight, so the story gets the room. */
+  const strip = (
+    <View style={[styles.strip, { backgroundColor: dark }]}>
+      {joke ? (
+        <ConsoleLogo joke={joke} colors={[paper, bright, light, dark]} height={stripHeight} />
+      ) : (
+        <View />
+      )}
+      <View accessible={false} style={styles.bars}>
+        <Svg width={50} height={stripHeight - 8} viewBox="0 0 62 30" preserveAspectRatio="none">
+          <Path d={barsOf(title)} fill="#141210" />
+        </Svg>
       </View>
     </View>
   );
@@ -489,38 +510,40 @@ export function BoxBack({
           onScroll={({ nativeEvent }) => {
             offset.current = nativeEvent.contentOffset.y;
           }}
-          contentContainerStyle={[styles.read, room > 0 && { paddingBottom: room }]}>
+          contentContainerStyle={[styles.page, room > 0 && { paddingBottom: room }]}>
           <PageScroll value={scroll}>
-            {quote && (
-              <AppText numberOfLines={3} style={[styles.quote, { color: ink }]}>
-                {`“${toWords(quote.text)}”`}
-              </AppText>
-            )}
-            {isWide ? (
-              <View style={[styles.pair, styles.high]}>
-                <View style={[styles.half, styles.besides]}>
+            <View style={styles.read}>
+              {quote && (
+                <AppText numberOfLines={3} style={[styles.quote, { color: ink }]}>
+                  {`“${toWords(quote.text)}”`}
+                </AppText>
+              )}
+              {isWide ? (
+                <View style={[styles.pair, styles.high]}>
+                  <View style={[styles.half, styles.besides]}>
+                    {pictures}
+                    {blurb}
+                  </View>
+                  <View style={[styles.half, styles.column]}>
+                    {story}
+                    <QuickNote gameId={id} besides={quote?.id} />
+                    {settings}
+                  </View>
+                </View>
+              ) : (
+                <>
                   {pictures}
-                  {blurb}
-                </View>
-                <View style={[styles.half, styles.column]}>
+                  {!isStarted && blurb}
                   {story}
-                  <QuickNote gameId={id} besides={quote?.id} />
-                  {settings}
-                </View>
-              </View>
-            ) : (
-              <>
-                {pictures}
-                {!isStarted && blurb}
-                {story}
-                {isStarted && blurb}
-              </>
-            )}
+                  {isStarted && blurb}
+                </>
+              )}
+              <Problem text={problem} />
+            </View>
           </PageScroll>
-          {!isPinned && smallPrint}
-          <Problem text={problem} />
+          {smallPrint}
         </ScrollView>
-        {isPinned && smallPrint}
+        {strip}
         {isNoting && !isWide && (
           <>
             <Pressable
@@ -557,6 +580,7 @@ export function BoxBack({
 }
 
 const ribWidth = 22;
+const stripHeight = 24;
 const markSize = 30;
 
 const styles = StyleSheet.create({
@@ -581,6 +605,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 4,
   },
   words: { flex: 1 },
+  page: { flexGrow: 1 },
   read: { flexGrow: 1, gap: space.md, padding: 10, paddingTop: 12 },
   quote: { textAlign: 'center' },
   pair: { flexDirection: 'row', gap: 18 },
@@ -628,13 +653,33 @@ const styles = StyleSheet.create({
   mark: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   off: { width: markSize, height: markSize, alignItems: 'center', justifyContent: 'center', borderWidth },
   pressed: { opacity: 0.6 },
-  print: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 9 },
-  facts: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
+  strip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+  },
+  facts: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: 6,
+    paddingHorizontal: 10,
+    paddingTop: 4,
+    paddingBottom: 6,
+  },
+  under: { position: 'absolute', left: 0, right: 0, top: '100%', height: 600 },
   fact: { minWidth: '33%', paddingRight: space.sm },
+  dither: { height: 4 * ditherDot, overflow: 'hidden' },
   slogan: { width: '100%' },
-  maker: { alignItems: 'center', gap: 6 },
   sixth: { minWidth: '16%' },
-  bars: { backgroundColor: '#ffffff', padding: 5, borderWidth, borderColor: '#141210' },
+  bars: {
+    backgroundColor: '#ffffff',
+    paddingVertical: 3,
+    paddingHorizontal: 5,
+    borderWidth,
+    borderColor: '#141210',
+  },
   play: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center', borderWidth },
   level: { alignItems: 'center' },
 });
