@@ -128,7 +128,7 @@ it('puts Back in the strip while something is open on a main tab, and closes onl
 
   // A box on another bookcase: first the box goes back, then the bookcase.
   await fireEvent.press((await screen.findAllByRole('button', { name: /^Tidewatch/ })).at(-1)!);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Summary' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Flip it to the back of the box' }));
   await screen.findByRole('button', { name: 'Open Tidewatch' });
   await press();
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Open Tidewatch' })).toBeNull());
