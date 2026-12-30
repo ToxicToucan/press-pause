@@ -98,7 +98,10 @@ export function dictate(names: () => Promise<string[]>, { onStart, onWords, onEn
     }
     release();
   };
+  /** The last words can still come after a stop, and must not make it wait longer. */
+  let isStopping = false;
   const waitForWords = () => {
+    if (isStopping) return;
     clearTimeout(timer);
     timer = setTimeout(() => mine.stop(), longestSilence);
   };
@@ -107,6 +110,8 @@ export function dictate(names: () => Promise<string[]>, { onStart, onWords, onEn
     stop: () => {
       if (over) return;
       if (!started) return mine.cancel();
+      if (isStopping) return;
+      isStopping = true;
       clearTimeout(timer);
       timer = setTimeout(() => mine.cancel(), patience);
       microphone?.stop();

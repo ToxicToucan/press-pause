@@ -57,7 +57,6 @@ function connect(program: NonNullable<typeof desktop>): Microphone {
     resting = setTimeout(() => void program.ask('hearing_rest'), restAfterMs);
   };
   program.hear<Heard>('heard', (news) => {
-    console.error('T heard', news.is, news.id, id);
     if (news.id !== id) return;
     if (news.is === 'words') {
       if (news.text) tell('result', { isFinal: news.isFinal, results: [{ transcript: news.text }] });
@@ -80,23 +79,13 @@ function connect(program: NonNullable<typeof desktop>): Microphone {
     if (mine !== turn || !stream) return;
     const worker = new AudioWorkletNode(sound, 'hand-over', { numberOfOutputs: 0 });
     // One after another, so no word overtakes the one before.
-    let count = 0;
-    let done = 0;
     let sent: Promise<unknown> = Promise.resolve();
     worker.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
       const bytes = new Uint8Array(data.buffer);
-      const n = ++count;
-      sent = sent
-        .then(() => program.give('hearing_sound', String(started), bytes))
-        .catch((e) => console.error('T failed', n, String(e)))
-        .then(() => {
-          done = n;
-        });
+      sent = sent.then(() => program.give('hearing_sound', String(started), bytes)).catch(() => undefined);
     };
     sound.createMediaStreamSource(stream).connect(worker);
     stop = () => {
-      console.error('T stop', count, done);
-      setTimeout(() => console.error('T later', count, done), 3000);
       close();
       void sent.then(() => program.ask('hearing_stop', { id: started, atOnce: false }));
     };

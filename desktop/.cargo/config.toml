@@ -1,4 +1,8 @@
-# whisper.cpp would be made for the processor of the machine that builds it, and crash on an older one. This
-# way it needs AVX2, which PCs have since about 2013. hearing.rs looks before it starts.
+# How whisper.cpp is built. `build.rs` of whisper-rs hands these on to CMake.
 [env]
+# It would be made for the processor of the machine that builds it, and crash on an older one. This way it
+# needs AVX2, which PCs have since about 2013. hearing.rs looks before it starts.
 GGML_NATIVE = "OFF"
+# For Microsoft's compiler, the crate `cmake` leaves these out, and then it is seven times slower.
+CMAKE_C_FLAGS_RELEASE = "-O2 -DNDEBUG"
+CMAKE_CXX_FLAGS_RELEASE = "-O2 -DNDEBUG"
