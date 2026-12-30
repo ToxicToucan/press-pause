@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from
 import Svg, { Path } from 'react-native-svg';
 
 import { describeDay } from '@/domain/basics/dates';
-import { genres, playStates, type Game } from '@/domain/games/game';
+import { genres, playStates, type Game, type PlayState } from '@/domain/games/game';
 import { wordsOfGoing } from '@/domain/sessions/going';
 import { stateOf } from '@/domain/games/kinds';
 import { toWords } from '@/domain/writing/markdown';
@@ -43,32 +43,18 @@ import { PageScroll } from '@/components/page/page-scroll';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { SmallStars, Stars, useSayRating } from '@/components/library/stars';
 import { StatusBadge, useMarkChange } from '@/components/library/status-menu';
-import { goIcon, StatusTag, TagIcon } from '@/components/library/status-tag';
+import { goIcon, TagIcon } from '@/components/library/status-tag';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { useUndo } from '@/components/ui/undo';
 import { BackAbout } from './back-about';
 import { BackGoals } from './back-goals';
+import { BottomStrip } from './bottom-strip';
 import { isWeb, type BoxLooks } from './box';
-import { ConsoleLogo } from './console-logo';
 import { QuickNote } from './quick-note';
+import { Ribbon } from './ribbon';
 
 /** From here on the pictures stand beside the words. */
 const twoColumns = 640;
-/** From here on the play state fits beside its icon and the buttons. */
-const roomForState = 400;
-
-/** The same lines for the same title, only to look like the back of a box. */
-function barsOf(title: string) {
-  let seed = [...title].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 99_991, 7);
-  let path = '';
-  for (let x = 0; x < 62;) {
-    seed = (seed * 137 + 11) % 99_991;
-    const wide = 1 + (seed % 3);
-    path += `M${x} 0h${wide}v30h-${wide}z`;
-    x += wide + 1 + (Math.floor(seed / 7) % 3);
-  }
-  return path;
-}
 
 const ditherDot = 4;
 /** One color turns into the one under it, in dots that get closer with each row. */
@@ -89,14 +75,11 @@ function Dither({ color, width }: { color: string; width: number }) {
   );
 }
 
-/** A picture from the game, stuck on a little crooked. */
+/** A picture from the game, with a white edge as on a printed box. */
 function Shot({ code, words, at }: { code: string; words: string | null; at: number }) {
   const photo = usePhoto(code, 'small');
   return (
-    <View
-      accessible
-      accessibilityLabel={words ?? `Photo ${at + 1}`}
-      style={[styles.shot, { transform: [{ rotate: at % 2 ? '1.4deg' : '-1.6deg' }] }]}>
+    <View accessible accessibilityLabel={words ?? `Photo ${at + 1}`} style={styles.shot}>
       {photo && <CroppedPhoto photo={photo} />}
       {words && (
         <View style={styles.caption}>
@@ -105,6 +88,20 @@ function Shot({ code, words, at }: { code: string; words: string | null; at: num
           </AppText>
         </View>
       )}
+    </View>
+  );
+}
+
+type TileProps = { state: PlayState | 'favorite' | 'upNext'; isOn: boolean; color: string };
+
+/** As large as the buttons in its row. In its own color when it is on. */
+function Tile({ state, isOn, color }: TileProps) {
+  const theme = useTheme();
+  const { colors, status } = theme;
+  const own = isOn && state !== 'notStarted' ? status[state] : { fill: colors.surfaceRaised, ink: color };
+  return (
+    <View style={[styles.tile, keyUp(theme, keyDepth), { backgroundColor: own.fill }]}>
+      <TagIcon state={state} color={own.ink} size={22} />
     </View>
   );
 }
@@ -128,14 +125,8 @@ function Mark({ state, label, isOn, color, onPress }: MarkProps) {
       accessibilityShowsLargeContentViewer
       accessibilityLargeContentTitle={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.mark, pressed && styles.pressed]}>
-      {isOn ? (
-        <StatusTag state={state} size={markSize} />
-      ) : (
-        <View style={[styles.off, { borderColor: color }]}>
-          <TagIcon state={state} color={color} size={22} />
-        </View>
-      )}
+      style={({ pressed }) => pressed && styles.pressed}>
+      <Tile state={state} isOn={isOn} color={color} />
     </Pressable>
   );
 }
@@ -225,6 +216,7 @@ export function BoxBack({
   const isWide = width >= twoColumns;
   const ink = inkOn(paper, light, dark);
   const print = inkOn(dark, light);
+  const onBright = inkOn(bright, dark, light);
   const accent = inkOn(paper, bright, light, dark);
 
   const recap = sessions && entries && goings ? buildRecap(sessions, entries, [], goings) : null;
@@ -243,7 +235,10 @@ export function BoxBack({
       ? game.playState === 'beaten'
         ? 'How it ended'
         : 'What you did last'
-      : playStates[game.playState];
+      : // A wide back says the play state on top already.
+        isWide
+        ? 'Your goals'
+        : playStates[game.playState];
   const facts: [string, ReactNode, string?][] = [
     ...(game.platform
       ? [['System', shortPlatform(game.platform), game.platform] as [string, string, string]]
@@ -286,20 +281,29 @@ export function BoxBack({
   const art = (
     <View style={[styles.art, isWide && styles.wideArt]}>
       <View style={[styles.coverShot, isWide && styles.largeCover]}>
-        <Cover game={game} />
+        <Cover game={game} outline={bright} fills />
       </View>
       <View style={[styles.facts, { backgroundColor: dark, borderColor: bright }]}>
-        {facts.map(([name, value, whole]) => (
+        {facts.map(([name, value, whole], at) => (
           <View
             key={name}
             accessible
             accessibilityLabel={`${name}: ${whole ?? String(value)}`}
-            style={styles.fact}>
-            <AppText variant="small" style={{ color: print, opacity: 0.8 }}>
+            style={[
+              styles.fact,
+              // The first one is the band on top, as on a printed table.
+              at === 0
+                ? { backgroundColor: bright }
+                : { borderTopWidth: at > 1 ? 1 : 0, borderColor: bright },
+            ]}>
+            <AppText variant="small" style={{ color: at === 0 ? onBright : print }}>
               {name}
             </AppText>
             {typeof value === 'string' ? (
-              <AppText variant="small" numberOfLines={1} style={[styles.value, { color: print }]}>
+              <AppText
+                variant="small"
+                numberOfLines={1}
+                style={[styles.value, { color: at === 0 ? onBright : print }]}>
                 {value}
               </AppText>
             ) : (
@@ -319,9 +323,7 @@ export function BoxBack({
   );
   const story = (
     <View style={styles.story}>
-      <AppText variant="label" accessibilityRole="header" style={{ color: accent }}>
-        {heading}
-      </AppText>
+      <Ribbon words={heading} color={accent} />
       {next && !isGoal && (
         <View accessible accessibilityLabel={`Where you were going: ${next}`} style={styles.line}>
           <TabGlyph name="forward" color={accent} />
@@ -366,36 +368,40 @@ export function BoxBack({
       )}
       {recap && !did && !next && !about && (
         <AppText style={{ color: ink }}>
-          Write down what you did and where you are going next, and it shows here.
+          Your story starts here. Write down what you did, and it gets printed on this box.
         </AppText>
       )}
       {inside !== '' && (
         <AppText variant="small" style={{ color: ink }}>
-          {inside}
+          {`Inside: ${inside}`}
         </AppText>
       )}
     </View>
   );
   /** How far along it is, and the lists it can be on. Its icon changes the first. */
   const marks = (
-    <View style={styles.marks}>
-      {/* On a narrow back the icon says it alone, because one letter and dots say nothing. */}
-      <AppText numberOfLines={1} style={[styles.words, { color: accent }]}>
-        {width >= roomForState ? stateOf(game) : ''}
-      </AppText>
-      <StatusBadge game={game} />
+    <View style={[styles.marks, isWide && styles.wideMarks]}>
+      {/* On a narrow back the icon says it alone, so the six fill the row evenly. */}
+      {isWide && (
+        <AppText numberOfLines={1} style={[styles.words, { color: print }]}>
+          {stateOf(game)}
+        </AppText>
+      )}
+      <StatusBadge game={game}>
+        <Tile state={game.playState} isOn color={print} />
+      </StatusBadge>
       <Mark
         state="favorite"
         label="Favorite"
         isOn={game.favorite}
-        color={ink}
+        color={print}
         onPress={() => save(() => toggleFavorite(game))}
       />
       <Mark
         state="upNext"
         label="Up next"
         isOn={game.queuePosition !== null}
-        color={ink}
+        color={print}
         onPress={() => save(() => toggleQueued(game))}
       />
       {!isWide && <IconButton icon="notes" label="Quick note" onPress={() => setIsNoting(true)} />}
@@ -465,38 +471,25 @@ export function BoxBack({
       </View>
     </View>
   );
-  /** All that stays in sight, so the story gets the room. */
-  const strip = (
-    <View style={[styles.strip, { backgroundColor: dark }]}>
-      {joke ? (
-        <ConsoleLogo joke={joke} colors={[paper, bright, light, dark]} height={stripHeight} />
-      ) : (
-        <View />
-      )}
-      <View accessible={false} style={styles.bars}>
-        <Svg width={50} height={stripHeight - 8} viewBox="0 0 62 30" preserveAspectRatio="none">
-          <Path d={barsOf(title)} fill="#141210" />
-        </Svg>
-      </View>
-    </View>
-  );
   return (
     <View
       onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
       style={[styles.back, { backgroundColor: dark }]}>
       <View style={[styles.sheet, { backgroundColor: paper }]}>
         <View style={[styles.top, { backgroundColor: dark, borderColor: bright }]}>
-          <AppText
-            variant="cardTitle"
-            numberOfLines={2}
-            maxFontSizeMultiplier={1.4}
-            style={[styles.words, { color: print }]}>
-            {title}
-          </AppText>
-          <PlayButton title={title} onPress={onOpen} />
-          <IconButton icon="close" label="Put it back" onPress={onClose} />
+          <View style={styles.name}>
+            <AppText
+              variant="cardTitle"
+              numberOfLines={2}
+              maxFontSizeMultiplier={1.4}
+              style={[styles.words, { color: print }]}>
+              {title}
+            </AppText>
+            <PlayButton title={title} onPress={onOpen} />
+            <IconButton icon="close" label="Put it back" onPress={onClose} />
+          </View>
+          {marks}
         </View>
-        {marks}
         <ScrollView
           ref={scroller}
           keyboardShouldPersistTaps="handled"
@@ -508,7 +501,7 @@ export function BoxBack({
           <PageScroll value={scroll}>
             <View style={styles.read}>
               {quote && (
-                <AppText numberOfLines={3} style={[styles.quote, { color: ink }]}>
+                <AppText variant="label" numberOfLines={3} style={[styles.quote, { color: ink }]}>
                   {`“${toWords(quote.text)}”`}
                 </AppText>
               )}
@@ -539,7 +532,7 @@ export function BoxBack({
           </PageScroll>
           {smallPrint}
         </ScrollView>
-        {strip}
+        <BottomStrip game={game} joke={joke} colors={[paper, bright, light, dark]} />
         {isNoting && !isWide && (
           <>
             <Pressable
@@ -576,8 +569,8 @@ export function BoxBack({
 }
 
 const ribWidth = 22;
-const stripHeight = 24;
-const markSize = 30;
+/** From the sides of the page to everything on it. */
+const edge = 10;
 
 const styles = StyleSheet.create({
   back: { flex: 1, flexDirection: 'row', padding: 5, overflow: 'hidden' },
@@ -590,31 +583,22 @@ const styles = StyleSheet.create({
     paddingLeft: 14,
     transform: [{ rotate: '90deg' }],
   },
-  top: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    paddingLeft: 10,
-    paddingRight: 6,
-    paddingTop: 4,
-    paddingBottom: 9,
-    borderBottomWidth: 4,
-  },
+  top: { gap: 10, paddingHorizontal: edge, paddingTop: 6, paddingBottom: 12, borderBottomWidth: 4 },
+  name: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   words: { flex: 1 },
   page: { flexGrow: 1 },
-  read: { flexGrow: 1, gap: space.md, padding: 10, paddingTop: 12 },
+  read: { flexGrow: 1, gap: space.md, padding: edge, paddingTop: 12 },
   quote: { textAlign: 'center' },
   pair: { flexDirection: 'row', gap: 18 },
   high: { flexGrow: 1, alignItems: 'flex-start' },
   half: { flex: 1, minWidth: 0 },
-  art: { flexDirection: 'row', alignItems: 'stretch', gap: space.md, paddingRight: 3 },
+  art: { flexDirection: 'row', alignItems: 'stretch', gap: space.md },
   wideArt: { gap: 18 },
-  shots: { flexDirection: 'row', justifyContent: 'center', gap: 10, height: 150, paddingHorizontal: 4 },
+  shots: { flexDirection: 'row', justifyContent: 'center', gap: space.md, height: 150 },
   shot: {
     flex: 1,
     borderWidth: 3,
     borderColor: '#f4efe2',
-    boxShadow: '3px 3px 0 rgba(0, 0, 0, 0.4)',
     overflow: 'hidden',
   },
   caption: {
@@ -625,8 +609,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.7)',
     paddingHorizontal: 5,
   },
-  largeCover: { width: 185 },
-  coverShot: { width: 118, alignSelf: 'center', boxShadow: '3px 3px 0 rgba(0, 0, 0, 0.4)' },
+  largeCover: { width: 185, minHeight: 248 },
+  // As high as the facts beside it, however many there are.
+  coverShot: { width: 126, minHeight: 168 },
   story: { gap: 5 },
   besides: { gap: 16 },
   column: { gap: 12, alignSelf: 'stretch', justifyContent: 'space-between' },
@@ -634,47 +619,26 @@ const styles = StyleSheet.create({
   rate: { borderWidth, justifyContent: 'center' },
   button: { flexGrow: 1, flexBasis: 82 },
   // Under the title, clear of the keys.
-  over: { position: 'absolute', left: space.sm, right: space.sm, top: 62 },
+  over: { position: 'absolute', left: space.sm, right: space.sm, top: 122 },
   line: { flexDirection: 'row', gap: space.sm },
-  marks: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingLeft: 10,
-    paddingRight: 6,
-    paddingTop: 8,
-  },
-  mark: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  off: { width: markSize, height: markSize, alignItems: 'center', justifyContent: 'center', borderWidth },
+  marks: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  wideMarks: { gap: space.sm },
+  tile: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderWidth },
   pressed: { opacity: 0.6 },
-  strip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-  },
-  facts: {
-    flex: 1,
-    minWidth: 0,
-    borderWidth,
-    paddingHorizontal: space.sm,
-    paddingVertical: 6,
-    gap: 2,
-    justifyContent: 'space-evenly',
-  },
-  fact: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  value: { flexShrink: 1, textAlign: 'right' },
   end: { paddingHorizontal: 10, paddingTop: 4, paddingBottom: 6 },
   under: { position: 'absolute', left: 0, right: 0, top: '100%', height: 600 },
   dither: { height: 4 * ditherDot, overflow: 'hidden' },
-  bars: {
-    backgroundColor: '#ffffff',
-    paddingVertical: 3,
-    paddingHorizontal: 5,
-    borderWidth,
-    borderColor: '#141210',
+  facts: { flex: 1, minWidth: 0, borderWidth },
+  fact: {
+    flexGrow: 1,
+    minHeight: 23,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+    paddingHorizontal: space.sm,
   },
+  value: { flexShrink: 1, textAlign: 'right' },
   play: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center', borderWidth },
   level: { alignItems: 'center' },
 });

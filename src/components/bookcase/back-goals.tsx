@@ -71,14 +71,16 @@ export function BackGoals({ gameId, entries, besides, room, ink, children }: Pro
       ))}
       {typed === null ? (
         <View style={styles.add}>
-          <Button
-            label="+ Goal"
-            accessibilityLabel="Add a goal"
-            kind="quiet"
-            small
-            onPress={() => setTyped('')}
-          />
-          {children}
+          <View style={styles.half}>
+            <Button
+              label="+ Goal"
+              accessibilityLabel="Add a goal"
+              kind="quiet"
+              small
+              onPress={() => setTyped('')}
+            />
+          </View>
+          {children && <View style={styles.half}>{children}</View>}
         </View>
       ) : (
         <Field
@@ -108,5 +110,6 @@ const styles = StyleSheet.create({
   all: { gap: 5 },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   words: { flex: 1 },
-  add: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  add: { flexDirection: 'row', gap: space.md },
+  half: { flex: 1 },
 });

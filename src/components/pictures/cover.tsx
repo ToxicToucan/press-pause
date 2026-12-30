@@ -35,10 +35,13 @@ export function CoverScene({ game }: { game: CoverOwner }) {
 export function Cover({
   game,
   outline,
+  fills,
 }: {
   game: CoverOwner;
   /** A border color in place of the usual one. */
   outline?: string;
+  /** As high as its parent, for one that stands beside something that can grow. */
+  fills?: boolean;
 }) {
   const theme = useTheme();
   const photo = usePhoto(game.cover, 'small');
@@ -48,7 +51,7 @@ export function Cover({
       accessible={false}
       style={{
         width: '100%',
-        aspectRatio: coverWidth / coverHeight,
+        ...(fills ? { flex: 1 } : { aspectRatio: coverWidth / coverHeight }),
         borderWidth,
         ...(outline ? { borderColor: outline } : edges(theme, 'sunken', colors.line)),
         overflow: 'hidden',

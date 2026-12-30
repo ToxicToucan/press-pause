@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { Ribbon } from './ribbon';
 
 type Props = {
   text: string;
@@ -17,10 +18,8 @@ type Props = {
 export function BackAbout({ text, lines, accent, ink }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   return (
-    <View>
-      <AppText variant="label" accessibilityRole="header" style={{ color: accent }}>
-        What it’s about
-      </AppText>
+    <View style={{ gap: 5 }}>
+      <Ribbon words="What it’s about" color={accent} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={text}
