@@ -2,7 +2,14 @@
 
 import { router } from 'expo-router';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { describeDay } from '@/domain/basics/dates';
@@ -205,6 +212,8 @@ export function BoxBack({
   const { problem, run } = useSave();
   const [height, setHeight] = useState(0);
   const [isNoting, setIsNoting] = useState(false);
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const { fontScale } = useWindowDimensions();
   const { colors } = useTheme();
   const { room, makeRoom } = useKeyRoom();
   const scroller = useRef<ScrollViewInstance>(null);
@@ -321,13 +330,15 @@ export function BoxBack({
       ))}
     </View>
   );
-  const story = (
+  /** Narrow, the description is a box under the cover. Opened, or with large text, it takes the whole width. */
+  const isBoxed = !isWide && Boolean(about) && !isAboutOpen && fontScale <= roomyScale;
+  const goals = (
     <View style={styles.story}>
-      <Ribbon words={heading} color={accent} />
+      <Ribbon words={isBoxed ? 'Your goals' : heading} color={accent} />
       {next && !isGoal && (
         <View accessible accessibilityLabel={`Where you were going: ${next}`} style={styles.line}>
           <TabGlyph name="forward" color={accent} />
-          <AppText numberOfLines={isWide ? 6 : 4} style={[styles.words, { color: ink }]}>
+          <AppText numberOfLines={isWide || isBoxed ? 6 : 4} style={[styles.words, { color: ink }]}>
             {next}
           </AppText>
         </View>
@@ -338,6 +349,7 @@ export function BoxBack({
           entries={entries}
           besides={isGoal ? undefined : going?.todo?.id}
           room={isWide ? 5 : 3}
+          isNarrow={isBoxed}
           ink={ink}>
           {photos && shots.length === 0 && (
             <Button
@@ -350,6 +362,10 @@ export function BoxBack({
           )}
         </BackGoals>
       )}
+    </View>
+  );
+  const rest = (
+    <View style={styles.story}>
       {game.overall !== null && !game.hidesProgress && game.overall < 100 && (
         <View accessible accessibilityLabel={`${game.overall}% done`} style={[styles.line, styles.level]}>
           <View style={styles.words}>
@@ -442,20 +458,17 @@ export function BoxBack({
   ]
     .filter(Boolean)
     .join(' · ');
-  /** Before a game is started it is what the back is for. Later the player's own story comes first. */
-  const isStarted = Boolean(did || next);
-  const blurb = (about || makers) !== '' && about !== undefined && (
-    <View style={styles.story}>
-      {about !== '' && (
-        <BackAbout text={about} lines={isWide || !isStarted ? 6 : 3} accent={accent} ink={ink} />
-      )}
-      {makers !== '' && (
-        <AppText variant="small" style={{ color: ink }}>
-          {makers}
-        </AppText>
-      )}
-    </View>
-  );
+  const words = about ? (
+    <BackAbout
+      text={about}
+      lines={isWide ? 6 : isBoxed ? 11 : 3}
+      isOpen={isAboutOpen}
+      onToggle={() => setIsAboutOpen(!isAboutOpen)}
+      frame={isBoxed ? { back: dark, line: bright, head: onBright } : undefined}
+      accent={accent}
+      ink={isBoxed ? print : ink}
+    />
+  ) : null;
   /** The end of the page, as black as the strip under it, so that the two become one. */
   const smallPrint = (
     <View>
@@ -463,6 +476,11 @@ export function BoxBack({
       <View style={[styles.end, { backgroundColor: dark }]}>
         {/* Pulled further up than it goes, it is black there too. */}
         {!isWeb && <View pointerEvents="none" style={[styles.under, { backgroundColor: dark }]} />}
+        {makers !== '' && !isWide && (
+          <AppText variant="small" style={{ color: print }}>
+            {makers}
+          </AppText>
+        )}
         {joke && (
           <AppText variant="small" numberOfLines={2} style={{ color: print }}>
             {joke.gag}
@@ -509,11 +527,19 @@ export function BoxBack({
                 <View style={[styles.pair, styles.high]}>
                   <View style={[styles.half, styles.besides]}>
                     {art}
+                    {words}
+                    {makers !== '' && about !== undefined && (
+                      <AppText variant="small" style={{ color: ink }}>
+                        {makers}
+                      </AppText>
+                    )}
                     {pictures}
-                    {blurb}
                   </View>
                   <View style={[styles.half, styles.column]}>
-                    {story}
+                    <View style={styles.story}>
+                      {goals}
+                      {rest}
+                    </View>
                     <QuickNote gameId={id} besides={quote?.id} />
                     {settings}
                   </View>
@@ -521,10 +547,13 @@ export function BoxBack({
               ) : (
                 <>
                   {art}
-                  {!isStarted && blurb}
-                  {story}
+                  {/* The goals are as wide as the facts above them, and the description as the cover. */}
+                  <View style={isBoxed ? styles.split : styles.stack}>
+                    {words && <View style={isBoxed && styles.underCover}>{words}</View>}
+                    <View style={isBoxed && styles.half}>{goals}</View>
+                  </View>
+                  {rest}
                   {pictures}
-                  {isStarted && blurb}
                 </>
               )}
               <Problem text={problem} />
@@ -569,6 +598,10 @@ export function BoxBack({
 }
 
 const ribWidth = 22;
+/** How wide the cover is on a narrow back, and the description under it. */
+const coverSize = 126;
+/** With larger text than this the description needs more than the width of the cover. */
+const roomyScale = 1.3;
 /** From the sides of the page to everything on it. */
 const edge = 10;
 
@@ -590,6 +623,9 @@ const styles = StyleSheet.create({
   read: { flexGrow: 1, gap: space.md, padding: edge, paddingTop: 12 },
   quote: { textAlign: 'center' },
   pair: { flexDirection: 'row', gap: 18 },
+  underCover: { width: coverSize },
+  stack: { gap: space.md },
+  split: { flexDirection: 'row', gap: space.md },
   high: { flexGrow: 1, alignItems: 'flex-start' },
   half: { flex: 1, minWidth: 0 },
   art: { flexDirection: 'row', alignItems: 'stretch', gap: space.md },
@@ -611,7 +647,7 @@ const styles = StyleSheet.create({
   },
   largeCover: { width: 185, minHeight: 248 },
   // As high as the facts beside it, however many there are.
-  coverShot: { width: 126, minHeight: 168 },
+  coverShot: { width: coverSize, minHeight: 168 },
   story: { gap: 5 },
   besides: { gap: 16 },
   column: { gap: 12, alignSelf: 'stretch', justifyContent: 'space-between' },

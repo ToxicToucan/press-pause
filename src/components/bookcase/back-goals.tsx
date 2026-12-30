@@ -25,12 +25,14 @@ type Props = {
   /** How many other to-dos there is room for. */
   room: number;
   ink: string;
+  /** For half a page: smaller words, closer to their box, on as many lines as they need. */
+  isNarrow?: boolean;
   /** Another button beside the one that adds a goal. */
   children?: ReactNode;
 };
 
 /** On the back of a box: the goals and then other to-dos, to tick, and a way to add a goal. */
-export function BackGoals({ gameId, entries, besides, room, ink, children }: Props) {
+export function BackGoals({ gameId, entries, besides, room, ink, isNarrow, children }: Props) {
   const { entries: journal } = useJournal();
   const { failed, toggle, hold, menu } = useEntryActions(entries);
   const { saving, problem, run, clearProblem } = useSave();
@@ -58,13 +60,19 @@ export function BackGoals({ gameId, entries, besides, room, ink, children }: Pro
       {menu}
       {[...goals, ...next].map((todo) => (
         <View key={todo.id} style={styles.line}>
-          <Check
-            done={Boolean(todo.doneAt)}
-            label={toWords(todo.text)}
-            onPress={() => void toggle(todo)}
-            onHold={() => hold(todo)}
-          />
-          <AppText accessible={false} numberOfLines={2} style={[styles.words, { color: ink }]}>
+          <View style={isNarrow && styles.close}>
+            <Check
+              done={Boolean(todo.doneAt)}
+              label={toWords(todo.text)}
+              onPress={() => void toggle(todo)}
+              onHold={() => hold(todo)}
+            />
+          </View>
+          <AppText
+            accessible={false}
+            variant={isNarrow ? 'small' : undefined}
+            numberOfLines={isNarrow ? 4 : 2}
+            style={[styles.words, { color: ink }]}>
             {toWords(todo.text)}
           </AppText>
         </View>
@@ -112,4 +120,6 @@ const styles = StyleSheet.create({
   words: { flex: 1 },
   add: { flexDirection: 'row', gap: space.md },
   half: { flex: 1 },
+  // The room to tap stays, under the words.
+  close: { marginRight: -20 },
 });
