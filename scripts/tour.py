@@ -3204,6 +3204,14 @@ def bookcase():
         link("", "Search your journal")
         look_at_the_back("Lantern Hollow (sample)")
         shot("27-bookcase-back")
+        # The small print is at the end of the page, and the strip under it stays where it is.
+        ui("swipe", "--duration", 0.4, 200, 520, 200, 220)
+        time.sleep(1)
+        shot("27-bookcase-back-further")
+        tap("Quick note")
+        time.sleep(1)
+        shot("27-bookcase-back-note")
+        tap("Close the note")
         put_it_back()
         assert not find("Put it back"), "it did not go back"
         expect("Search your journal")
@@ -3225,6 +3233,12 @@ def bookcase():
         with filmed("27-bookcase-lid"):
             ui("tap", *held)
             time.sleep(1.5)
+        # A tap on the game inside does not go to its page. Only Play does.
+        for aside in (0, 60):
+            ui("tap", held[0] + aside, held[1])
+            time.sleep(1.5)
+            assert find("Put it back") and find("Box of Lantern Hollow (sample)"), "a tap on the open box went into the game"
+            shot(f"27-bookcase-lid-{aside}")
         ui("swipe", "--duration", 0.5, *held, held[0] - 90, held[1] + 40)
         time.sleep(1)
         shot("27-bookcase-turned")
