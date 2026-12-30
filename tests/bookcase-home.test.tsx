@@ -150,8 +150,16 @@ it('holds up the box of a game with a tap: it turns, opens and shuts, and goes b
   await fireEvent(held, 'responderRelease', { nativeEvent: { pageX: 340, pageY: 600 } });
   expect(held).not.toBeExpanded();
   const middle = { x: 375, y: 670 };
+  const disc = { x: 480, y: 670 };
   await tapHeld(middle.x, middle.y);
   expect(screen.getByRole('button', { name: 'Box of Tidewatch' })).toBeExpanded();
+  // One on the disc shuts it too, and doesn't play the game.
+  await settle();
+  await tapHeld(disc.x, disc.y);
+  expect(screen.getByRole('button', { name: 'Box of Tidewatch' })).not.toBeExpanded();
+  await settle();
+  expect(app.getPathname()).toBe('/');
+  await tapHeld(middle.x, middle.y);
   await act(async () => screen.getByTestId('held-up').props.onAccessibilityTap());
   expect(screen.getByRole('button', { name: 'Box of Tidewatch' })).not.toBeExpanded();
   // The one beside it on the shelf.

@@ -67,7 +67,8 @@ type Props = {
 
 /**
  * What can be done with a box that is held up. A finger only turns it, however far it goes, and it stays like that. A tap
- * opens or shuts it, and one on the disc or cartridge plays it. Everything has a button too.
+ * opens or shuts it, on the disc or cartridge too: that one was too easy to hit when it still played the
+ * game. Two quick ones play it. Everything has a button too.
  */
 export function HeldUpControls({
   game,
@@ -141,7 +142,7 @@ export function HeldUpControls({
     });
   };
   /** What is at a point of the window. */
-  const under = ({ x, y }: Point): 'thing' | 'booklet' | 'box' | null => {
+  const under = ({ x, y }: Point): 'booklet' | 'box' | null => {
     const { box, lid, large, middle } = held();
     const at = { x: (x - middle.x) / large, y: (y - middle.y) / large };
     const isIn = (seen: ReturnType<typeof roomSeen>, more = 0) =>
@@ -150,7 +151,6 @@ export function HeldUpControls({
       at.y > seen.top - more &&
       at.y < seen.bottom + more;
     const front = sideMatrix(box, 'front', size);
-    if (lid && isIn(roomSeen(front, size.width * 0.8, size.height * 0.6))) return 'thing';
     if (lid && hasManual && isIn(bookletSeen(box))) return 'booklet';
     const pieces = [
       roomSeen(front, size.width, size.height),
@@ -168,8 +168,7 @@ export function HeldUpControls({
     const what = under(at);
     if (what === null) return on.onClose();
     tapped.current = { ...at, time: now };
-    if (what === 'thing') on.onPlay();
-    else if (what === 'booklet') takeBooklet();
+    if (what === 'booklet') takeBooklet();
     else lift();
   };
   const touch = {
