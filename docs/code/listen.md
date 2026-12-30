@@ -18,6 +18,8 @@ Expo runs the async calls of all modules one after another, so a slow answer fro
 
 Phonon runs in `modules/phonon`, on Apple's Core ML and a finished library from its makers (`pods/PhononCore.podspec`). It needs iOS 18 and hides below that. It reads text by itself, so nothing is spelled out for it. After the download it unpacks and compiles once, and `installed.json` lists every file with its size, because iOS may clear some of the cache. Only the 31M size may be used in an app that is sold. After a new version run `scripts/phonon-licenses.py`.
 
+The Windows app has Phonon too, with the same eight speakers, through the makers' own Rust library (`desktop/app/src/voice.rs`). It takes other files, under `pc` in `voice-packs.json`. It uses at most half of the processor, because a game may run beside it. Kokoro would need a second engine, and the speakers of Pocket come in a form that library can't read, so neither is on the PC. A PC may also have voices that send the text away. `speaker` in `narrator.ts` never lets one of those step in.
+
 ## Kokoro and Pocket
 
 Kokoro and Pocket run in `modules/more-voices`, on Core ML and iOS 18, each behind the protocol `OpenVoice`. So a phone with iOS 16 or 17 has only its own voice. Their code comes from kokoro-coreml and FluidAudio through `pods/KokoroVoice.podspec` and `pods/PocketVoice.podspec`, which take only the parts that run a voice.

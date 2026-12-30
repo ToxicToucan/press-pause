@@ -36,11 +36,18 @@ pub enum Why {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "is", rename_all = "camelCase")]
 pub enum Phase {
-    Playing { since: Time },
+    Playing {
+        since: Time,
+    },
     /// `since` is when playing really ended, which is before the wait.
-    Paused { since: Time, why: Why },
+    Paused {
+        since: Time,
+        why: Why,
+    },
     /// The player paused it, so only the player starts it again.
-    Held { since: Time },
+    Held {
+        since: Time,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,7 +61,10 @@ pub struct Rules {
 
 impl Default for Rules {
     fn default() -> Self {
-        Rules { wait: 60, looks: true }
+        Rules {
+            wait: 60,
+            looks: true,
+        }
     }
 }
 
@@ -79,8 +89,18 @@ pub struct Timer {
 impl Timer {
     /// `starts` is false for players who want to tap Start session themselves.
     pub fn new(now: Time, starts: bool) -> Self {
-        let phase = if starts { Phase::Playing { since: now } } else { Phase::Held { since: now } };
-        Timer { phase, asked: now, sign: now, touched: now, was_in_front: now }
+        let phase = if starts {
+            Phase::Playing { since: now }
+        } else {
+            Phase::Held { since: now }
+        };
+        Timer {
+            phase,
+            asked: now,
+            sign: now,
+            touched: now,
+            was_in_front: now,
+        }
     }
 
     /// Whether it is worth looking at the picture now.
@@ -111,7 +131,10 @@ impl Timer {
             }
         } else if gap > ASLEEP {
             if let Phase::Playing { since } = self.phase {
-                self.phase = Phase::Paused { since: before.max(since), why: Why::Asleep };
+                self.phase = Phase::Paused {
+                    since: before.max(since),
+                    why: Why::Asleep,
+                };
             }
         }
 
@@ -138,7 +161,10 @@ impl Timer {
                 } else {
                     Why::Still
                 };
-                self.phase = Phase::Paused { since: self.sign.max(since), why };
+                self.phase = Phase::Paused {
+                    since: self.sign.max(since),
+                    why,
+                };
             }
             // Only a touch starts it again. A picture that moves can be the menu.
             Phase::Paused { .. } if signs.hands => self.phase = Phase::Playing { since: now },
@@ -174,10 +200,26 @@ impl Timer {
 mod tests {
     use super::*;
 
-    const PLAYS: Signs = Signs { in_front: true, hands: true, moving: false };
-    const STILL: Signs = Signs { in_front: true, hands: false, moving: false };
-    const SCENE: Signs = Signs { in_front: true, hands: false, moving: true };
-    const AWAY: Signs = Signs { in_front: false, hands: false, moving: false };
+    const PLAYS: Signs = Signs {
+        in_front: true,
+        hands: true,
+        moving: false,
+    };
+    const STILL: Signs = Signs {
+        in_front: true,
+        hands: false,
+        moving: false,
+    };
+    const SCENE: Signs = Signs {
+        in_front: true,
+        hands: false,
+        moving: true,
+    };
+    const AWAY: Signs = Signs {
+        in_front: false,
+        hands: false,
+        moving: false,
+    };
 
     struct Try {
         timer: Timer,
@@ -187,7 +229,11 @@ mod tests {
 
     impl Try {
         fn new() -> Self {
-            Try { timer: Timer::new(0, true), now: 0, rules: Rules::default() }
+            Try {
+                timer: Timer::new(0, true),
+                now: 0,
+                rules: Rules::default(),
+            }
         }
         fn pass(&mut self, seconds: Time, signs: Signs) -> &mut Self {
             for _ in 0..seconds {
@@ -207,7 +253,13 @@ mod tests {
         game.pass(100, PLAYS).pass(59, STILL);
         assert!(game.is_playing());
         game.pass(1, STILL);
-        assert_eq!(game.timer.phase, Phase::Paused { since: 100_000, why: Why::Still });
+        assert_eq!(
+            game.timer.phase,
+            Phase::Paused {
+                since: 100_000,
+                why: Why::Still
+            }
+        );
     }
 
     #[test]
@@ -223,7 +275,13 @@ mod tests {
         game.pass(10, PLAYS).pass(600, SCENE);
         assert_eq!(game.timer.phase, Phase::Playing { since: 0 });
         game.pass(60, STILL);
-        assert_eq!(game.timer.phase, Phase::Paused { since: 610_000, why: Why::Still });
+        assert_eq!(
+            game.timer.phase,
+            Phase::Paused {
+                since: 610_000,
+                why: Why::Still
+            }
+        );
     }
 
     #[test]
@@ -246,7 +304,9 @@ mod tests {
     fn a_demo_that_runs_all_night_does_not_count_all_night() {
         let mut game = Try::new();
         game.pass(10, PLAYS).pass(8 * 3600, SCENE);
-        let Phase::Paused { since, why } = game.timer.phase else { panic!("still on") };
+        let Phase::Paused { since, why } = game.timer.phase else {
+            panic!("still on")
+        };
         assert_eq!(why, Why::Long);
         assert!((44 * MINUTE..=46 * MINUTE).contains(&since), "{since}");
     }
@@ -257,7 +317,13 @@ mod tests {
         game.pass(10, PLAYS).pass(30, AWAY).pass(1, PLAYS);
         assert_eq!(game.timer.phase, Phase::Playing { since: 0 });
         game.pass(60, AWAY);
-        assert_eq!(game.timer.phase, Phase::Paused { since: 41_000, why: Why::Away });
+        assert_eq!(
+            game.timer.phase,
+            Phase::Paused {
+                since: 41_000,
+                why: Why::Away
+            }
+        );
     }
 
     #[test]
@@ -276,7 +342,13 @@ mod tests {
         game.pass(10, PLAYS);
         game.now += 8 * 3600 * SECOND;
         game.timer.tick(game.now, game.rules, STILL);
-        assert_eq!(game.timer.phase, Phase::Paused { since: 10_000, why: Why::Asleep });
+        assert_eq!(
+            game.timer.phase,
+            Phase::Paused {
+                since: 10_000,
+                why: Why::Asleep
+            }
+        );
         game.pass(1, PLAYS);
         assert_eq!(game.timer.phase, Phase::Playing { since: game.now });
     }

@@ -88,14 +88,14 @@ const inAndroidWords = (line: string): string[] => {
   return said === null ? [] : [said];
 };
 
-/** The same for a PC, which has no lock, album, camera or microphone here, and a timer that watches games. */
+/** The same for a PC, which has no album or camera here, and a timer that watches games. */
 const privacyOnPc: typeof privacy = [
   {
     title: 'Your journal',
     lines: [
       'Everything you write, every photo and every hour stays on this PC, in one file under your own Windows account, unless you send it somewhere or turn something on that does. There is no account to make, and the people who made this app can’t read it.',
       'The app has no ads, no tracking and no analytics.',
-      'The file isn’t locked. Someone who uses your Windows account, or a program that runs in it, can open it. A program that backs up your PC may copy it too.',
+      'The lock in Options keeps people out of the app, and Windows does the check. The file isn’t locked. Someone who uses your Windows account, or a program that runs in it, can open it. A program that backs up your PC may copy it too.',
       'The app also keeps up to five copies of your journal on this PC, in case something goes wrong. Options, Backup shows them and can delete them.',
       'A backup file, an Excel file, or notes saved as a PDF, text or Markdown file go only where you put them. A backup file has everything in it, hidden parts too. The others leave hidden parts out, except a script when you turn on Hidden spoilers for that one file. So does the ZIP for Obsidian.',
       'A PDF you add as a manual or a guide is copied beside the journal on this PC. It isn’t in a backup file. The backup only knows its name and your place in it.',
@@ -113,10 +113,9 @@ const privacyOnPc: typeof privacy = [
   {
     title: 'When it uses the internet',
     lines: [
-      ...privacy[1].lines
-        .filter((line) => !line.startsWith('A better voice'))
-        .map((line) => line.replaceAll('this iPhone', 'this PC')),
-      'Listen uses only the voices that are on this PC, so what it reads is never sent away.',
+      ...privacy[1].lines.map((line) => line.replaceAll('this iPhone', 'this PC')),
+      'Listen uses only voices that are on this PC, so what it reads is never sent away.',
+      'Talking instead of typing downloads what it needs once from Hugging Face, if you ask for it. After that your PC types up your words by itself. The microphone is on only while you talk, no recording is kept, and nothing you say is sent.',
     ],
   },
   {

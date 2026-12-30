@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { thisDevice } from '@/config/desktop';
 import { downloadedVoice, megabytes, toVoiceId, voicePacks, type PackId } from '@/domain/listen/voice-packs';
 import { voiceSpeeds } from '@/domain/listen/voice';
 import { getVoice } from '@/state/listen/get-voice';
@@ -26,8 +27,8 @@ export function VoicePacks(props: Props) {
   return (
     <Panel label="Better voices">
       <AppText variant="small">
-        Get one or more. They work offline and read English. For other alphabets, your phone&apos;s voice
-        steps in.
+        Get one or more. They work offline and read English. For other alphabets, your {thisDevice}&apos;s
+        voice steps in.
       </AppText>
       {offeredPacks.map((id) => (
         <Pack key={id} id={id} isSuggested={id === offeredPacks[0]} {...props} />
@@ -77,9 +78,11 @@ function SpeedTest({ id }: { id: PackId }) {
       )}
       {result && result !== 'running' && 'first' in result && (
         <AppText accessibilityLiveRegion="polite">
-          {fits ? `Fast enough for this phone, up to ${fits.label}.` : 'Slow on this phone. Expect gaps.'} It
-          starts after {result.first.toFixed(1)} seconds, then needs {result.perSecond.toFixed(2)} seconds for
-          each second of speech.
+          {fits
+            ? `Fast enough for this ${thisDevice}, up to ${fits.label}.`
+            : `Slow on this ${thisDevice}. Expect gaps.`}{' '}
+          It starts after {result.first.toFixed(1)} seconds, then needs {result.perSecond.toFixed(2)} seconds
+          for each second of speech.
         </AppText>
       )}
     </>

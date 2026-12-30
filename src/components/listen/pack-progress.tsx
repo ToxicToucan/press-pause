@@ -1,7 +1,9 @@
 /** How far the download of a voice is. */
 
+import { thisDevice } from '@/config/desktop';
 import { megabytes, voicePacks, type PackId } from '@/domain/listen/voice-packs';
-import { usePackState, type PackState } from '@/state/listen/voice-files';
+import { usePackState } from '@/state/listen/voice-files';
+import type { PackState } from '@/state/pack-state';
 
 import { AppText } from '@/components/ui/app-text';
 import { ProgressBar } from '@/components/ui/progress-bar';
@@ -12,8 +14,8 @@ export function PackProblem({ state }: { state: PackState }) {
   return (
     <AppText tone="danger" accessibilityLiveRegion="polite">
       {state.at === 'opening'
-        ? `It arrived, but your phone couldn't get it ready. Check the space on your phone, close other apps and try again, or pick another voice. The reason: ${state.reason}`
-        : "The download didn't finish. Check your connection and the space on your phone, then try again."}
+        ? `It arrived, but your ${thisDevice} couldn't get it ready. Check the space on your ${thisDevice}, close other apps and try again, or pick another voice. The reason: ${state.reason}`
+        : `The download didn't finish. Check your connection and the space on your ${thisDevice}, then try again.`}
     </AppText>
   );
 }

@@ -91,7 +91,9 @@ pub fn shrink(pixels: &[u8], width: usize, height: usize, stride: usize) -> Smal
             for row in top..bottom {
                 for column in left..right {
                     let at = row * stride + column * 4;
-                    let Some(&[b, g, r]) = pixels.get(at..at + 3).and_then(|p| p.first_chunk::<3>()) else {
+                    let Some(&[b, g, r]) =
+                        pixels.get(at..at + 3).and_then(|p| p.first_chunk::<3>())
+                    else {
                         continue;
                     };
                     sum += (b as u32 * 29 + g as u32 * 150 + r as u32 * 77) >> 8;
@@ -115,7 +117,9 @@ mod tests {
 
     /// Always the same made-up numbers.
     fn noise(seed: usize) -> u8 {
-        let mut n = (seed as u32).wrapping_mul(2_654_435_761).wrapping_add(12_345);
+        let mut n = (seed as u32)
+            .wrapping_mul(2_654_435_761)
+            .wrapping_add(12_345);
         n ^= n >> 13;
         n = n.wrapping_mul(1_274_126_177);
         (n >> 16) as u8
@@ -156,7 +160,8 @@ mod tests {
     #[test]
     fn a_menu_that_moves_in_a_loop_stops_counting_once_it_repeats() {
         // A background that slides by and starts over every 12 seconds.
-        let scene = |second: usize| draw(|x, y| noise((x + second % 12 * 5) % 60 / 6 + y / 6 * 100));
+        let scene =
+            |second: usize| draw(|x, y| noise((x + second % 12 * 5) % 60 / 6 + y / 6 * 100));
         assert!(moving_seconds(scene) <= 10, "{}", moving_seconds(scene));
     }
 

@@ -42,7 +42,12 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { is_on: true, starts: true, opens: true, games: BTreeMap::new() }
+        Settings {
+            is_on: true,
+            starts: true,
+            opens: true,
+            games: BTreeMap::new(),
+        }
     }
 }
 
@@ -143,7 +148,10 @@ impl Watch {
         let mut closed = None;
         let is_over = |open: &Open| {
             !settings.is_on
-                || settings.games.get(&open.game.key).is_some_and(|choice| !choice.is_game)
+                || settings
+                    .games
+                    .get(&open.game.key)
+                    .is_some_and(|choice| !choice.is_game)
                 || !is_running(open.process)
         };
         if self.open.as_ref().is_some_and(is_over) {
@@ -159,7 +167,10 @@ impl Watch {
                 closed = closed.or_else(|| self.leave(now));
                 self.enter(now, settings, path, key, front.process, front.window);
             } else if front.process != std::process::id() && !is_part_of_windows(key) {
-                self.unknown = Some(Unknown { key: key.clone(), name: name_of(path, own_name(path).as_deref()) });
+                self.unknown = Some(Unknown {
+                    key: key.clone(),
+                    name: name_of(path, own_name(path).as_deref()),
+                });
             }
         }
 
@@ -175,7 +186,9 @@ impl Watch {
             closed,
             unknown: self.unknown.clone(),
         };
-        let Some(open) = self.open.as_mut() else { return status };
+        let Some(open) = self.open.as_mut() else {
+            return status;
+        };
         if let Some(choice) = settings.games.get(&open.game.key) {
             open.game.name.clone_from(&choice.name);
             open.game.rules = choice.rules;
@@ -194,7 +207,15 @@ impl Watch {
             status.news = self.memory.look(picture);
         }
         status.is_moving = self.memory.is_moving();
-        open.timer.tick(now, rules, Signs { in_front, hands, moving: status.is_moving });
+        open.timer.tick(
+            now,
+            rules,
+            Signs {
+                in_front,
+                hands,
+                moving: status.is_moving,
+            },
+        );
         status.quiet = open.timer.quiet(now);
         status.phase = Some(open.timer.phase);
         status.game = Some(open.game.clone());
@@ -226,7 +247,15 @@ impl Watch {
         }
     }
 
-    fn enter(&mut self, now: Time, settings: &Settings, path: &str, key: &str, process: u32, window: HWND) {
+    fn enter(
+        &mut self,
+        now: Time,
+        settings: &Settings,
+        path: &str,
+        key: &str,
+        process: u32,
+        window: HWND,
+    ) {
         self.hands.listen_to_pads(true);
         self.unknown = None;
         let game = Game {
@@ -236,7 +265,12 @@ impl Watch {
             rules: Rules::default(),
             opened_at: now,
         };
-        self.open = Some(Open { game, process, window, timer: Timer::new(now, settings.starts) });
+        self.open = Some(Open {
+            game,
+            process,
+            window,
+            timer: Timer::new(now, settings.starts),
+        });
     }
 
     fn leave(&mut self, now: Time) -> Option<Closed> {
@@ -244,7 +278,11 @@ impl Watch {
         self.hands.listen_to_pads(false);
         self.memory.clear();
         self.eyes.close();
-        Some(Closed { ended_at: open.timer.ended(now), key: open.game.key, journal_id: open.game.journal_id })
+        Some(Closed {
+            ended_at: open.timer.ended(now),
+            key: open.game.key,
+            journal_id: open.game.journal_id,
+        })
     }
 }
 

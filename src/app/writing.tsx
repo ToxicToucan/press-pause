@@ -7,7 +7,11 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { BackLink } from '@/components/tabs/back-link';
 import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
 import { LinkRow } from '@/components/ui/link-row';
+import { HearingDownload, useHearingState } from '@/components/writing/hearing-pack';
+import { megabytes } from '@/domain/listen/voice-packs';
+import { hearingPack } from '@/state/hearing-pack';
 import { canDictate } from '@/state/dictation';
 import { canUseAlbum } from '@/state/pictures/photo-album';
 import { usePhotoAlbum, useScripts } from '@/state/preferences';
@@ -27,7 +31,7 @@ export default function WritingScreen() {
             about="Voice, speed, saying names"
             onPress={() => router.push('/voice')}
           />
-          {canDictate && (
+          {canDictate && !hearingPack && (
             <LinkRow
               label="Voice memos"
               about="Start one with a shortcut"
@@ -50,6 +54,22 @@ export default function WritingScreen() {
           )}
         </View>
       </Panel>
+      <Hearing />
     </Screen>
+  );
+}
+
+/** Only on a PC, where talking instead of typing needs a download. */
+function Hearing() {
+  const { kind } = useHearingState();
+  if (!hearingPack) return null;
+  const { bytes, remove } = hearingPack;
+  return (
+    <Panel label="Talk instead of typing">
+      <HearingDownload />
+      {kind === 'ready' && (
+        <Button label={`Remove, frees ${megabytes(bytes)}`} kind="quiet" onPress={remove} />
+      )}
+    </Panel>
   );
 }

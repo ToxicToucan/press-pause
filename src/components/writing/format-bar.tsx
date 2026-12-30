@@ -28,6 +28,7 @@ import type { Editor } from './note-editor';
 import { ReadingSpeed, ReadingTrouble, useReadAloud } from '@/components/listen/read-aloud';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import type { TabIcon } from '@/components/tabs/tab-icons';
+import { HearingDownload } from './hearing-pack';
 import { useDictation } from './use-dictation';
 import { VoiceOffer } from '@/components/listen/voice-offer';
 
@@ -169,6 +170,11 @@ export function FormatBar({
               </AppText>
             </Pressable>
           ))}
+        </View>
+      )}
+      {dictation.asks && (
+        <View style={styles.note}>
+          <HearingDownload />
         </View>
       )}
       {dictation.problem && (

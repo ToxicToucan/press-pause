@@ -5,14 +5,18 @@
 
 mod files;
 mod guides;
+mod hearing;
 mod journal;
+mod lock;
+mod packs;
 mod timer;
 mod vault;
+mod voice;
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::webview::{NewWindowResponse, PageLoadEvent};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, Window, WindowEvent};
+use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, Window, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
 
 const WINDOW: &str = "main";
@@ -22,6 +26,7 @@ fn show(app: &AppHandle) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
+        lock::ask_to_open(app);
     }
 }
 
@@ -32,6 +37,8 @@ fn window_fill(window: Window) -> tauri::Result<()> {
 }
 
 fn main() {
+    // For the voice. It has to be said before anything else runs.
+    xn::set_num_threads(hearing::threads() as usize);
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
         .plugin(tauri_plugin_dialog::init())
@@ -41,6 +48,9 @@ fn main() {
                 .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
                 .build(),
         )
+        .register_uri_scheme_protocol(lock::SCHEME, |context, request| {
+            lock::serve(context.app_handle(), request.uri().path())
+        })
         .invoke_handler(tauri::generate_handler![
             window_fill,
             timer::play_settings,
@@ -72,6 +82,22 @@ fn main() {
             guides::site_hear,
             guides::site_close,
             guides::site_save,
+            lock::lock_status,
+            lock::lock_can_ask,
+            lock::lock_set,
+            lock::lock_dress,
+            packs::pack_has,
+            packs::pack_fetch,
+            packs::pack_stop,
+            packs::pack_drop,
+            packs::pack_tidy,
+            voice::voice_say,
+            voice::voice_stop,
+            voice::voice_rest,
+            hearing::hearing_start,
+            hearing::hearing_sound,
+            hearing::hearing_stop,
+            hearing::hearing_rest,
             vault::vault_pick,
             vault::vault_open,
             vault::vault_forget,
@@ -84,9 +110,14 @@ fn main() {
         .setup(|app| {
             let folder = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&folder)?;
-            app.manage(journal::Journals::new(folder.clone()));
+            let journals = journal::Journals::new(folder.clone());
+            app.manage(lock::new(&journals));
+            app.manage(journals);
             app.manage(vault::Vault::default());
             app.manage(guides::Site::default());
+            app.manage(packs::Downloads::default());
+            app.manage(voice::Voice::default());
+            app.manage(hearing::Hearing::default());
             app.manage(timer::Shared::open(folder));
 
             let name = app.package_info().name.clone();
@@ -94,6 +125,9 @@ fn main() {
                 .title(&name)
                 .inner_size(1000.0, 780.0)
                 .min_inner_size(380.0, 560.0)
+                .background_color(lock::backdrop(app.handle()))
+                // Shown at the end, so nothing of a locked journal is seen.
+                .visible(false)
                 // Ctrl with plus and minus.
                 .zoom_hotkeys_enabled(true)
                 // Some of what a browser can do, such as the microphone, needs a safe address.
@@ -103,6 +137,12 @@ fn main() {
                         window.state::<journal::Journals>().close_all();
                         guides::close(window.app_handle());
                     }
+                })
+                // The player clicked the microphone, so Edge doesn't have to ask again. Windows still can say no.
+                // The website of a guide is a page of its own and gets nothing from this.
+                .on_permission_request(|_, kind| match kind {
+                    PermissionKind::Microphone => PermissionResponse::Allow,
+                    _ => PermissionResponse::Default,
                 })
                 // Pages about a game open in the player's own browser.
                 .on_new_window(|url, _| {
@@ -117,6 +157,9 @@ fn main() {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
                     let _ = hidden.hide();
+                    // Nothing goes on talking or listening. `src/state/away.ts` hears this.
+                    let _ = hidden.emit("put-away", ());
+                    lock::close(hidden.app_handle());
                 }
             });
 
@@ -146,6 +189,7 @@ fn main() {
             }
             tray.build(app)?;
 
+            lock::start(app.handle(), show);
             timer::start(app.handle().clone());
             Ok(())
         })

@@ -5,6 +5,8 @@ import { useSyncExternalStore } from 'react';
 
 import { packIds, voicePacks, type PackId, type VoiceFile } from '@/domain/listen/voice-packs';
 
+import type { PackState } from '@/state/pack-state';
+
 import { moreVoices, type CoreVoice } from './more-voices';
 import { phonon } from './phonon';
 import { openWords } from './voice-engine';
@@ -14,15 +16,6 @@ const canRun = (id: PackId) => (isCoreVoice(id) ? moreVoices : phonon) !== null;
 /** The voices a player can get here. Expo Go and the browser have none. */
 export const offeredPacks = packIds.filter(canRun);
 export const canDownloadVoices = offeredPacks.length > 0;
-
-export type PackState =
-  | { kind: 'absent' }
-  | { kind: 'loading'; fraction: number }
-  /** It has arrived, and the phone gets it ready to use. */
-  | { kind: 'preparing' }
-  /** `opening` when it arrived whole, but the phone couldn't get it ready. */
-  | { kind: 'failed'; at: 'download' | 'opening'; reason: string }
-  | { kind: 'ready' };
 
 /**
  * The cache folder stays out of iCloud backups. iOS may empty it when the phone is nearly full.

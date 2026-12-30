@@ -119,7 +119,13 @@ export default function MoreScreen() {
               />
               <LinkRow
                 label="Writing and listening"
-                about={canDictate ? 'Voice, memos, scripts, album' : 'Voice, scripts'}
+                about={
+                  isDesktop
+                    ? 'Voice, talking, scripts'
+                    : canDictate
+                      ? 'Voice, memos, scripts, album'
+                      : 'Voice, scripts'
+                }
                 onPress={() => router.push('/writing')}
               />
               <LinkRow

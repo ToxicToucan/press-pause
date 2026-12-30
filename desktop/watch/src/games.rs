@@ -29,8 +29,19 @@ const TOOL_FOLDERS: &[&str] = &[
 
 /// Parts of a file name that belong to a helper of a game and not to the game.
 const HELPERS: &[&str] = &[
-    "crash", "launcher", "setup", "unins", "redist", "install", "updater", "anticheat", "easyanticheat",
-    "battleye", "beservice", "webhelper", "cefprocess",
+    "crash",
+    "launcher",
+    "setup",
+    "unins",
+    "redist",
+    "install",
+    "updater",
+    "anticheat",
+    "easyanticheat",
+    "battleye",
+    "beservice",
+    "webhelper",
+    "cefprocess",
 ];
 
 /// The folder a game is in and the name of that folder, for a path such as
@@ -82,14 +93,20 @@ pub fn steam_number(path: &str) -> Option<String> {
 /// Reads `"name"    "Hades"` out of a file of Steam's.
 fn value(text: &str, key: &str) -> Option<String> {
     text.lines().find_map(|line| {
-        let mut parts = line.trim().split('"').filter(|part| !part.trim().is_empty());
+        let mut parts = line
+            .trim()
+            .split('"')
+            .filter(|part| !part.trim().is_empty());
         (parts.next()? == key).then(|| parts.next().map(str::to_owned))?
     })
 }
 
 /// Signs such as ™ get in the way of finding the same game in the journal.
 fn tidy(name: &str) -> String {
-    let plain: String = name.chars().filter(|sign| !matches!(sign, '™' | '®' | '©')).collect();
+    let plain: String = name
+        .chars()
+        .filter(|sign| !matches!(sign, '™' | '®' | '©'))
+        .collect();
     plain.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
@@ -104,7 +121,9 @@ pub fn name_of(path: &str, own: Option<&str>) -> String {
         .or(own)
         .unwrap_or_else(|| {
             let file = file_name(path);
-            file.rsplit_once('.').map_or(file, |(name, _)| name).to_owned()
+            file.rsplit_once('.')
+                .map_or(file, |(name, _)| name)
+                .to_owned()
         })
 }
 
@@ -139,7 +158,10 @@ mod tests {
     fn takes_the_name_from_the_folder_then_from_the_program() {
         let path = r"E:\XboxGames\Paper  Moon™\Content\game.exe";
         assert_eq!(name_of(path, Some("Engine")), "Paper Moon");
-        assert_eq!(name_of(r"C:\Games\pm.exe", Some("Paper Moon®")), "Paper Moon");
+        assert_eq!(
+            name_of(r"C:\Games\pm.exe", Some("Paper Moon®")),
+            "Paper Moon"
+        );
         assert_eq!(name_of(r"C:\Games\pm.exe", Some(" ")), "pm");
     }
 

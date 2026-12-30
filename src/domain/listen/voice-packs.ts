@@ -1,5 +1,7 @@
 /** The voices that can be downloaded. Their files are listed in voice-packs.json. */
 
+import { isDesktop } from '@/config/desktop';
+
 import type { SoundStyle } from './voice-sounds';
 import saved from './voice-packs.json';
 
@@ -48,7 +50,18 @@ type VoicePack = {
   voices: PackSpeaker[];
 };
 
-export const voicePacks = saved as Record<PackId, VoicePack>;
+type SavedPack = VoicePack & {
+  /** The same voice for the Windows app, which needs other files. */
+  pc?: Pick<VoicePack, 'about' | 'url' | 'bytes' | 'sha256'> & { files: VoiceFile[] };
+};
+const savedPacks = saved as Record<PackId, SavedPack>;
+
+/** The voices the Windows app can run, with their files. */
+export const pcPacks = Object.fromEntries(
+  Object.entries(savedPacks).flatMap(([id, { pc, ...pack }]) => (pc ? [[id, { ...pack, ...pc }]] : [])),
+) as Partial<Record<PackId, VoicePack & { files: VoiceFile[] }>>;
+
+export const voicePacks: Record<PackId, VoicePack> = isDesktop ? { ...savedPacks, ...pcPacks } : savedPacks;
 /** The best first. The app suggests the first one this phone can use. */
 export const packIds = Object.keys(voicePacks) as PackId[];
 
