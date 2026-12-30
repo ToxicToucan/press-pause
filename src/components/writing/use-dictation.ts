@@ -3,11 +3,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
+import { isDesktop } from '@/config/desktop';
 import { isAndroid, phoneName } from '@/config/phone';
 import { appInfo } from '@/config/app-info';
 import { namesToHear, placeWords } from '@/domain/writing/dictation';
 import { whenUnlocked } from '@/state/app-lock';
 import { dictate, type Dictation, type DictationProblem } from '@/state/dictation';
+import { hearingPack } from '@/state/hearing-pack';
 import { useJournal } from '@/state/journal-context';
 import type { Journal } from '@/storage/journal';
 
@@ -23,10 +25,13 @@ async function namesIn(journal: Journal, gameId: string | undefined): Promise<st
 }
 
 const explain: Record<DictationProblem, string> = {
-  denied: `${appInfo.name} can't use the microphone. You can allow it in the ${phoneName}'s Settings.`,
+  denied: isDesktop
+    ? `${appInfo.name} can't use the microphone. You can allow it in Windows Settings, under Privacy & security, Microphone.`
+    : `${appInfo.name} can't use the microphone. You can allow it in the ${phoneName}'s Settings.`,
+  missing: "I can't find a microphone. Plug one in and try again.",
   unavailable: isAndroid
     ? "This phone can't type up speech without sending it away. The microphone on your keyboard may work."
-    : "Your iPhone can't type up speech right now. You can still type.",
+    : `Your ${isDesktop ? 'PC' : 'iPhone'} can't type up speech right now. You can still type.`,
   interrupted: 'Something else needed the microphone. Tap it to go on.',
   silence: "I didn't hear anything. Tap the microphone to try again.",
 };
@@ -47,6 +52,8 @@ export function useDictation({ value, onChange, oneLine, atOnce, gameId }: Optio
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [state, setState] = useState<'off' | 'starting' | 'listening'>('off');
   const [problem, setProblem] = useState<string | null>(null);
+  /** The microphone was clicked, and what types up speech isn't on the PC yet. */
+  const [asks, setAsks] = useState(false);
   // Decided once, so the first words don't end what they started.
   const [startsNow] = useState(atOnce);
   const running = useRef<Dictation | null>(null);
@@ -62,6 +69,9 @@ export function useDictation({ value, onChange, oneLine, atOnce, gameId }: Optio
   const cancel = () => running.current?.cancel();
 
   function start() {
+    const isMissing = hearingPack !== null && hearingPack.state().kind !== 'ready';
+    setAsks(isMissing);
+    if (isMissing) return;
     const base = latest.current.value;
     const at = cursor.current ?? { start: base.length, end: base.length };
     put.current = { texts: [base], seen: 0 };
@@ -108,6 +118,7 @@ export function useDictation({ value, onChange, oneLine, atOnce, gameId }: Optio
   return {
     state,
     problem,
+    asks,
     toggle: () => {
       if (running.current) running.current.stop();
       else start();

@@ -31,6 +31,7 @@ import {
   putVoiceAway,
   stopDownloadedVoice,
 } from './voice-player';
+import { whenPutAway } from '@/state/away';
 import { hushSounds } from '@/state/sounds';
 import { within } from '@/state/within';
 
@@ -129,11 +130,12 @@ async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Speaker 
   const downloaded = downloadedSpeaker(voiceId);
   // iOS can take very long to list its voices, and Expo does nothing else meanwhile, not even read
   // a file. So a downloaded voice never waits for the list.
-  // When the list is late, the phone picks the voice.
-  const voices = downloaded ? null : await within(10, 'The list of voices', phoneVoices()).catch(() => null);
-  if (voices?.length === 0) return null;
+  // When the list is late, the phone picks the voice. A PC has its list at once, and always needs it.
+  const voices =
+    downloaded && !isDesktop ? null : await within(10, 'The list of voices', phoneVoices()).catch(() => null);
   // Left to choose, a PC may take one that sends the text away.
-  if (isDesktop && !voices) return null;
+  const isSilent = voices?.length === 0 || (isDesktop && !voices);
+  if (isSilent && !downloaded) return null;
   // One that was removed from the phone would fail, so the phone picks another.
   const voice =
     voices?.find(({ id }) => id === voiceId) ??
@@ -145,7 +147,7 @@ async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Speaker 
     say: (text, events = {}, next, from = 0) => {
       const words = toSpeech(text, sayAs);
       // The phone's voice steps in for other alphabets, and when the downloaded one fails.
-      const onPhone = () => sayOnPhone(words, options, events, from);
+      const onPhone = () => (isSilent ? events.onError?.() : sayOnPhone(words, options, events, from));
       if (!downloaded?.canSay(words)) return onPhone();
       phoneAt = null;
       downloaded.say(words, { ...events, onError: onPhone }, next && toSpeech(next, sayAs), from);
@@ -370,12 +372,10 @@ export function useNarrator(
   // Without the lock screen, iOS cuts the voice off when the app goes to the background, so the page says paused.
   useEffect(() => {
     if (listenControls) return;
-    const listener = AppState.addEventListener('change', (next) => {
-      if (next !== 'background') return;
+    return whenPutAway(() => {
       pause();
       putVoiceAway();
     });
-    return () => listener.remove();
   }, [pause]);
 
   return {

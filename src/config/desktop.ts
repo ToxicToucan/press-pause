@@ -4,6 +4,7 @@
  */
 
 type Tauri = {
+  event: { listen: <T>(name: string, heard: (event: { payload: T }) => void) => Promise<() => void> };
   core: {
     invoke: <T>(
       name: string,
@@ -21,6 +22,11 @@ export const desktop = tauri && {
   /** The same with a file, which goes over as it is. `name` is what the file is called. */
   give: <T>(ask: string, name: string, file: Uint8Array): Promise<T> =>
     tauri.core.invoke<T>(ask, file, { headers: { name: encodeURIComponent(name) } }),
+  /** Hears what the program tells by itself. Returns a way to stop. */
+  hear: <T>(name: string, heard: (what: T) => void): (() => void) => {
+    const stop = tauri.event.listen<T>(name, ({ payload }) => heard(payload));
+    return () => void stop.then((end) => end());
+  },
 };
 
 export const isDesktop = desktop !== undefined;

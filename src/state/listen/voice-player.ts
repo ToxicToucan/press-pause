@@ -1,26 +1,25 @@
 /** Plays what a downloaded voice says, and makes the next line while the last one plays. */
 
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
-import { File, Paths } from 'expo-file-system';
 
 import { canReadAloud } from '@/domain/listen/read-aloud';
 import { usualLetterSeconds } from '@/domain/listen/skip';
 import { downloadedVoice } from '@/domain/listen/voice-packs';
 import { cutWav } from '@/domain/basics/wav';
 
+import { writeLine, type LineFile } from './line-files';
 import { makeSound, restVoice } from './voice-engine';
 import { voiceFile } from './voice-files';
 
 type Events = { onStart?: () => void; onDone?: () => void; onError?: () => void };
 /** The file is written before the line is needed, so there is no gap. It goes once it was played. */
-type Sound = { wav: Uint8Array; seconds: number; file: File | null };
+type Sound = { wav: Uint8Array; seconds: number; file: LineFile | null };
 /** A line that is being made. Not wanted any more, it ends as soon as it can, with null. */
 type Job = { isWanted: boolean; sound: Promise<Sound | null> };
 
 /** Changes with everything that is said and with every stop, so an old line never starts talking. */
 let turn = 0;
-let made = 0;
-let playing: { player: AudioPlayer; file: File; from: number } | null = null;
+let playing: { player: AudioPlayer; file: LineFile; from: number } | null = null;
 /** The next line is made while this one plays, so there is no gap between them. */
 const jobs = new Map<string, Job>();
 /** What was made lately, the newest last. Going back a few seconds would have to wait for it otherwise. */
@@ -41,21 +40,6 @@ export function changeDownloadedSpeed(times: number): boolean {
 /** Seconds into the line that is being said. */
 export const downloadedPlace = (): number => (playing ? playing.from + (playing.player.currentTime || 0) : 0);
 
-const drop = (file: File | null) => {
-  try {
-    if (file?.exists) file.delete();
-  } catch {
-    // It is in the cache, so iOS clears it.
-  }
-};
-
-async function writeSound(wav: Uint8Array): Promise<File> {
-  const file = new File(Paths.cache, `line-${++made}.wav`);
-  if (file.exists) file.delete();
-  await file.write(wav);
-  return file;
-}
-
 function keep(key: string, sound: Sound) {
   kept.delete(key);
   kept.set(key, sound);
@@ -65,7 +49,7 @@ function keep(key: string, sound: Sound) {
     if (seconds <= keptSeconds || kept.size <= 2) break;
     seconds -= length;
     kept.delete(old);
-    drop(file);
+    file?.drop();
   }
 }
 
@@ -81,7 +65,7 @@ function end(old: typeof playing) {
   if (!old) return;
   old.player.pause();
   old.player.remove();
-  drop(old.file);
+  old.file.drop();
 }
 
 /** Quiet at once. What is being made goes on, for a jump that needs it a moment later. */
@@ -100,7 +84,7 @@ export function stopDownloadedVoice(): void {
 /** Stops, and gives the memory back. */
 export function putVoiceAway(): void {
   stopDownloadedVoice();
-  for (const { file } of kept.values()) drop(file);
+  for (const { file } of kept.values()) file?.drop();
   kept.clear();
   void restVoice();
 }
@@ -136,9 +120,9 @@ export function downloadedSpeaker(voiceId: string | null): DownloadedSpeaker | n
     job.sound = makeSound({ packId, path, speaker: speaker.id, text }, () => job.isWanted)
       .then(async (answer) => {
         if (!answer || !job.isWanted) return null;
-        const sound = { ...answer, file: await writeSound(answer.wav) };
+        const sound = { ...answer, file: await writeLine(answer.wav) };
         if (!job.isWanted) {
-          drop(sound.file);
+          sound.file.drop();
           return null;
         }
         keep(key, sound);
@@ -179,9 +163,9 @@ export function downloadedSpeaker(voiceId: string | null): DownloadedSpeaker | n
             interruptionMode: 'doNotMix',
           });
           const whole = from > 0 ? null : sound.file;
-          const file = whole ?? (await writeSound(from > 0 ? cutWav(sound.wav, from) : sound.wav));
+          const file = whole ?? (await writeLine(from > 0 ? cutWav(sound.wav, from) : sound.wav));
           if (whole) sound.file = null;
-          if (mine !== turn) return drop(file);
+          if (mine !== turn) return file.drop();
           // The last line goes only once this one plays. With none left, iOS would end the sound, also for a locked phone.
           const before = playing;
           const player = createAudioPlayer({ uri: file.uri }, { keepAudioSessionActive: true });

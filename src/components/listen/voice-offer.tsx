@@ -3,6 +3,7 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { thisDevice } from '@/config/desktop';
 import { megabytes, voicePacks } from '@/domain/listen/voice-packs';
 import { getVoice } from '@/state/listen/get-voice';
 import { useJournal } from '@/state/journal-context';
@@ -29,7 +30,7 @@ export function VoiceOffer() {
     return (
       <Panel main label={`Getting ${voicePacks[coming].label}`}>
         <PackProgress id={coming} />
-        <Button label="Listen now with the phone's voice" kind="outline" onPress={close} />
+        <Button label={`Listen now with the ${thisDevice}'s voice`} kind="outline" onPress={close} />
         {states[coming].kind === 'loading' && (
           <Button label="Stop the download" kind="quiet" onPress={() => stopDownload(coming)} />
         )}
@@ -39,7 +40,9 @@ export function VoiceOffer() {
   const broken = offeredPacks.find((id) => states[id].kind === 'failed');
   return (
     <Panel main label="Want a better voice?">
-      <AppText>Your phone&apos;s own voice can sound flat. You can download a better one for free.</AppText>
+      <AppText>
+        Your {thisDevice}&apos;s own voice can sound flat. You can download a better one for free.
+      </AppText>
       {broken && <PackProblem state={states[broken]} />}
       {firstPacks.map((id, at) => {
         const { label, about, bytes } = voicePacks[id];

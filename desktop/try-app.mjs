@@ -43,7 +43,11 @@ async function open(isRetry = false) {
     await wait(500);
     try {
       const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
-      const page = browser.contexts()[0].pages()[0];
+      // The cover of the lock is a page of its own.
+      const page = browser
+        .contexts()[0]
+        .pages()
+        .find((one) => !one.url().includes('lock.localhost'));
       if (page) return { child, browser, page };
       await browser.close();
     } catch (error) {
@@ -379,6 +383,89 @@ try {
     'YouTube says:',
     await player?.evaluate(() => document.body.innerText.slice(0, 300)).catch(String),
   );
+
+  console.log('step: a drawing in a note');
+  await goTo(page, `${gamePage}/draw`);
+  await page.getByLabel('Name of the drawing').last().waitFor({ timeout: 10_000 });
+  await page.screenshot({ path: join(shots, '16-drawing.png') });
+
+  console.log('step: get a voice and hear it');
+  await page.evaluate(() => {
+    window.sounds = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      const sound = { state: 'asked', seconds: 0 };
+      window.sounds.push(sound);
+      this.addEventListener('playing', () =>
+        Object.assign(sound, { state: 'plays', seconds: this.duration }),
+      );
+      this.addEventListener('ended', () => (sound.state = 'ended'));
+      return play.call(this);
+    };
+  });
+  await goTo(page, '/voice');
+  await page
+    .getByRole('button', { name: /^Download Phonon/ })
+    .last()
+    .click();
+  const speaker = page.getByRole('radio', { name: /^Bryony/ }).last();
+  await speaker.waitFor({ timeout: 180_000 });
+  await speaker.click();
+  await page.waitForFunction(() => window.sounds.at(-1)?.state === 'ended', null, { timeout: 60_000 });
+  console.log('it said:', JSON.stringify(await page.evaluate(() => window.sounds)));
+  await page
+    .getByRole('button', { name: /^Test the speed of/ })
+    .last()
+    .click();
+  const speed = page.getByText(/^Fast enough|^Too slow|seconds for each second/).last();
+  await speed.waitFor({ timeout: 60_000 });
+  console.log(await speed.innerText());
+  await page.screenshot({ path: join(shots, '17-voice.png') });
+
+  // windows.yml puts a voice of Windows in place of a microphone. It says the same thing again and again.
+  console.log('step: talk instead of typing');
+  await goTo(page, `${gamePage}/write`);
+  const microphone = page.getByRole('button', { name: /^Talk instead of typing/ }).last();
+  await microphone.click();
+  await page
+    .getByRole('button', { name: /^Download, / })
+    .last()
+    .click();
+  await page.getByText('Ready. Click a microphone and talk.').last().waitFor({ timeout: 180_000 });
+  await microphone.click();
+  const box = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('textarea, input')].map(({ value }) => value).join(' '),
+    );
+  for (let attempt = 0; attempt < 60 && !/ferryman/i.test(await box()); attempt++) await wait(500);
+  await page.screenshot({ path: join(shots, '18-talking.png') });
+  await page.getByRole('button', { name: 'Stop listening' }).last().click();
+  await microphone.waitFor({ timeout: 30_000 });
+  console.log('it heard:', await box());
+  assert.match(await box(), /ferryman/i);
+  await page.screenshot({ path: join(shots, '19-talked.png') });
+
+  console.log('step: the lock');
+  await goTo(page, '/lock');
+  await page
+    .getByRole('switch', { name: /Windows Hello/ })
+    .last()
+    .click();
+  await wait(3000);
+  screenshot('20-lock.png');
+  await browser.close();
+  child.kill();
+  await wait(3000);
+  // This machine has no PIN, so nobody can turn it on here. As if there had been one, and it was removed.
+  const lockFile = join(data, 'lock.json');
+  writeFileSync(lockFile, JSON.stringify({ ...JSON.parse(readFileSync(lockFile, 'utf8')), isOn: true }));
+  ({ child, browser, page } = await open());
+  screenshot('21-locked.png');
+  await page.getByText('Pretend Game').first().waitFor({ timeout: 30_000 });
+  await wait(4000);
+  screenshot('22-opened.png');
+  const { isOn } = JSON.parse(readFileSync(lockFile, 'utf8'));
+  assert.equal(isOn, false, 'without a PIN it opens and turns itself off');
 } catch (error) {
   await page.screenshot({ path: join(shots, 'failed.png') }).catch(() => undefined);
   screenshot('failed-desktop.png');

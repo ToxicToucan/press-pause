@@ -1,0 +1,4 @@
+# whisper.cpp would be made for the processor of the machine that builds it, and crash on an older one. This
+# way it needs AVX2, which PCs have since about 2013. hearing.rs looks before it starts.
+[env]
+GGML_NATIVE = "OFF"

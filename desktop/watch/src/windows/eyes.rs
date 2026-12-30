@@ -8,7 +8,8 @@ use windows::Win32::Foundation::{HMODULE, HWND, POINT, RECT};
 use windows::Win32::Graphics::Direct3D::{D3D_DRIVER_TYPE_UNKNOWN, D3D11_SRV_DIMENSION_TEXTURE2D};
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::{
-    DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_MODE_ROTATION_IDENTITY, DXGI_MODE_ROTATION_UNSPECIFIED, DXGI_SAMPLE_DESC,
+    DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_MODE_ROTATION_IDENTITY, DXGI_MODE_ROTATION_UNSPECIFIED,
+    DXGI_SAMPLE_DESC,
 };
 use windows::Win32::Graphics::Dxgi::*;
 use windows::Win32::Graphics::Gdi::*;
@@ -52,7 +53,11 @@ impl Eyes {
     }
 
     fn fast(&mut self, monitor: HMONITOR, part: RECT) -> Result<Small> {
-        if self.screen.as_ref().is_none_or(|screen| screen.monitor != monitor) {
+        if self
+            .screen
+            .as_ref()
+            .is_none_or(|screen| screen.monitor != monitor)
+        {
             self.last = None;
             self.screen = Some(Screen::open(monitor)?);
         }
@@ -80,7 +85,10 @@ fn visible_part(window: HWND, monitor: HMONITOR) -> Option<RECT> {
         if !ClientToScreen(window, &mut corner).as_bool() {
             return None;
         }
-        let mut about = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        let mut about = MONITORINFO {
+            cbSize: size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
         if !GetMonitorInfoW(monitor, &mut about).as_bool() {
             return None;
         }
@@ -91,7 +99,8 @@ fn visible_part(window: HWND, monitor: HMONITOR) -> Option<RECT> {
             right: (corner.x + inside.right).min(screen.right),
             bottom: (corner.y + inside.bottom).min(screen.bottom),
         };
-        let is_big_enough = part.right - part.left >= WIDTH as i32 && part.bottom - part.top >= HEIGHT as i32;
+        let is_big_enough =
+            part.right - part.left >= WIDTH as i32 && part.bottom - part.top >= HEIGHT as i32;
         is_big_enough.then_some(part)
     }
 }
@@ -191,7 +200,14 @@ impl Screen {
             frame.GetDesc(&mut full);
             // On a screen that stands on its side the picture lies down, so all of it is taken.
             let cut = if self.is_turned {
-                D3D11_BOX { left: 0, top: 0, front: 0, right: full.Width, bottom: full.Height, back: 1 }
+                D3D11_BOX {
+                    left: 0,
+                    top: 0,
+                    front: 0,
+                    right: full.Width,
+                    bottom: full.Height,
+                    back: 1,
+                }
             } else {
                 D3D11_BOX {
                     left: (part.left - self.place.left) as u32,
@@ -210,14 +226,31 @@ impl Screen {
                 self.steps = Some(Steps::new(&self.device, size)?);
             }
             let steps = self.steps.as_ref().expect("it was just made");
-            self.context.CopySubresourceRegion(&steps.all, 0, 0, 0, 0, frame, 0, Some(&cut));
+            self.context
+                .CopySubresourceRegion(&steps.all, 0, 0, 0, 0, frame, 0, Some(&cut));
             self.context.GenerateMips(&steps.view);
-            self.context.CopySubresourceRegion(&steps.small, 0, 0, 0, 0, &steps.all, steps.level, None);
+            self.context.CopySubresourceRegion(
+                &steps.small,
+                0,
+                0,
+                0,
+                0,
+                &steps.all,
+                steps.level,
+                None,
+            );
             let mut map = D3D11_MAPPED_SUBRESOURCE::default();
-            self.context.Map(&steps.small, 0, D3D11_MAP_READ, 0, Some(&mut map))?;
-            let (width, height) = (half(size.0, steps.level) as usize, half(size.1, steps.level) as usize);
+            self.context
+                .Map(&steps.small, 0, D3D11_MAP_READ, 0, Some(&mut map))?;
+            let (width, height) = (
+                half(size.0, steps.level) as usize,
+                half(size.1, steps.level) as usize,
+            );
             let stride = map.RowPitch as usize;
-            let pixels = std::slice::from_raw_parts(map.pData.cast::<u8>(), stride * (height - 1) + width * 4);
+            let pixels = std::slice::from_raw_parts(
+                map.pData.cast::<u8>(),
+                stride * (height - 1) + width * 4,
+            );
             let small = shrink(pixels, width, height, stride);
             self.context.Unmap(&steps.small, 0);
             Ok(small)
@@ -241,7 +274,10 @@ impl Steps {
             MipLevels: level + 1,
             ArraySize: 1,
             Format: DXGI_FORMAT_B8G8R8A8_UNORM,
-            SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+            SampleDesc: DXGI_SAMPLE_DESC {
+                Count: 1,
+                Quality: 0,
+            },
             Usage: D3D11_USAGE_DEFAULT,
             BindFlags: (D3D11_BIND_SHADER_RESOURCE.0 | D3D11_BIND_RENDER_TARGET.0) as u32,
             CPUAccessFlags: 0,
@@ -261,7 +297,10 @@ impl Steps {
             Format: DXGI_FORMAT_B8G8R8A8_UNORM,
             ViewDimension: D3D11_SRV_DIMENSION_TEXTURE2D,
             Anonymous: D3D11_SHADER_RESOURCE_VIEW_DESC_0 {
-                Texture2D: D3D11_TEX2D_SRV { MostDetailedMip: 0, MipLevels: level + 1 },
+                Texture2D: D3D11_TEX2D_SRV {
+                    MostDetailedMip: 0,
+                    MipLevels: level + 1,
+                },
             },
         };
         unsafe {

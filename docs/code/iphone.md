@@ -22,6 +22,8 @@ Press Pause in the share sheet of other apps is a second extension, in `modules/
 
 Whatever starts by itself, such as the microphone or Listen, goes through `whenUnlocked` in `src/state/app-lock.ts`.
 
+On a PC, Windows Hello asks, and `desktop/app/src/lock.rs` puts a page of its own in front of the journal's. It locks at the start and when the window is closed, and not when a game comes to the front. A PC without a PIN opens the app and turns the lock off, so nobody is locked out.
+
 ## The text about the microphone
 
 A package set to `microphonePermission: false` takes the text away from every other one, and the app then closes when someone talks. All of them hold the same text, and the IPA build checks it.

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Locked</title>
+    <style>
+      @font-face {
+        font-family: 'Departure Mono';
+        src: url('/font');
+      }
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        background: {background};
+        color: {text};
+        font: 22px 'Departure Mono', Consolas, monospace;
+        text-align: center;
+        user-select: none;
+        cursor: default;
+      }
+      svg {
+        width: 70px;
+        fill: {mark};
+      }
+      p {
+        margin: 0;
+      }
+      a {
+        padding: 12px 28px;
+        border: 2px solid {line};
+        box-shadow: 3px 3px 0 {line};
+        background: {button};
+        color: {onButton};
+        text-decoration: none;
+        cursor: default;
+      }
+      a:active {
+        translate: 3px 3px;
+        box-shadow: none;
+      }
+      a:focus-visible {
+        outline: 2px solid {text};
+        outline-offset: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The pause mark of the app, from pause-mark.tsx. -->
+    <svg viewBox="0 0 14 16" shape-rendering="crispEdges" aria-hidden="true">
+      <path d="M0 0h6v16h-1v-1h-1v-1h-2v1h-1v1h-1zM8 0h6v16h-1v-1h-1v-1h-2v1h-1v1h-1z" />
+    </svg>
+    <p>Your journal is locked</p>
+    <a href="/unlock" draggable="false">Unlock</a>
+    <script>
+      document.querySelector('a').focus();
+      addEventListener('contextmenu', (event) => event.preventDefault());
+    </script>
+  </body>
+</html>

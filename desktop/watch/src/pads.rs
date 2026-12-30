@@ -68,7 +68,11 @@ fn switch(body: &[u8]) -> Option<Pad> {
         .collect();
     // The highest bit of the middle byte says that it is in a grip.
     let pressed = body[0] != 0 || body[1] & 0x3f != 0 || body[2] & 0xcf != 0;
-    Some(Pad { sticks, triggers: Vec::new(), pressed })
+    Some(Pad {
+        sticks,
+        triggers: Vec::new(),
+        pressed,
+    })
 }
 
 /// What a controller that Windows describes said last, to see what moved. Levers and switches can rest
@@ -87,7 +91,11 @@ impl Before {
     pub fn has_changed(&mut self, axes: &[f32], buttons: &[u16]) -> bool {
         let is_first = self.axes.len() != axes.len();
         let has_changed = self.buttons != buttons
-            || self.axes.iter().zip(axes).any(|(a, b)| (a - b).abs() > TREMBLE);
+            || self
+                .axes
+                .iter()
+                .zip(axes)
+                .any(|(a, b)| (a - b).abs() > TREMBLE);
         if is_first || has_changed {
             self.axes = axes.to_vec();
             self.buttons = buttons.to_vec();
@@ -99,7 +107,11 @@ impl Before {
 /// Where a value lies between the lowest and the highest a controller names, from -1 to 1.
 pub fn from_middle(value: u32, low: i32, high: i32) -> f32 {
     // Some name -1 as the highest, and mean all bits.
-    let (low, high) = if high <= low { (0.0, 65535.0) } else { (low as f32, high as f32) };
+    let (low, high) = if high <= low {
+        (0.0, 65535.0)
+    } else {
+        (low as f32, high as f32)
+    };
     ((value as f32 - low) / (high - low) * 2.0 - 1.0).clamp(-1.0, 1.0)
 }
 
@@ -148,7 +160,10 @@ mod tests {
         report[6..12].copy_from_slice(&[0x00, 0x08, 0x80, 0x10, 0x08, 0x7f]);
         assert!(!own_form(NINTENDO, &report).unwrap().is_used());
         report[4] = 0x80;
-        assert!(!own_form(NINTENDO, &report).unwrap().is_used(), "only in a grip");
+        assert!(
+            !own_form(NINTENDO, &report).unwrap().is_used(),
+            "only in a grip"
+        );
         report[3] = 0x08;
         assert!(own_form(NINTENDO, &report).unwrap().is_used());
         report[3] = 0;
