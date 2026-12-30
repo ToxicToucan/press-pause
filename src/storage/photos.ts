@@ -1,5 +1,6 @@
 /** The pictures in the journal, what they are about, and clearing out those nothing uses. */
 
+import { inOrder } from '@/domain/basics/order';
 import { ValidationError } from '@/domain/basics/errors';
 import { nameWhenHidden } from '@/domain/journal/hidden';
 import type { GamePhoto, PhotoOwner, StoredPicture } from '@/domain/pictures/photo';
@@ -196,7 +197,7 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
   const all = await sql.first<{ bytes: number }>(
     `SELECT coalesce(sum(${bytesOf}), 0) AS bytes FROM pictures WHERE NOT (${unusedPicture})`,
   );
-  const list = [...pictures.values()].sort((a, b) => b.bytes - a.bytes || a.id.localeCompare(b.id));
+  const list = [...pictures.values()].sort((a, b) => b.bytes - a.bytes || inOrder(a.id, b.id));
   return {
     pictures: list,
     deletedBytes: (all?.bytes ?? 0) - list.reduce((sum, { bytes }) => sum + bytes, 0),

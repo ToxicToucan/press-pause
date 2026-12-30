@@ -1,5 +1,6 @@
 /** A game, or all of them, as plain text to read. It only has what a screen may show. */
 
+import { inOrder, inTitleOrder } from '@/domain/basics/order';
 import { storyOf } from '@/domain/journal/event';
 import { describeClue, stages, whatItNeeds } from '@/domain/journal/clues';
 import { linesOf } from '@/domain/journal/controls';
@@ -189,7 +190,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     'Events',
     events
       .filter(({ day, hidden }) => day && !hidden.includes('title'))
-      .sort((one, other) => one.day!.localeCompare(other.day!))
+      .sort((one, other) => inOrder(one.day!, other.day!))
       .map(({ title, day, notes }) =>
         [`- ${day}: ${line(title)}`, ...(notes ? [`  ${words(notes)}`] : [])].join('\n'),
       ),
@@ -265,7 +266,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
 export async function readableCopy(journal: Journal, gameId?: string): Promise<string> {
   const games = (await journal.games.list())
     .filter(({ id }) => !gameId || id === gameId)
-    .sort((a, b) => a.title.localeCompare(b.title));
+    .sort((a, b) => inTitleOrder(a.title, b.title));
   const texts: string[] = [];
   for (const game of games) texts.push(await readableGame(journal, game));
   return `${texts.join('\n\n---\n\n')}\n`;

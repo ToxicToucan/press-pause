@@ -1,5 +1,6 @@
 /** What a place is, and how places lie inside each other. */
 
+import { inOrder } from '@/domain/basics/order';
 import { ValidationError } from '@/domain/basics/errors';
 
 /** An area, floor or room. A place inside another one has a parent. */
@@ -62,7 +63,7 @@ export function placeTree(places: Place[]): { place: Place; depth: number }[] {
       const shared = Math.min(a.chain.length, b.chain.length);
       for (let level = 0; level < shared; level++) {
         const [left, right] = [a.chain[level], b.chain[level]];
-        if (left !== right) return left.name.localeCompare(right.name) || left.id.localeCompare(right.id);
+        if (left !== right) return left.name.localeCompare(right.name) || inOrder(left.id, right.id);
       }
       return a.chain.length - b.chain.length;
     })

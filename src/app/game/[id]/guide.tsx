@@ -109,7 +109,13 @@ export default function GuideScreen() {
   );
   return (
     <>
-      <GuideView key={`${link.id}/${turn}`} link={link} startsOver={turn > 0} header={header} tools={tools} />
+      <GuideView
+        key={`${link.id}/${link.url}/${turn}`}
+        link={link}
+        startsOver={turn > 0}
+        header={header}
+        tools={tools}
+      />
       {showsMenu && (
         <Menu
           title={name}

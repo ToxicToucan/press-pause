@@ -1,5 +1,6 @@
 /** What is used most in front: the More box, tabs that wait, the View menu and the guide read last. */
 
+import { aboutControls } from '@/domain/pictures/photo';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { openJournal, type Journal } from '@/storage/journal';
@@ -60,6 +61,16 @@ it('brings Photos onto the page with the first one, and leaves it in More until 
   app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
   await button('Minimize Photos');
   expect(screen.queryByRole('button', { name: /^Open Photos/ })).toBeNull();
+  await act(async () => app.unmount());
+});
+
+it('says in More that there is only a photo of the controls', async () => {
+  const { id } = await withJournal((journal) => journal.games.add({ title: 'Tidewatch' }));
+  await withJournal((journal) =>
+    journal.photos.add(id, aboutControls, { data: 'YQ==', width: 4, height: 3 }),
+  );
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await button('Open Controls, 1 photo');
   await act(async () => app.unmount());
 });
 

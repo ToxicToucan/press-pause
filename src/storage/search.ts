@@ -76,16 +76,33 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
   const places = found.map((place) =>
     hider('place', { ...place, aliases: readList(place.aliases), hidden: [] }),
   );
+  const ofGame = new Map<string, Place[]>();
+  for (const place of places) {
+    const list = ofGame.get(place.gameId);
+    if (list) list.push(place);
+    else ofGame.set(place.gameId, [place]);
+  }
+  const paths = new Map<string, string | null>();
+  /** Thousands of notes can be about the same few places. */
+  const pathOf = (id: string | null | undefined, gameId: string | null) => {
+    if (!id || !gameId) return null;
+    if (!paths.has(id)) paths.set(id, placePath(id, ofGame.get(gameId) ?? []));
+    return paths.get(id) ?? null;
+  };
   const records: SearchRecord[] = places.map((place) => ({
     kind: 'place',
     id: place.id,
     gameId: place.gameId,
-    title: placePath(place.id, places) ?? place.name,
+    title: pathOf(place.id, place.gameId) ?? place.name,
     texts: [...place.aliases, place.notes],
     at: place.updatedAt,
   }));
 
-  const elsewhere = await sql.all<{ entry_id: string; place_id: string }>('SELECT * FROM entry_places');
+  /** The other places a note is about, by the note. */
+  const elsewhere = new Map<string, string[]>();
+  for (const link of await sql.all<{ entry_id: string; place_id: string }>('SELECT * FROM entry_places')) {
+    elsewhere.set(link.entry_id, [...(elsewhere.get(link.entry_id) ?? []), link.place_id]);
+  }
   /** Not found at all, because finding it would say that it is there. */
   const isQuiet = ({ id, from_id: from, to_id: to }: Texts) =>
     hider.hides('connection', id!, 'all') ||
@@ -117,9 +134,9 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
         at: at!,
         texts: [
           ...words,
-          placePath(placeId ?? null, places),
+          pathOf(placeId, gameId),
           ...(kind === 'entry' && !hider.hides('entry', id, 'place')
-            ? elsewhere.filter((link) => link.entry_id === id).map((link) => placePath(link.place_id, places))
+            ? (elsewhere.get(id) ?? []).map((other) => pathOf(other, gameId))
             : []),
         ],
         ...(row.list && { isStep: true }),

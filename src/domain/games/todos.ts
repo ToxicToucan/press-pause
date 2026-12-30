@@ -1,5 +1,6 @@
 /** Which to-dos of which games show on the page To-dos. */
 
+import { inOrder } from '@/domain/basics/order';
 import { sortEntries, type Entry } from '@/domain/journal/entry';
 import type { Game } from './game';
 import { filterGames, sortGames } from './library';
@@ -13,7 +14,7 @@ function sortTodos(entries: Entry[]): Entry[] {
   const todos = sortEntries(entries.map((entry) => ({ ...entry, doneAt: null }))).todos.map(({ id }) =>
     byId.get(id)!,
   );
-  const goals = todos.filter(({ goalAt }) => goalAt).sort((a, b) => a.goalAt!.localeCompare(b.goalAt!));
+  const goals = todos.filter(({ goalAt }) => goalAt).sort((a, b) => inOrder(a.goalAt!, b.goalAt!));
   return [...goals, ...todos.filter(({ goalAt }) => !goalAt)];
 }
 

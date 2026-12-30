@@ -195,6 +195,8 @@ function homeMoves(home: Home): Host {
     const before = sortGames(filterGames(games, 'all'), sort, order).map(({ id }) => id);
     const next = spot && placeIds(before, ids, spot);
     const changes = some.some(({ playState }) => playState !== to);
+    // Put back where they were.
+    if (!changes && (!next || next.join() === before.join())) return;
     attempt(async () => {
       if (next) await saveOrder(next, 'custom', !changes);
       const takeBack = changes ? await many.change(ids, { playState: to }) : null;

@@ -2,7 +2,7 @@
 
 import { Stack } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 
 import { ValidationError } from '@/domain/basics/errors';
 import type { Size } from '@/domain/pictures/picture';
@@ -51,13 +51,17 @@ type Props = {
 /** Around the ink when a drawing opens. */
 const margin = 28;
 
-export function DrawPage({ place, saved, noteName, penCase, onClose }: Props) {
+export function DrawPage({ place, saved, noteName: nameAtStart, penCase, onClose }: Props) {
   const { sketches, entries, settings } = useJournal();
   const styles = useStyles(makeStyles);
   const insets = useScreenInsets();
   const offerUndo = useUndo();
   const its = useRef<{ id: string; entryId: string } | null>(saved ?? null);
+  // It gets a name here or it had one, and the box to type it in never goes away in between.
+  const [noteName] = useState(nameAtStart);
   const name = useRef('');
+  /** What its note is called by now, when it had no name. */
+  const named = useRef(unnamedSketch);
   const sketch = useSketch(saved?.sketch ?? { ...emptySketch, paper: penCase.paper }, async (next) => {
     if (its.current) return sketches.draw(its.current.id, next);
     // Looking at an empty sheet leaves nothing in the journal.
@@ -100,8 +104,20 @@ export function DrawPage({ place, saved, noteName, penCase, onClose }: Props) {
       name: name.current,
       isNew: !saved,
       isOwnNote: place.entryId === null,
+      was: named.current,
     });
   });
+  // iOS can close the app while the player is in another one, and then the page never says that it is done.
+  const leave = useEffectEvent(async () => {
+    await sketch.settled();
+    if (its.current) named.current = await sketches.name(its.current.id, named.current, name.current);
+  });
+  useEffect(() => {
+    const away = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') void leave().catch(() => undefined);
+    });
+    return () => away.remove();
+  }, []);
   // However the page closes, the pages behind it hear of the drawing.
   useEffect(() => () => void finish().catch(() => undefined), []);
 
@@ -118,7 +134,7 @@ export function DrawPage({ place, saved, noteName, penCase, onClose }: Props) {
       const note = await entries.reveal(gone.entryId);
       const others = (await sketches.reveal(gone.entryId)).length > 1;
       // A note that is only this drawing goes along.
-      const isAll = note?.text === unnamedSketch && !note.details && !others;
+      const isAll = note?.text === named.current && noteName === null && !note.details && !others;
       const [from, id] = isAll ? ([entries, gone.entryId] as const) : ([sketches, gone.id] as const);
       await from.remove(id);
       offerUndo('Deleted the drawing', () => from.restore(id));

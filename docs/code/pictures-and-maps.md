@@ -46,7 +46,7 @@ A pin or the marker dropped in the `TrashBin` comes off the map. Taking the pict
 
 ## Drawings in notes
 
-A drawing is a row in `sketches` and always belongs to a note. One made with the pencil button makes its note, called Drawing until the player gives it a name. So search, places, people, tabs and hiding work as for any other note, and there is no tab or box of drawings.
+A drawing is a row in `sketches` and always belongs to a note. One made with the pencil button makes its note, called Drawing until the player gives it a name. A name that is only half typed is saved when the app goes to the background, because iOS can close it there. So search, places, people, tabs and hiding work as for any other note, and there is no tab or box of drawings.
 
 It is kept as lines, never as a picture: `drawing` is the whole sheet as JSON, and `preview` a small one for lists, so a list never reads the large ones. Both are written together by `src/storage/sketches.ts`. Inks are words such as `red`, and `sketch-ink.ts` says which color each has on the paper of a theme. Maps and drawings share `src/domain/basics/lines.ts`. They stay two tools: a map snaps to squares and has doors, floors and fog, and a drawing is only ink on a sheet without edges.
 

@@ -323,7 +323,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     }
     await sql.run(
       `DELETE FROM entry_discoveries WHERE entry_id = ?
-       AND discovery_id IN (SELECT id FROM entries WHERE deleted_at IS NULL)`,
+       AND EXISTS (SELECT 1 FROM entries WHERE id = discovery_id AND deleted_at IS NULL)`,
       id,
     );
     for (const discoveryId of kind === 'note' ? [] : new Set(discoveryIds)) {

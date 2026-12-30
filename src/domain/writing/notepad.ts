@@ -1,5 +1,6 @@
 /** The journal as folders and pages, for Notepad mode. */
 
+import { inOrder, inTitleOrder } from '@/domain/basics/order';
 import { placeId, type DropSpot } from '@/domain/basics/boxes';
 import type { Entry } from '@/domain/journal/entry';
 import { filingsFor, findGroupIds, findGroups, groupOf, type Filing } from '@/domain/journal/finds';
@@ -76,11 +77,11 @@ export function folderLabel(id: string, own: OwnTab[]): string {
 const rankOf = ({ doneAt, pinned }: Entry) => (doneAt ? 2 : 0) + (pinned ? 0 : 1);
 
 /** As in the app: new ones first, and then the order the player gave them. */
-const inOrder = (a: Entry, b: Entry) =>
+const asInApp = (a: Entry, b: Entry) =>
   rankOf(a) - rankOf(b) ||
   a.position - b.position ||
-  b.createdAt.localeCompare(a.createdAt) ||
-  a.id.localeCompare(b.id);
+  inOrder(b.createdAt, a.createdAt) ||
+  inOrder(a.id, b.id);
 
 /**
  * The folders of a game, in the order of its tabs. `shown` are the ids of the tabs that are on. One that is
@@ -103,7 +104,7 @@ export function foldersOf(
     rank: 0,
     ...more,
   });
-  const top = entries.filter(({ parentId }) => !parentId).sort(inOrder);
+  const top = entries.filter(({ parentId }) => !parentId).sort(asInApp);
   const entriesOf = (id: string) =>
     top
       .filter((entry) => folderOf(entry, own) === id)
@@ -145,8 +146,8 @@ export const inShelfOrder = (games: Game[]): Game[] =>
   [...games].sort(
     (a, b) =>
       shelves.indexOf(a.playState) - shelves.indexOf(b.playState) ||
-      (b.lastPlayedAt ?? '').localeCompare(a.lastPlayedAt ?? '') ||
-      a.title.localeCompare(b.title),
+      inOrder(b.lastPlayedAt ?? '', a.lastPlayedAt ?? '') ||
+      inTitleOrder(a.title, b.title),
   );
 
 /** Something a [[link]] can go to. */
@@ -186,7 +187,7 @@ export function targetsOf({ entries, people, places }: Omit<Records, 'maps'>): T
     // The oldest wins a name, so a link keeps going where it went.
     ...entries
       .filter(({ parentId, hidden }) => !parentId && !hidden.includes('text'))
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+      .sort((a, b) => inOrder(a.createdAt, b.createdAt) || inOrder(a.id, b.id))
       .map((entry) => ({
         kind: 'entry' as const,
         id: entry.id,

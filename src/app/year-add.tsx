@@ -1,5 +1,6 @@
 /** Adds a game to a year. */
 
+import { inTitleOrder } from '@/domain/basics/order';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -33,7 +34,7 @@ export default function YearAddScreen() {
   const name = typed.trim();
   const found = games
     .filter(({ title }) => fold(title).includes(fold(name)))
-    .sort((a, b) => a.title.localeCompare(b.title));
+    .sort((a, b) => inTitleOrder(a.title, b.title));
   const rows = cut(found);
   const isNew = name !== '' && !found.some(({ title }) => fold(title) === fold(name));
   const inYear = new Map(played.years.get(year)?.map((each) => [each.game.id, each]));

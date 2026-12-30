@@ -1,5 +1,6 @@
 /** What you did and where you're going. Did is only ever added to. Going is one thing, and it changes. */
 
+import { inOrder } from '@/domain/basics/order';
 import type { Entry } from '@/domain/journal/entry';
 import { ValidationError } from '@/domain/basics/errors';
 import { toWords } from '@/domain/writing/markdown';
@@ -44,7 +45,7 @@ export const isSameGoing = (one: GoingDetails, other: GoingDetails) =>
 export const withWords = (sessions: Session[]) =>
   sessions
     .filter((session) => session.hidden.length > 0 || !isBlankSession(session))
-    .sort((a, b) => b.playedAt.localeCompare(a.playedAt) || b.createdAt.localeCompare(a.createdAt));
+    .sort((a, b) => inOrder(b.playedAt, a.playedAt) || inOrder(b.createdAt, a.createdAt));
 
 /**
  * Where the player is going now: what they said last, in a session or between two. A session that says
@@ -99,6 +100,6 @@ export function doneSince(
   return entries
     .filter(({ id, kind, doneAt }) => kind === 'todo' && doneAt && went.has(id))
     .filter(({ doneAt }) => !session || doneAt! > session.createdAt)
-    .sort((a, b) => b.doneAt!.localeCompare(a.doneAt!))
+    .sort((a, b) => inOrder(b.doneAt!, a.doneAt!))
     .slice(0, mostDone);
 }

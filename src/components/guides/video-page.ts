@@ -37,5 +37,5 @@ function onYouTubeIframeAPIReady() {
   });
 }
 </script>
-<script src="https://www.youtube.com/iframe_api" onerror="tell({ error: 5 })"></script>
+<script src="https://www.youtube.com/iframe_api" onerror="tell({ isOffline: true })"></script>
 </body></html>`;
