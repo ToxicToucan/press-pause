@@ -90,6 +90,8 @@ A new `modal` page gets this from `_layout.tsx`. The simulator check "Typing on 
 
 Talking instead of typing is in `Field`, so new text boxes have it. `src/state/dictation.ts` runs one microphone at a time with expo-speech-recognition, always with `requiresOnDeviceRecognition`. Never fall back to sending sound away, and keep no recording. Import its types only: its code stops Expo Go, which has no microphone here. Tests mock `src/state/microphone.ts`.
 
+On a PC, `src/state/microphone.web.ts` takes the place of the phone's. The page has the microphone, and `desktop/app/src/hearing.rs` types up the sound with whisper.cpp. That needs one download, in Options, Writing and listening, which the first click on a microphone also offers. The names of the game are given along, so they are spelled right. It is the small English model, because a larger one takes four times as long beside a game.
+
 ## Voice memos
 
 `/memo` asks which game unless it is known, listens, and lets the player tap a kind after talking. Leaving with words in it files them as a note in the Journal. Saving waits for `finishTalking`, or the last word is lost. `startMemo` opens it for a game. Shortcuts open it as `gamejournal://memo?kind=mystery`, so never rename the scheme, the page or the kinds in `src/domain/writing/memo.ts`. It is a plain link and not an App Intent, because expo-app-intents is still alpha.

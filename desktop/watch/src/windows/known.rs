@@ -4,7 +4,8 @@ use std::collections::HashSet;
 
 use windows::Win32::Foundation::ERROR_SUCCESS;
 use windows::Win32::System::Registry::{
-    HKEY, HKEY_CURRENT_USER, KEY_READ, RRF_RT_REG_SZ, RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW,
+    HKEY, HKEY_CURRENT_USER, KEY_READ, RRF_RT_REG_SZ, RegCloseKey, RegEnumKeyExW, RegGetValueW,
+    RegOpenKeyExW,
 };
 use windows::core::{HSTRING, PWSTR, w};
 
@@ -20,8 +21,16 @@ pub fn games_of_windows() -> HashSet<String> {
         for index in 0.. {
             let mut name = [0u16; 256];
             let mut length = name.len() as u32;
-            let found =
-                RegEnumKeyExW(list, index, Some(PWSTR(name.as_mut_ptr())), &mut length, None, None, None, None);
+            let found = RegEnumKeyExW(
+                list,
+                index,
+                Some(PWSTR(name.as_mut_ptr())),
+                &mut length,
+                None,
+                None,
+                None,
+                None,
+            );
             if found != ERROR_SUCCESS {
                 break;
             }

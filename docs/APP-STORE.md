@@ -1,6 +1,6 @@
 # App Store draft
 
-Everything here is a draft. Nothing has been sent to Apple. Mitch joined the Apple Developer Program on 27 December 2026, and submitting is Mitch's decision. Sizes and limits were read from Apple's pages on 23 December 2026, so check them again before submitting.
+Everything here is a draft. Apple has test builds for Mitch's own iPhone, and nothing was submitted for review. Mitch joined the Apple Developer Program on 27 December 2026, and submitting is Mitch's decision. Sizes and limits were read from Apple's pages on 23 December 2026, so check them again before submitting.
 
 ## Price
 
@@ -119,9 +119,9 @@ No account or sign-in is needed.
 2. On the game's page, tap Start session, then Press Pause, then I'm done.
 3. The recap shows at the top of the Journal tab. Listen reads it aloud, also while the iPhone is locked. That is why the app asks for background audio.
 4. The microphone button in any text box types up speech on the device. Nothing is recorded or sent.
-5. Options has a lock with Face ID or Touch ID. It is off by default, and the iPhone's passcode opens it too.
-6. Options, Photos album is off by default. Turned on, it asks for full access to Photos, because iOS lets an app make and find its own album only with that. It adds the pictures the player puts in the journal to that album. Choosing a picture uses the system picker and asks for nothing.
-7. "Look it up", when adding a game, searches IGDB for a title. Every other feature works in airplane mode.
+5. Options, Lock and privacy has a lock with Face ID or Touch ID. It is off by default, and the iPhone's passcode opens it too.
+6. Options, Writing and listening, Photos album is off by default. Turned on, it asks for full access to Photos, because iOS lets an app make and find its own album only with that. It adds the pictures the player puts in the journal to that album. Choosing a picture uses the system picker and asks for nothing.
+7. "Look it up" searches IGDB for a game's title. Besides that, only links, guides that are websites or videos, and downloading a better voice need internet. The rest works in airplane mode.
 ```
 
 ## Without the lookup
@@ -129,12 +129,12 @@ No account or sign-in is needed.
 If IGDB hasn't answered by launch, the app goes out without "Look it up", and players type a title and add their own cover. The app then hides the button, the credit to IGDB and its line in Privacy by itself. In the texts here, change three things:
 
 - Description: "Only opening links and downloading a voice need internet." in place of the line about looking a game up.
-- Reviewer notes: leave out step 7.
+- Reviewer notes: start step 7 at "Only links, guides".
 - App privacy: Data Not Collected, once Mitch has checked it.
 
 ## Signing and uploading
 
-The `app-store` task of `.github/workflows/iphone-build.yml` builds the app, signs it with Apple's cloud signing and uploads it to App Store Connect. It needs no Mac of ours and no certificate file. It never submits anything for review. Without IGDB's partnership leave `lookup` off, and the build has no "Look it up". `commit` picks the commit Mitch tried, so what goes to TestFlight isn't whatever main holds that day. Macs with Xcode 27 can be taken for hours. When only the upload is left, start the task again with `archive` set to the ID of the run that built the app, and another kind of Mac signs and uploads that one. A finished app is kept for a day. It hasn't uploaded a build yet, so expect the first run to need a fix. It starts with `scripts/check-store-key.py`, which asks Apple whether the key works and the App IDs are complete, and says in plain words what is off.
+The `app-store` task of `.github/workflows/iphone-build.yml` builds the app, signs it with Apple's cloud signing and uploads it to App Store Connect. It needs no Mac of ours and no certificate file. It never submits anything for review. Without IGDB's partnership leave `lookup` off, and the build has no "Look it up". `commit` picks the commit Mitch tried, so what goes to TestFlight isn't whatever main holds that day. Macs with Xcode 27 can be taken for hours. When only the upload is left, start the task again with `archive` set to the ID of the run that built the app, and another kind of Mac signs and uploads that one. A finished app is kept for a day. The first build went to TestFlight on 28 December 2026. Each upload needs Mitch's yes. It starts with `scripts/check-store-key.py`, which asks Apple whether the key works and the App IDs are complete, and says in plain words what is off.
 
 Mitch sets this up once:
 
@@ -155,19 +155,20 @@ Mitch wants to invite people to TestFlight. Apple's rules, read on 28 December 2
 | How many | 100 | 10,000 |
 | Apple's review | None | The first build of each version is reviewed. Later ones may not need it |
 
-- Friends are external testers. Never add one to the App Store Connect account to skip the review, because a role there shows them the account.
+- Mitch's first friend is an internal tester, which Mitch chose on 29 December 2026. So he gets builds without a review and needs none of the steps for external testers below. With automatic distribution on, every upload reaches him as well as Mitch.
+- An internal tester has a role in the App Store Connect account. Give the smallest one that works, for this app only, and never Admin. Anyone who shouldn't see the account is an external tester.
 - An internal group has to exist before the first external one.
 - A build stops opening 90 days after its upload. Sending a newer one before that keeps everyone going, with their journal.
 - For someone invited by email, Mitch sees the name and address. Someone who used the public link is anonymous. For both, Mitch sees the iPhone model, iOS version, and number of sessions and crashes. That comes from TestFlight, not from the app.
 - Sources: [external testers](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/), [test information](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-test-information/), [what Mitch sees](https://developer.apple.com/help/app-store-connect/reference/testflight/testflight-tester-information/).
 
-**Which build.** Not build 149, which was made with the lookup for Mitch's own iPhone. Use the next big build, once Mitch has tried it, with `commit` set to it and `lookup` off until IGDB approves the partnership. Keep the build with the lookup out of the external group.
+**Which build.** The same one for Mitch and the friends, once Mitch has tried it, with `commit` set to it and `lookup` on. Mitch decided on 29 December 2026 that a friend gets Look it up too, because the test is free and nothing is sold to them. IGDB hasn't answered yet, and by its own words an app that plans to make money can count as commercial before it sells. Mitch knows that. It's a choice for a few invited friends: before a public link, or anything that is sold, ask Mitch again and see Without the lookup.
 
-**What Mitch does**, in App Store Connect, the app, TestFlight:
+**What Mitch does for external testers**, in App Store Connect, the app, TestFlight:
 
 1. Test Information: paste the texts below, and fill in a name, phone number and email for Apple's reviewer. Only Apple sees those.
 2. The + beside External Testing: make a group. Add Builds, pick the build, paste What to Test, and Submit Review.
-3. After Apple approves it: Invite testers by email, or Create Public Link with a limit.
+3. After Apple approves it: Invite testers, with the friend's name and email. The friend gets an email, installs Apple's TestFlight app and accepts there. Someone who never had Press Pause has nothing to move.
 
 Feedback email:
 
@@ -186,22 +187,26 @@ Beta app description:
 ```
 Press Pause is a video game journal. Write down where you were, what you found and what you want to try next, and it's waiting for you when you come back.
 
-This is an early test version. Your journal stays on your iPhone, with no account. If you delete the app, the journal goes with it, so save a backup now and then: Options, Backup. A test version also stops opening after 90 days, unless you've installed a newer one.
+This is an early test version. Your journal stays on your iPhone, with no account. If you delete the app, the journal goes with it, so save a backup now and then: Options, Backup and restore. A test version also stops opening after 90 days, unless you've installed a newer one.
 ```
 
 What to Test:
 
 ```
-Add a game you're playing now, tap Start session before you start and I'm done when you stop. Then see if the recap helps you next time.
+Add a game you're playing now. Type its title and tap Look it up to get the cover and details. Tap Start session before you play and I'm done when you stop. Then see if the recap helps you next time.
 
-Good to know:
-• Type a game's title and add your own cover. Looking games up isn't in this version yet.
+Also worth trying:
+• Your shelves on Home. Tap a game to pick its box up, or hold it to move it.
+• Notes, to-dos, characters and maps on a game's page.
+• The microphone in any text box, and Listen, which reads the recap to you.
 • Options, "Add a sample game" shows what a full page looks like.
+
+Look it up doesn't know every game. If yours is missing, type it in and add your own cover.
 
 Tell me what was confusing, what broke, and what you never used. Take a screenshot and share it as beta feedback, or use Report a problem in Options.
 ```
 
-For the reviewer, use the notes under Notes for Apple's reviewer, without step 7. No sign-in is needed, so leave Sign-in required off.
+For the reviewer, use all of Notes for Apple's reviewer. In a build without the lookup, change step 7 as under Without the lookup. No sign-in is needed, so leave Sign-in required off.
 
 ## Moving Mitch's journal to the store's app
 

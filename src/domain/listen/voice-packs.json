@@ -47,7 +47,78 @@
         "name": "Edwin",
         "about": "British man"
       }
-    ]
+    ],
+    "pc": {
+      "about": "Lively and natural.",
+      "url": "https://huggingface.co/gradium/phonon-31m-en/resolve/a924866d9e6e2ad91fc3c797d3ef28587f021026/",
+      "bytes": 66844041,
+      "sha256": "e7556032f7b76b793a538c3217ec8a91ab9aaa9ff8b0a28abe857ab565dfa344",
+      "files": [
+        {
+          "path": "config.json",
+          "bytes": 4634,
+          "sha256": "b5d0f88353638370d94035b7d73d7d6577c0554d78f8d7ecfd40490aae39ae85"
+        },
+        {
+          "path": "tokenizer.json",
+          "bytes": 277967,
+          "sha256": "691a00068fa7b989f2f3e5ae5daa2d1a5bb319f2d5360deafcfb19a8bb6e7936"
+        },
+        {
+          "path": "model.q8.gguf",
+          "bytes": 64512352,
+          "sha256": "a7d9aad2cd6dc66473f24a08bc6d2939030ef4d751ef82349361fbef3272dbae"
+        },
+        {
+          "path": "voices/zoey.safetensors",
+          "bytes": 256136,
+          "sha256": "97c7f8c253413574406ab80dd23f49c3ebb2517163b00a9bf86b9c4cf43e7e23",
+          "url": "https://huggingface.co/gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/NbpkqMVS3CJeq2j8.safetensors"
+        },
+        {
+          "path": "voices/easton.safetensors",
+          "bytes": 256136,
+          "sha256": "45c582673cb20edb04ddcca2b5a8865ddfb0a82599efadb269021e87d20fbdd4",
+          "url": "https://huggingface.co/gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/LMDIYE0Oa377Qh6Z.safetensors"
+        },
+        {
+          "path": "voices/bryony.safetensors",
+          "bytes": 256136,
+          "sha256": "bcc207a73b7885e45b49ab633d3377a10158292e3a7cef9cd6764ad107f1cb9b",
+          "url": "https://huggingface.co/gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/gfP44RlHwr2kEwk7.safetensors"
+        },
+        {
+          "path": "voices/imogen.safetensors",
+          "bytes": 256136,
+          "sha256": "1980ab3c35fa98a25b5f3b5e643fd852e14ca8a12a4a26b06aaf1abf2a8c68b1",
+          "url": "https://huggingface.co/gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/gDT1nz7Ie36ZhL-C.safetensors"
+        },
+        {
+          "path": "voices/maeve.safetensors",
+          "bytes": 256136,
+          "sha256": "56494ee67d533ad227ff0dfd0b1c13ff5aa91f1ad6e596e66c2986ba3005e844",
+          "url": "https://huggingface.co/gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/6PWnV0Nq4wu7RVBT.safetensors"
+        },
+        {
+          "path": "voices/hugh.safetensors",
+          "bytes": 256136,
+          "sha256": "3169d74b47a54d1eb15e4c243f56393abe9fe90c7e1c308ecf96ee67618b152a",
+          "url": "https://huggingface.co/gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/YyKcxPG7iIgS3jsK.safetensors"
+        },
+        {
+          "path": "voices/spencer.safetensors",
+          "bytes": 256136,
+          "sha256": "cc9ac1107b0ffce282374a19beb7bfa95847724e6b7afbac991b4ae4277d5e6d",
+          "url": "https://huggingface.co/gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/JOW0vchyswkQUMDS.safetensors"
+        },
+        {
+          "path": "voices/edwin.safetensors",
+          "bytes": 256136,
+          "sha256": "ff1d0735b8b45710462b1d1f846da040f970c6eb62c7c2f36dbfb8e5bde74f1e",
+          "url": "https://huggingface.co/gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/zUCxzrOrugTSis03.safetensors"
+        }
+      ]
+    }
   },
   "kokoro": {
     "label": "Kokoro",

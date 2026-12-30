@@ -28,8 +28,16 @@ const appPages = [
     label: 'Timer',
     words: 'settings clock session island widget lock screen stay keep on awake sleep',
   },
-  { path: '/lock', label: 'Lock and privacy', words: 'settings face id touch id passcode password security' },
-  { path: '/writing', label: 'Writing and listening', words: 'settings voice memos scripts photos album' },
+  {
+    path: '/lock',
+    label: 'Lock and privacy',
+    words: 'settings face id touch id windows hello pin passcode password security',
+  },
+  {
+    path: '/writing',
+    label: 'Writing and listening',
+    words: 'settings voice memos scripts photos album microphone dictation talk',
+  },
   { path: '/other-apps', label: 'Other apps', words: 'excel steam playnite obsidian import export' },
   { path: '/voice', label: "Listen's voice", words: 'settings read aloud speed sound names' },
   {

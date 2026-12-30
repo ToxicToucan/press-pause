@@ -2,7 +2,9 @@
 //! about another, and never opens a game's memory.
 
 use windows::Win32::Foundation::{CloseHandle, HWND, STILL_ACTIVE};
-use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
+use windows::Win32::Storage::FileSystem::{
+    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
+};
 use windows::Win32::System::Threading::{
     GetExitCodeProcess, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
     QueryFullProcessImageNameW,
@@ -32,8 +34,12 @@ pub fn path_of(process: u32) -> Option<String> {
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process).ok()?;
         let mut text = vec![0u16; 1024];
         let mut length = text.len() as u32;
-        let found =
-            QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, PWSTR(text.as_mut_ptr()), &mut length);
+        let found = QueryFullProcessImageNameW(
+            handle,
+            PROCESS_NAME_WIN32,
+            PWSTR(text.as_mut_ptr()),
+            &mut length,
+        );
         let _ = CloseHandle(handle);
         found.ok()?;
         Some(String::from_utf16_lossy(&text[..length as usize]))
@@ -75,8 +81,12 @@ pub fn own_name(path: &str) -> Option<String> {
         } else {
             (0x0409, 0x04b0)
         };
-        let key = HSTRING::from(format!("\\StringFileInfo\\{language:04x}{page:04x}\\ProductName"));
-        if !VerQueryValueW(data.as_ptr().cast(), &key, &mut found, &mut length).as_bool() || length == 0 {
+        let key = HSTRING::from(format!(
+            "\\StringFileInfo\\{language:04x}{page:04x}\\ProductName"
+        ));
+        if !VerQueryValueW(data.as_ptr().cast(), &key, &mut found, &mut length).as_bool()
+            || length == 0
+        {
             return None;
         }
         let text = std::slice::from_raw_parts(found.cast::<u16>(), length as usize);

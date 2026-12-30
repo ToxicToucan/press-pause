@@ -8,6 +8,10 @@ The PC version is the same journal as on the iPhone, in a window of its own, wit
 |---|---|
 | `desktop/watch` | The watch, in Rust. It knows nothing about the journal. `rules.rs` decides, `picture.rs` tells a cutscene from a menu, `games.rs` tells a game from another program, `pads.rs` reads controllers, and `windows/` asks Windows. |
 | `desktop/app` | The window, the icon beside the clock, and a loop that asks the watch once a second. Made with Tauri, which uses the browser that comes with Windows, so the app stays small. |
+| `packs.rs` and `src/state/pc-packs.ts` | What can be downloaded: a voice, and what types up speech. Only from Hugging Face, and each file is checked by its size and SHA-256. |
+| `voice.rs` and `voice-engine.web.ts` | The voice Phonon for Listen, see [listen.md](code/listen.md). |
+| `hearing.rs` and `microphone.web.ts` | Talking instead of typing, see [writing.md](code/writing.md). |
+| `lock.rs`, `lock.html` and `app-lock.web.ts` | The lock with Windows Hello, see [iphone.md](code/iphone.md). |
 | `src/state/play-watch.ts` | The journal's side. It presses the same buttons a player would: start, pause and correct the time. |
 | `src/components/session/pc-timer.tsx` | What the Timer page shows on a PC. |
 
@@ -21,6 +25,8 @@ Everything is in `%LOCALAPPDATA%\com.toxictoucan.gamejournal.desktop`.
 | `copies` | The copies of each day, the same as on the phone. |
 | `before-restore.json` | The journal from before the last restore. |
 | `guides` | The PDFs of manuals and guides, named by what is in them. See [guides.md](code/guides.md). |
+| `downloads` | The voice and what types up speech, each in a folder named by its version. They can always be downloaded again. |
+| `lock.json` | Whether the lock is on, and the colors for its cover. It belongs to this PC, so it is not in the journal. |
 | `obsidian-folder.txt`, `games-on-this-pc.json` | Paths of this PC. They often have a person's name in them, so they are never in the journal. |
 
 - Each time the page loads, `journal.rs` closes what was open, so half a save is undone and never stays locked.
@@ -71,7 +77,7 @@ The identifier in `desktop/app/tauri.conf.json` and `use_https_scheme` in `main.
 
 ## Build and test
 
-- `cd desktop && npm ci && npm run build` makes the installer, on Windows with Rust installed.
+- `cd desktop && npm ci && npm run build` makes the installer, on Windows with Rust and CMake installed. CMake builds whisper.cpp. `desktop/.cargo/config.toml` keeps it from being made for one processor only.
 - `cargo test -p play-watch` runs the rules anywhere, and `cargo test -p press-pause` the files and the journal. On Linux, `cargo build -p press-pause` makes the app too, without the timer.
 - `.github/workflows/windows.yml` runs the watch beside a pretend game on a real Windows machine whenever `desktop` changes. The `windows-app` label builds the installer too, plays the pretend game beside the app and looks in the journal for the time.
 - What only a real PC can show: real games in full screen, controllers, two screens, a laptop with two graphics chips, and HDR.
@@ -79,7 +85,7 @@ The identifier in `desktop/app/tauri.conf.json` and `use_https_scheme` in `main.
 ## Not there yet
 
 - Sync with the phone, until its server is set up and `syncUrl` is filled in. A backup from the phone can be restored on the PC.
-- Talking instead of typing, the lock, and the better voices for Listen. Listen uses the voices of Windows.
+- The voices Kokoro and Pocket, talking in other languages than English, and voice memos from a shortcut.
 - Markdown that shows its looks while typing. It shows them in a saved note.
 - A signature, so Windows warns before the first start. A certificate costs money.
 - The licenses of the Rust packages on the Credits page. They are needed before anyone else gets it.

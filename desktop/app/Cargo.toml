@@ -27,8 +27,19 @@ tauri-plugin-dialog = "2.6"
 tauri-plugin-window-state = "2.4"
 # Asks the lookup server about a game, and fetches its cover.
 ureq = "3"
+# The voice Phonon, by its makers. Written in Rust, so nothing else has to come with it.
+ptts = { version = "0.10.2", features = ["hf"] }
+xn = "0.2.16"
+# Types up what the player says. It is whisper.cpp, and needs CMake to build.
+whisper-rs = "0.16"
 
 [target.'cfg(windows)'.dependencies]
 # Prints the website of a guide. The same version as Tauri uses.
 webview2-com = "0.39"
-windows = { version = "0.62.2", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62.2", features = [
+    "Security_Credentials_UI",
+    "Win32_System_WinRT",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows-future = "0.3"

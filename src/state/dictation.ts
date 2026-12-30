@@ -1,18 +1,19 @@
 /**
- * Runs the microphone for talking instead of typing. The phone turns speech into text by itself,
+ * Runs the microphone for talking instead of typing. The phone or the PC turns speech into text by itself,
  * and no sound leaves it.
  */
 
 import * as Speech from 'expo-speech';
-import { AppState } from 'react-native';
 
+import { isDesktop } from '@/config/desktop';
 import { hear, nothingHeard, pickLanguage, wordsOf } from '@/domain/writing/dictation';
 
+import { whenPutAway } from './away';
 import { microphone } from './microphone';
 
 export const canDictate = microphone !== null;
 
-export type DictationProblem = 'denied' | 'unavailable' | 'interrupted' | 'silence';
+export type DictationProblem = 'denied' | 'missing' | 'unavailable' | 'interrupted' | 'silence';
 
 type Events = {
   /** The microphone is on. */
@@ -32,7 +33,8 @@ export type Dictation = {
 
 /** Nobody leaves the microphone on by accident. */
 const longestSilence = 20_000;
-const patience = 3_000;
+/** For the last words. A PC types them up once more with care. */
+const patience = isDesktop ? 15_000 : 3_000;
 
 let current: Dictation | null = null;
 /** Settles when the last words are in. */
@@ -44,6 +46,7 @@ const problems: Record<string, DictationProblem | null> = {
   'not-allowed': 'denied',
   interrupted: 'interrupted',
   'no-speech': 'silence',
+  'no-microphone': 'missing',
   aborted: null,
 };
 
@@ -76,7 +79,7 @@ export function dictate(names: () => Promise<string[]>, { onStart, onWords, onEn
     if (over) return;
     over = true;
     clearTimeout(timer);
-    background.remove();
+    stopWaiting();
     if (current === mine) current = null;
     onEnd(wordsOf(heard) && problem === 'silence' ? null : problem);
     settle();
@@ -119,10 +122,7 @@ export function dictate(names: () => Promise<string[]>, { onStart, onWords, onEn
     },
   };
   current = mine;
-  const background = AppState.addEventListener('change', (next) => {
-    // Asking for permission only makes it inactive.
-    if (next === 'background') mine.stop();
-  });
+  const stopWaiting = whenPutAway(() => mine.stop());
 
   /** Everything before the first word: asking for the microphone, and the names it should know. */
   async function begin() {

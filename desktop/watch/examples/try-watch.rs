@@ -23,12 +23,23 @@ mod attempt {
     };
 
     fn now() -> i64 {
-        SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as i64
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
     }
 
     fn touch(way: i32) {
-        let mi = MOUSEINPUT { dx: way, dy: way, dwFlags: MOUSEEVENTF_MOVE, ..Default::default() };
-        let input = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi } };
+        let mi = MOUSEINPUT {
+            dx: way,
+            dy: way,
+            dwFlags: MOUSEEVENTF_MOVE,
+            ..Default::default()
+        };
+        let input = INPUT {
+            r#type: INPUT_MOUSE,
+            Anonymous: INPUT_0 { mi },
+        };
         unsafe { SendInput(&[input], size_of::<INPUT>() as i32) };
     }
 
@@ -46,17 +57,30 @@ mod attempt {
         )
         .unwrap();
 
-        let rules = Rules { wait: 12, looks: true };
-        let choice = Choice { name: "Pretend Game".into(), is_game: true, rules, journal_id: None };
+        let rules = Rules {
+            wait: 12,
+            looks: true,
+        };
+        let choice = Choice {
+            name: "Pretend Game".into(),
+            is_game: true,
+            rules,
+            journal_id: None,
+        };
         let mut settings = Settings::default();
         let mut watch = Watch::new();
         assert_eq!(watch.look(now(), &settings).game, None, "nothing runs yet");
 
-        let mut child = Command::new(&path).args(["scene:40", "still:32", "loop:43"]).spawn().unwrap();
+        let mut child = Command::new(&path)
+            .args(["scene:40", "still:32", "loop:43"])
+            .spawn()
+            .unwrap();
         let start = Instant::now();
         let mut said: Vec<(u64, Status)> = Vec::new();
         for second in 1..=122u64 {
-            std::thread::sleep((start + Duration::from_secs(second)).saturating_duration_since(Instant::now()));
+            std::thread::sleep(
+                (start + Duration::from_secs(second)).saturating_duration_since(Instant::now()),
+            );
             // Hands on for the first seconds, once in the still menu and once in the moving one.
             if matches!(second, 1..=4 | 64 | 74) {
                 touch(if second % 2 == 0 { 9 } else { -9 });
@@ -69,7 +93,9 @@ mod attempt {
                 "{second:3} s  {:?}  quiet {:2}  new {}  moving {}  took {took:.1?}",
                 status.phase,
                 status.quiet,
-                status.news.map_or("-".into(), |share| format!("{:.0}%", share * 100.0)),
+                status
+                    .news
+                    .map_or("-".into(), |share| format!("{:.0}%", share * 100.0)),
                 status.is_moving,
             );
             if let Some(found) = &status.game {
@@ -84,15 +110,33 @@ mod attempt {
 
         let at = |second: u64| &said[second as usize - 1].1;
         let is_playing = |second| matches!(at(second).phase, Some(Phase::Playing { .. }));
-        let is_still =
-            |second| matches!(at(second).phase, Some(Phase::Paused { why: Why::Still, .. }));
-        assert!((5..=40).all(is_playing), "a cutscene without a touch keeps it running");
-        assert!(said[6..38].iter().any(|(_, status)| status.news.is_some()), "it can see the screen");
+        let is_still = |second| {
+            matches!(
+                at(second).phase,
+                Some(Phase::Paused {
+                    why: Why::Still,
+                    ..
+                })
+            )
+        };
+        assert!(
+            (5..=40).all(is_playing),
+            "a cutscene without a touch keeps it running"
+        );
+        assert!(
+            said[6..38].iter().any(|(_, status)| status.news.is_some()),
+            "it can see the screen"
+        );
         assert!(is_still(62), "a still menu pauses it");
         assert!(is_playing(65) && is_playing(75), "a touch starts it again");
         assert!(is_still(112), "a menu that repeats itself pauses it");
-        let closed = said.iter().find_map(|(_, status)| status.closed.clone()).expect("the game closed");
-        let Some(Phase::Paused { since, .. }) = at(112).phase else { unreachable!() };
+        let closed = said
+            .iter()
+            .find_map(|(_, status)| status.closed.clone())
+            .expect("the game closed");
+        let Some(Phase::Paused { since, .. }) = at(112).phase else {
+            unreachable!()
+        };
         assert_eq!(closed.ended_at, since, "time after the pause is left out");
         println!("Everything as it should be.");
         println!("{}", serde_json::to_string(at(20)).unwrap());

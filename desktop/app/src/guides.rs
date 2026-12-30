@@ -8,6 +8,7 @@
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
@@ -20,6 +21,7 @@ use tauri::{
 
 use crate::files::{bytes_of, write_whole};
 use crate::journal::{Journals, remove, say};
+use crate::lock::Lock;
 
 type Said<T> = Result<T, String>;
 
@@ -72,6 +74,8 @@ pub fn guide_drop(journals: State<Journals>, sha256: &str) -> Said<()> {
 #[derive(Default)]
 pub struct Site {
     label: Mutex<Option<String>>,
+    /// Whether the journal wants it seen. The lock may still hide it.
+    is_shown: AtomicBool,
     count: Mutex<u32>,
 }
 
@@ -124,6 +128,18 @@ pub fn close(app: &AppHandle) {
     }
 }
 
+/// Takes it out of sight while the journal is locked, and back when that is over.
+pub fn cover(app: &AppHandle, is_locked: bool) {
+    let site = app.state::<Site>();
+    let label = site.label.lock().ok().and_then(|label| label.clone());
+    if let Some(page) = label.and_then(|label| app.get_webview(&label)) {
+        let _ = match site.is_shown.load(Ordering::Relaxed) && !is_locked {
+            true => page.show(),
+            false => page.hide(),
+        };
+    }
+}
+
 /// Opens a website in place of the last one and gives its label. `script` runs on each of its pages once it has
 /// loaded.
 #[tauri::command(async)]
@@ -168,8 +184,12 @@ pub fn site_open(
         .get_window(crate::WINDOW)
         .ok_or("The window is closed.")?;
     let Rect { position, size } = spot.rect();
-    window.add_child(page, position, size).map_err(say)?;
+    let page = window.add_child(page, position, size).map_err(say)?;
     *site.label.lock().map_err(say)? = Some(label.clone());
+    site.is_shown.store(true, Ordering::Relaxed);
+    if app.state::<Lock>().is_locked() {
+        page.hide().map_err(say)?;
+    }
     Ok(label)
 }
 
@@ -177,9 +197,13 @@ pub fn site_open(
 #[tauri::command(async)]
 pub fn site_place(app: AppHandle, site: State<Site>, label: &str, spot: Option<Spot>) -> Said<()> {
     let page = open_one(&app, &site, label)?;
+    site.is_shown.store(spot.is_some(), Ordering::Relaxed);
     match spot {
         Some(spot) => {
             page.set_bounds(spot.rect()).map_err(say)?;
+            if app.state::<Lock>().is_locked() {
+                return Ok(());
+            }
             page.show().map_err(say)
         }
         None => page.hide().map_err(say),

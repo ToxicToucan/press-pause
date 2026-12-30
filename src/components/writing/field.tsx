@@ -26,6 +26,7 @@ import { openNotepad } from '@/components/notepad/opened';
 import { ContentContext, useContent } from '@/components/page/page-end';
 import { rectOf } from '@/components/ui/rect';
 import { TabGlyph } from '@/components/tabs/tab-box';
+import { HearingDownload } from './hearing-pack';
 import { useDictation } from './use-dictation';
 import { WritingSheet } from './writing-sheet';
 
@@ -89,11 +90,15 @@ function useTalk({ label, lines, value = '', onChangeText, talk, gameId }: TalkP
         <MicIcon on={on} color={on ? colors.onAccent : colors.onSurfaceRaised} />
       </Pressable>
     ),
-    below: (on || dictation.problem) && (
-      <AppText variant="small" accessibilityLiveRegion="polite">
-        {dictation.problem ??
-          (dictation.state === 'listening' ? 'Listening. Tap the square when you’re done.' : 'One moment')}
-      </AppText>
+    below: dictation.asks ? (
+      <HearingDownload />
+    ) : (
+      (on || dictation.problem) && (
+        <AppText variant="small" accessibilityLiveRegion="polite">
+          {dictation.problem ??
+            (dictation.state === 'listening' ? 'Listening. Tap the square when you’re done.' : 'One moment')}
+        </AppText>
+      )
     ),
   };
 }

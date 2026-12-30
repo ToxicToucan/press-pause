@@ -5,14 +5,20 @@ import { useEffect, useSyncExternalStore } from 'react';
 
 import type { Theme } from '@/theme';
 
-type LockAnswer = 'yes' | 'no' | 'noPasscode' | 'failed';
+export type LockAnswer = 'yes' | 'no' | 'noPasscode' | 'failed';
 
 declare class AppLock extends NativeModule<{
   onChange: (event: { isOn: boolean; isLocked: boolean }) => void;
 }> {
   isOn(): boolean;
   isLocked(): boolean;
-  asksFor(): 'Face ID' | 'Touch ID' | 'passcode' | `your ${'fingerprint' | 'face' | 'screen lock'}` | 'none';
+  asksFor():
+    | 'Windows Hello'
+    | 'Face ID'
+    | 'Touch ID'
+    | 'passcode'
+    | `your ${'fingerprint' | 'face' | 'screen lock'}`
+    | 'none';
   dress(look: Record<string, string>): void;
   setOn(isOn: boolean, reason: string): Promise<LockAnswer>;
 }
