@@ -28,6 +28,7 @@ const blue = '#2a5fb8';
 
 const fronts: Record<string, BoxFront> = {
   NES: { top: ['#15141a', '#f1ece0', '#8d8996'], edge: { wide: 8, color: '#15141a' } },
+  FDS: { top: ['#651422', '#f7e7b8', '#e3b53c'], shell: '#8e2032' },
   SNES: {
     top: ['#1a1920', '#efeae0', '#77737f'],
     panel: { inks: ['#1a1920', '#efeae0', '#77737f'], pattern: 'lines' },

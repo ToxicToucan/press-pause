@@ -33,6 +33,7 @@ import { useTheme } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { useWood } from './board';
 import { ConsolePicture, DotPicture } from './console-picture';
+import { FlyAway } from './fly-away';
 import { Art } from './front';
 import { Cartridge } from './insides';
 
@@ -164,6 +165,9 @@ export function Stand({
           dot={dot}
           style={[styles.low, { left: wires.x }]}
         />
+      )}
+      {art?.then?.flies && isIn && isOn && burns && !isLidUp && !isStill() && (
+        <FlyAway art={art} dot={dot} left={consoleX} height={consoleHeight} />
       )}
       {title !== null ? (
         <Pressable
