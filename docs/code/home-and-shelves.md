@@ -36,7 +36,7 @@ Only a turning or held one moves, on the UI thread, in `moving-box.tsx`. A funct
 
 Each sign covers the board's dark lower line, which the heading draws (`SignHeading`), so all of them touch the wood. How a game stands is its `pose` in `placements`. `games.spine` is the player's own picture for the spine, a picture code like the cover, and one cut from the cover follows a new cover.
 
-A tap holds the box up in front of the shelves (`up-close.tsx`, `held-up.tsx`, `up-close-box.tsx`): a finger turns it and it stays that way, a tap opens it and another shuts it, a tap on the game inside plays it, and two quick taps play at once. Under it are Play and Summary. Turning never counts as a tap, because Mitch ran into that.
+A tap holds the box up in front of the shelves (`up-close.tsx`, `held-up.tsx`, `up-close-box.tsx`): a finger turns it and it stays that way, a tap opens it and another shuts it, also a tap on the game inside, because Mitch opened games by accident when that one played them, and two quick taps play at once. Under it are Play and Summary. Turning never counts as a tap, because Mitch ran into that.
 
 Summary, or two taps on the shelf, turns it until its back fills the page (`bookcase/back.tsx`), and Mitch wants that to feel like holding the back of a game up to your face, never like a menu. What is on the back is drawn a frame later, so the box moves at once. Once it is at rest it is laid flat (`laidFlat`), inside views with a size, because VoiceOver found nothing on it before.
 
