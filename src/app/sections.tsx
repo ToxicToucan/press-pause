@@ -131,8 +131,8 @@ export default function SectionsScreen() {
           })}
         </View>
         <AppText variant="small">
-          What has no tick is a line in More, the last box of the page, with everything still in it. To move a
-          box you can also hold it on the game&apos;s page.
+          A box without a tick is a line in More, at the end of the page. Nothing in it is lost. On the
+          game&apos;s page you can also hold a box to move it.
         </AppText>
       </Panel>
     </Screen>

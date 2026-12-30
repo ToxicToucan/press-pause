@@ -63,7 +63,7 @@ function RunForm({ gameId, title, run, hasLinks }: Props) {
         {!run && (
           <AppText>
             You start with an empty journal, so nothing from before gives anything away. Everything you wrote
-            stays as it is, and you can go back to it whenever you like.
+            stays, and you can go back to it any time.
           </AppText>
         )}
         <View style={{ gap: space.xs }}>

@@ -136,8 +136,8 @@ export default function TabsScreen() {
           <Button label="Use the usual tabs" kind="quiet" onPress={() => void goBackToUsual(game.sections)} />
         )}
         <AppText variant="small">
-          On the game&apos;s page, hold a tab to move it or take it away. Turning a tab off keeps everything
-          in it. It stays in Journal too.
+          On the game&apos;s page, hold a tab to move it or take it away. Everything in it stays, also in
+          Journal.
         </AppText>
       </Panel>
     </Screen>

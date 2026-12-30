@@ -70,7 +70,7 @@ export default function ShelvesScreen() {
           {hasConsoleJokes && (
             <SwitchRow
               label="Joke names for consoles"
-              hint="Made-up names and logos on the boxes. The real system still shows on each cover and back. Off shows only real names."
+              hint="Made-up names and logos on the boxes. The real system is still on each cover and back."
               on={jokes}
               onChange={(on) => turn('consoleJokes', on)}
             />

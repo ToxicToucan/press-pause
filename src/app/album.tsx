@@ -63,7 +63,7 @@ export default function AlbumScreen() {
           onChange={(on) => void change(on)}
         />
         <AppText variant="small">
-          {`Pictures you take, choose, paste or share into the app also go to an album called ${appInfo.name} in the Photos app. One that is in Photos already is put in the album, not copied.`}
+          {`Pictures you add also go to an album called ${appInfo.name} in Photos. One that is already in Photos goes in the album without a second copy.`}
         </AppText>
         {isStuck && (
           <>

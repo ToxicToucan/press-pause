@@ -23,7 +23,7 @@ import { space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 
 import { CanvasBar } from '@/components/maps/canvas-bar';
-import { AppText } from '@/components/ui/app-text';
+import { AppText, InsideWindow } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Choices } from '@/components/ui/choices';
 import { IconButton } from '@/components/ui/icon-button';
@@ -166,18 +166,20 @@ export function DrawPage({ place, saved, noteName, penCase, onClose }: Props) {
         fingersDraw={!hand.hasPencil || hand.fingersDraw}
         onPencil={() => !hand.hasPencil && keepHand({ hasPencil: true })}>
         {strokes.length === 0 && !live && (
-          <View pointerEvents="none" style={styles.hint}>
-            <AppText tone="textMuted" style={styles.middle}>
-              Draw here with a finger or a pencil.
-            </AppText>
-            <AppText tone="textMuted" style={styles.middle}>
-              Pick Line for straight ones. With the pen, hold still at the end of a line, a circle or a box to
-              make it neat.
-            </AppText>
-            <AppText tone="textMuted" style={styles.middle}>
-              Two fingers move and zoom. The sheet never ends.
-            </AppText>
-          </View>
+          // The sheet is as light or dark as a window, whatever the page behind it is.
+          <InsideWindow value={true}>
+            <View pointerEvents="none" style={styles.hint}>
+              <AppText tone="textMuted" style={styles.middle}>
+                Draw here with a finger or a pencil.
+              </AppText>
+              <AppText tone="textMuted" style={styles.middle}>
+                Hold still at the end of a line, a circle or a box to make it neat.
+              </AppText>
+              <AppText tone="textMuted" style={styles.middle}>
+                Two fingers move and zoom. The sheet never ends.
+              </AppText>
+            </View>
+          </InsideWindow>
         )}
         {isOut && !live && (
           <View style={styles.whole}>

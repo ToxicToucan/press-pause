@@ -74,7 +74,7 @@ export function AutoCopiesBox({
     <Panel label={`Copies on this ${thisDevice}`} note={copies?.length ? String(copies.length) : undefined}>
       {problem ? <AppText tone="danger">{problem}</AppText> : null}
       <AppText>
-        {`The app keeps the last ${copiesKept} by itself: one a day when something changed, and one before an update that changes how your journal is stored.`}
+        {`The app keeps the last ${copiesKept} by itself: one for each day with changes, and one before an update that changes how your journal is stored.`}
       </AppText>
       {copies && copies.length > 0 && (
         <View>
@@ -116,8 +116,8 @@ export function AutoCopiesBox({
         </>
       )}
       <AppText variant="small">
-        They have hidden and deleted things in them too. Deleting the app deletes them, so save a backup file
-        somewhere else as well.
+        They have hidden and deleted things in them too. Deleting the app deletes these copies, so save a
+        backup file somewhere else as well.
       </AppText>
     </Panel>
   );

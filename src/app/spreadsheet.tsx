@@ -237,8 +237,8 @@ export default function SpreadsheetScreen() {
       ) : (
         <>
           <AppText>
-            Change your games in the exported file and bring them back, or bring in a list you already have.
-            You see what would change first.
+            Change your games in the exported file and bring it back, or bring in a list you already have. You
+            see what would change first.
           </AppText>
           <Button label="Choose a spreadsheet" kind="quiet" disabled={working} onPress={choose} />
           {!isDesktop && !isAndroid && <AppText variant="small">{otherWay('spreadsheet')}</AppText>}
@@ -248,9 +248,9 @@ export default function SpreadsheetScreen() {
             onPress={() => openUrl(guide)}
           />
           <AppText variant="small">
-            Any .xlsx or .csv file works if it has a column called Title. Platform, Status, Stars, Hours
-            played and the other headings from the export are read too. Only the Games sheet is read, and a
-            game missing from the file is never deleted.
+            Any .xlsx or .csv file with a column called Title works. Platform, Status, Stars, Hours played and
+            the other headings from the export are read too. Only the Games sheet is read. A game missing from
+            the file is never deleted.
           </AppText>
         </>
       )}
@@ -272,8 +272,8 @@ export default function SpreadsheetScreen() {
         </AppText>
         <Button label="Export to Excel" disabled={working} onPress={save} />
         <AppText variant="small">
-          It opens in Google Sheets and Numbers too. Photos, maps, earlier playthroughs and whatever you hid
-          or deleted aren&apos;t in it, so keep saving backups as well.
+          It opens in Google Sheets and Numbers too. Photos, maps, earlier playthroughs and anything hidden or
+          deleted aren&apos;t in it, so keep saving backups.
         </AppText>
       </Panel>
 

@@ -96,7 +96,7 @@ export default function LayoutScreen() {
         <AppText variant="small">
           {current
             ? 'Only the page changes. Everything you wrote stays, and so does a tab with something in it.'
-            : 'You changed this page yourself. Picking a layout sets up its boxes and tabs again. Everything you wrote stays.'}
+            : 'You changed this page yourself. A layout sets up its boxes and tabs again. Everything you wrote stays.'}
         </AppText>
         <LayoutChoices
           choices={choices}

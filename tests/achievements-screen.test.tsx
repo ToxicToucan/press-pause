@@ -116,3 +116,12 @@ it('asks before it opens a hidden one', async () => {
   await press('Show once');
   expect(await screen.findByDisplayValue('Collector')).toBeTruthy();
 });
+
+it('opens straight on one, before the list of them was read', async () => {
+  const { journal, gameId } = await start();
+  const id = await journal.achievements.add(gameId, { ...blankAchievement, title: 'No healing' });
+  await journal.close();
+  await renderRouter('./src/app', { initialUrl: `/game/${gameId}/read?achievement=${id}` });
+  expect(await screen.findByText('No healing')).toBeTruthy();
+  expect(screen.queryByText('Something went wrong')).toBeNull();
+});

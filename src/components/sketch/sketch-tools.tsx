@@ -121,7 +121,7 @@ function Look({ label, picked, onPress, children }: LookProps) {
         buzz('pick');
         onPress();
       }}
-      style={[styles.look, picked && styles.picked]}>
+      style={({ pressed }) => [styles.look, picked && styles.picked, pressed && styles.pressed]}>
       {children}
     </Pressable>
   );
@@ -158,5 +158,6 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surfaceRaised,
     },
     picked: { ...keyDown(theme, keyDepth), borderColor: theme.colors.accent, borderWidth: borderWidth + 2 },
+    pressed: { opacity: 0.8, ...keyDown(theme, keyDepth) },
     ink: { width: 20, height: 20, borderWidth: 1, borderColor: theme.colors.line },
   });

@@ -361,14 +361,14 @@ export default function BackupScreen() {
             PDFs of manuals and guides are not in it. Keep those files somewhere too.
           </AppText>
           <AppText variant="small">
-            {`This one is for you. It has everything in it, ${hidden ? 'hidden spoilers' : 'anything hidden'} and deleted things too, and anyone who has the file can read it. It isn't sent anywhere unless you choose where.`}
+            {`It has everything in it, ${hidden ? 'hidden spoilers' : 'anything hidden'} and deleted things too. Anyone with the file can read it, and it only goes where you send it.`}
           </AppText>
         </Panel>
 
         <Panel label="Share your notes">
           <AppText>
-            A PDF, text or Markdown file anyone can read, with your notes, characters, places and links. It
-            leaves out photos and whatever you hid or deleted. It can&apos;t be restored from.
+            Your notes, characters, places and links as a PDF, text or Markdown file. Photos and anything
+            hidden or deleted stay out. The app can&apos;t restore from it.
           </AppText>
           <Button
             label="Make a readable copy"

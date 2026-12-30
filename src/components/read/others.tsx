@@ -201,10 +201,13 @@ export function ReadAchievement({ record: id, ...props }: ReadProps) {
     ]);
   const offerUndo = useUndo();
   const { saving, problem, run } = useSave();
+  // Read here and not in the function below: the React Compiler took it out of there without the "?", and the
+  // page stopped working whenever the achievements weren't read yet.
+  const title = saved?.title;
   const earn = (day: string | null, before: string | null) =>
     run(async () => {
       await achievements.setEarned(id, day);
-      offerUndo(day ? `Earned “${saved?.title}”` : `“${saved?.title}” isn’t earned anymore`, () =>
+      offerUndo(day ? `Earned “${title}”` : `“${title}” isn’t earned anymore`, () =>
         achievements.setEarned(id, before),
       );
     });

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { readEmoji } from '@/domain/games/own-tab';
+import { buzz } from '@/state/feel';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
@@ -60,7 +61,10 @@ export function EmojiField({ label, value, suggestions, onChange }: Props) {
             accessibilityState={{ checked: other === value }}
             aria-checked={other === value}
             accessibilityLabel={other}
-            onPress={() => pick(other)}
+            onPress={() => {
+              buzz('pick');
+              pick(other);
+            }}
             style={({ pressed }) => [
               styles.choice,
               other === value && styles.picked,

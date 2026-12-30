@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { sortEntries, type Entry } from '@/domain/journal/entry';
 import type { GoingDetails } from '@/domain/sessions/going';
 import { toWords } from '@/domain/writing/markdown';
+import { buzz } from '@/state/feel';
 import { useEntries } from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
@@ -42,7 +43,10 @@ export function GoingPicker({ todos, picked, onPick }: PickerProps) {
               accessibilityRole="radio"
               accessibilityState={{ checked: isPicked }}
               aria-checked={isPicked}
-              onPress={() => onPick(isPicked ? null : id)}
+              onPress={() => {
+                buzz('pick');
+                onPick(isPicked ? null : id);
+              }}
               style={({ pressed }) => [styles.choice, isPicked && styles.picked, pressed && styles.pressed]}>
               <AppText tone={isPicked ? 'onSelected' : 'text'}>{toWords(text)}</AppText>
             </Pressable>
@@ -50,7 +54,10 @@ export function GoingPicker({ todos, picked, onPick }: PickerProps) {
         })}
       </View>
       {shown.length < all.length && (
-        <Pressable accessibilityRole="button" onPress={() => setShowsAll(true)} style={styles.more}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setShowsAll(true)}
+          style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
           <AppText tone="link">{`Show all ${all.length} to-dos`}</AppText>
         </Pressable>
       )}

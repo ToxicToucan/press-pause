@@ -137,9 +137,9 @@ export default function DeletedScreen() {
         </Panel>
       )}
       <AppText variant="small">
-        Things stay here until you delete them forever. Restoring a game brings everything about it back.
-        Older backups still have what you delete. The copies on this {thisDevice} can be deleted under Backup
-        and restore.
+        Things stay here until you delete them forever. Restoring a game brings back everything about it.
+        Older backups and the copies on this {thisDevice} still have what you delete. You can delete those
+        copies under Backup and restore.
       </AppText>
     </Screen>
   );

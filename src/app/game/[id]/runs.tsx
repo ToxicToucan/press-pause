@@ -88,8 +88,8 @@ export default function RunsScreen() {
         <Button label="Start another" disabled={saving} onPress={() => writeRun(id)} />
       </Panel>
       <AppText variant="small">
-        Each one has its own notes, characters, places, photos, achievements and progress. The pages and
-        search only show the one that is open. The total time on the game&apos;s page counts all of them.
+        Each one has its own notes, characters, places, photos, achievements and progress. Pages and search
+        only show the open one. The game&apos;s total time counts them all.
       </AppText>
       {picked && (
         <Menu
