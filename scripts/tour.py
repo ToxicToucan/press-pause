@@ -2992,7 +2992,7 @@ def lists():
     tap("Show, ")
     shot("24-library-menu")
     # Outside the list. VoiceOver stays inside it, so nothing there has a name.
-    ui("tap", 330, 600)
+    ui("tap", 200, 110)
     time.sleep(1)
     assert not find("Not rated, "), "the list is still open"
     tap("Close")
