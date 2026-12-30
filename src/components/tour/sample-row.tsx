@@ -1,6 +1,6 @@
 /** The way into the tour, on the sample game's page. */
 
-import { useRef } from 'react';
+import { use, useRef } from 'react';
 import { View } from 'react-native';
 
 import { useJournal } from '@/state/journal-context';
@@ -12,13 +12,16 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { openGame } from '@/components/library/game-card';
 import { useStartTour } from './tour';
+import { TourContext } from './tour-spot';
 import { useUndo } from '@/components/ui/undo';
 
 /** On the made-up game's own page: the way into the tour. Other games show nothing. */
 export function SampleRow({ gameId }: { gameId: string }) {
   const sample = useSampleGame();
   const startTour = useStartTour();
-  if (sample?.id !== gameId) return null;
+  const { tour } = use(TourContext);
+  // The tour's own window has the same name, and offering it again meanwhile only confuses.
+  if (sample?.id !== gameId || tour) return null;
   return (
     <View style={{ gap: space.sm }}>
       <Button

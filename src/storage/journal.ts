@@ -83,6 +83,8 @@ export type Journal = {
   backup: BackupRepository;
   sync: SyncRepository;
   onChange: Database['onChange'];
+  /** Many saves in a row that the pages hear of once. */
+  together: Database['together'];
   /** Goes up with everything that is saved, also what no screen hears of. */
   edition: () => number;
   close: () => Promise<void>;
@@ -155,6 +157,7 @@ export async function openJournal(
     backup: createBackupRepository(db, tools),
     sync: createSyncRepository(db, tools),
     onChange: (listener) => db.onChange(listener),
+    together: (work) => db.together(work),
     edition: () => db.edition,
     close: () => db.close(),
   };

@@ -248,7 +248,11 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
               onPress={() => (isEmpty && game ? openDrawing({ id: game.id }) : void save(true))}
             />
           </AddRow>
-          {needsGame && <AppText variant="small">Pick a game above to save the photo with it.</AppText>}
+          {!game && (
+            <AppText variant="small">
+              {`${games.length > 0 ? 'Pick a game above' : 'Add a game first'} to ${needsGame ? 'save the photo with it' : 'draw'}.`}
+            </AppText>
+          )}
           <Problem text={problem} />
           <Button label="Save" disabled={disabled} onPress={() => void save()} />
         </Panel>
