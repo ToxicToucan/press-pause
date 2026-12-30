@@ -44,11 +44,11 @@ async function open(isRetry = false, more = {}) {
     await wait(500);
     try {
       const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
-      // The cover of the lock is a page of its own.
+      // The cover of the lock is a page of its own, and has no address yet when it is new.
       const page = browser
         .contexts()[0]
         .pages()
-        .find((one) => !one.url().includes('lock.localhost'));
+        .find((one) => one.url().includes('tauri.localhost'));
       if (page) return { child, browser, page };
       await browser.close();
     } catch (error) {
@@ -441,7 +441,11 @@ try {
   for (let attempt = 0; attempt < 60 && !/ferryman/i.test(await box()); attempt++) await wait(500);
   await page.screenshot({ path: join(shots, '18-talking.png') });
   await page.getByRole('button', { name: 'Stop listening' }).last().click();
+  const stopped = Date.now();
   await microphone.waitFor({ timeout: 30_000 });
+  const wrapUp = (Date.now() - stopped) / 1000;
+  console.log('the last words took', wrapUp, 's');
+  assert.ok(wrapUp < 10, 'whisper.cpp was built without making it fast');
   console.log('it heard:', await box());
   assert.match(await box(), /ferryman/i);
   await page.screenshot({ path: join(shots, '19-talked.png') });

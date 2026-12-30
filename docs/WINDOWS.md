@@ -77,7 +77,7 @@ The identifier in `desktop/app/tauri.conf.json` and `use_https_scheme` in `main.
 
 ## Build and test
 
-- `cd desktop && npm ci && npm run build` makes the installer, on Windows with Rust and CMake installed. CMake builds whisper.cpp. `desktop/.cargo/config.toml` keeps it from being made for one processor only.
+- `cd desktop && npm ci && npm run build` makes the installer, on Windows with Rust and CMake installed. CMake builds whisper.cpp. `desktop/.cargo/config.toml` keeps it from being made for one processor only, and makes Microsoft's compiler build it fast.
 - `cargo test -p play-watch` runs the rules anywhere, and `cargo test -p press-pause` the files and the journal. On Linux, `cargo build -p press-pause` makes the app too, without the timer.
 - `.github/workflows/windows.yml` runs the watch beside a pretend game on a real Windows machine whenever `desktop` changes. The `windows-app` label builds the installer too, plays the pretend game beside the app and looks in the journal for the time.
 - What only a real PC can show: real games in full screen, controllers, two screens, a laptop with two graphics chips, and HDR.
