@@ -3,6 +3,7 @@
  * names in `console-names.ts` and go away with them. Each is a file of its own in `assets/consoles`, read only when it
  * is shown. To change one, replace its file.
  */
+import { boxKindOf, boxKinds, type BoxKindName } from './box-kinds';
 import { artIdOf } from './console-names';
 import { pathsOf, type Dots } from '@/domain/basics/pixels';
 
@@ -42,6 +43,7 @@ const files: Record<string, () => unknown> = {
   '3ds': () => require('@/assets/consoles/3ds.json'),
   dc: () => require('@/assets/consoles/dc.json'),
   ds: () => require('@/assets/consoles/ds.json'),
+  fds: () => require('@/assets/consoles/fds.json'),
   gb: () => require('@/assets/consoles/gb.json'),
   gba: () => require('@/assets/consoles/gba.json'),
   gbc: () => require('@/assets/consoles/gbc.json'),
@@ -74,13 +76,29 @@ const files: Record<string, () => unknown> = {
   xsx: () => require('@/assets/consoles/xsx.json'),
 };
 
+const generic = new Map<BoxKindName, ConsoleArt>();
+/** The generic one, for a system that was never drawn. What goes in is what the box of that system holds. */
+function genericArt(platform: string | null): ConsoleArt {
+  const kind = boxKindOf(platform, null);
+  const known = generic.get(kind);
+  if (known) return known;
+  const art = require('@/assets/consoles/any.json') as ConsoleArt;
+  const { what, width, height } = boxKinds[kind].holds;
+  // A disc is gone once it is in. Of a cartridge a bit stays in sight.
+  const sticks = what === 'disc' ? 0 : art.sticks;
+  const made = { ...art, sticks, game: { what, width, height, share: 1 } };
+  generic.set(kind, made);
+  return made;
+}
+
 /**
- * The console for a system. A game without one gets the PP. Null with the jokes off, or for a system that was never
- * drawn: then there is no console, and everything still works.
+ * The console for a system. A game without one gets the PP, and a system that was never drawn the generic one,
+ * so the monitor never stands alone. Null with the jokes off: then there is no console, and everything still works.
  */
 export function consoleArtOf(platform: string | null, hasJokes: boolean): ConsoleArt | null {
   const id = hasJokes ? artIdOf(platform) : null;
-  return id !== null && Object.hasOwn(files, id) ? (files[id]() as ConsoleArt) : null;
+  if (id === null) return null;
+  return Object.hasOwn(files, id) ? (files[id]() as ConsoleArt) : genericArt(platform);
 }
 
 type ConsoleLook = { isOn: boolean; isLidUp?: boolean };

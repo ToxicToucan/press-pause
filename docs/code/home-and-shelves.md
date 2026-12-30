@@ -72,7 +72,7 @@ How each front is laid out is a line in `bookcase/fronts.ts`, and the logos are 
 
 ## The parody consoles
 
-The parody consoles for the game being played are Mitch's idea too: one file each in `assets/consoles`, dots drawn from scratch, read only for the one that shows. `consoleArtOf` in `console-art.ts` gives none with the jokes off or for an unknown system, and everything has to work without one. `stand.ts` lays out the wooden stand, console, wires and monitor in dots of whole pixels, and `bookcase/stand.tsx` draws them.
+The parody consoles for the game being played are Mitch's idea too: one file each in `assets/consoles`, dots drawn from scratch, read only for the one that shows. `consoleArtOf` in `console-art.ts` gives none with the jokes off, and everything has to work without one. A system that was never drawn gets a generic one (`any.json`), because Mitch saw a monitor standing alone. The drawing takes whatever the box of that system holds. `stand.ts` lays out the wooden stand, console, wires and monitor in dots of whole pixels, and `bookcase/stand.tsx` draws them.
 
 `into-console.ts` has the one clock by which the box opens over the console and the game goes in, about 0.6 s, and `bookcase/into-console.tsx` runs it. With Reduce Motion it is there at once. `GameAhead` reads what the page shows while the box is still moving, and keeps the answers, so the page opens filled in: a new query on a game's page belongs there too.
 
