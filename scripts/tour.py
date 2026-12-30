@@ -3609,7 +3609,7 @@ def website_as_a_guide():
 
 
 def console_boxes():
-    """A cardboard box, a cartridge's box, a jewel case, the case of a DVD and a small box, side by side, turned and opened. The journal is put back after."""
+    """A cardboard box, the case of a disk, two of discs and one of a system without a drawing of its own, side by side, turned and opened. The journal is put back after."""
     file = app_folder() / "Documents/SQLite/journal.db"
     kept = Path(tempfile.mkdtemp()) / "journal.db"
     simctl("terminate", bundle)
@@ -3617,10 +3617,10 @@ def console_boxes():
         db.backup(copy)
     systems = {
         "Tidewatch": ("Nintendo Entertainment System", 1988),
-        "Night Ferry": ("Sega Genesis", 1992),
-        "Copper Moon": ("PlayStation", 1998),
+        "Night Ferry": ("PlayStation 4", 2016),
+        "Copper Moon": ("Commodore 64", 1984),
         "Glass Orchard": ("PlayStation 2", 2003),
-        "Paper Harbor": ("Game Boy", 1991),
+        "Paper Harbor": ("Famicom Disk System", 1987),
     }
     with sqlite3.connect(file) as db:
         db.execute("UPDATE library_entries SET play_state = 'dropped'")
@@ -3663,6 +3663,15 @@ def console_boxes():
             ui("tap", *middle(expect("Back")))
             assert wait_for(f"Play {title}", 6), f"{title} is not on the stand"
             shot(f"29-{name}-stand")
+            if system in ("PlayStation 4", "Famicom Disk System"):
+                # The game goes in on the shelf. On the first of these, a cat flies off the screen then.
+                with filmed(f"29-{name}-goes-in"):
+                    tap(f"Play {title}")
+                    time.sleep(5)
+                ui("tap", *middle(expect("Back")))
+                assert wait_for(f"Play {title}", 6), f"{title} is not on the stand after"
+                time.sleep(2)
+                shot(f"29-{name}-after")
     finally:
         simctl("terminate", bundle)
         with sqlite3.connect(kept) as copy, sqlite3.connect(file) as db:
