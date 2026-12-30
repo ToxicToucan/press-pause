@@ -178,6 +178,16 @@ it('plays a YouTube guide and offers YouTube when that is not allowed', async ()
   await act(async () => app.unmount());
 });
 
+it('says that a video has no connection, and not that it only plays on YouTube', async () => {
+  const id = await aGame(guide('guide', 'https://youtu.be/dQw4w9WgXcQ', 'All shells'));
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await press('Watch');
+  expect(screen.getByTestId('website').props.source.html).toContain('isOffline: true');
+  await says({ isOffline: true });
+  await screen.findByText('The video didn’t load. Check your connection.');
+  await act(async () => app.unmount());
+});
+
 it('adds a manual from a PDF, and lets go of the file when it is deleted for good', async () => {
   const id = await aGame();
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });

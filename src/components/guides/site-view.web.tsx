@@ -144,6 +144,8 @@ function SiteOnPc({ link, onPlace, onOutside, tools }: GuideViewProps) {
       const now = toPlace(said);
       if (now?.in !== 'site' || !isOnSameSite(link.url, address)) return;
       place.current = { ...now, url: address };
+      // A page that sent the player on never said that it was done looking.
+      setNote(null);
       tell.current(place.current);
     }
     async function listen(site: string) {

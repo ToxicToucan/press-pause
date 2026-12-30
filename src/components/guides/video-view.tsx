@@ -44,7 +44,8 @@ export function VideoView({ link, onPlace, onOutside }: GuideViewProps) {
       }
       onMessage={({ nativeEvent }) => {
         try {
-          const said = JSON.parse(nativeEvent.data) as { error?: number };
+          const said = JSON.parse(nativeEvent.data) as { error?: number; isOffline?: boolean };
+          if (said.isOffline) return setFailed('net');
           if (said.error !== undefined && cantPlay.includes(said.error)) return setFailed('here');
           const place = toPlace(said);
           if (place?.in === 'video') onPlace(place);

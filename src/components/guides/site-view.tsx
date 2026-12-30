@@ -85,6 +85,8 @@ export function SiteView({ link, onPlace, onOutside, tools }: GuideViewProps) {
     const place = toPlace(said);
     if (place?.in !== 'site' || !isOnSameSite(link.url, address)) return;
     last.current = { ...place, url: address };
+    // A page that sent the player on never said that it was done looking.
+    setIsLooking(false);
     onPlace(last.current);
   }
   const openAgain = () => {

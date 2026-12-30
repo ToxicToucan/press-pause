@@ -162,6 +162,16 @@ describe('in the journal', () => {
     expect((await journal.sketches.list(gameId))[0]).toMatchObject({ id, entryId });
   });
 
+  it('keeps a name that is half typed when the player leaves the app', async () => {
+    const { journal, gameId, entries } = await start();
+    const { id } = await journal.sketches.start({ gameId, entryId: null }, sheetWith(line(0, 0, 9, 9)));
+    expect(await journal.sketches.name(id, 'Drawing', '  ')).toBe('Drawing');
+    const was = await journal.sketches.name(id, 'Drawing', 'Mill d');
+    expect((await entries())[0].text).toBe('Mill d');
+    await journal.sketches.finish(id, { ...done, name: 'Mill door', was });
+    expect((await entries())[0]).toMatchObject({ text: 'Mill door', originalText: 'Mill door' });
+  });
+
   it('leaves nothing behind when all of a new one was rubbed out', async () => {
     const { journal, gameId, entries } = await start();
     const { id } = await journal.sketches.start({ gameId, entryId: null }, sheetWith(line(0, 0, 9, 9)));
