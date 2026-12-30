@@ -523,8 +523,8 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
     },
     ...(map.here ? [{ label: 'Take my marker off', onPress: () => void markHere(null) }] : []),
     { label: 'Set north', onPress: () => setAsksNorth(true) },
-    // Draw has a button of its own here.
-    ...actions.filter(({ label }) => label !== 'Draw'),
+    // Draw has a button of its own here, and deleting comes last.
+    ...actions.filter(({ label }) => label !== 'Draw' && label !== 'Delete map'),
     { label: 'Add a floor', onPress: () => setAddsFloor(true) },
     ...(map.fog
       ? [
@@ -532,6 +532,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
           { label: 'Turn off fog', onPress: () => void turnFogOff() },
         ]
       : [{ label: 'Turn on fog', onPress: () => void turnFogOn() }]),
+    ...actions.filter(({ label }) => label === 'Delete map'),
   ];
 
   const { fog: rubbed } = cloth;

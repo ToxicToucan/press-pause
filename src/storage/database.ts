@@ -40,6 +40,9 @@ export class Database {
   /** Goes up with each transaction, also the quiet ones. */
   edition = 0;
   private readonly listeners = new Set<() => void>();
+  /** How many `together` are going on, and whether something was saved meanwhile. */
+  private holds = 0;
+  private isWaiting = false;
 
   constructor(private readonly driver: SqlDriver) {
     this.sql = sqlFor(driver);
@@ -65,8 +68,22 @@ export class Database {
   async transaction<T>(work: (sql: Sql) => Promise<T>): Promise<T> {
     const result = await this.quietTransaction(work);
     // Every open page listens and reads again what it shows. See src/state/journal-query.ts.
-    this.listeners.forEach((listener) => listener());
+    this.tell();
     return result;
+  }
+
+  /**
+   * Many saves in a row that the pages hear of once, at the end. Each is still saved by itself. For
+   * putting the sample game together: reading every page again after each of its notes took seconds.
+   */
+  async together<T>(work: () => Promise<T>): Promise<T> {
+    this.holds++;
+    try {
+      return await work();
+    } finally {
+      this.holds--;
+      if (this.holds === 0 && this.isWaiting) this.tell();
+    }
   }
 
   /** A transaction that tells no one, for data no screen lists. */
@@ -88,7 +105,7 @@ export class Database {
         await this.driver.exec('PRAGMA foreign_keys = ON');
       }
     });
-    if (isLoud(result)) this.listeners.forEach((listener) => listener());
+    if (isLoud(result)) this.tell();
     return result;
   }
 
@@ -102,6 +119,11 @@ export class Database {
 
   close(): Promise<void> {
     return this.enqueue(() => this.driver.close());
+  }
+
+  private tell(): void {
+    this.isWaiting = this.holds > 0;
+    if (!this.isWaiting) this.listeners.forEach((listener) => listener());
   }
 
   /** All of `work`, or nothing. */

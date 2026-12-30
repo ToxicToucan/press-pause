@@ -77,3 +77,23 @@ it('puts the new one next to an old one and keeps what the player wrote there', 
   expect(await journal.settings.get('yearLeavesOut')).toBe(`another,${old}`);
   await journal.close();
 });
+
+it('tells the pages once when all of it is there, also when it breaks off', async () => {
+  const journal = await open();
+  let told = 0;
+  journal.onChange(() => told++);
+  await addSampleGame(journal);
+  expect(told).toBe(1);
+  await expect(
+    journal.together(async () => {
+      await journal.games.add({ title: 'Tin Harbor' });
+      throw new Error('Something broke');
+    }),
+  ).rejects.toThrow('Something broke');
+  expect(told).toBe(2);
+  // Afterward every save is heard of again, and nothing saved says nothing.
+  await journal.games.add({ title: 'Tidewatch' });
+  await journal.together(async () => undefined);
+  expect(told).toBe(3);
+  await journal.close();
+});

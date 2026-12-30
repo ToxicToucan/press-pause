@@ -22,7 +22,8 @@ export function Welcome() {
         <PauseMark height={80} />
         <AppText variant="screenTitle">{appInfo.tagline}</AppText>
         <AppText tone="textMuted">
-          Start with a game you&apos;re playing, or one you put down ages ago. A title is enough.
+          Notes, to-dos, maps and characters for every game, in one place. Start with a game you&apos;re
+          playing, or one you put down ages ago. A title is enough.
         </AppText>
       </View>
       <Button label="Add a game" onPress={addGame} />
