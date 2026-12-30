@@ -1,5 +1,6 @@
 /** What a note or a to-do is, and the rules for what can be saved. */
 
+import { inOrder } from '@/domain/basics/order';
 import type { Clue, Stage } from './clues';
 import { noCounter, type Counter, type Reminder, type ReminderDetails } from './counter';
 import { ValidationError } from '@/domain/basics/errors';
@@ -160,11 +161,13 @@ export const blankEntry: EntryDetails = {
 export const goalsOf = (entries: Entry[], started?: string) =>
   entries
     .filter(({ goalAt, doneAt }) => goalAt && (!doneAt || (started !== undefined && doneAt >= started)))
-    .sort((a, b) => a.goalAt!.localeCompare(b.goalAt!) || a.createdAt.localeCompare(b.createdAt));
+    .sort((a, b) => inOrder(a.goalAt!, b.goalAt!) || inOrder(a.createdAt, b.createdAt));
 
 /** Steps show inside their checklist, unless it isn't among these. */
-const topLevel = (entries: Entry[]) =>
-  entries.filter(({ parentId }) => !parentId || !entries.some(({ id }) => id === parentId));
+function topLevel(entries: Entry[]) {
+  const ids = new Set(entries.map(({ id }) => id));
+  return entries.filter(({ parentId }) => !parentId || !ids.has(parentId));
+}
 
 /** For whatever leaves the app: without the ones whose words are hidden, and without the steps of those. */
 export function withoutHiddenText(entries: Entry[]): Entry[] {
@@ -201,7 +204,7 @@ export function sortEntries(every: Entry[], byHand = false) {
         Number(b.pinned) - Number(a.pinned) ||
         (byHand ? a.position - b.position : 0) ||
         Number(a.stage === 'aside') - Number(b.stage === 'aside') ||
-        b.createdAt.localeCompare(a.createdAt),
+        inOrder(b.createdAt, a.createdAt),
     );
   const of = (kind: EntryKind) => open.filter((entry) => entry.kind === kind);
   return {
@@ -210,9 +213,7 @@ export function sortEntries(every: Entry[], byHand = false) {
     /** Notes in a category that leave nothing open, such as codes. */
     facts: open.filter(isFact),
     notes: of('note'),
-    finished: entries
-      .filter(({ doneAt }) => doneAt)
-      .sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? '')),
+    finished: entries.filter(({ doneAt }) => doneAt).sort((a, b) => inOrder(b.doneAt ?? '', a.doneAt ?? '')),
   };
 }
 
@@ -227,7 +228,7 @@ export function openNotes(
       Number(b.pinned) - Number(a.pinned) ||
       (byHand ? a.position - b.position : 0) ||
       rank(b) - rank(a) ||
-      b.createdAt.localeCompare(a.createdAt),
+      inOrder(b.createdAt, a.createdAt),
   );
 }
 

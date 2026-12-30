@@ -1,5 +1,6 @@
 /** Picks what goes into a script. */
 
+import { inOrder } from '@/domain/basics/order';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -86,7 +87,7 @@ function useChoices(id: string): Choice[] | null {
   return [
     ...entries
       .filter(({ parentId }) => !parentId)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .sort((a, b) => inOrder(b.createdAt, a.createdAt))
       .map((entry): Choice => ({
         group: 'notes',
         source: 'entry',

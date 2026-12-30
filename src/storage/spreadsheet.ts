@@ -1,5 +1,6 @@
 /** The journal as an Excel file, and bringing such a file back in. */
 
+import { inOrder, inTitleOrder } from '@/domain/basics/order';
 import { describeClue, stages, whatItNeeds } from '@/domain/journal/clues';
 import { linesOf } from '@/domain/journal/controls';
 import { today } from '@/domain/basics/dates';
@@ -155,7 +156,7 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
   for (const { kind, day: on, text: words } of thoughts) {
     rows.Journal.push([game, thoughtKinds[kind], words, ...Array<null>(11).fill(null), on]);
   }
-  for (const entry of [...open].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+  for (const entry of [...open].sort((a, b) => inOrder(a.createdAt, b.createdAt))) {
     const parent = parentOf(entry);
     // A checklist can hide its steps without hiding itself.
     if (parent && !parent.steps.some((step) => step.id === entry.id)) continue;
@@ -182,7 +183,7 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
       joined(entry.aliases),
     ]);
   }
-  for (const session of [...sessions].sort((a, b) => a.playedAt.localeCompare(b.playedAt))) {
+  for (const session of [...sessions].sort((a, b) => inOrder(a.playedAt, b.playedAt))) {
     const { playedAt, minutes, place, doing, accomplished, notes, saveSlot } = session;
     rows.Sessions.push([
       game,
@@ -259,7 +260,7 @@ async function readLibrary(sql: Sql): Promise<LibraryGame[]> {
 
 /** Every game and what was written about it, as an Excel file. */
 export async function createSpreadsheet(journal: Journal): Promise<Uint8Array> {
-  const games = (await journal.spreadsheet.library()).sort((a, b) => a.title.localeCompare(b.title));
+  const games = (await journal.spreadsheet.library()).sort((a, b) => inTitleOrder(a.title, b.title));
   const rows: Rows = {
     Journal: [],
     Sessions: [],

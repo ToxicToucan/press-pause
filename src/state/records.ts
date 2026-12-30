@@ -4,6 +4,7 @@
  * preferences.ts.
  */
 
+import { inTitleOrder } from '@/domain/basics/order';
 import { useCallback, useMemo, useState } from 'react';
 
 import { readPenCase } from '@/domain/sketch/sketch';
@@ -401,7 +402,7 @@ export function useUndescribed() {
     const missing = new Set(ids);
     return games
       .filter(({ id }) => missing.has(id) && id !== sample?.id)
-      .sort((a, b) => a.title.localeCompare(b.title));
+      .sort((a, b) => inTitleOrder(a.title, b.title));
   }, [games, ids, sample]);
 }
 

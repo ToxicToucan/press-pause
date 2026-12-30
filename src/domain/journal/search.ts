@@ -1,5 +1,6 @@
 /** Finds words in the journal and puts the best matches first. */
 
+import { inOrder } from '@/domain/basics/order';
 import { titleOf, toWords } from '@/domain/writing/markdown';
 import { bare, fold } from '@/domain/world/person';
 
@@ -44,6 +45,22 @@ export type SearchHit = SearchRecord & {
 /** Their title is the text itself, which can have Markdown in it. */
 const isWritten = new Set<RecordKind>(['entry', 'review', 'session', 'thought']);
 
+type Prepared = { shown: string; title: string; texts: string[]; all: string; bareAll?: string };
+
+/** The words of each record, ready to compare. Every letter that is typed looks through all of them again. */
+const prepared = new WeakMap<SearchRecord, Prepared>();
+
+function prepare(record: SearchRecord): Prepared {
+  let ready = prepared.get(record);
+  if (!ready) {
+    const shown = isWritten.has(record.kind) ? toWords(record.title) : record.title;
+    const title = fold(shown);
+    const texts = record.texts.flatMap((text) => (text ? [toWords(text)] : []));
+    prepared.set(record, (ready = { shown, title, texts, all: [title, ...texts.map(fold)].join('\n') }));
+  }
+  return ready;
+}
+
 /** Best first: a title that starts with the words, then any title, then everything else. */
 export function search(records: SearchRecord[], typed: string): SearchHit[] {
   const words = fold(typed).split(/\s+/).filter(Boolean);
@@ -51,18 +68,16 @@ export function search(records: SearchRecord[], typed: string): SearchHit[] {
   // Signs may be left out, but typing only signs still finds them.
   const bareWords = words.map(bare);
   const bareStart = bare(typed).replace(/\s+/g, ' ');
-  const hasAll = (folded: string) => {
+  const hasAll = (folded: string, bareOf = () => bare(folded)) => {
     if (words.every((word) => folded.includes(word))) return true;
-    const plain = bare(folded);
+    const plain = bareOf();
     return bareWords.every((word, at) => (word ? plain.includes(word) : folded.includes(words[at])));
   };
   const hits: { hit: SearchHit; rank: number }[] = [];
   for (const record of records) {
-    const shown = isWritten.has(record.kind) ? toWords(record.title) : record.title;
-    const title = fold(shown);
-    const texts = record.texts.flatMap((text) => (text ? [toWords(text)] : []));
-    const all = [title, ...texts.map(fold)].join('\n');
-    if (!hasAll(all)) continue;
+    const ready = prepare(record);
+    const { shown, title, texts, all } = ready;
+    if (!hasAll(all, () => (ready.bareAll ??= bare(all)))) continue;
     const inTitle = hasAll(title);
     const says = (text: string) =>
       words.some((word) => fold(text).includes(word)) ||
@@ -78,7 +93,7 @@ export function search(records: SearchRecord[], typed: string): SearchHit[] {
             : 2,
     });
   }
-  return hits.sort((a, b) => a.rank - b.rank || b.hit.at.localeCompare(a.hit.at)).map(({ hit }) => hit);
+  return hits.sort((a, b) => a.rank - b.rank || inOrder(b.hit.at, a.hit.at)).map(({ hit }) => hit);
 }
 
 /** What a player goes back to. The recap has the stopping points, and the parts of a script would fill the list. */
@@ -88,7 +103,7 @@ const comeBackTo = new Set<RecordKind>(['entry', 'person', 'place', 'map', 'revi
 export const lately = (records: SearchRecord[], most: number): SearchHit[] =>
   records
     .filter(({ kind, isStep }) => comeBackTo.has(kind) && !isStep)
-    .sort((a, b) => b.at.localeCompare(a.at))
+    .sort((a, b) => inOrder(b.at, a.at))
     .slice(0, most)
     .map((record) => ({
       ...record,

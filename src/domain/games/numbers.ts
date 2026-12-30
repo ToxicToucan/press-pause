@@ -1,5 +1,6 @@
 /** Adds up play time and finished games, for Your numbers. */
 
+import { inOrder, inTitleOrder } from '@/domain/basics/order';
 import type { Game } from './game';
 
 /** A piece of play time with a day. Null minutes means nobody said how long it was. */
@@ -79,6 +80,6 @@ export function addUp(games: Game[], spent: TimeSpent[], finishes: Finish[], yea
       .filter((finish) => year === null || finishedIn(finish) === year)
       .map(({ gameId, day }) => ({ day, game: games.find(({ id }) => id === gameId) }))
       .filter((finish): finish is { day: string; game: Game } => finish.game !== undefined)
-      .sort((a, b) => b.day.localeCompare(a.day) || a.game.title.localeCompare(b.game.title)),
+      .sort((a, b) => inOrder(b.day, a.day) || inTitleOrder(a.game.title, b.game.title)),
   };
 }

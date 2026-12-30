@@ -66,6 +66,8 @@ export function Entries({ entries, all, people, finished: doneName, byHand, said
     byHand,
   );
   const { todos, finished } = sorted;
+  /** By their id, because a long game has thousands. */
+  const known = new Map(entries.map((entry) => [entry.id, entry]));
 
   /** A heading with its entries, or nothing when there are none. */
   const section = (label: string, list: Entry[]) =>
@@ -73,7 +75,7 @@ export function Entries({ entries, all, people, finished: doneName, byHand, said
       <Section
         key={label}
         label={doneName ? undefined : label}
-        entries={list.map((entry) => entries.find(({ id }) => id === entry.id) ?? entry)}
+        entries={list.map((entry) => known.get(entry.id) ?? entry)}
         all={all}
         people={people}
         said={said}

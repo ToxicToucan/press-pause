@@ -1,5 +1,6 @@
 /** The rules for achievements the player makes up. */
 
+import { inOrder } from '@/domain/basics/order';
 import { describeCount, fraction } from './counter';
 import { checklistOf, describeChecklist, type Entry } from './entry';
 import { ValidationError } from '@/domain/basics/errors';
@@ -76,11 +77,9 @@ export function sortAchievements(achievements: Achievement[], entries: Entry[]) 
   return {
     open: achievements
       .filter(({ earnedOn }) => !earnedOn)
-      .sort(
-        (a, b) => Number(ready.has(b.id)) - Number(ready.has(a.id)) || a.createdAt.localeCompare(b.createdAt),
-      ),
+      .sort((a, b) => Number(ready.has(b.id)) - Number(ready.has(a.id)) || inOrder(a.createdAt, b.createdAt)),
     earned: achievements
       .filter(({ earnedOn }) => earnedOn)
-      .sort((a, b) => b.earnedOn!.localeCompare(a.earnedOn!) || b.createdAt.localeCompare(a.createdAt)),
+      .sort((a, b) => inOrder(b.earnedOn!, a.earnedOn!) || inOrder(b.createdAt, a.createdAt)),
   };
 }

@@ -112,7 +112,7 @@ export function createConnectionRepository(db: Database, tools: RecordTools) {
     // What was deleted keeps its link, so restoring it brings that back too.
     await sql.run(
       `DELETE FROM connection_entries WHERE connection_id = ?
-       AND entry_id IN (SELECT id FROM entries WHERE deleted_at IS NULL)`,
+       AND EXISTS (SELECT 1 FROM entries WHERE id = entry_id AND deleted_at IS NULL)`,
       id,
     );
     for (const entryId of wanted) {

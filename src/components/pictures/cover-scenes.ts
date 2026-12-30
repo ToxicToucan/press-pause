@@ -139,16 +139,25 @@ class Picture {
   shape(points: readonly Point[], paint: Paint) {
     const xs = points.map(([x]) => x);
     const ys = points.map(([, y]) => y);
+    // Where the edges cross the row that is painted now. They are the same for all of its cells.
+    let row = NaN;
+    let crossings: number[] = [];
+    const cross = (y: number) => {
+      row = y;
+      crossings = [];
+      for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+        const [ax, ay] = points[i];
+        const [bx, by] = points[j];
+        if (ay > y + 0.01 !== by > y + 0.01) {
+          crossings.push(((bx - ax) * (y + 0.01 - ay)) / (by - ay) + ax + 0.01);
+        }
+      }
+    };
     return this.area(
       (x, y) => {
+        if (y !== row) cross(y);
         let inside = false;
-        for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-          const [ax, ay] = points[i];
-          const [bx, by] = points[j];
-          if (ay > y + 0.01 !== by > y + 0.01 && x < ((bx - ax) * (y + 0.01 - ay)) / (by - ay) + ax + 0.01) {
-            inside = !inside;
-          }
-        }
+        for (const crossing of crossings) if (x < crossing) inside = !inside;
         return inside;
       },
       paint,
@@ -1308,6 +1317,7 @@ const horror = {
       p.area(
         (cx, cy) => abs(cx - x - sin(cy * 0.09) * 2 * bend) < width / 2 + max(0, cy - 58) * 0.25,
         x === 27 ? 0 : 3,
+        [x - 12, 0, x + 12, H],
       );
       p.line(x, 22, x + bend * 10, 9, 3, 2).line(x, 34, x - bend * 9, 22, 3);
     }
@@ -1316,7 +1326,12 @@ const horror = {
       for (let x = p.left; x < p.right; x += 13) {
         if (x > -8 && x < W + 4) continue;
         const width = 3 + scatter(x) * 5;
-        p.area((cx, cy) => abs(cx - x - sin(cy * 0.09 + x) * 2) < width / 2 + max(0, cy - 56) * 0.25, 3);
+        p.area((cx, cy) => abs(cx - x - sin(cy * 0.09 + x) * 2) < width / 2 + max(0, cy - 56) * 0.25, 3, [
+          x - 12,
+          0,
+          x + 12,
+          H,
+        ]);
         p.line(x, 26, x + 9, 13, 3, 2).line(x, 36, x - 8, 25, 3);
       }
     }
@@ -1327,6 +1342,7 @@ const horror = {
             hypot((cx - x - side * size * 1.6) * 0.75, cy - y) < size &&
             cy - y > -size * 0.5 + (cx - x) * -side * 0.35 + size * 0.35,
           2,
+          around(x, y, size * 3, 3),
         );
         p.rect(x + side * size * 1.6, y, 1, size, 3);
       }
@@ -1685,10 +1701,12 @@ const scifi = {
       .stars(12, 60, 28);
     p.below((x) => 48 - abs(mod(x + 9, 24) - 12) * 0.7, mix(0.3, 0, 1));
     const dome = (cx: number, base: number, r: number) => {
-      p.area((x, y) => y <= base && hypot(x - cx, y - base) < r + 1, 3);
+      const box = around(cx, base, r + 1, 1);
+      p.area((x, y) => y <= base && hypot(x - cx, y - base) < r + 1, 3, box);
       p.area(
         (x, y) => y <= base && hypot(x - cx, y - base) < r,
         mix((x, y) => 0.35 + (y - base + r) / (r * 1.6), 1, 2),
+        box,
       );
       p.area(
         (x, y) =>
@@ -1696,6 +1714,7 @@ const scifi = {
           hypot(x - cx, y - base) < r &&
           (x === cx || y === round(base - r * 0.45) || round(hypot((x - cx) * 2, y - base)) === r),
         3,
+        box,
       );
     };
     dome(38, 58, 12);
@@ -2426,7 +2445,12 @@ const strategy = {
               3,
             );
         else if (kind < 0.33)
-          p.area((x, y) => abs(x - cx) < 5 && abs(y - cy) < 3 && y % 3 === 0 && (x + y) % 5 < 2, 1);
+          p.area((x, y) => abs(x - cx) < 5 && abs(y - cy) < 3 && y % 3 === 0 && (x + y) % 5 < 2, 1, [
+            cx - 5,
+            cy - 3,
+            cx + 5,
+            cy + 3,
+          ]);
       }
     }
     for (const [x, y] of [
@@ -2636,9 +2660,11 @@ const strategy = {
           hypot(x - cx, y - cy) - r - sin(angle * 3 + turn) * r * 0.2 - sin(angle * 5 + turn * 2) * r * 0.12
         );
       };
-      p.area((x, y) => reach(x, y) < 1.2, 3).area(
+      const box = around(cx, cy, r * 1.4 + 2, 1);
+      p.area((x, y) => reach(x, y) < 1.2, 3, box).area(
         (x, y) => reach(x, y) < 0,
         mix((x, y) => 0.5 + (x - cx) / (r * 4), 0, 1),
+        box,
       );
     };
     land(17, 20, 11, 0.6);
@@ -3198,9 +3224,14 @@ const firstSides: Partial<Record<string, Painting>> = {
       [136, 36, 12],
       [160, 24, 15],
     ]) {
-      p.area((cx, cy) => hypot(cx - x, (cy - y) * 1.1) < r + sin(atan2(cy - y, cx - x) * 7) * r * 0.14, 3);
+      const box = around(x, y, r * 1.2 + 1, 1);
+      p.area(
+        (cx, cy) => hypot(cx - x, (cy - y) * 1.1) < r + sin(atan2(cy - y, cx - x) * 7) * r * 0.14,
+        3,
+        box,
+      );
       p.rect(x - r * 0.14, y, r * 0.28 + 1, 62 - y, 3);
-      p.area((cx, cy) => hypot(cx - x, cy - y) < r - 1 && mod(cx * 7 + cy * 13, 47) === 0, 2);
+      p.area((cx, cy) => hypot(cx - x, cy - y) < r - 1 && mod(cx * 7 + cy * 13, 47) === 0, 2, box);
     }
   },
 };

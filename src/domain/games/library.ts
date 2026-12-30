@@ -1,5 +1,6 @@
 /** The rules of Home: which games a filter shows, how they are sorted, and which game is Now playing. */
 
+import { inOrder, inTitleOrder } from '@/domain/basics/order';
 import type { Collection } from './collection';
 import { playStates, type Game, type PlayState } from './game';
 import { bare } from '@/domain/world/person';
@@ -122,8 +123,7 @@ export function nowPlaying(
         (isStand && comesFirst(game) > 0),
     )
     .sort(
-      (a, b) =>
-        comesFirst(b) - comesFirst(a) || runs(b) - runs(a) || lastStarted(b).localeCompare(lastStarted(a)),
+      (a, b) => comesFirst(b) - comesFirst(a) || runs(b) - runs(a) || inOrder(lastStarted(b), lastStarted(a)),
     );
 }
 
@@ -153,9 +153,9 @@ export function usefulFilters(games: Game[], current: LibraryFilter, collections
 const sortTitle = (title: string) => title.trim().replace(/^(the|an|a)\s+(?=\S)/i, '');
 
 const byTitle = (a: Game, b: Game) =>
-  sortTitle(a.title).localeCompare(sortTitle(b.title), undefined, { sensitivity: 'base', numeric: true }) ||
-  a.createdAt.localeCompare(b.createdAt) ||
-  a.id.localeCompare(b.id);
+  inTitleOrder(sortTitle(a.title), sortTitle(b.title)) ||
+  inOrder(a.createdAt, b.createdAt) ||
+  inOrder(a.id, b.id);
 
 type Sort = { label: string; value: (game: Game) => string | number | null };
 
@@ -191,7 +191,7 @@ export function sortGames(games: Game[], sort: LibrarySort, order: readonly stri
     const places = new Map(order.map((id, index) => [id, index]));
     const place = ({ id }: Game) => places.get(id) ?? -1;
     return [...games].sort(
-      (a, b) => place(a) - place(b) || b.createdAt.localeCompare(a.createdAt) || byTitle(a, b),
+      (a, b) => place(a) - place(b) || inOrder(b.createdAt, a.createdAt) || byTitle(a, b),
     );
   }
   const { value }: Sort = librarySorts[sort];

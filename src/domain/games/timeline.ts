@@ -1,5 +1,6 @@
 /** Turns everything that has a day into the days of a timeline, and says what counts as a milestone. */
 
+import { inOrder } from '@/domain/basics/order';
 import type { Achievement } from '@/domain/journal/achievement';
 import type { GameEvent } from '@/domain/journal/event';
 import { describeBreak, today } from '@/domain/basics/dates';
@@ -275,7 +276,7 @@ function writtenOf({ entries, ownTabs }: TimelineRecords): Moment[] {
 
 const byDay = <T extends { createdAt: string }>(list: T[]) =>
   groupByDay(
-    [...list].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    [...list].sort((a, b) => inOrder(a.createdAt, b.createdAt)),
     ({ createdAt }) => createdAt,
   );
 
@@ -398,7 +399,7 @@ export function toTimeline(records: TimelineRecords): TimelineDay[] {
     minutes.set(dayOf(at), (minutes.get(dayOf(at)) ?? 0) + (spent ?? 0));
   }
   return groupByDay(moments, ({ at }) => at)
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => inOrder(a, b))
     .map(([day, list]) => ({
       day,
       minutes: Math.floor(minutes.get(day) ?? 0),
