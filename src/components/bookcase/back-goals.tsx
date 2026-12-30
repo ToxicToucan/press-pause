@@ -118,8 +118,9 @@ const styles = StyleSheet.create({
   all: { gap: 5 },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   words: { flex: 1 },
-  add: { flexDirection: 'row', gap: space.md },
-  half: { flex: 1 },
+  // Side by side where both fit on one line, and else under each other.
+  add: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  half: { flexGrow: 1, flexBasis: 104 },
   // The room to tap stays, under the words.
   close: { marginRight: -20 },
 });

@@ -7,8 +7,10 @@ test('is the same for the same game', () => {
 });
 
 test('is whole for a game nothing is known about', () => {
-  const { letter, rating, code, warning } = smallPrintOf('', null);
-  expect(rating).toContain(`Rated ${letter} `);
+  const { rating, code, warning } = smallPrintOf('', null);
+  expect(rating.length).toBeGreaterThan(3);
+  // Longer ones were cut off on an iPhone.
+  expect(rating.length).toBeLessThanOrEqual(13);
   expect(code).toMatch(/^PP-\d{5}$/);
   expect(warning).toHaveLength(2);
 });

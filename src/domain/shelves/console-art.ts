@@ -36,7 +36,14 @@ export type ConsoleArt = {
   /** The game is part of the picture already. */
   shown?: boolean;
   /** Played once after it is turned on. The last picture stays. */
-  then?: Spot & { ms: number; frames: string[][] };
+  then?: Spot & {
+    ms: number;
+    frames: string[][];
+    /** The console from then on, without what stood on it. Else it stays as it was. */
+    under?: string[];
+    /** Something that leaves with the frame `from`, and flies off the screen. Its poses take turns. */
+    flies?: { from: number; x: number; y: number; poses: string[][] };
+  };
 };
 
 const files: Record<string, () => unknown> = {
@@ -101,11 +108,12 @@ export function consoleArtOf(platform: string | null, hasJokes: boolean): Consol
   return Object.hasOwn(files, id) ? (files[id]() as ConsoleArt) : genericArt(platform);
 }
 
-type ConsoleLook = { isOn: boolean; isLidUp?: boolean };
+type ConsoleLook = { isOn: boolean; isLidUp?: boolean; isAfter?: boolean };
 
 /** The dots of a console, with its lid up or its lights on. */
-function dotsOf(art: ConsoleArt, { isOn, isLidUp }: ConsoleLook): Dots {
-  const dots: Dots = ((isLidUp && art.open) || art.picture).map((row) =>
+function dotsOf(art: ConsoleArt, { isOn, isLidUp, isAfter }: ConsoleLook): Dots {
+  const shut = (isAfter && art.then?.under) || art.picture;
+  const dots: Dots = ((isLidUp && art.open) || shut).map((row) =>
     [...row].map((dot) => art.colors[dot] ?? null),
   );
   if (!isOn) return dots;
@@ -130,7 +138,7 @@ function dotsOf(art: ConsoleArt, { isOn, isLidUp }: ConsoleLook): Dots {
 const known = new Map<string, ReturnType<typeof pathsOf>>();
 /** What to draw, worked out once for each console and look. */
 export function consolePaths(art: ConsoleArt, look: ConsoleLook) {
-  const key = `${art.system} ${look.isOn} ${Boolean(look.isLidUp && art.open)}`;
+  const key = `${art.system} ${look.isOn} ${Boolean(look.isLidUp && art.open)} ${Boolean(look.isAfter)}`;
   const paths = known.get(key) ?? pathsOf(dotsOf(art, look));
   known.set(key, paths);
   return paths;
@@ -139,3 +147,9 @@ export function consolePaths(art: ConsoleArt, look: ConsoleLook) {
 /** One picture of what happens after it is turned on, to lay over the console at `then`. */
 export const burnPaths = ({ colors, then }: ConsoleArt, frame: number) =>
   pathsOf((then?.frames[frame] ?? []).map((row) => [...row].map((dot) => colors[dot] ?? null)));
+
+/** What flies away from it, in each of its poses. */
+export const flyerPaths = ({ colors, then }: ConsoleArt) =>
+  (then?.flies?.poses ?? []).map((pose) =>
+    pathsOf(pose.map((row) => [...row].map((dot) => colors[dot] ?? null))),
+  );

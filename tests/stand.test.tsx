@@ -6,7 +6,7 @@ import { IntoConsole } from '@/components/bookcase/into-console';
 import { packagingOf } from '@/components/bookcase/packaging';
 import { Stand } from '@/components/bookcase/stand';
 import { boxSize } from '@/domain/shelves/bookcase';
-import { burnPaths, consoleArtOf, consolePaths } from '@/domain/shelves/console-art';
+import { burnPaths, consoleArtOf, consolePaths, flyerPaths } from '@/domain/shelves/console-art';
 import { artIdOf, consoleJoke } from '@/domain/shelves/console-names';
 import { intoAt, intoMs, planInto } from '@/domain/shelves/into-console';
 import { pathsOf } from '@/domain/basics/pixels';
@@ -29,7 +29,7 @@ test('every system with a joke has a console, and each drawing is whole', () => 
     const [wide, high] = [art.picture[0].length, art.picture.length];
     expect(wide).toBeLessThanOrEqual(64);
     expect(high).toBeLessThanOrEqual(44);
-    for (const picture of [art.picture, art.open ?? art.picture]) {
+    for (const picture of [art.picture, art.open ?? art.picture, art.then?.under ?? art.picture]) {
       expect(new Set(picture.map((row) => row.length))).toEqual(new Set([wide]));
       expect(
         picture
@@ -73,6 +73,34 @@ test('no system in the list, or typed by the player, leaves the monitor alone', 
   expect(consoleArtOf('Atari 2600', true)?.game.what).toBe('cartridge');
   expect(consoleArtOf('Commodore 64', true)?.game.what).toBe('floppy');
   expect(consoleArtOf('Zeemote', true)).toBe(consoleArtOf('constructor', true));
+});
+
+test('the cat sleeps on its console until that is on, and then flies away', async () => {
+  const art = consoleArtOf('PlayStation 4', true)!;
+  expect(consolePaths(art, { isOn: true, isAfter: true })).not.toEqual(consolePaths(art, { isOn: true }));
+  expect(flyerPaths(art)).toHaveLength(2);
+  const stand = {
+    layout: layStand(90, art, 1),
+    art,
+    title: 'Lantern',
+    picture: null,
+    plate: 'Today',
+    onPlay: jest.fn(),
+    onPick: jest.fn(),
+  };
+  const cat = () => screen.queryByTestId('fly-away', { includeHiddenElements: true });
+  jest.useFakeTimers();
+  const { rerender } = await render(<Stand {...stand} isIn isOn={false} />);
+  await act(async () => jest.advanceTimersByTime(1000));
+  expect(cat()).toBeNull();
+  await rerender(<Stand {...stand} isIn isOn />);
+  const { ms, frames, flies } = art.then!;
+  await act(async () => jest.advanceTimersByTime(flies!.from * ms + 5));
+  expect(cat()).not.toBeNull();
+  // It is gone before the game opens.
+  for (const _ of frames) await act(async () => jest.advanceTimersByTime(ms));
+  expect(cat()).toBeNull();
+  jest.useRealTimers();
 });
 
 test('dots of one color become few blocks that cover the same place', () => {

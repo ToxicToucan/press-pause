@@ -1,13 +1,13 @@
 /** What is printed small at the bottom of a box: a made-up age rating, a catalog number and warnings. */
 
-/** A letter for the badge, and what it stands for. */
+/** A letter for the badge, and what it stands for. An iPhone has room for about 13 letters. */
 const ratings = [
-  ['B', 'for backlog'],
-  ['Z', 'for past bedtime'],
-  ['1', 'for one more try'],
-  ['P', 'for pausing'],
-  ['N', 'for naps between'],
-  ['S', 'for side quests'],
+  ['B', 'For backlog'],
+  ['Z', 'Past bedtime'],
+  ['1', 'For one more'],
+  ['P', 'For pausing'],
+  ['N', 'For naps'],
+  ['S', 'Side quests'],
 ] as const;
 
 const warnings = [
@@ -34,7 +34,7 @@ export function smallPrintOf(title: string, system: string | null): SmallPrint {
   const short = (system ?? '').replace(/[^a-z0-9]/gi, '').toUpperCase();
   return {
     letter,
-    rating: `Rated ${letter} ${stands}`,
+    rating: stands,
     code: ['PP', short.slice(0, 5), String(seed).padStart(5, '0')].filter(Boolean).join('-'),
     warning: warnings[Math.floor(seed / 7) % warnings.length]!,
   };
