@@ -29,6 +29,8 @@ const card: Holds = { what: 'card', width: 28, height: 36, shade: 'dark' };
 export const boxKinds = {
   /** As every box was before there were kinds. */
   everyday: { size: [135, 181, 51], made: 'plastic', holds: disc },
+  /** The everyday case around a disk that is a bit higher than wide. */
+  disk: { size: [135, 181, 51], made: 'plastic', holds: { what: 'floppy', width: 76, height: 90 } },
   tall: { size: [127, 178, 22], made: 'card', holds: { what: 'cartridge', width: 96, height: 108 } },
   wide: {
     size: [178, 125, 30],
@@ -65,6 +67,7 @@ const kindOf: Record<string, BoxKindName> = Object.fromEntries(
     wide: ['SNES', 'N64'],
     small: ['GB', 'GBC', 'GBA', 'VB'],
     big: ['C64'],
+    disk: ['FDS'],
     snap: ['GEN', 'MD', 'SMS', 'GG'],
     jewel: ['PS1', 'DC'],
     long: ['Saturn', 'Sega CD'],

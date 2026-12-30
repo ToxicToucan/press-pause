@@ -28,6 +28,13 @@ const jokes: Record<string, ConsoleJoke> = {
     slogan: 'Do not blow on the evidence.',
     spine: ['Evidence', 'ES'],
   },
+  fds: {
+    logo: 'FDS',
+    gag: 'The end is on side B. So is the start.',
+    name: `${sue} Disk Evidence`,
+    slogan: 'Please turn over the evidence.',
+    spine: ['Disk Evidence', 'DE'],
+  },
   snes: {
     logo: 'SNES',
     gag: 'This corner gets crushed first',
@@ -266,6 +273,8 @@ const dvd: ConsoleJoke = {
   slogan: 'Updating the launcher first.',
   spine: ['PP DVD', 'PP'],
 };
+/** Drawn as the console they are plugged in to. Their boxes keep their own names. */
+const pluggedInto: Record<string, string> = { psvr: 'ps4', psvr2: 'ps5', web: 'pc' };
 /** For one without a system. It never says PC, because the app doesn't know. */
 const none: ConsoleJoke = {
   logo: 'No console',
@@ -288,6 +297,7 @@ export function consoleJoke(platform: string | null, isBigBox: boolean): Console
 export function artIdOf(platform: string | null): string {
   if (!platform?.trim()) return 'pc';
   const name = shortPlatform(platform).toLowerCase();
+  if (Object.hasOwn(pluggedInto, name)) return pluggedInto[name];
   return Object.hasOwn(same, name) ? same[name] : name;
 }
 

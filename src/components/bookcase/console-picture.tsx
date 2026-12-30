@@ -63,10 +63,11 @@ export function ConsolePicture({
   const [wide, high] = [art.picture[0].length, art.picture.length];
   const pixel = screenPixel();
   const dot = Math.max(1, Math.floor(width / wide / pixel + 0.001)) * pixel;
+  const isAfter = isIn && isOn && !isLidUp;
   return (
     <View style={{ width: wide * dot, height: high * dot }}>
-      <DotPicture paths={consolePaths(art, { isOn, isLidUp })} wide={wide} high={high} dot={dot} />
-      {art.then && isIn && isOn && !isLidUp && <Burning key={art.system} art={art} dot={dot} plays={burns} />}
+      <DotPicture paths={consolePaths(art, { isOn, isLidUp, isAfter })} wide={wide} high={high} dot={dot} />
+      {art.then && isAfter && <Burning key={art.system} art={art} dot={dot} plays={burns} />}
     </View>
   );
 }
