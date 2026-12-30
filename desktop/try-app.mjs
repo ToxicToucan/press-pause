@@ -44,11 +44,11 @@ async function open(isRetry = false, more = {}) {
     await wait(500);
     try {
       const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
-      // The cover of the lock is a page of its own.
+      // The cover of the lock is a page of its own, and has no address yet when it is new.
       const page = browser
         .contexts()[0]
         .pages()
-        .find((one) => !one.url().includes('lock.localhost'));
+        .find((one) => one.url().includes('tauri.localhost'));
       if (page) return { child, browser, page };
       await browser.close();
     } catch (error) {
