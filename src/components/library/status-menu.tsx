@@ -129,7 +129,14 @@ export function useStatusChange() {
 }
 
 /** A small shape for how far along a game is. Tap it to change that, or to put the game on a list. */
-export function StatusBadge({ game }: { game: Game }) {
+export function StatusBadge({
+  game,
+  children,
+}: {
+  game: Game;
+  /** Drawn in place of the small tag, where the ones beside it are larger. */
+  children?: ReactNode;
+}) {
   const change = useStatusChange();
   const { toggleFavorite, toggleQueued } = useMarkChange();
   const offer = useUndo();
@@ -152,8 +159,8 @@ export function StatusBadge({ game }: { game: Game }) {
         accessibilityLabel={`Status, ${stateOf(game)}`}
         accessibilityHint="Changes how far along this game is, Favorite and Up next"
         onPress={() => setIsOpen(true)}
-        style={({ pressed }) => [styles.badge, pressed && styles.pressed]}>
-        <StatusTag state={playState} size={30} />
+        style={({ pressed }) => [!children && styles.badge, pressed && styles.pressed]}>
+        {children ?? <StatusTag state={playState} size={30} />}
       </Pressable>
       {isOpen && (
         <Menu title={game.title} onClose={() => setIsOpen(false)}>

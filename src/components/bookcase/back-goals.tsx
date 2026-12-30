@@ -1,6 +1,6 @@
 /** The goals of a game, on the back of its box. */
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { goalsOf, withoutHiddenText, type Entry } from '@/domain/journal/entry';
@@ -25,10 +25,14 @@ type Props = {
   /** How many other to-dos there is room for. */
   room: number;
   ink: string;
+  /** For half a page: smaller words, closer to their box, on as many lines as they need. */
+  isNarrow?: boolean;
+  /** Another button beside the one that adds a goal. */
+  children?: ReactNode;
 };
 
 /** On the back of a box: the goals and then other to-dos, to tick, and a way to add a goal. */
-export function BackGoals({ gameId, entries, besides, room, ink }: Props) {
+export function BackGoals({ gameId, entries, besides, room, ink, isNarrow, children }: Props) {
   const { entries: journal } = useJournal();
   const { failed, toggle, hold, menu } = useEntryActions(entries);
   const { saving, problem, run, clearProblem } = useSave();
@@ -56,26 +60,35 @@ export function BackGoals({ gameId, entries, besides, room, ink }: Props) {
       {menu}
       {[...goals, ...next].map((todo) => (
         <View key={todo.id} style={styles.line}>
-          <Check
-            done={Boolean(todo.doneAt)}
-            label={toWords(todo.text)}
-            onPress={() => void toggle(todo)}
-            onHold={() => hold(todo)}
-          />
-          <AppText accessible={false} numberOfLines={2} style={[styles.words, { color: ink }]}>
+          <View style={isNarrow && styles.close}>
+            <Check
+              done={Boolean(todo.doneAt)}
+              label={toWords(todo.text)}
+              onPress={() => void toggle(todo)}
+              onHold={() => hold(todo)}
+            />
+          </View>
+          <AppText
+            accessible={false}
+            variant={isNarrow ? 'small' : undefined}
+            numberOfLines={isNarrow ? 4 : 2}
+            style={[styles.words, { color: ink }]}>
             {toWords(todo.text)}
           </AppText>
         </View>
       ))}
       {typed === null ? (
         <View style={styles.add}>
-          <Button
-            label="+ Goal"
-            accessibilityLabel="Add a goal"
-            kind="quiet"
-            small
-            onPress={() => setTyped('')}
-          />
+          <View style={styles.half}>
+            <Button
+              label="+ Goal"
+              accessibilityLabel="Add a goal"
+              kind="quiet"
+              small
+              onPress={() => setTyped('')}
+            />
+          </View>
+          {children && <View style={styles.half}>{children}</View>}
         </View>
       ) : (
         <Field
@@ -105,5 +118,8 @@ const styles = StyleSheet.create({
   all: { gap: 5 },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   words: { flex: 1 },
-  add: { alignSelf: 'flex-start' },
+  add: { flexDirection: 'row', gap: space.md },
+  half: { flex: 1 },
+  // The room to tap stays, under the words.
+  close: { marginRight: -20 },
 });
