@@ -15,6 +15,7 @@ const smallRing=`<g ${pale}><path transform="translate(5 1.5) scale(.13)" d="M30
 const real=n=>{const left=[8,6,4,2,0][n-1],faint=[1,.5,.42,.34,.28][n-1];return [...'REALDISC'].map((c,i)=>tx(5+i*10,29,14,c,8,i<left?'':`opacity="${faint}"`)).join('')+tx(5,11,6,'S A N S',34)+bx(87,5,29,26)+tx(101.5,24,17,'RD'+n,24,mid+' '+pale)};
 const logos={
  NES:[120,34,hazard(0)+hazard(30)+sue(6,13)+tx(6,26,14,'EVIDENCE SYSTEM',108)],
+ FDS:[120,36,`<path fill-rule="evenodd" d="M2 3h21l5 5v25h-26zM12 11h6v6h-6zM12 21h6v9h-6z"/>`+tx(34,17,17,'DISK',40)+`<g transform="rotate(180 97 11)">${tx(80,16,13,'KSID',34,lo)}</g>`+tx(34,29,10,'EVIDENCE',84)+sue(34,35.5,5,28)+tx(68,35.5,5,'now turn it over',50)],
  SNES:[120,52,bx(0,0,120,52,lo)+`<g transform="skewX(-14)">${tx(16,24,27,'SUPER',100,pale)}${tx(14,22,27,'SUPER',100)}</g>`+bx(0,28,120,2)+tx(8,39,10,'EVIDENCE',104)+tx(8,48,7,'SYSTEM',44)+sue(66,48,6,46)],
  N64:[120,54,[...'LAWSUIT'].map((c,i)=>`<g transform="translate(${8+i*15.4} ${i%2?21:17}) rotate(${i%2?7:-7})">${tx(1.5,1.5,17,c,12,lo)}${tx(0,0,17,c,12)}</g>`).join('')+`<g transform="translate(46 50)">${tx(2.5,2.5,32,'69',40,lo)}${tx(0,0,32,'69',40)}</g>`+hammer(9,25,1.15)+sue(90,50,5,26)],
  GB:[120,40,brief(4,8,92,28)+tx(10,28,17,'CASE BOY',80)+['TM','(R)','TM','(C)','TM','(R)'].map((c,i)=>tx(100+i%2*9,12+i*4.6,5,c)).join('')+tx(35,34.5,5,'sueyoubro',30)],

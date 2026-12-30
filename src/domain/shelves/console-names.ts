@@ -28,6 +28,13 @@ const jokes: Record<string, ConsoleJoke> = {
     slogan: 'Do not blow on the evidence.',
     spine: ['Evidence', 'ES'],
   },
+  fds: {
+    logo: 'FDS',
+    gag: 'The end is on side B. So is the start.',
+    name: `${sue} Disk Evidence`,
+    slogan: 'Please turn over the evidence.',
+    spine: ['Disk Evidence', 'DE'],
+  },
   snes: {
     logo: 'SNES',
     gag: 'This corner gets crushed first',

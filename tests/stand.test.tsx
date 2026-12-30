@@ -18,8 +18,8 @@ jest.mock('@/state/preferences', () => ({ useCaseSound: () => 'soft' }));
 const ids = readdirSync('assets/consoles').map((file) => file.replace('.json', '').replace('-', ' '));
 const all = ids.map((id) => consoleArtOf(id === 'pc' ? 'PC' : id, true)!);
 
-/** Drawn, but without a joke name on their boxes. */
-const nameless = ['any', 'fds'];
+/** Drawn, but without a joke name on any box. */
+const nameless = ['any'];
 
 test('every system with a joke has a console, and each drawing is whole', () => {
   expect(ids).toHaveLength(35);
