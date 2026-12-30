@@ -3,6 +3,7 @@
  * player says so, here.
  */
 
+import { inOrder } from '@/domain/basics/order';
 import { toKind, wordsOf } from '@/domain/world/connection';
 import { ValidationError } from '@/domain/basics/errors';
 import { nameWhenHidden, type HideableKind } from '@/domain/journal/hidden';
@@ -392,7 +393,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         });
       }
     }
-    return items.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt) || a.id.localeCompare(b.id));
+    return items.sort((a, b) => inOrder(b.deletedAt, a.deletedAt) || inOrder(a.id, b.id));
   }
 
   /** Pictures only these used go too. An earlier cover stays, because that can still be undone. */

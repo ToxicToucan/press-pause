@@ -3,7 +3,7 @@
  * `useStyles` makes styles from them.
  */
 
-import { createContext, use, useMemo } from 'react';
+import { createContext, use } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { pixelText } from './style';
@@ -36,8 +36,14 @@ export function useTheme(): Theme {
   return use(ThemeContext) ?? (phoneIsDark ? unsaved.dark : unsaved.light);
 }
 
-/** Builds styles from the current theme. Define `make` outside the component. */
+/** Styles that were built already. A list has hundreds of the same button, and each would build its own. */
+const made = new WeakMap<Theme, Map<unknown, unknown>>();
+
+/** Builds styles from the current theme, once for all that use them. Define `make` outside the component. */
 export function useStyles<T>(make: (theme: Theme) => T): T {
   const theme = useTheme();
-  return useMemo(() => make(theme), [make, theme]);
+  let ofTheme = made.get(theme);
+  if (!ofTheme) made.set(theme, (ofTheme = new Map()));
+  if (!ofTheme.has(make)) ofTheme.set(make, make(theme));
+  return ofTheme.get(make) as T;
 }

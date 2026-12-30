@@ -43,12 +43,13 @@ export function createSketchRepository(
       );
     });
 
-  const rename = (sql: Sql, entryId: string, text: string) =>
+  /** `was` is the name it has now. A note that was called something else since then keeps that. */
+  const rename = (sql: Sql, entryId: string, was: string, text: string) =>
     // The first name it gets is the one it was first written as.
     sql.run(
       `UPDATE entries SET original_text = CASE original_text WHEN ?1 THEN ?2 ELSE original_text END,
          text = ?2, updated_at = ?3, version = version + 1 WHERE id = ?4 AND text = ?1`,
-      unnamedSketch,
+      was,
       text,
       now().toISOString(),
       entryId,
@@ -129,13 +130,28 @@ export function createSketchRepository(
       );
     },
 
+    /** Quiet, for a name that is only half typed when the player leaves the app. Gives the name it has now. */
+    name: (id: string, was: string, name: string): Promise<string> =>
+      db.quietTransaction(async (sql) => {
+        const row = await sql.first<{ entry_id: string }>('SELECT entry_id FROM sketches WHERE id = ?', id);
+        if (!row || !name.trim()) return was;
+        const text = parseEntryText(name);
+        if (text !== was) await rename(sql, row.entry_id, was, text);
+        return text;
+      }),
+
     /**
      * The player is done, and every page may know. `name` is for a note that has none yet. A drawing that is
-     * new and has nothing on it goes. `isOwnNote` says that it made its note, which then goes too.
+     * new and has nothing on it goes. `isOwnNote` says that it made its note, which then goes too. `was` is what `name` gave it before.
      */
     finish: (
       id: string,
-      { name, isNew, isOwnNote }: { name: string; isNew: boolean; isOwnNote: boolean },
+      {
+        name,
+        isNew,
+        isOwnNote,
+        was = unnamedSketch,
+      }: { name: string; isNew: boolean; isOwnNote: boolean; was?: string },
     ): Promise<void> =>
       db.transaction(async (sql) => {
         const row = await sql.first<{ entry_id: string; drawing: string }>(
@@ -146,7 +162,7 @@ export function createSketchRepository(
         const { entry_id: entryId } = row;
         const isEmpty = isNew && readSketch(row.drawing).strokes.length === 0;
         if (isEmpty) await sql.run('DELETE FROM sketches WHERE id = ?', id);
-        if (name.trim()) await rename(sql, entryId, parseEntryText(name));
+        if (name.trim()) await rename(sql, entryId, was, parseEntryText(name));
         else if (isEmpty && isOwnNote) {
           await sql.run('DELETE FROM entry_people WHERE entry_id = ?', entryId);
           await sql.run('DELETE FROM entries WHERE id = ?', entryId);

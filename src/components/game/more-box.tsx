@@ -26,7 +26,7 @@ import { openTimeline } from '@/components/journal/world-links';
 import { Panel } from '@/components/page/panel';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import type { TabIcon } from '@/components/tabs/tab-icons';
-import { photosAbout, wholeGame } from '@/domain/pictures/photo';
+import { aboutControls, photosAbout, wholeGame } from '@/domain/pictures/photo';
 
 const icons: Record<SectionId | 'timeline', TabIcon> = {
   goals: 'done',
@@ -54,6 +54,8 @@ function useValues(game: Game): Partial<Record<SectionId | 'timeline', string>> 
   const links = useLinks(id);
   const photos = usePhotos(id);
   const events = useEvents(id);
+  const buttons = linesOf(useControls(id)).length;
+  const pictured = photos && photosAbout(photos, aboutControls).length;
   const progress = hidesProgress ? null : (overall ?? story);
   const rated = [progress !== null && `${progress}%`, rating && describeStars(rating)].filter(Boolean);
   const about = links?.filter((link) => !link.personId && !link.placeId && !link.entryId);
@@ -68,7 +70,9 @@ function useValues(game: Game): Partial<Record<SectionId | 'timeline', string>> 
     timeline: events?.length ? `${events.length} ${events.length === 1 ? 'event' : 'events'}` : undefined,
     links: count(about?.filter((link) => !isGuide(link)).length),
     details: platform ?? (genre ? genres[genre] : undefined),
-    controls: count(linesOf(useControls(id)).length),
+    // A photo of them is enough by itself.
+    controls:
+      buttons === 0 && pictured ? `${pictured} ${pictured === 1 ? 'photo' : 'photos'}` : count(buttons),
   };
 }
 

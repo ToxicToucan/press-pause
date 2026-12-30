@@ -26,12 +26,14 @@ const sampleTitle = 'Lantern Hollow (sample)';
  * A made-up game to look around in. Written through the same calls as the
  * player's own notes, and remembered by id so removing it touches nothing else.
  */
-export async function addSampleGame(journal: Journal): Promise<string> {
-  const gameId = await addSampleBasics(journal);
-  await addSampleExtras(journal, gameId);
-  // Last, so one that was cut short counts as an old one.
-  await journal.settings.set('sampleVersion', String(sampleVersion));
-  return gameId;
+export function addSampleGame(journal: Journal): Promise<string> {
+  return journal.together(async () => {
+    const gameId = await addSampleBasics(journal);
+    await addSampleExtras(journal, gameId);
+    // Last, so one that was cut short counts as an old one.
+    await journal.settings.set('sampleVersion', String(sampleVersion));
+    return gameId;
+  });
 }
 
 /**

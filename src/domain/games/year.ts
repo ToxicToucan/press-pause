@@ -1,5 +1,6 @@
 /** Works out in which months a game was played. */
 
+import { inTitleOrder } from '@/domain/basics/order';
 import { today } from '@/domain/basics/dates';
 import type { Game, PlayState } from './game';
 import { stateOf } from './kinds';
@@ -148,7 +149,7 @@ export function toYears(games: Game[], data: PlayedData): PlayedYears {
       .sort(([a], [b]) => b - a)
       .map(([year, list]) => [
         year,
-        list.sort((a, b) => last(b) - last(a) || a.game.title.localeCompare(b.game.title)),
+        list.sort((a, b) => last(b) - last(a) || inTitleOrder(a.game.title, b.game.title)),
       ]),
   );
 }

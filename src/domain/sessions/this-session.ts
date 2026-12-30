@@ -1,5 +1,6 @@
 /** What was finished and written while playing, to add to the note at the end. */
 
+import { inOrder } from '@/domain/basics/order';
 import type { Entry } from '@/domain/journal/entry';
 import { titleOf } from '@/domain/writing/markdown';
 
@@ -30,7 +31,7 @@ export function happenedSince(entries: Entry[], started: string): Happened[] {
     .map(({ id, text, createdAt }) => ({ id, text, when: createdAt }));
   const seen = new Set<string>();
   return [done, written]
-    .flatMap((part) => part.sort((a, b) => a.when.localeCompare(b.when)))
+    .flatMap((part) => part.sort((a, b) => inOrder(a.when, b.when)))
     .map(({ id, text }) => ({ id, text: titleOf(text) }))
     .filter(({ text }) => text && !seen.has(text) && seen.add(text))
     .slice(0, mostShown);

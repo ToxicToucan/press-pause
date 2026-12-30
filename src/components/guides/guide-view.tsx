@@ -26,7 +26,7 @@ export type GuideViewProps = {
 
 type Props = { link: Link; startsOver?: boolean } & Pick<GuideViewProps, 'header' | 'tools'>;
 
-/** Give it the id of the link as its `key`. */
+/** Give it the id and the address of the link as its `key`, or it goes on with the page it had. */
 export function GuideView({ link: saved, startsOver, header, tools }: Props) {
   const keep = usePlaceKeeper(saved);
   const [start] = useState(() => (startsOver ? null : newestPlace(saved)));

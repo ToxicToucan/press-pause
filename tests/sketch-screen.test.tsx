@@ -1,5 +1,7 @@
 import { act, fireEvent, renderHook, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import { AppState, type AppStateStatus } from 'react-native';
+
 import { useHand } from '@/components/sketch/use-hand';
 import type { PencilTouch } from '@/components/sketch/pencil-view';
 import { blankEntry } from '@/domain/journal/entry';
@@ -76,6 +78,28 @@ it('draws from the button beside + Note, and leaves a note with the drawing and 
   expect(sketch.strokes.map(({ ink }) => ink)).toEqual(['text', 'red']);
   expect((await after.entries.list(gameId)).map(({ text }) => text)).toEqual(['Mill door']);
   await after.close();
+});
+
+it('keeps the name when iOS closes the app behind another one', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
+  const listen = jest.spyOn(AppState, 'addEventListener');
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}?tab=journal` });
+  await press('New drawing');
+  await layOut();
+  await drag([10, 10], [90, 60]);
+  await fireEvent.changeText(screen.getByLabelText('Name of the drawing'), 'Mill d');
+  await act(async () =>
+    listen.mock.calls.forEach(([, listener]) => (listener as (to: AppStateStatus) => void)('background')),
+  );
+  const names = async () => (await journal.entries.list(gameId)).map(({ text }) => text);
+  await waitFor(async () => expect(await names()).toEqual(['Mill d']));
+  // Back in the app, it goes on where it was.
+  await fireEvent.changeText(screen.getByLabelText('Name of the drawing'), 'Mill door');
+  await press('Done');
+  await waitFor(async () => expect(await names()).toEqual(['Mill door']));
+  await act(async () => app.unmount());
+  await journal.close();
 });
 
 it('draws straight lines with Line, and remembers that tool', async () => {

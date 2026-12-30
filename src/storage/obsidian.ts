@@ -3,6 +3,7 @@
  * both come from here.
  */
 
+import { inOrder } from '@/domain/basics/order';
 import { storyOf, type GameEvent } from '@/domain/journal/event';
 import { describeClue, stages } from '@/domain/journal/clues';
 import { describeConnection, otherEnd, touches } from '@/domain/world/connection';
@@ -132,7 +133,7 @@ const page = (...parts: (string | null | undefined | false)[]) => `${parts.filte
 const section = (heading: string, lines: string[], gap = '\n') =>
   lines.length > 0 && `## ${heading}\n\n${lines.join(gap)}`;
 const byAge = (a: { createdAt: string; id: string }, b: { createdAt: string; id: string }) =>
-  a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
+  inOrder(a.createdAt, b.createdAt) || inOrder(a.id, b.id);
 
 /** Stands for the exported folder in a link, until it is known which note the link is in. */
 const top = '\uE000';
@@ -581,7 +582,7 @@ async function writeGame(
       { id: `journal/${id}`, name: game.title },
       { type: 'journal', game: gameLink },
       ...[...sessions]
-        .sort((a, b) => b.playedAt.localeCompare(a.playedAt) || a.id.localeCompare(b.id))
+        .sort((a, b) => inOrder(b.playedAt, a.playedAt) || inOrder(a.id, b.id))
         .map((session) => {
           const next = session.nextStep ? words(session.nextStep) : linkTo(session.nextTodoId ?? null);
           const goals = session.goalIds.flatMap((goalId) => entries.filter((entry) => entry.id === goalId));
@@ -730,7 +731,7 @@ async function writeGame(
       'Events',
       all.events
         .filter(({ day }) => day)
-        .sort((one, other) => one.day!.localeCompare(other.day!))
+        .sort((one, other) => inOrder(one.day!, other.day!))
         .flatMap(eventLine),
     ),
     section('Finished', [...sorted.finished.map(line), ...bullets(found.finished)]),

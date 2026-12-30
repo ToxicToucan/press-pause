@@ -17,7 +17,8 @@ const nameOf = ({ id, url }: Pick<Link, 'id' | 'url'>) => `${id}/${url}`;
 /** The place to open a guide at. */
 export const newestPlace = (link: Link): ReadingPlace | null => justNow.get(nameOf(link)) ?? link.place;
 
-function keeperFor(links: Journal['links'], linkId: string, name: string) {
+function keeperFor(links: Journal['links'], linkId: string, url: string) {
+  const name = nameOf({ id: linkId, url });
   let last: ReadingPlace | null = null;
   let savedAt = 0;
   let isSaved = true;
@@ -27,7 +28,7 @@ function keeperFor(links: Journal['links'], linkId: string, name: string) {
     savedAt = Date.now();
     isSaved = true;
     // When it fails, the next one tries again.
-    links.keepPlace(linkId, place, isQuiet).then(
+    links.keepPlace(linkId, place, isQuiet, url).then(
       () => !isQuiet && justNow.get(name) === place && justNow.delete(name),
       () => undefined,
     );
@@ -50,9 +51,8 @@ function keeperFor(links: Journal['links'], linkId: string, name: string) {
  */
 export function usePlaceKeeper(link: Link): (place: ReadingPlace) => void {
   const { links } = useJournal();
-  const { id } = link;
-  const name = nameOf(link);
-  const kept = useMemo(() => keeperFor(links, id, name), [links, id, name]);
+  const { id, url } = link;
+  const kept = useMemo(() => keeperFor(links, id, url), [links, id, url]);
   useEffect(() => {
     const leaving = AppState.addEventListener('change', (state) => state !== 'active' && kept.pause());
     return () => {

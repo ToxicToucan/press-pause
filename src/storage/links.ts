@@ -132,11 +132,22 @@ export function createLinkRepository(db: Database, { now, newId }: RecordTools) 
 
     /**
      * Where the player stopped. Quietly while a page is open, because it comes again and again, and out loud
-     * when the page closes.
+     * when the page closes. `url` is what the page was opened for. When the link has another address by now,
+     * the place says nothing about it.
      */
-    keepPlace: (id: string, place: ReadingPlace, isQuiet = false): Promise<void> => {
+    keepPlace: (
+      id: string,
+      place: ReadingPlace,
+      isQuiet = false,
+      url: string | null = null,
+    ): Promise<void> => {
       const work = (sql: Sql) =>
-        sql.run('UPDATE links SET place = ? WHERE id = ?', writePlace({ place, at: Date.now() }), id);
+        sql.run(
+          'UPDATE links SET place = ?1 WHERE id = ?2 AND (?3 IS NULL OR url = ?3)',
+          writePlace({ place, at: Date.now() }),
+          id,
+          url,
+        );
       return isQuiet ? db.quietTransaction(work) : db.transaction(work);
     },
 

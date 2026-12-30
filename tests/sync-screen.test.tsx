@@ -3,8 +3,9 @@ import { AppState } from 'react-native';
 
 import { readCode, toCode } from '@/domain/sync/code';
 import { exchange } from '@/state/sync/exchange';
-import { makeSeal } from '@/state/sync/seal';
+import { fromBase64Url, makeSeal } from '@/state/sync/seal';
 import { createServer } from '@/state/sync/server';
+import { startSync, syncNow } from '@/state/sync/sync';
 import { openJournal, type Journal } from '@/storage/journal';
 
 import { digest, useTemporaryJournalPath } from './helpers';
@@ -130,6 +131,27 @@ it('starts with the invite word, shows the code, and puts words from two devices
   await screen.findByText('Sync your devices', {}, wait);
   await expect(pc.sync()).rejects.toMatchObject({ problem: 'noAccess' });
 }, 30_000);
+
+it('sends what was written while the rest was on its way', async () => {
+  let count = 0;
+  const phone = await openJournal(openNodeDriver(path()), {
+    now: () => new Date(),
+    newId: () => `phone-${++count}`,
+    digest,
+  });
+  others.push(phone);
+  await startSync(phone, invite);
+  await phone.games.add({ title: 'First' });
+  // The first request asks for news, and the second one sends.
+  server.before = async () => {
+    server.before = async () => void (await phone.games.add({ title: 'Meanwhile' }));
+  };
+  await syncNow(phone);
+  await syncNow(phone);
+  const pc = await openOther(fromBase64Url((await phone.sync.link())!.secret));
+  await pc.sync();
+  expect((await pc.journal.games.list()).map(({ title }) => title).sort()).toEqual(['First', 'Meanwhile']);
+});
 
 it('asks what to do with the games that are here, and puts a copy aside first', async () => {
   await here(({ games }) => games.add({ title: 'Only here' }));

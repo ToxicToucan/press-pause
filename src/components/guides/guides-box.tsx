@@ -80,7 +80,7 @@ function GuideWindow({ link }: { link: Link }) {
       </View>
       <View style={styles.view}>
         {isLive && !isHidden ? (
-          <GuideView link={link} />
+          <GuideView key={`${link.id}/${link.url}`} link={link} />
         ) : (
           <View style={styles.still}>
             {cover && <Image source={{ uri: cover }} resizeMode="contain" style={styles.cover} />}

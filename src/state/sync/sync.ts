@@ -91,7 +91,7 @@ const pageKinds: Record<string, string> = {
   script_parts: 'script',
 };
 
-/** What the journal looked like after the last time. */
+/** What the journal looked like when everything in it was sent. */
 let seen: { journal: Journal; edition: number } | null = null;
 const isUnchanged = (journal: Journal) => seen?.journal === journal && seen.edition === journal.edition();
 
@@ -106,8 +106,9 @@ async function round(journal: Journal, { replaces = false } = {}): Promise<void>
   // No page writes a setting letter by letter.
   const isOpen = (table: string, ids: string[]) =>
     table !== 'settings' && (isTyping() || ids.some((id) => isHeldFor(id) || keeper.isOpen(id)));
-  const { done, arrived } = await exchange(sync, server, {
+  const { done, arrived, sentAll } = await exchange(sync, server, {
     isUnchanged: isUnchanged(journal),
+    edition: journal.edition,
     ...(replaces ? { replaces } : { isOpen }),
   });
   if (replaces) keeper.startOver();
@@ -115,7 +116,8 @@ async function round(journal: Journal, { replaces = false } = {}): Promise<void>
   if (!done) return show({ is: 'on', at: link.lastAt, isHeld: true, pictures: 0 });
   const at = new Date().toISOString();
   await sync.noteDone();
-  seen = { journal, edition: journal.edition() };
+  // Noting that it is done was a save too.
+  seen = sentAll === undefined ? null : { journal, edition: sentAll + 1 };
   const missing = await sync.waitingPictures();
   show({ is: 'on', at, isHeld: false, pictures: missing.length });
   if (missing.length === 0) return;
@@ -241,6 +243,8 @@ export function followSync(journal: Journal): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
   let isAway = false;
+  /** Something was saved since the last look began. */
+  let isDue = false;
   const soon = (wait: number) => {
     clearTimeout(timer);
     timer = setTimeout(() => void look(), wait);
@@ -248,16 +252,20 @@ export function followSync(journal: Journal): () => void {
   /** How long to wait after how it went. */
   const pause = () => {
     if (state.is === 'on' && state.isHeld) return triesAgain;
+    if (state.is === 'on' && isDue) return settles;
     return state.is === 'stopped' && state.problem !== 'offline' ? restsFor : looksEvery;
   };
   const look = async () => {
+    isDue = false;
     await syncNow(journal);
     if (!stopped && !isAway && state.is !== 'off') soon(pause());
   };
   soon(startsAfter);
   const unsubscribe = journal.onChange(() => {
     const canGo = state.is === 'on' || (state.is === 'stopped' && state.problem === 'offline');
-    if (canGo && !isAway && !isUnchanged(journal)) soon(settles);
+    if (!canGo || isAway || isUnchanged(journal)) return;
+    isDue = true;
+    soon(settles);
   });
   const away = AppState.addEventListener('change', (next) => {
     if (next === 'active') {
