@@ -58,7 +58,7 @@ No page ever tells another one that something changed. A page says what it wants
 
 | `src/domain` | |
 |---|---|
-| `basics` | Days, sounds, dots and other things with nothing about games in them |
+| `basics` | Days, sounds, dots, putting lists in order and other things with nothing about games in them |
 | `games` | Games, play states, ratings, playthroughs, years, layouts |
 | `shelves` | The bookcase, boxes, consoles and the stand |
 | `journal` | Notes, to-dos, counters, mysteries, spoilers, search, Deleted |
