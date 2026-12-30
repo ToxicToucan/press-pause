@@ -10,6 +10,8 @@ export type ExchangeResult = {
   /** False when a page is open for writing that something new belongs on. */
   done: boolean;
   arrived: { table: string; key: string }[];
+  /** The edition of the journal in which there was nothing left to send. Left out when it may have more by now. */
+  sentAll?: number;
 };
 
 /** Two devices that save at the same moment get in each other's way once or twice, not forever. */
@@ -32,14 +34,22 @@ async function readAll(remote: Remote, from: number) {
 
 const isPicture = ({ table }: Outgoing) => table === 'pictures';
 
-/** `isUnchanged` says that nothing was saved here since the last time, so there is nothing to look for. */
+/**
+ * `isUnchanged` says that nothing was saved here since the last time, so there is nothing to look for.
+ * `edition` gives the edition of the journal, which goes up with each save.
+ */
 export async function exchange(
   sync: SyncRepository,
   remote: Remote,
-  { isUnchanged = false, ...options }: TakeInOptions & { isUnchanged?: boolean } = {},
+  {
+    isUnchanged = false,
+    edition = () => 0,
+    ...options
+  }: TakeInOptions & { isUnchanged?: boolean; edition?: () => number } = {},
 ): Promise<ExchangeResult> {
   const arrived: ExchangeResult['arrived'] = [];
   let replaces = options.replaces ?? false;
+  const atStart = edition();
   for (let round = 0; round < mostRounds; round++) {
     const link = await sync.link();
     if (!link || (link.paused && !replaces)) return { done: false, arrived };
@@ -53,9 +63,10 @@ export async function exchange(
       replaces = false;
     }
 
-    if (isUnchanged && arrived.length === 0) return { done: true, arrived };
+    if (isUnchanged && arrived.length === 0) return { done: true, arrived, sentAll: atStart };
+    const sentAll = edition();
     let changes: Outgoing[] = await sync.changes();
-    if (changes.length === 0) return { done: true, arrived };
+    if (changes.length === 0) return { done: true, arrived, sentAll };
     let missed = false;
     while (changes.length > 0 && !missed) {
       // A picture has to be there before anything says so.
@@ -69,6 +80,7 @@ export async function exchange(
       }
       changes = changes.slice(sent);
     }
+    // The player can have written on while this was on its way, so the next round looks again.
     if (!missed) return { done: true, arrived };
   }
   return { done: false, arrived };
