@@ -471,11 +471,9 @@ try {
   await theCover().getByRole('link', { name: 'Unlock' }).click();
   await wait(2000);
   assert.ok(await theCover().getByText('Your journal is locked').isVisible(), 'a no leaves it locked');
-  const states = await Promise.all(
-    [theCover(), page].map((one) => one.evaluate(() => document.visibilityState)),
-  );
-  console.log('the cover and the journal are', states.join(' and '));
-  assert.deepEqual(states, ['visible', 'hidden']);
+  // Playwright makes every page say that it is visible, so the program is asked, and screen 21 shows the rest.
+  const { isLocked } = await page.evaluate(() => window.__TAURI__.core.invoke('lock_status'));
+  assert.equal(isLocked, true);
   await browser.close();
   child.kill();
   await wait(3000);
