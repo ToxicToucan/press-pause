@@ -100,6 +100,26 @@ it('reads a guide in its window and on the whole page, and keeps the place', asy
   await act(async () => app.unmount());
 });
 
+it('opens the new address after the old one was changed from the page of the guide', async () => {
+  const id = await aGame(guide('guide', 'https://guides.example.com/lantern', 'Puzzles'));
+  const [{ id: link }] = await linksOf(id);
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/guide?link=${link}` });
+  await screen.findByTestId('website');
+  await says({ in: 'site', url: 'https://x.example', mark: 5, nth: 0, within: 0.5, share: 0.4 });
+  await press('More for Puzzles');
+  await press('Edit');
+  await fireEvent.changeText(await screen.findByLabelText('Link'), 'https://better.example.org/map');
+  await press('Save');
+  await waitFor(() =>
+    expect(screen.getByTestId('website').props.source).toEqual({ uri: 'https://better.example.org/map' }),
+  );
+  await press('Back');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
+  // The old page's place says nothing about the new one.
+  expect(await linksOf(id)).toMatchObject([{ url: 'https://better.example.org/map', place: null }]);
+  await act(async () => app.unmount());
+});
+
 it('saves a website as a PDF, which is a guide of its own', async () => {
   const id = await aGame(guide('guide', 'https://guides.example.com/lantern', 'Puzzles'));
   const [{ id: link }] = await linksOf(id);
