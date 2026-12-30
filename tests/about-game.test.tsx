@@ -125,7 +125,7 @@ it('fills in the form, keeps the copy the player has, and shows it on the back o
 
   const home = await renderRouter('./src/app', { initialUrl: '/' });
   await fireEvent.press((await screen.findAllByRole('button', { name: /^Tidewatch/ })).at(-1)!);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Summary' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Flip it to the back of the box' }));
   await settle();
   expect(await screen.findByText(known.description)).toBeTruthy();
   expect(screen.getByText('Made by Made-up Works\u00a0· Published by Paper Moon')).toBeTruthy();

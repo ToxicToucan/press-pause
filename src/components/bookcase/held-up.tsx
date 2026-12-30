@@ -1,4 +1,4 @@
-/** What is under a box that is held up: Play, Summary and the other buttons. */
+/** What is under a box that is held up: Play, Flip it and the other buttons. */
 
 import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View, type GestureResponderEvent } from 'react-native';
@@ -279,12 +279,12 @@ export function HeldUpControls({
           </View>
           <View style={styles.wideKey}>
             <Button
-              label="Summary"
+              label="Flip it"
               tall
               small
               largest={1}
               kind="quiet"
-              accessibilityHint="Shows the back of the box"
+              accessibilityLabel="Flip it to the back of the box"
               onPress={on.onBack}
             />
           </View>
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   key: { flex: 1 },
-  // The longer word, which has to stay on one line between two arrows on a small iPhone.
+  // The longer words, which have to stay on one line between two arrows on a small iPhone.
   wideKey: { flex: 1.15 },
   // Its place is kept, so the others don't move.
   none: { width: 46 },

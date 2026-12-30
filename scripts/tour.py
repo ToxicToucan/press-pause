@@ -3091,9 +3091,9 @@ def look_at_the_back(title):
         link("", "Search your journal")
         # The last one with that name is on a shelf. The first can be on the stand.
         ui("tap", *clear_of_heading(f"{title}, "))
-        if not wait_for("Summary", 3):
+        if not wait_for("Flip it to the back of the box", 3):
             continue
-        tap("Summary")
+        tap("Flip it to the back of the box")
         if wait_for(f"Open {title}", 3) and find("Put it back"):
             time.sleep(1)
             return
@@ -3219,7 +3219,7 @@ def bookcase():
             print("NOT CHECKED: two quick taps, because the Mac was too slow")
             look_at_the_back("Lantern Hollow (sample)")
         tap("Turn it around")
-        expect("Summary")
+        expect("Flip it to the back of the box")
         shot("27-bookcase-held-up")
         held = middle(expect("Box of Lantern Hollow (sample)"))
         with filmed("27-bookcase-lid"):
@@ -3341,7 +3341,7 @@ def bookcase_stays():
         return at is not None and abs(middle(at)[1] - y) <= 4
 
     def new_state(name):
-        tap("Summary")
+        tap("Flip it to the back of the box")
         tap("Status, ")
         time.sleep(1)
         tap(name)
