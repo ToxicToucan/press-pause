@@ -31,7 +31,7 @@ const settle = () => act(async () => void (await jest.advanceTimersByTimeAsync(4
 /** Holds up the box of a game, and turns it to its back. */
 const summary = async (title: string) => {
   await fireEvent.press(await box(title));
-  await fireEvent.press(await screen.findByRole('button', { name: 'Summary' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Flip it to the back of the box' }));
   await settle();
 };
 /** A tap on what is held up: in the middle of it, or beside it. */
@@ -79,7 +79,7 @@ it('does not play a game that is put back while it still turns around', async ()
   await act(async () => app.unmount());
 });
 
-it('shows the back of a box with Summary, where it can be played, changed and put back', async () => {
+it('shows the back of a box with Flip it, where it can be played, changed and put back', async () => {
   const [id] = await twoGames();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   await summary('Tidewatch');
