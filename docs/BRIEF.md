@@ -733,13 +733,13 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-119, M3-120
   - **Build** — A swipe across the chosen game turns it, and a small movement shows that the first three times. The round arrow is gone. While a game is carried, a second finger scrolls the page, slides a shelf or turns the game, and the box leans as the shelves go by. Another shelf takes a game at once. Two spots hang under the names while one is carried, its console to play it and the back of its box to flip it, and they go by where the box is. Up close, a pull down puts the box back, a swipe across the back goes to the next one, and the disc or cartridge can be pulled into Play, which becomes a slot. Options, Shelves has when the hint shows, and Match neighbors.
   - **Verify** — Do each of them on a shut and an open iPhone Duo, with Reduce Motion and with VoiceOver, where turning is an action. Scroll far with the second finger and drop the game there. Lay only the lower half of a box over the console.
-  - **Evidence** — 2026-12-30 · Jest · tests/game-drag.test.tsx, tests/bookcase-home.test.tsx · Seen in a browser with touch at 390, 466 and 951 points · Left: a real iPhone, VoiceOver there, and the simulator
+  - **Evidence** — 2026-12-30 · Jest · tests/game-drag.test.tsx, tests/bookcase-home.test.tsx · Seen in a browser with touch at 390, 466 and 951 points · The bookcase, the stand and the console boxes passed on the iPhone Duo simulator, except letting go early, which was too slow to try (run 52844811310) · Left: a real iPhone and VoiceOver there
 
 - [~] **M3-141 · Undo, Redo and the play state history**
   - **Needs** — M3-119
   - **Build** — Undo and Redo sit at the end of the names on Home once there is something to take back, for everything there that offers Undo. They go back several steps and open the bookcase where each happened. The choices of a play state show how it changed before, newest first.
   - **Verify** — Move three games, turn one and add one to a collection. Undo all and redo all. Change something on a game's page in between: the steps from before are gone.
-  - **Evidence** — 2026-12-30 · Jest · tests/home-steps.test.tsx, tests/bookcase-home.test.tsx · Seen in a browser with touch at 390 points · Left: a real iPhone, VoiceOver there, and the simulator
+  - **Evidence** — 2026-12-30 · Jest · tests/home-steps.test.tsx, tests/bookcase-home.test.tsx · Seen in a browser with touch at 390 points · Undo passed on the iPhone Duo simulator (run 52844811310) · Left: a real iPhone and VoiceOver there
 
 - [~] **M3-142 · One spot for the way out, and swipes on to-dos**
   - **Needs** — M3-119
