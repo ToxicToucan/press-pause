@@ -3963,7 +3963,7 @@ def lock():
     launch()
     expect_locked("45-locked-at-the-start")
     show_a_face()
-    expect("Open Lantern Hollow (sample)", 20)
+    expect("Play Lantern Hollow (sample)", 20)
 
     link("lock", "Lock with")
     tap("Lock with")
