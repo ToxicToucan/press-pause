@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <sys/resource.h>
 
+#include "pokka.h"
+
 /// Kokoro in ONNX Runtime, the way Listen runs it. Each call gives NULL or false when it went wrong,
 /// and then `problem` says why.
 typedef struct Kokoro Kokoro;

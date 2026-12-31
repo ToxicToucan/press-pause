@@ -4,6 +4,9 @@ name: Voice test
 # voice-test label.
 on:
   workflow_dispatch:
+    inputs:
+      voices:
+        description: Names of the voices to try, or nothing for all of them
   pull_request:
     types: [labeled]
 
@@ -32,6 +35,7 @@ jobs:
         with:
           node-version: 24
       - run: command -v xcodegen || brew install --quiet xcodegen
+      # Pokka is built from its source, which takes most of this step.
       - run: ./prepare.sh
       - name: Build for the iPhone
         run: |
@@ -57,6 +61,8 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build -skipMacroValidation \
             ARCHS=arm64 build | xcbeautify --renderer github-actions
       - name: Try every voice
+        env:
+          VOICES: ${{ inputs.voices }}
         run: ./try.sh build/Build/Products/Release-iphonesimulator/VoiceTest.app
       - uses: actions/upload-artifact@v6
         if: always()

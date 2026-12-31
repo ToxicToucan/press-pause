@@ -8,6 +8,7 @@ import sys
 NAMES = {
     'onnxruntime': 'ONNX Runtime (Kokoro)',
     'PhononCore': 'Phonon',
+    'libpokka': 'Pokka',
     'NemoTextProcessing': 'FluidAudio, its number reader',
     'FluidAudio': 'FluidAudio (Pocket)',
     'PocketVoice': 'Pocket',

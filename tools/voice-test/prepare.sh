@@ -31,5 +31,8 @@ git -C Vendor/kokoro-coreml fetch -q --depth 1 https://github.com/mattmireles/ko
 git -C Vendor/kokoro-coreml checkout -q FETCH_HEAD
 python3 without-misaki.py Vendor/kokoro-coreml
 
+# Pokka, built here from its source.
+pokka/build-ios.sh Vendor
+
 node make-lines.mjs
 xcodegen generate --quiet

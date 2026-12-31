@@ -29,6 +29,8 @@ targets:
         embed: false
       - framework: Vendor/PhononCore.xcframework
         embed: false
+      - framework: Vendor/Pokka.xcframework
+        embed: false
       - package: TTSKit
         product: TTSKit
       - package: FluidAudio
@@ -67,6 +69,6 @@ targets:
         CURRENT_PROJECT_VERSION: 1
         SWIFT_VERSION: "5.0"
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Bridge.h
-        HEADER_SEARCH_PATHS: $(SRCROOT)/Vendor/onnxruntime-headers
+        HEADER_SEARCH_PATHS: $(SRCROOT)/Vendor/onnxruntime-headers $(SRCROOT)/pokka
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGNING_ALLOWED: NO
