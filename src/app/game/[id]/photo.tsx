@@ -22,6 +22,7 @@ import { useJournal } from '@/state/journal-context';
 import { useGame, usePeople, usePhotos, useRevealed } from '@/state/records';
 import { usePhoto } from '@/state/pictures/photos';
 
+/** The page of one photo. */
 export default function PhotoScreen() {
   const { id, photo: photoId } = useLocalSearchParams<{ id: string; photo: string }>();
   const game = useGame(id);

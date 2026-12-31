@@ -150,6 +150,7 @@ type AboutProps = {
 /** Where and who it is about, and the notes and to-dos that go with it. Each one opens. */
 function About({ entry, all, people, places, tried }: AboutProps) {
   const { gameId, placeId, otherPlaceIds, stage, needsReturn, aliases } = entry;
+  // Everything this is linked to, in both directions: what it needs, and what needs it.
   const placeIds = [...new Set([placeId, ...otherPlaceIds])].filter(
     (id): id is string => id !== null && places.some((place) => place.id === id),
   );

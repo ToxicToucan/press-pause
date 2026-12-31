@@ -8,6 +8,7 @@ import { pictureFinder } from '@/storage/pictures-out';
 
 import { saveFile } from './save-file';
 
+/** Saves the whole folder of notes as one ZIP file. */
 export async function shareAsZip(journal: Journal, folder: string): Promise<void> {
   const pieces: BlobPart[] = [];
   await zipExport(await obsidianExport(journal, folder), (bytes) => pieces.push(bytes.slice()), {

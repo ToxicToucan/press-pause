@@ -8,6 +8,7 @@ import { moveSheet, type SheetView } from '@/domain/sketch/view';
 /** How far a turn of the wheel zooms. */
 const zoomBy = 0.002;
 
+/** The mouse wheel on the PC: it moves the sheet, and zooms while Ctrl is held. */
 export function useWheel(area: RefObject<unknown>, view: SheetView, onView: (view: SheetView) => void) {
   const turn = useEffectEvent((event: WheelEvent) => {
     // Otherwise the whole window zooms.

@@ -19,6 +19,7 @@ export function endsOf({ fromId, toId, points }: Connection, people: Person[]): 
   return points ? `${from} → ${to}` : `${from} and ${to}`;
 }
 
+/** Connections as rows of a list. One with a hidden end only says what it is. */
 export function ConnectionRows({ connections, people }: { connections: Connection[]; people: Person[] }) {
   return connections.map((connection) => (
     <LinkRow

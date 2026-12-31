@@ -18,6 +18,10 @@ export type Growth = { left: number; top: number; right: number; bottom: number 
 const number = '(\\d+(?:\\.\\d+)?)';
 const written = new RegExp(`^${number}x${number}@${number},${number},${number}x${number}$`);
 
+/**
+ * Reads how a map was made larger, as the database keeps it. Null means it never was, or that it can't be
+ * read.
+ */
 export function readCanvas(saved: string | null): Canvas | null {
   const found = written
     .exec(saved ?? '')
@@ -69,6 +73,10 @@ export function growCanvas(canvas: Canvas | null, grid: Grid, by: Growth): Canva
 
 const exact = (value: number) => Math.round(value * 100_000) / 100_000;
 
+/**
+ * Where a spot is after the map grew. Spots are kept as a share of the map, from 0 to 1, so when squares
+ * are added every share changes although nothing moves.
+ */
 export function growSpot({ x, y, ...rest }: Spot, grid: Grid, by: Growth): Spot {
   const { across, down } = grownGrid(grid, by);
   return {
@@ -78,6 +86,7 @@ export function growSpot({ x, y, ...rest }: Spot, grid: Grid, by: Growth): Spot 
   };
 }
 
+/** The same for a pen line, whose points are one long row: x, y, x, y. */
 export function growPoints(points: number[], grid: Grid, by: Growth): number[] {
   const grown: number[] = [];
   for (let i = 0; i < points.length; i += 2) {
@@ -87,6 +96,10 @@ export function growPoints(points: number[], grid: Grid, by: Growth): number[] {
   return grown;
 }
 
+/**
+ * The same for a whole drawing. Lines are kept as shares and everything else in squares, so each moves in
+ * its own way.
+ */
 export function growDrawing(drawing: Drawing, by: Growth): Drawing {
   const move = (shape: Shape): Shape => {
     if (shape.kind === 'pen') return { ...shape, points: growPoints(shape.points, drawing, by) };

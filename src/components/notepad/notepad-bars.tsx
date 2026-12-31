@@ -25,6 +25,8 @@ export function Bars({ foldersAreOn, onFolders, listen, onNote, onBack }: Props)
   const { rail, inClockStrip } = useLayout();
   const insets = useScreenInsets();
   const clockHeight = useClockHeight();
+  // Where the buttons are: across the top, or in the strip beside the camera when the phone lies on its
+  // side.
   const edge = !inClockStrip ? 'top' : rail === 'left' ? 'right' : 'left';
   const line = useTabLine(edge);
   const between = [line, inClockStrip ? { height: tabGap } : { width: tabGap }];

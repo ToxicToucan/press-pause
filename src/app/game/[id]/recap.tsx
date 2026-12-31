@@ -17,6 +17,7 @@ import { openTimeline, updateGoing } from '@/components/journal/game-routes';
 import { buildRecap } from '@/domain/sessions/recap';
 import { useEntries, useGame, useGoings, usePlaces, useSessions } from '@/state/records';
 
+/** The recap on a page of its own: the last session, where to go next, and the sessions before. */
 export default function RecapScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const game = useGame(id);

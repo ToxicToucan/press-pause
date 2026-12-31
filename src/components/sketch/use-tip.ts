@@ -20,6 +20,10 @@ const eraser = 14;
 
 type Line = { points: number[]; isNeat: boolean; still: { x: number; y: number } };
 
+/**
+ * What the tip of the pen does: it draws a line, rubs one out, or makes a line neat when it is held still
+ * at the end.
+ */
 export function useTip(sketch: ReturnType<typeof useSketch>, tool: SketchTool, pen: Pen, zoom: number) {
   /** The line that is being drawn. It is apart from the rest, so a long drawing never slows the pen. */
   const [live, setLive] = useState<Stroke | null>(null);

@@ -95,6 +95,10 @@ export const partNames = (kind: HideableKind, parts: string[]): string[] => {
 /** Saved as words with spaces between them. Parts this version doesn't know are left alone. */
 export const toParts = (saved: string): string[] => saved.split(' ').filter(Boolean);
 
+/**
+ * Checks what the player wants to hide. Only parts that this kind of thing has are kept, in the app's own
+ * order.
+ */
 export function parseHidden(kind: HideableKind, { parts, label }: HiddenParts): HiddenParts {
   const text = label?.trim() || null;
   if (text && Array.from(text).length > 100) {

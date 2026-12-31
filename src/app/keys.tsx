@@ -18,6 +18,7 @@ const mouse = [
   { does: 'Go back', with: 'Side button' },
 ];
 
+/** What the mouse and the keys do in the app for PC. */
 export default function KeysScreen() {
   const hasPlayer = usePlayerOn();
   return (

@@ -15,6 +15,7 @@ import { drawPage, openPdf } from './pdf-reader.web';
 const folder = async () =>
   (await navigator.storage.getDirectory()).getDirectoryHandle('guides', { create: true });
 
+/** Keeps a PDF, named after what is in it. The same file picked twice is then kept once. */
 async function keep(file: Blob): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!startsLikePdf(bytes)) throw new ValidationError(notPdf);
@@ -38,6 +39,7 @@ export async function pickPdf(): Promise<{ url: string; name: string } | null> {
   return file ? { url: await keep(file), name: titleOfFile(file.name) } : null;
 }
 
+/** The PDF behind one of the app's own addresses, or null when it isn't on this computer. */
 const read = async (url: string): Promise<BlobPart | null> => {
   const sha256 = pdfIn(url);
   if (!sha256) return null;
@@ -51,6 +53,10 @@ const read = async (url: string): Promise<BlobPart | null> => {
 };
 
 const shown = new Map<string, string>();
+/**
+ * An address at which the page can show the PDF. It is made once and used again, since each one holds the
+ * whole file in memory.
+ */
 export async function findPdf(url: string): Promise<string | null> {
   const before = shown.get(url);
   if (before) return before;
@@ -63,6 +69,7 @@ export async function findPdf(url: string): Promise<string | null> {
 
 const coverWidth = 480;
 const covers = new Map<string, Promise<string | null>>();
+/** A picture of the first page, to show in the list of guides. */
 async function drawCover(url: string): Promise<string | null> {
   const file = await findPdf(url);
   if (!file) return null;
@@ -103,6 +110,7 @@ export async function sharePdf(url: string, name: string): Promise<void> {
   link.click();
 }
 
+/** Removes files for good, and lets go of what was in memory for them. */
 export async function dropPdfs(sha256s: readonly string[]): Promise<void> {
   for (const sha256 of sha256s) {
     if (desktop) await desktop.ask('guide_drop', { sha256 });

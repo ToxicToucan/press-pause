@@ -33,6 +33,7 @@ export type Run = RunDetails & {
 
 const longestName = 60;
 
+/** Checks the name of a playthrough. It may be empty, because "New Game+" says enough by itself. */
 export function parseRun({ kind, name }: RunDetails): RunDetails {
   const text = name?.trim() || null;
   if (text && Array.from(text).length > longestName) {

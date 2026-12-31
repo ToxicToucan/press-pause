@@ -66,6 +66,8 @@ function noteCount({ kind, id }: PinTarget, entries: Entry[]) {
 
 /** The name of what a pin stands for, and how much is known about it. Null when that is gone. */
 export function describePin(target: PinTarget, { places, people, entries }: World): PinFacts | null {
+  // A pin only knows what it points at. Its name and picture come from there, so a character with a new
+  // name has it on every map at once.
   const { kind, id } = target;
   const notes = noteCount(target, entries);
   if (kind === 'place') {

@@ -31,6 +31,10 @@ import { fileCharacter, filePlace } from '@/components/journal/filing';
 import { useJournal } from '@/state/journal-context';
 import { useEntry, useGame, usePeople, usePlaces, useRevealed } from '@/state/records';
 
+/**
+ * The page behind + Note and + To-do, and to change one. The form is `EntryForm`. This decides what it
+ * starts with, which draft belongs to it, and what happens after Save.
+ */
 export default function WriteScreen() {
   const params = useLocalSearchParams<WriteParams>();
   const {
@@ -59,6 +63,7 @@ export default function WriteScreen() {
   const offerUndo = useUndo();
   // A to-do made from a note never shares a draft with changing that note, which can be hidden.
   const from = sourceId && `new/from/${sourceId}`;
+  // The key of the draft. It says everything that tells one form from another, or two would share a draft.
   const form = [
     'write',
     id,
@@ -77,6 +82,7 @@ export default function WriteScreen() {
   // A saved one keeps its photos by itself.
   const newPhotos = usePhotosToAdd(form);
   const close = () => leaveToGame(id);
+  // Cancel drops the words and the photos. "Go back to it" brings both back.
   const cancel = useCancel(
     {
       drop: async () => {
@@ -126,6 +132,7 @@ export default function WriteScreen() {
     return true;
   }
 
+  // One that is saved already.
   if (entry) {
     return (
       <EntryForm
@@ -167,6 +174,7 @@ export default function WriteScreen() {
     tabId: tab ?? null,
   };
 
+  // A note can turn out to be a character or a place. Then it is filed there, and its photos go along.
   async function fileElsewhere(filedAs: FiledAs, { text, details, place: where, placeId }: EntryDetails) {
     const file = filedAs === 'character' ? fileCharacter : filePlace;
     const {
@@ -191,6 +199,7 @@ export default function WriteScreen() {
   }
 
   // A note takes the kind of its category, which a draft remembers.
+  // From here on it is a new one.
   const isTodo = Boolean(source) || kind === 'todo';
   return (
     <EntryForm

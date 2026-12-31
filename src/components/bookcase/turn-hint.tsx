@@ -57,6 +57,7 @@ export function Streak({ wide, tall, isBack }: { wide: number; tall: number; isB
     goes.start();
     return () => goes.stop();
   }, [at]);
+  // From just outside one side of the box to just outside the other.
   const far = (wide / 2 + 20) * (isBack ? -1 : 1);
   return (
     <View

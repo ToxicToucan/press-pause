@@ -103,6 +103,7 @@ import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxContentWidth, useLayout, useScreenInsets } from '@/theme/layout';
 import { gapFor, rowGap, shelfFor } from '@/theme/shelf';
 
+/** Cuts a list of games into rows of so many each. */
 function toRows(games: Game[], columns: number): Game[][] {
   const rows: Game[][] = [];
   for (let start = 0; start < games.length; start += columns) {
@@ -133,6 +134,7 @@ type TabNavigation = {
   addListener: (name: 'tabPress', then: (event: { preventDefault: () => void }) => void) => () => void;
 };
 
+/** The first tab. Around it is the history of changes, which the Undo and Redo buttons walk through. */
 export default function HomeScreen() {
   return (
     <HomeHistory>
@@ -141,6 +143,11 @@ export default function HomeScreen() {
   );
 }
 
+/**
+ * Home itself. It decides what is on the page and what a tap, a swipe or a drop does. The parts it is built
+ * from are in `components/library`. It reads from top to bottom like this: what the page knows, what
+ * happens when something is touched, the pieces of the page, and last the page itself.
+ */
 function Home() {
   const { settings, games: journal, collections: lists, many } = useJournal();
   const { games, sort, order } = useShelvedGames() ?? {};
@@ -193,6 +200,7 @@ function Home() {
   const listStart = useRef<ViewInstance>(null);
   const listEnd = useRef<ViewInstance>(null);
   const heldRow = useRef<ViewInstance>(null);
+  // Which games are on the page now, in the order they are shown.
   const shown =
     !games || !sort || !order
       ? []
@@ -260,6 +268,7 @@ function Home() {
   const stand = useRef<StandHandle>(null);
   const pickNow = usePickNow();
   const [wanted, setWanted] = useState<NowPicked | null>(null);
+  // The game that was just put on the stand is there at once. The saved answer catches up a moment later.
   const onStand =
     games &&
     open &&
@@ -301,6 +310,7 @@ function Home() {
     if (closed?.includes(nowShut)) void putAway(nowShut, false);
     consolePlay.play(game, ...how);
   };
+  // The box that was tapped and is held in front of the player, over the page.
   const upClose = useUpClose({
     dragger,
     games: games?.filter(({ archivedAt }) => !archivedAt),
@@ -322,6 +332,7 @@ function Home() {
     },
     onConsole: standsHere ? playIt : undefined,
   });
+  // Goes to another bookcase, and remembers how far this one was scrolled for when the player comes back.
   const visit = (next: LibraryFilter) => {
     left.set(filter, scrolled.current);
     goTo.current = left.get(next) ?? 0;
@@ -329,6 +340,8 @@ function Home() {
     choose(null);
     setFilter(next);
   };
+  // One long text that differs as soon as anything on the shelves does. The history compares it to know
+  // when the games moved because of something else, and its steps no longer fit.
   const stamp = useMemo(
     () =>
       games && collections
@@ -363,6 +376,7 @@ function Home() {
       closeBox();
     });
   }, [navigation, isUpClose]);
+  // Nothing is drawn until everything is there. Otherwise boxes would jump as each answer comes in.
   if (
     !games ||
     !view ||
@@ -383,6 +397,8 @@ function Home() {
   const collectionId = collectionOf(filter);
   const isShared = ({ title }: Game) => games.filter((game) => game.title === title).length > 1;
   const isList = view === 'list';
+  // While picking, the covers stand in a grid. This is how many fit beside each other, and how wide each
+  // is.
   const pickColumns = Math.max(
     2,
     Math.floor((contentWidth + pickGap) / (100 * Math.max(1, fontScale) + pickGap)),
@@ -435,6 +451,7 @@ function Home() {
       ? undefined
       : { label: 'See all', about: `See all in ${name}`, onPress };
 
+  // Games as lines of a list, in one or two columns.
   const rows = (some: Game[], shelf: ShelfId, among: Game[]) =>
     toRows(some, twoPane ? 2 : 1).map((row) => (
       <View key={row[0].id} style={[styles.row, { gap: space.sm }]}>
@@ -487,6 +504,8 @@ function Home() {
       { key: goesOn ? key : `${key} ${now}`, again: () => turnTogether(groups, to) },
     );
   };
+  // One shelf of the bookcase, with what its heading needs: how the games on it stand, and how to turn them
+  // all.
   const inBookcase = (id: Shelf, some: Game[], name: string) => {
     const poseOf = poses.of(id);
     return {
@@ -601,6 +620,7 @@ function Home() {
       }}
     />
   );
+  // A hidden stand can be brought back here, at the end of the page.
   const bringBack =
     (hasNow || (isFront && isBookcase && onShelves)) && isNowHidden ? (
       <View style={[styles.width, sides, styles.back]}>
@@ -733,6 +753,7 @@ function Home() {
   );
   const isPinnedShut = !closed.includes(pinnedShelf);
   const isQueueShut = closed.includes('library.upNext');
+  // Some views have a button of their own, such as Reorder for Up next.
   const hasMore = filter === 'upNext' || filter in pickSources || Boolean(collectionId);
   const more = hasMore && !isPicking && (
     <>
@@ -936,6 +957,8 @@ function Home() {
     </View>
   );
 
+  // The page itself. In the bookcase and on simple shelves the games stand in sections. Otherwise they are
+  // one list in rows.
   const page = (
     <HomeDragArea
       dragger={dragger}

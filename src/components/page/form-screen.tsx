@@ -99,6 +99,7 @@ export function useSave(trouble = "That didn't save. What you typed is still her
   return { saving, problem, run, clearProblem: () => setProblem(null) };
 }
 
+/** What went wrong, in red. VoiceOver reads it out as soon as it appears. */
 export function Problem({ text }: { text: string | null }) {
   if (!text) return null;
   return (

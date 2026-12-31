@@ -30,6 +30,7 @@ export const goingLabel = 'Where you were going';
 
 const longest = 2_000;
 
+/** Checks where the player was going. It is either words or a link to a to-do, and words win. */
 export function parseGoing({ text, todoId }: GoingDetails): GoingDetails {
   const words = text?.trim() || null;
   if (words && Array.from(words).length > longest) {

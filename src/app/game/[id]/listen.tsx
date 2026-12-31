@@ -35,6 +35,7 @@ export default function ListenScreen() {
   const places = usePlaces(id);
   const goings = useGoings(id);
   const mode = useListenMode();
+  // The journal as sentences to read out. They are only made again when something in it changed.
   const statements = useMemo(
     () =>
       sessions && entries && places && goings && mode

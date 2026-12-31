@@ -62,6 +62,10 @@ const sizeStep = 1.25;
 const mostAcross = 200;
 const fewestAcross = 8;
 
+/**
+ * Turns the picture of a map into rooms that can be changed. Reading the picture takes several steps, so it
+ * is done in small pieces between which the page can still answer to a tap.
+ */
 function Convert({ map, names }: { map: GameMap; names: string[] }) {
   const { games, maps: journal } = useJournal();
   const offerUndo = useUndo();
@@ -78,6 +82,7 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
   const zoom = useRef<MapZoom>(null);
   const [pickedFloor, setPickedFloor] = useState<number | null>(null);
 
+  // Work that was started can finish after the page is closed, and has to know that nobody waits for it.
   const isGone = useRef(false);
   useEffect(() => () => void (isGone.current = true), []);
 
@@ -100,6 +105,7 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
     };
   }, [games, pictureId]);
 
+  // The rooms, with what the player said about colors and spots.
   const read = useMemo(
     () => laid && readMap(laid, { taps, tags, isOnlyTapped }),
     [laid, taps, tags, isOnlyTapped],
@@ -125,6 +131,7 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
   if (failed) return <AppText tone="textMuted">This picture can&apos;t be read as a map.</AppText>;
 
   const isBusy = !found || !laid || !read;
+  // The squares were guessed too large or too small. This lays them again.
   const resize = (by: number) => async () => {
     if (!found || !laid) return;
     setLaid(null);

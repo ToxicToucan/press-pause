@@ -13,6 +13,10 @@ type PackFile = { path: string; url: string; bytes: number; sha256: string };
 /** Something to download, under a name that changes with its files. */
 export type PcPack = ReturnType<typeof pcPack>;
 
+/**
+ * Something large that the PC app only fetches when it is wanted, such as a voice. This looks after one of
+ * them: is it there, get it, stop, and remove it.
+ */
 export function pcPack(name: string, files: PackFile[]) {
   const bytes = files.reduce((sum, file) => sum + file.bytes, 0);
   const listeners = new Listeners();

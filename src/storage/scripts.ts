@@ -171,6 +171,8 @@ async function readNotes(
   scriptId: string | null,
   isWhole: boolean,
 ): Promise<ScriptNote[]> {
+  // The notes themselves aren't copied into a script. It only keeps which ones, so a note that is changed
+  // later is right here too.
   const rows = await sql.all<NoteRow>(
     `SELECT script_notes.id, parts.id AS part_id, source, source_id, is_used FROM script_notes
      LEFT JOIN script_parts AS parts ON parts.id = script_notes.part_id AND parts.deleted_at IS NULL
@@ -181,6 +183,7 @@ async function readNotes(
     scriptId,
   );
   if (rows.length === 0) return [];
+  // A script can use what is hidden in the journal. `isWhole` is for the player who asked to see all of it.
   const hider = await readHider(sql, gameId);
   const labels = new Map(
     (
@@ -194,6 +197,7 @@ async function readNotes(
     'SELECT id FROM playthroughs WHERE game_id = ? AND is_current = 1 AND deleted_at IS NULL',
     gameId,
   );
+  // Each kind of thing is in a table of its own, so there is one read for each kind that is used.
   const told = new Map<string, Told & Pick<ScriptNote, 'canOpen' | 'hidesSome'>>();
   for (const [source, query] of Object.entries(queries) as [Exclude<NoteSource, 'game'>, string][]) {
     const ids = rows.filter((row) => row.source === source).map((row) => row.source_id);
@@ -204,6 +208,7 @@ async function readNotes(
       JSON.stringify(ids),
     );
     for (const row of found) {
+      // `shows` is asked for every part, and remembers on the way whether anything had to stay hidden.
       let hidesSome = false;
       const shows = (part: string) => {
         const isShown =
@@ -226,6 +231,7 @@ async function readNotes(
       });
     }
   }
+  // The review of the game has no row of its own. It is kept with the game.
   if (rows.some(({ source }) => source === 'game')) {
     const row = await sql.first<{ review: string | null }>(
       'SELECT review FROM library_entries WHERE game_id = ?',

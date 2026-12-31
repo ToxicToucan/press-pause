@@ -40,6 +40,7 @@ export function useCropMoves(
 ): ViewProps {
   const start = useRef<{ fingers: ReturnType<typeof readFingers>; crop: Crop } | null>(null);
 
+  // It always works out the movement from where the fingers began, so small errors never add up.
   function move(event: GestureResponderEvent) {
     if (event.nativeEvent.touches.length === 0) return;
     const fingers = readFingers(event);

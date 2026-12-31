@@ -304,6 +304,7 @@ type DaysProps = {
 export function SidewaysDays({ gameId, days, shown, breaks, current, onCurrent, onOpen, handle }: DaysProps) {
   const styles = useStyles(makeStyles);
   const { colors, status } = useTheme();
+  // Every day becomes a stop on the line, with the color of the play state the game had then.
   const stops = useMemo(() => {
     const states = statesOn(days);
     return shown.map(({ day, minutes, moments }, index) => {
@@ -404,6 +405,7 @@ export function SidewaysStory({ gameId, story }: { gameId: string; story: GameEv
   const styles = useStyles(makeStyles);
   const { colors, status } = useTheme();
   const { itemsOf, openMenu, menu } = useStory({ gameId, story, moves: ['Move earlier', 'Move later'] });
+  // Events have no play state, so they take turns with the same colors, only to tell them apart.
   const stops = useMemo(
     () =>
       story.map((event, index) => {

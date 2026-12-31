@@ -33,6 +33,7 @@ export function PopUp({ title, children, buttons, onCancel }: Props) {
   useBackKey(onCancel);
   const [height, setHeight] = useState(0);
   const [below, setBelow] = useState(0);
+  // What is left for the words. When that isn't enough they scroll, and the buttons always stay in sight.
   const room = height - insets.top - insets.bottom - below - around;
   return (
     <View

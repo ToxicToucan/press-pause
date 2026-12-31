@@ -42,7 +42,9 @@ export function BottomStrip({ game: { title, platform }, joke, colors }: Props) 
   const [, bright, light, dark] = colors;
   const print = inkOn(dark, light);
   const { letter, rating, code, warning } = smallPrintOf(title, platform && shortPlatform(platform));
+  // Two tiny lines under each other, as in the small print of a real box.
   const lines = (first: string, second: string) => (
+    // The small print is only for the eye, so VoiceOver skips it.
     <View>
       {[first, second].map((line) => (
         <AppText

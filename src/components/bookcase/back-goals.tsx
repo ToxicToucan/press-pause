@@ -41,12 +41,15 @@ export function BackGoals({ gameId, entries, besides, room, ink, isNarrow, child
   // One that was just ticked stays long enough to be seen.
   const lingering = useJustFinished(entries);
   const goals = goalsOf(seen, '').filter(({ id, doneAt }) => !doneAt || lingering.includes(id));
+  // Goals come first. What room is left goes to other open to-dos, so the back of the box is never half
+  // empty.
   const next = seen
     .filter(
       ({ id, kind, doneAt, goalAt, parentId }) =>
         kind === 'todo' && !doneAt && !goalAt && !parentId && id !== besides,
     )
     .slice(0, Math.max(0, room - goals.length));
+  // An empty goal just closes the field again.
   const add = () => {
     const words = typed?.trim();
     if (!words) return setTyped(null);

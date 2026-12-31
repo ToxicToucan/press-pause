@@ -221,6 +221,7 @@ export function usePickNow() {
   };
 }
 
+/** The games that are played now, to pick the one that is shown. */
 function SwitchChoices({ playing, onDone }: { playing: Game[]; onDone?: () => void }) {
   const pick = usePickNow();
   const [now] = playing;
@@ -252,6 +253,7 @@ export function SwitchGame({ playing, onClose }: { playing: Game[]; onClose: () 
   );
 }
 
+/** One of those games, with where the player was in it. */
 function Choice({ game, isNow, onPick }: { game: Game; isNow: boolean; onPick: () => void }) {
   const { colors } = useTheme();
   const { next } = useLeftOff(game.id);

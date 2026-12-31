@@ -52,6 +52,10 @@ export type KeptPlace = { place: ReadingPlace; at: number };
 
 export const writePlace = ({ place, at }: KeptPlace): string => JSON.stringify({ ...place, when: at });
 
+/**
+ * Where the player stopped reading, and when. Text that can't be read counts as no place at all, and
+ * reading starts at the top.
+ */
 export function parsePlace(saved: string | null): KeptPlace | null {
   try {
     const read = saved ? (JSON.parse(saved) as { when?: unknown }) : null;

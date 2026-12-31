@@ -64,6 +64,7 @@ export default function ShareScreen() {
 
   const words = typed ?? draft.saved ?? '';
   const about = { game, runs, achievements };
+  // First what is on the picture, then where everything goes. Drawing it only follows that.
   const picture = friendPicture({ ...about, leftOut, words });
   const layout = layOut(picture, photo, theme);
   const toggle = (part: FriendPart) =>

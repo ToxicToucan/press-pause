@@ -124,6 +124,7 @@ export class TreeDragger {
     return (!isLanding && landing?.into && this.lines.get(landing.into)?.label) || null;
   };
 
+  /** Picks a line up. When it is held longer without moving, its menu opens instead. */
   lift(line: TreeLine, label: string) {
     buzz('hold');
     play('lift');

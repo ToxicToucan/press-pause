@@ -105,6 +105,7 @@ const ownRules: Partial<Record<Table, MergeRules>> = {
 
 const inOneGame = ['game_id', 'playthrough_id'];
 
+/** How two versions of a row in this table are put together. */
 export function rulesOf(table: Table, columns: readonly string[]): MergeRules {
   const rules = ownRules[table] ?? {};
   // A playthrough is always one of the same game.

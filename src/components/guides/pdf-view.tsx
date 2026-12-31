@@ -43,6 +43,10 @@ function useControls(canGo: boolean) {
   return { shows: shows || stays || !canGo, turn: () => setShows(!shows) };
 }
 
+/**
+ * A PDF that is kept with the app. It first looks whether the file is here, because a journal can come from
+ * another device without its files.
+ */
 export function PdfView({ link, onPlace, onOutside, header }: GuideViewProps) {
   const [file, setFile] = useState<string | null>();
   const [failed, setFailed] = useState(false);
@@ -77,10 +81,15 @@ export function PdfView({ link, onPlace, onOutside, header }: GuideViewProps) {
 
 type PagesProps = Pick<GuideViewProps, 'link' | 'onPlace' | 'header'> & { file: string; onFail: () => void };
 
+/**
+ * The pages of the PDF with the tools around them. Where those go depends on the room: beside the pages,
+ * above them, or over them while a small screen is all page.
+ */
 function PdfPages({ file, link, header, onPlace, onFail }: PagesProps) {
   const { colors } = useTheme();
   const insets = useScreenInsets();
   const room = readingRoomFor(usePageSize());
+  // Only where it begins. What is saved later must not move the page under the player.
   const [start] = useState(() => (link.place?.in === 'pdf' ? link.place : { page: 1, within: 0 }));
   const [at, setAt] = useState<{ page: number; of: number } | null>(null);
   const [finds, setFinds] = useState(false);

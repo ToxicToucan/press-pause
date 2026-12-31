@@ -107,6 +107,7 @@ export const shutCase: CaseState = {
 export const startOpening = (now: CaseState): CaseState => ({ ...now, phase: 'opens', time: 0 });
 /** From the page of the game. */
 export const openCase: CaseState = { ...shutCase, phase: 'open', turn: 1, lid: 180, grown: 1 };
+/** Starts to shut the box from wherever it is, also in the middle of opening. */
 export const startClosing = (now: CaseState): CaseState => ({
   ...now,
   phase: 'shuts',
@@ -159,12 +160,16 @@ const shutsAt = (from: CaseState['from']) => {
 export function stepCase(before: CaseState, seconds: number): CaseState {
   'worklet';
   if (before.phase === 'rests' || before.phase === 'open') return before;
+  // This works like a small physics engine. Each part has a place and a speed, and every frame the speed
+  // changes a little and moves the place. In `(goal - now) * a - b * speed`, `a` is how hard a spring pulls
+  // and `b` how much it is slowed down.
   const dt = seconds / pace;
   const now = { ...before, speed: { ...before.speed }, time: before.time + dt * 1000 };
   const { speed, time } = now;
   speed.knock += (-now.knock * 1500 - 30 * speed.knock) * dt;
   now.knock += speed.knock * dt;
 
+  // Opening: it turns to the front, the catch gives and clicks, and the lid swings over.
   if (now.phase === 'opens') {
     speed.turn += ((1 - now.turn) * 1150 - 64 * speed.turn) * dt;
     now.turn += speed.turn * dt;
@@ -178,12 +183,14 @@ export function stepCase(before: CaseState, seconds: number): CaseState {
         speed.knock = -90;
         feel(now, 'lands');
       }
+      // The small jump when the catch lets go, up and down again in 80 milliseconds.
       const hop = clamp((time - clicksAt) / 80, 0, 1);
       now.hop = 4 * hop * (1 - hop) * 11;
       const ajar = time > clicksAt + 80 ? 17 : time > clicksAt ? 6 : 0;
       now.lid += (ajar - now.lid) * (1 - Math.exp(-85 * dt));
       return now;
     }
+    // Now the lid falls open, faster and faster, and bounces once when it lands flat.
     now.hop = 0;
     speed.lid += 14500 * dt;
     now.lid += speed.lid * dt;
@@ -195,6 +202,7 @@ export function stepCase(before: CaseState, seconds: number): CaseState {
         feel(now, 'opens');
       } else speed.lid = 0;
     }
+    // It grows to fill the page before the lid is quite open, so the two run into each other.
     if (now.lid > 128 || now.grown > 0.02) {
       speed.grown += ((1 - now.grown) * 950 - 56 * speed.grown) * dt;
       now.grown = Math.min(1, now.grown + speed.grown * dt);
@@ -204,6 +212,7 @@ export function stepCase(before: CaseState, seconds: number): CaseState {
     return now;
   }
 
+  // Closing: it sinks back to its size, and the lid falls shut in the middle of that.
   if (now.phase === 'shuts') {
     const { from } = now;
     const { sinks, falls, starts, ends } = shutsAt(from);
@@ -219,6 +228,7 @@ export function stepCase(before: CaseState, seconds: number): CaseState {
     return now;
   }
 
+  // The last part: shut, it turns back to how it stood on the shelf. It stops for sure after 0.9 seconds.
   speed.turn += (-now.turn * 1500 - 73 * speed.turn) * dt;
   now.turn += speed.turn * dt;
   if ((now.turn < 0.002 && Math.abs(speed.turn) < 0.1) || time > 900)

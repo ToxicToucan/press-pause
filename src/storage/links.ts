@@ -25,6 +25,7 @@ type LinkRow = {
   place: string | null;
 };
 
+/** From a row of the database to a link, with the place where the player stopped reading. */
 const toLink = (row: LinkRow): Link => ({
   id: row.id,
   gameId: row.game_id,

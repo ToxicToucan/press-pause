@@ -60,9 +60,14 @@ async function placeOf(sql: Sql, { record, record_id: id, part }: KeptRow) {
   return { table: record, column: record === 'library_entries' ? 'game_id' : 'id', id };
 }
 
+/**
+ * The other version of what was changed on two devices at once. The sync picks one and keeps the other
+ * here, until the player decides.
+ */
 export function createKeptVersions(db: Database, { now, newId }: Pick<RecordTools, 'now' | 'newId'>) {
   const find = (sql: Sql, id: string) => sql.first<KeptRow>('SELECT * FROM kept_versions WHERE id = ?', id);
 
+  // What the journal has now in the place this version is for.
   async function readNow(sql: Sql, row: KeptRow) {
     const place = await placeOf(sql, row);
     // These were on a map that is gone, and can't be put back on a drawing.
@@ -74,6 +79,8 @@ export function createKeptVersions(db: Database, { now, newId }: Pick<RecordTool
     return { place, found };
   }
 
+  // Writes a value there. The table and column come from a fixed list in the code, never from what a player
+  // typed, so they can be part of the SQL.
   async function put(sql: Sql, row: KeptRow, value: string | number | null) {
     const { table, column, id } = await placeOf(sql, row);
     await sql.run(
@@ -139,6 +146,8 @@ export function createKeptVersions(db: Database, { now, newId }: Pick<RecordTool
         const row = await find(sql, id);
         if (!row) throw new ValidationError('You already decided about this one.');
         const { found } = await readNow(sql, row);
+        // Nothing is thrown away unasked: `drop` keeps what is there, `both` puts one under the other, and
+        // anything else takes this version.
         let thought: string | null = null;
         if (choice !== 'drop') {
           if (!found) {

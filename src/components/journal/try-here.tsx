@@ -37,6 +37,7 @@ export function TryHere({ entry, all, tries }: Props) {
   const { colors } = useTheme();
   const offerUndo = useUndo();
   const { problem, run } = useSave();
+  // Doors and notes become rows of the same kind, so the list below doesn't have to know which is which.
   const rows = [
     ...tries.doors.map((shut) => {
       const { map, door, spot } = shut;
@@ -65,6 +66,7 @@ export function TryHere({ entry, all, tries }: Props) {
     }),
   ];
   if (rows.length === 0) return null;
+  // "Not here" is remembered for this thing and this spot, so the same idea doesn't come back.
   const wave = (spot: TrySpot, label: string) =>
     run(async () => {
       const id = await goings.setNotHere(entry.gameId, entry.id, spot);

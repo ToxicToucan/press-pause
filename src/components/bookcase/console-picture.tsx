@@ -52,6 +52,10 @@ type Props = {
   isIn?: boolean;
 };
 
+/**
+ * A console drawn in dots. Each dot of the drawing covers a whole number of dots of the screen, or some
+ * would come out wider than others and it would look smudged.
+ */
 export function ConsolePicture({
   art,
   width,
@@ -72,6 +76,10 @@ export function ConsolePicture({
   );
 }
 
+/**
+ * What a console does after the game is in, such as smoke. It plays its few pictures once and stays on the
+ * last.
+ */
 function Burning({ art, dot, plays }: { art: ConsoleArt; dot: number; plays: boolean }) {
   const { frames, ms, x, y, w, h } = art.then!;
   const last = frames.length - 1;

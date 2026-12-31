@@ -32,6 +32,10 @@ type Tauri = {
   event: { listen: <T>(name: string, heard: (event: { payload: T }) => void) => Promise<() => void> };
 };
 
+/**
+ * The part of the PC app that notices which game runs, as functions with names. Every line hands the
+ * question on to the program.
+ */
 const connect = ({ core, event }: Tauri): PlayWatch => ({
   follow: (listener) => {
     const stop = event.listen<PlayStatus>('play', ({ payload }) => listener(payload));

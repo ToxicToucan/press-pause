@@ -68,6 +68,10 @@ export const openWords = () =>
   });
 
 const styles = new Map<SpeakerId, Promise<Float32Array>>();
+/**
+ * The numbers that make a voice sound like this speaker. They are read once. When that fails they are
+ * forgotten, so the next try starts afresh.
+ */
 function loadStyle(id: SpeakerId): Promise<Float32Array> {
   const known = styles.get(id);
   if (known) return known;

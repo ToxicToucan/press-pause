@@ -39,6 +39,7 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   largest?: number;
 };
 
+/** The button of the app. `kind` says how much it stands out, and `small` is for those inside a list. */
 export function Button({
   label,
   kind = 'primary',

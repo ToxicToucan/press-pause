@@ -28,6 +28,7 @@ type Props = {
   children?: ReactNode;
 };
 
+/** The sheet itself: what is drawn on it, and what listens to fingers, the Pencil and the mouse wheel. */
 export function SketchSheet(props: Props) {
   const { sketch, live, tip, view, onView, box, onBox, fingersDraw, onPencil, children } = props;
   const styles = useStyles(makeStyles);

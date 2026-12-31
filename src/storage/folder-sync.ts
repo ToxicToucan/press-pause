@@ -37,6 +37,10 @@ type Written = Map<string, string[]>;
 const staysInside = (path: string) =>
   path !== '' && !path.startsWith('/') && !path.split(/[\\/]/).some((part) => part === '..' || part === '');
 
+/**
+ * What was written to the folder last time, as the settings keep it. When it can't be read, the app
+ * compares everything again, which is slower and loses nothing.
+ */
 export function toWritten(saved: string | null): Written {
   try {
     const file = JSON.parse(saved ?? '{}') as { files?: unknown };

@@ -21,6 +21,7 @@ type ToolsProps = {
   onFind?: () => void;
 };
 
+/** The buttons for a PDF: the page it is on, larger and smaller, and finding a word. */
 export function PdfTools({ at, onGo, onZoom, onFind }: ToolsProps) {
   const [asks, setAsks] = useState(false);
   return (
@@ -49,6 +50,7 @@ export function PdfTools({ at, onGo, onZoom, onFind }: ToolsProps) {
   );
 }
 
+/** Asks which page to go to. */
 function GoTo({ of, onGo, onClose }: { of: number; onGo: (page: number) => void; onClose: () => void }) {
   const [typed, setTyped] = useState('');
   const { problem, run } = useSave();
@@ -86,6 +88,7 @@ type FinderProps = {
   onClose: () => void;
 };
 
+/** The field to find a word, and the way to the next place where it is. */
 export function PdfFinder({ found, onFind, onStep, onClose }: FinderProps) {
   const [typed, setTyped] = useState('');
   return (

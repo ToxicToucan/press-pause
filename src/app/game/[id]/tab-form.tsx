@@ -43,6 +43,7 @@ export default function TabFormScreen() {
 
 type Props = { gameId: string; gameTitle: string; tab?: OwnTab; ideas: OwnTabDetails[]; isFolder: boolean };
 
+/** Makes or changes a tab of the player's own. In Notepad mode the same thing is called a folder. */
 function TabForm({ gameId, gameTitle, tab, ideas, isFolder }: Props) {
   const { ownTabs } = useJournal();
   const { colors } = useTheme();

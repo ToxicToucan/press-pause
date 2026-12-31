@@ -44,12 +44,17 @@ class Slide {
 
   constructor(private readonly show: (shown: Shown) => void) {}
 
+  /**
+   * Which side is in sight, and whether letting go now would do it. The row is only drawn again when that
+   * changes.
+   */
   private set(next: Partial<Shown>) {
     const { side, isArmed } = { ...this.shown, ...next };
     if (side === this.shown.side && isArmed === this.shown.isArmed) return;
     this.shown = { side, isArmed };
     this.show(this.shown);
   }
+  /** Lets the row slide to a place, and does something once it is there. */
   private glide(to: number, then?: () => void) {
     this.x = to;
     const end = () => {
@@ -72,6 +77,7 @@ class Slide {
     this.isOpen = false;
     this.glide(0);
   };
+  /** Leaves the buttons in sight. Only one row is open at a time, so another one shuts. */
   private open() {
     if (!this.isOpen) buzz('tick');
     this.isOpen = true;
@@ -81,6 +87,10 @@ class Slide {
   forget = () => {
     if (Slide.openOne === this) Slide.openOne = null;
   };
+  /**
+   * The finger lifted. Far enough to the right does it at once. To the left it opens or shuts, and a quick
+   * flick counts as far.
+   */
   private end(vx: number, counts: boolean) {
     this.on.lock?.(false);
     const wasArmed = this.shown.isArmed;
@@ -97,6 +107,7 @@ class Slide {
     if (opens) this.open();
     else this.close();
   }
+  /** The row follows the finger. */
   private move(dx: number) {
     const { room, onDo } = this.on;
     let x = this.from + dx;
@@ -126,6 +137,10 @@ class Slide {
   }).panHandlers;
 }
 
+/**
+ * A row that can be swiped: to the right does one thing, and to the left shows buttons. The same has to be
+ * in a menu too, because a swipe can't be seen.
+ */
 export function SwipeRow({ right, left, children }: Props) {
   const { colors } = useTheme();
   const lock = use(PageScroll)?.lock;

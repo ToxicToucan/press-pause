@@ -107,6 +107,7 @@ type GameRow = CopyRow & {
 const divide = (value: number | null, by: number) => (value === null ? null : value / by);
 const multiply = (value: number | null, by: number) => (value === null ? null : Math.round(value * by));
 
+/** From a row of the database to the details of a copy. A word this version doesn't know becomes empty. */
 const toCopy = (row: CopyRow): CopyDetails => ({
   platform: row.platform,
   region: row.region,
@@ -120,6 +121,8 @@ const toCopy = (row: CopyRow): CopyDetails => ({
  * A row as the rest of the app knows it. A saved word it doesn't know, such as from a newer
  * version, becomes the default.
  */
+// Shares of 100 and ratings are kept as ten times the number, because whole numbers never pick up a
+// rounding error.
 const toGame = (row: GameRow): Game => ({
   id: row.id,
   kind: toKind(row.kind),
@@ -217,6 +220,7 @@ const selectGames = `
   LEFT JOIN editions ON editions.id = ${firstEdition}
   WHERE games.deleted_at IS NULL`;
 
+/** The playthrough that is open now, or null when the game doesn't have one yet. */
 async function currentPlaythrough(sql: Sql, gameId: string): Promise<Playthrough | null> {
   const row = await sql.first<{ id: string; game_id: string; edition_id: string; started_at: string }>(
     `SELECT id, game_id, edition_id, started_at FROM playthroughs
@@ -507,6 +511,10 @@ export function gameWriter(tools: RecordTools) {
 export const readGames = async (sql: Sql): Promise<Game[]> =>
   (await sql.all<GameRow>(`${selectGames} ORDER BY games.created_at DESC, games.id`)).map(toGame);
 
+/**
+ * Every change of a play state there has been, oldest first, without those of deleted games and
+ * playthroughs.
+ */
 export const readStateChanges = (sql: Sql): Promise<StateChange[]> =>
   sql.all<StateChange>(
     `SELECT state_changes.id, state_changes.game_id AS gameId, playthrough_id AS playthroughId,
@@ -516,6 +524,7 @@ export const readStateChanges = (sql: Sql): Promise<StateChange[]> =>
      ORDER BY changed_at, state_changes.rowid`,
   );
 
+/** Every copy of every game, for lists that need them all at once. */
 export const readCopies = async (sql: Sql): Promise<(Copy & { gameId: string })[]> => {
   const rows = await sql.all<CopyRow & { id: string; game_id: string }>(
     'SELECT * FROM editions WHERE deleted_at IS NULL ORDER BY created_at, id',

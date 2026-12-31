@@ -104,6 +104,7 @@ type Props = {
   onSave: <T>(work: (key: string) => Promise<T>) => Promise<T>;
 };
 
+/** The box to write a note in, with the notes that have no game yet under it. */
 function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave }: Props) {
   const journal = useJournal();
   const { inbox, entries, ownTabs } = journal;
@@ -121,6 +122,7 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
       setPage((last) => (last.isTouched ? openPage(last.note) : last));
     }, []),
   );
+  // Where the note goes: the game and category that were picked. A game that is gone by now counts as none.
   const filing = toFiling(draft, games);
   const game = games.find(({ id }) => id === filing.gameId);
   const isTodo = Boolean(game) && filing.category === 'todo';
@@ -128,6 +130,7 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
   // Only a to-do of a game has steps or a count. Anywhere else they are saved as words, so none are lost.
   const spare = isTodo ? '' : goalWords(todo);
 
+  // Every tap and letter comes through here. It shows the change, and the draft is written down at once.
   function change(part: Partial<NoteDraft>) {
     const next = { ...draft, ...part };
     setPage({ note: next, isTouched: true });
@@ -145,6 +148,7 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
       let open: () => void;
       let said: string;
       let draw: (() => void) | null = null;
+      // With a game it becomes an entry of that game. Without one it waits in Unfiled, further below.
       if (game) {
         const own = await ownTabs.list(game.id);
         const entry = {
@@ -178,6 +182,7 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
   const name = isTodo ? nameFor(todo) : null;
   const isEmpty = !draft.text.trim() && !name && !spare && photos.length === 0;
   // A note without a game has no page for them.
+  // Nothing written, still saving, or photos without a game to put them in: Save has to wait.
   const needsGame = photos.length > 0 && !game;
   const disabled = saving || isEmpty || needsGame;
   useShortcut('save', isFocused && !disabled ? () => void save() : null);

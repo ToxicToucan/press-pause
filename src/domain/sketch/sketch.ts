@@ -54,6 +54,10 @@ export const unnamedSketch = 'Drawing';
 export const emptySketch: Sketch = { paper: 'dots', strokes: [] };
 
 export type Pen = { tool: 'pen' | 'line' | 'marker'; ink: Ink; width: Width };
+/**
+ * A line in the pen the player has now. Its looks are written into it, so it stays the same when they pick
+ * another pen.
+ */
 export const strokeOf = ({ tool, ink, width }: Pen, points: number[]): Stroke => ({
   ink,
   width: widths[width] * (tool === 'marker' ? markerTimes : 1),
@@ -124,6 +128,10 @@ export function writeSketch(sketch: Sketch): string {
   return saved;
 }
 
+/**
+ * Is this really a line that can be drawn? Its points are one row of x and y, so there is an even number of
+ * them.
+ */
 function isStroke(stroke: Stroke): boolean {
   const points = stroke?.points;
   return (
@@ -177,6 +185,10 @@ export const usualPenCase: PenCase = {
   fingersDraw: false,
 };
 
+/**
+ * The pen, paper and Pencil settings as they were left. Each is checked by itself, and one that isn't known
+ * any more goes back to the usual one.
+ */
 export function readPenCase(saved: string | null): PenCase {
   try {
     const { pen, paper, hasPencil, fingersDraw } = {

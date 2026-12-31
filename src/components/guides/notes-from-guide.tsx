@@ -45,6 +45,7 @@ type Props = {
   onChoose: (part: number, choice: PartChoice) => void;
 };
 
+/** The parts of a guide, each with what should be made of it: notes, to-dos or nothing. */
 export function GuideParts({ parts, choices, onChoose }: Props) {
   // A guide can have a hundred parts, so only one shows its lines.
   const [open, setOpen] = useState<number | null>(parts.length === 1 ? 0 : null);
@@ -67,6 +68,7 @@ export function GuideParts({ parts, choices, onChoose }: Props) {
 /** More lines wait behind a button, because one part can be a whole guide. */
 const shownFirst = 40;
 
+/** One part, which opens to show its lines so that some of them can be left out. */
 function Part(props: {
   part: GuidePart;
   choice: PartChoice;

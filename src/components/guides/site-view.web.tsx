@@ -32,6 +32,10 @@ const hearEveryMs = 500;
 const lookEveryMs = 120;
 const noAnswer = 'The website didn’t answer. Wait until it has loaded, and try again.';
 
+/**
+ * The same in the PC app. In a plain browser one website can't show another, so there it only offers a
+ * link.
+ */
 export function SiteView(props: GuideViewProps) {
   if (!desktop) {
     return (
@@ -78,6 +82,10 @@ function spotOf(box: HTMLElement): Spot | null {
   return { x: left * dot, y: top * dot, width: width * dot, height: (bottom - top) * dot };
 }
 
+/**
+ * On the PC the website is a window of its own that lies over this page. So the program is told again and
+ * again where it should be, and is asked what the website said.
+ */
 function SiteOnPc({ link, onPlace, onOutside, tools }: GuideViewProps) {
   const { colors } = useTheme();
   const [failed, setFailed] = useState(false);
@@ -148,6 +156,7 @@ function SiteOnPc({ link, onPlace, onOutside, tools }: GuideViewProps) {
       setNote(null);
       tell.current(place.current);
     }
+    // Asks for news until the page is gone or another website took its turn.
     async function listen(site: string) {
       while (!isGone && label.current === site) {
         await new Promise((done) => setTimeout(done, hearEveryMs));
@@ -160,6 +169,7 @@ function SiteOnPc({ link, onPlace, onOutside, tools }: GuideViewProps) {
         for (const words of Array.isArray(heard.said) ? heard.said : []) hear(heard.url, String(words));
       }
     }
+    // Opens the website over the empty box on this page.
     async function open(spot: Spot) {
       isOpening = true;
       last = JSON.stringify(spot);
@@ -176,6 +186,7 @@ function SiteOnPc({ link, onPlace, onOutside, tools }: GuideViewProps) {
         isOpening = false;
       }
     }
+    // Looks where the box is now and moves the website along with it.
     const look = setInterval(() => {
       if (isOpening) return;
       const spot = box.current && spotOf(box.current);

@@ -77,6 +77,10 @@ async function findShared(uri: string, name: string): Promise<Asset | null> {
 /** The picture as the journal keeps it, for when nothing better is known. */
 const copyFromJournal = (photo: Photo) => addCopy(`data:image/jpeg;base64,${photo.data}`);
 
+/**
+ * The photo as the Photos app knows it, to put it in the album. One that is in Photos already is only added
+ * to the album, so there is no second copy.
+ */
 async function toAsset(photo: Photo): Promise<Asset> {
   const origin = origins.get(photo);
   if (!origin) return copyFromJournal(photo);

@@ -61,6 +61,7 @@ type Props = {
   draft: ReturnType<typeof useDraft<Draft>>;
 };
 
+/** What was done and where to go next. Both can be left empty. */
 function GoingForm({ game, session, start, draft, ...props }: Props) {
   const { id: gameId, title } = game;
   const { sessions, goings } = useJournal();
@@ -84,6 +85,7 @@ function GoingForm({ game, session, start, draft, ...props }: Props) {
     run(async () => {
       const isNew = !isSameGoing(next, now);
       const isNowhere = isSameGoing(next, nowhere);
+      // What was done is kept as a session. Without it, only the next step changes.
       if (typed.did.trim()) {
         // An entry says where it leads to. Only "nowhere" needs a line of its own.
         const cleared = isNew && isNowhere ? await goings.set(gameId, nowhere) : null;

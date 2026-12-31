@@ -120,6 +120,7 @@ type Props = {
 /** Of each kind, until the player picks one of them. */
 const mostShown = 4;
 
+/** Asks what a new pin is about: something that is in the journal, or something new that is written here. */
 function PinForm({ map, at, start, onDraft, onDone }: Props) {
   const { gameId, id: mapId } = map;
   const journal = useJournal();
@@ -147,6 +148,7 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
   }
 
   // What is hidden isn't offered, because its name says nothing and its spot might.
+  // Everything that can be pinned, in one list, with the words it can be found by.
   const known: { target: PinTarget; shelf: Shelf; words: string[] }[] = [
     ...people
       .filter(({ hidden }) => !hidden.includes('name') && !hidden.includes('place'))
@@ -193,6 +195,7 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
     await onDone();
   };
 
+  // Something new is first written into the journal, as a place, a character or a note.
   async function write(): Promise<{ target: PinTarget; undo: () => Promise<unknown> }> {
     if (kind === 'place') {
       const { id, undo } = await filePlace(journal, gameId, { name: text, about: null });

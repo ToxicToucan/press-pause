@@ -81,6 +81,7 @@ export const toCertainty = (saved: string) => oneOf<Certainty>(certainties, save
 export const toColor = (saved: string | null) =>
   saved === null ? null : oneOf<StringColor>(stringColors, saved, 'text');
 
+/** Checks a connection between two people before it is saved. The same note linked twice is kept once. */
 export function parseConnection(input: ConnectionDetails): ConnectionDetails {
   if (!input.fromId || !input.toId) throw new ValidationError('Pick who is on both ends.');
   if (input.fromId === input.toId) throw new ValidationError("Someone can't be connected to themselves.");

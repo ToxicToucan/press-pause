@@ -10,6 +10,7 @@ import { ShareAs, withoutHidden } from '@/components/sharing/share-as';
 
 type Props = { entry: Entry; all: Entry[]; onClose: () => void };
 
+/** Shares a note together with its drawings. */
 export function ShareEntry({ entry, all, onClose }: Props) {
   const game = useGame(entry.gameId);
   const tabs = useOwnTabs(entry.gameId);

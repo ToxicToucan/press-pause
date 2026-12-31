@@ -100,6 +100,8 @@ export function SideArt({
   const kind: BoxKind = boxKinds[looks.kind];
   const front = frontOf(looks.joke);
   const isPlastic = kind.made === 'plastic';
+  // The color under everything. A box with the look of its console takes it from there, and the others from
+  // the game's own colors.
   const back = front
     ? side === 'spine' || !front.shell
       ? spineInks(front)[0]
@@ -119,6 +121,7 @@ export function SideArt({
           side === 'front' && { borderTopRightRadius: 4 * zoom, borderBottomRightRadius: 4 * zoom },
         glows && { boxShadow: looks.isLit ? selectedGlow : `0 0 13px 1px ${looks.glow}` },
       ]}>
+      {/* The front: dressed up like a box of its console, or a plain one with a line of facts under it. */}
       {side === 'front' && !isPlain && front && <DressedFront looks={looks} size={size} front={front} />}
       {side === 'front' && !isPlain && !front && (
         <>
@@ -154,6 +157,7 @@ export function SideArt({
           {looks.foot}
         </>
       )}
+      {/* The spine has the title on it, and the side opposite shows the pages. */}
       {side === 'spine' && <Spine looks={looks} size={size} />}
       {side === 'side' && <View style={[styles.pages, { left: width / 16, right: width / 16 }]} />}
     </View>

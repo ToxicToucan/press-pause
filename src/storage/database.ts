@@ -20,6 +20,10 @@ export interface Sql {
   first<Row>(sql: string, ...params: SqlValue[]): Promise<Row | null>;
 }
 
+/**
+ * The four things the storage can ask of the database. Whether an iPhone, a browser or a test is behind it
+ * makes no difference from here on.
+ */
 function sqlFor(driver: SqlDriver): Sql {
   return {
     exec: (sql) => driver.exec(sql),

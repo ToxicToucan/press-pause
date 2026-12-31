@@ -79,6 +79,10 @@ function createClosedBoxes(journal: Journal): ClosedBoxes {
   };
 }
 
+/**
+ * The one keeper of this journal's shut boxes. There may only be one, or two pages would each believe
+ * something else.
+ */
 function closedBoxesOf(journal: Journal): ClosedBoxes {
   let boxes = boxesOf.get(journal);
   if (!boxes) {

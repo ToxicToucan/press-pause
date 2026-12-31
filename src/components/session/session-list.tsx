@@ -77,6 +77,7 @@ type RowProps = {
   first: boolean;
 };
 
+/** One session in the list. The first thing that was written becomes its title. */
 function SessionRow({ session, next, goalLines, first }: RowProps) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();

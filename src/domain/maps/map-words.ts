@@ -14,6 +14,7 @@ export const longestLabel = 40;
 /** Words on a map are found by where they are, this many squares around it. */
 const beside = 0.75;
 
+/** The label or stamp that lies closest to a spot on its floor, if it is close enough to be about it. */
 function nearest<S extends Label | Stamp>(
   drawing: Drawing | null,
   { x, y, floor = 1 }: Spot,

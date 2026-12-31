@@ -186,6 +186,10 @@ function parseOptional(input: string | null | undefined, name: string, limit: nu
   return text || null;
 }
 
+/**
+ * The year from what was typed, or null for nothing. It has to be a likely one, so a slip such as 20004 is
+ * noticed.
+ */
 export function parseReleaseYear(input: string): number | null {
   const text = input.trim();
   if (!text) return null;
@@ -231,6 +235,7 @@ export function parseFinished(typed: string): string | null {
   return month ? `${year}-${month.padStart(2, '0')}` : year;
 }
 
+/** Checks the details of one copy. What wasn't filled in becomes null. */
 export const parseCopy = (input: Partial<CopyDetails>): CopyDetails => ({
   platform: parseOptional(input.platform, 'platform', maxDetailLength),
   region: parseOptional(input.region, 'region', maxDetailLength),
@@ -255,6 +260,10 @@ export const describeCopy = ({ platform, region, releaseYear, ownership, format,
 export const parseDescription = (typed: string | null) =>
   parseOptional(typed, 'description', maxDescriptionLength);
 
+/**
+ * Checks everything in the form of a game. Saving goes through this, so nothing that is too long or has no
+ * title reaches the database.
+ */
 export function parseGameDetails(input: GameInput): GameDetails {
   return {
     title: parseGameTitle(input.title),

@@ -70,6 +70,10 @@ type Props = {
   onClose: () => void;
 };
 
+/**
+ * One box for a name. It adds a part, renames one, or renames the whole script, depending on what it is
+ * given.
+ */
 function PartForm({ gameId, heading, part, script, ideas, start, draft, onClose }: Props) {
   const { scripts } = useJournal();
   const { saving, problem, run, clearProblem } = useSave();

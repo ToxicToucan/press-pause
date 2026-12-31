@@ -105,6 +105,10 @@ const unfoldFor = ({ game, tab }: Params): string[] => {
   return game ? [game, ...(folder ? [inGame(game, folder)] : [])] : [];
 };
 
+/**
+ * Notepad mode: the folders on one side and one page to write on. On a narrow screen the folders lie over
+ * the page and can be swiped away.
+ */
 function Notepad({ params, games, last }: { params: Params; games: Game[]; last: Opened | null }) {
   const { settings } = useJournal();
   const raiseKeys = useShowKeyboard();
@@ -117,6 +121,7 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
   const isWide = width >= roomForBoth;
   const treeWidth = treeWidthIn(width);
 
+  // A large text box of the app can be opened here too. It is lent, and goes back with what was written.
   const [box] = useState(() => getLentBox(params.box));
   useEffect(() => () => box?.onBack(), [box]);
   const [start] = useState(() => startAt(params, last, box));
@@ -154,6 +159,7 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
   useEffect(() => {
     kept = unfolded;
   }, [unfolded]);
+  // The page that is open is remembered, so Notepad mode starts there next time.
   const latest = useRef(opened);
   useEffect(() => {
     latest.current = opened;
@@ -185,6 +191,7 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
   const gameId = opened ? opened.gameId : (params.game ?? null);
   const game = games.find(({ id }) => id === gameId);
 
+  // The switch between Notepad and the app. It tries to go to the page the player came from.
   const flip = () => {
     // The page with the box is under this one, and has what was written.
     if (box) {
@@ -206,6 +213,7 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
   };
 
   const pageBefore = trail.at(-1);
+  // After following a link, Back first goes to the page the link was on.
   const backToPage = pageBefore
     ? () => {
         show(pageBefore);
@@ -216,6 +224,7 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
 
   useShortcut('back', useIsFocused() ? (backToPage ?? leave) : null);
 
+  // What every kind of page gets, so all of them have the same buttons.
   const pageProps: PageProps = {
     corner: (
       <IconButton

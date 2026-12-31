@@ -50,6 +50,7 @@ import { useBoard, useConnections, useEntries, useGame, usePeople } from '@/stat
 import { space, useStyles, type Theme } from '@/theme';
 import { maxReadingWidth, useLayout, useScreenInsets } from '@/theme/layout';
 
+/** The board of who knows who. This reads what is on it, and `BoardPage` shows it. */
 export default function BoardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const game = useGame(id);
@@ -73,6 +74,7 @@ type Doing = { kind: 'adding' } | { kind: 'connecting' | 'moving'; id: string };
 
 type Props = { gameId: string; board: Board; people: Person[]; connections: Connection[] };
 
+/** The board with its cards and strings, and the window for whatever was tapped. */
 function BoardPage({ gameId, board, people, connections }: Props) {
   const { connections: journal } = useJournal();
   const styles = useStyles(makeStyles);
@@ -81,6 +83,8 @@ function BoardPage({ gameId, board, people, connections }: Props) {
   const { problem, run } = useSave();
   const history = useBoardHistory(gameId);
   const bin = useBin();
+  // Which part of the board is in sight. Without one it shows everything, and keeps doing so as cards are
+  // added.
   const [view, setView] = useState<Where | undefined>(board.view ?? undefined);
   const [box, setBox] = useState<Size | null>(null);
   const [picked, setPicked] = useState<(Picked & { isLow: boolean }) | null>(null);
@@ -104,6 +108,7 @@ function BoardPage({ gameId, board, people, connections }: Props) {
   const cards = showCards(board.cards, people);
   const waiting = people.filter(({ id }) => !cards.some(({ personId }) => personId === id));
   const cardOf = (id: string) => cards.find(({ personId }) => personId === id);
+  // What was tapped is kept as an ID, so it is looked up here, and is nothing once it is off the board.
   const picks = picked?.kind === 'card' ? cardOf(picked.id) : undefined;
   const string = picked?.kind === 'string' ? connections.find(({ id }) => id === picked.id) : undefined;
   const actor = doing && 'id' in doing ? cardOf(doing.id) : undefined;
@@ -113,6 +118,7 @@ function BoardPage({ gameId, board, people, connections }: Props) {
     setPicked(null);
   };
 
+  // Each change on the board also writes down how to take it back, for the Undo and Redo buttons.
   const addCards = (ids: string[]) =>
     run(async () => {
       const near = view ?? { x: 0, y: 0 };
@@ -166,6 +172,7 @@ function BoardPage({ gameId, board, people, connections }: Props) {
     writeConnection(gameId, { from, to, board: 'yes' });
   };
 
+  // While connecting, a tap on a card is the answer to "with whom?". Otherwise it picks the card.
   const onPick = (next: Picked | null, isLow: boolean) => {
     if (doing?.kind === 'connecting' && next?.kind === 'card') {
       if (next.id !== doing.id) connect(doing.id, next.id);
@@ -176,11 +183,13 @@ function BoardPage({ gameId, board, people, connections }: Props) {
   };
 
   const shown = box && (view ?? fitBoard(cards, box));
+  // A window must not cover the card it is about, so for a card in the lower half it goes to the top.
   const isLow =
     actor && box && shown
       ? toScreen(shown, box, actor).y + (cardSize.height / 2) * shown.zoom > box.height / 2 + 40
       : (picked?.isLow ?? false);
 
+  // What is in the window now. Only one of these shows, and the first that fits wins.
   const body = (() => {
     if (doing?.kind === 'adding' || cards.length === 0) {
       return (
@@ -204,6 +213,7 @@ function BoardPage({ gameId, board, people, connections }: Props) {
       );
     }
     if (doing?.kind === 'moving' && actor) {
+      // Moves the card one step. When that takes it out of sight, the board follows.
       const go = (x: number, y: number) => {
         const to = { x: actor.x + x * cardStep, y: actor.y + y * cardStep };
         void moveCard(actor.personId, to);

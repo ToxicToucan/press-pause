@@ -50,6 +50,7 @@ export function dropShared(id: string): void {
   set((waiting ?? []).filter((shared) => shared.id !== id));
 }
 
+/** Undo for something that was shared into the app: it waits to be filed again. */
 export async function putBack(id: string): Promise<void> {
   done.delete(id);
   setParcelDone(id, false);

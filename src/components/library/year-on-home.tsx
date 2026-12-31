@@ -31,6 +31,7 @@ function YearBox({ year }: { year: number }) {
   const offer = useUndo();
   const games = played?.years.get(year);
   if (!games || !choices || played?.isSample || choices.putAway === String(year)) return null;
+  // Put away for this year only. The next one shows up by itself.
   const putAway = () =>
     settings.set('yearPutAway', String(year)).then(
       () =>

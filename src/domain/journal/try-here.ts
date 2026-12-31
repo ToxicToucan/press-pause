@@ -32,6 +32,7 @@ const filler = new Set(
 const happens =
   /\b(after|when|once|until|beat|beaten|beating|defeat|defeated|defeating|kill|killed|killing|finish|finished|finishing)\b/;
 
+/** The words that matter in a text, without fillers such as "the". */
 const wordsIn = (text: string) =>
   fold(toWords(text))
     .split(/[^\p{L}\p{N}]+/u)

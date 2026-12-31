@@ -50,6 +50,10 @@ type Prepared = { shown: string; title: string; texts: string[]; all: string; ba
 /** The words of each record, ready to compare. Every letter that is typed looks through all of them again. */
 const prepared = new WeakMap<SearchRecord, Prepared>();
 
+/**
+ * The text of a record, ready to compare: without signs, capitals and accents. That takes a while for a
+ * long journal, so it is done once for each record and kept.
+ */
 function prepare(record: SearchRecord): Prepared {
   let ready = prepared.get(record);
   if (!ready) {

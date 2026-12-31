@@ -88,6 +88,10 @@ export async function exchange(
 
 const picturesAtOnce = 10;
 
+/**
+ * Sends the next few changes. Pictures go before the records that show them, and separately, since they are
+ * large.
+ */
 async function sendNext(sync: SyncRepository, remote: Remote, changes: Outgoing[]) {
   // Few at a time, so a slow upload that stops halfway doesn't start over.
   const first = changes.findIndex((change) => !isPicture(change) || !change.body);

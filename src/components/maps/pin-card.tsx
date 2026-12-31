@@ -26,6 +26,7 @@ type CardProps = {
 export function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardProps) {
   const styles = useStyles(makeStyles);
   const { record, label, what, about, done } = facts;
+  // A pin can stand for three kinds of things, and each has its own page and its own form.
   const gameId =
     record.kind === 'place'
       ? record.place.gameId

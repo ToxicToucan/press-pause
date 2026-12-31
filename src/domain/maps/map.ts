@@ -155,6 +155,7 @@ export type MapLayout = Size & { left: number; top: number; turn?: number };
 
 type Point = { x: number; y: number };
 
+/** Turns a point around the corner where x and y are 0. */
 function rotate({ x, y }: Point, degrees = 0): Point {
   if (!degrees) return { x, y };
   const angle = (degrees * Math.PI) / 180;

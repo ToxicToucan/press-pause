@@ -55,6 +55,7 @@ const hideSplash = () => {
   void SplashScreen.hideAsync();
 };
 
+/** Shown instead of a page that broke. Expo Router looks for a function with exactly this name. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <ErrorScreen
@@ -66,6 +67,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
+/** Shown when the journal can't be opened. A journal from a newer version is a problem of its own. */
 function renderOpenError(error: Error, retry: () => void) {
   return error instanceof NewerJournalError ? (
     <ErrorScreen
@@ -293,6 +295,10 @@ function Navigation() {
   );
 }
 
+/**
+ * Everything is inside this. Each provider around the pages hands something to all of them: the journal
+ * comes first, because what is inside it can then read the journal.
+ */
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     DepartureMono_400Regular,

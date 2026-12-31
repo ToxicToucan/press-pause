@@ -62,6 +62,8 @@ export function GoalsForm({
 }: Props) {
   const { saving, problem, run, clearProblem } = useSave();
   const [before] = useState(() => goalsOf(entries).map(({ id }) => id));
+  // A draft from last time is put together with what changed since, or it would undo goals that were set
+  // elsewhere.
   const [plan, setPlan] = useState<GoalPlan>(() =>
     saved ? mergeGoalChanges(saved, before) : { picked: before, added: [], typed: '' },
   );
@@ -79,6 +81,7 @@ export function GoalsForm({
     onDraft(next);
   }
 
+  // A goal that is typed but not added yet counts too when the player saves.
   const withTyped = typed.trim() ? [...added, typed.trim()] : added;
   const addTyped = () => change({ added: withTyped, typed: '' });
   const shown = showAll

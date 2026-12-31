@@ -22,6 +22,7 @@ export function CountRow({
 }) {
   const styles = useStyles(makeStyles);
   const { counter } = entry;
+  // A share is only known when there is a number to reach.
   const part = fraction(counter);
   const { step } = counter;
   const next = nextReminder(entry.reminders, counter.count ?? 0);

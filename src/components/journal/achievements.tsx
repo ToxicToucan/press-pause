@@ -46,6 +46,7 @@ export function AchievementsTab({ gameId: id }: { gameId: string }) {
   const moreEarned = useShowMore(shownAtFirst);
   if (!achievements || !entries) return null;
 
+  // Every change on this tab goes through here, so a save that fails always says so.
   async function attempt(action: () => Promise<void>) {
     setFailed(false);
     try {
@@ -69,6 +70,7 @@ export function AchievementsTab({ gameId: id }: { gameId: string }) {
     });
 
   const { open, earned } = sortAchievements(achievements, entries);
+  // Earned and open ones look the same, and each list has its own "more".
   const list = (items: Achievement[], more: typeof moreOpen) => {
     const { shown, moreLabel, showMore } = more(items);
     return (
@@ -149,6 +151,7 @@ function AchievementRow({ achievement, entry, first, onEarn, onHold }: RowProps)
   const isLarge = useLargeText();
   const { title, icon, notes, earnedOn, hidden } = achievement;
   const linked = entry && !earnedOn ? progressOf(entry) : null;
+  // The small words under the title. Whatever doesn't apply is false and is taken out at the end.
   const about = [
     earnedOn && `Earned ${formatDate(earnedOn)}`,
     linked && (linked.isDone ? `Ready to earn. Done: ${linked.label}` : linked.label),

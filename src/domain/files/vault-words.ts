@@ -33,6 +33,8 @@ const names = (list: string[]) =>
 export function sayVault(state: State): { text: string; isProblem?: boolean; button?: string } {
   if (state.is === 'off') return { text: '' };
   if (state.is === 'working') return { text: 'Looking in your vault…' };
+  // First what went wrong. Each says that the notes are safe, because that is the first thing a player
+  // worries about.
   if (state.is === 'lost') {
     return {
       text: "The folder can't be opened right now. Your notes are safe in the app, and what you write here goes to Obsidian once the folder is back. If this stays, pick your vault again.",
@@ -54,6 +56,7 @@ export function sayVault(state: State): { text: string; isProblem?: boolean; but
       button: 'Try again',
     };
   }
+  // From here on it worked. Only the sentences that apply are kept, so usually it is one line.
   const { vault, isVault, news, at } = state;
   const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const came = news.received + news.welcomed;

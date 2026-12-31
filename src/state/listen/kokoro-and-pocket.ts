@@ -11,6 +11,10 @@ declare class MoreVoices extends NativeModule {
   isInstalled(folder: string): boolean;
   prepare(voice: CoreVoice, folder: string): Promise<void>;
   speak(voice: CoreVoice, folder: string, speaker: string, text: string): Promise<Uint8Array | null>;
+  /**
+   * Says one line. `numbers` are the sounds of the words, and `styles` is how the speaker sounds. Null when
+   * it was stopped on the way.
+   */
   speakSounds(
     voice: CoreVoice,
     folder: string,

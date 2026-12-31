@@ -35,6 +35,10 @@ export function useTouchOrMouse(on: Handling): Handling {
   return Platform.OS === 'web' ? ({ ...on, onMouseDown } as Handling) : on;
 }
 
+/**
+ * Follows the mouse from the press until the button is let go, also outside of what it started on. To the
+ * rest of the app it looks like a finger.
+ */
 function followMouse(down: MouseEvent, on: () => Handling) {
   if (down.button !== 0 || Date.now() - touchedAt < madeUpFor) return;
   const stop = new AbortController();

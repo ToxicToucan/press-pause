@@ -56,6 +56,10 @@ function* inParts<T>(list: T[]): Generator<T[]> {
 const setState = (sql: Sql, key: StateKey, value: string) =>
   sql.run('INSERT OR REPLACE INTO sync_state (key, value) VALUES (?, ?)', key, value);
 
+/**
+ * Remembers the version that this device and the server agree on. What differs from it later is what
+ * changed here. `waits` is 1 for a picture that still has to come.
+ */
 const noteAgreed = (sql: Sql, { table, key, body }: SyncRecord, seq: number, waits = 0) =>
   sql.run(
     'INSERT OR REPLACE INTO sync_rows (record, key, body, seq, waits) VALUES (?, ?, ?, ?, ?)',
@@ -72,6 +76,10 @@ const parentColumns: Partial<Record<Table, string[]>> = {
   entries: ['parent_id', 'source_id'],
 };
 
+/**
+ * Puts a place before the places inside it, because the database refuses a row that points at one that
+ * isn't there yet. `below` keeps a circle from going on forever.
+ */
 function parentsFirst(table: Table, changes: Outgoing[]): Outgoing[] {
   const columns = parentColumns[table];
   if (!columns) return changes;
@@ -130,6 +138,7 @@ async function readMine(sql: Sql, shape: Shape, keys: string[]): Promise<Map<str
   return mine;
 }
 
+/** The versions both sides last agreed on, for these rows. */
 async function readAgreed(sql: Sql, table: Table, keys: string[]): Promise<Map<string, Body | null>> {
   const agreed = new Map<string, Body | null>();
   for (const some of inParts(keys)) {
@@ -155,10 +164,15 @@ const gameOf = ({ shape: { table }, key, mine, body }: Step): string | null => {
 /** What `hidden_parts` calls the records of this table. */
 const kindOf = (table: Table) => Object.keys(tableOfHidden).find((one) => tableOfHidden[one] === table);
 
+/**
+ * The journal's side of the sync: what has changed here, and how to take in what changed elsewhere. It
+ * never talks to the server itself. That is in `src/state/sync`, and docs/SYNC.md explains the whole of it.
+ */
 export function createSyncRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
   const kept = createKeptVersions(db, tools);
 
+  // The code that joins the devices, and how far this one has read. Null when the sync is off.
   async function readLink(sql: Sql): Promise<SyncLink | null> {
     const rows = await sql.all<{ key: StateKey; value: string }>('SELECT key, value FROM sync_state');
     const state = new Map(rows.map(({ key, value }) => [key, value]));
@@ -183,6 +197,7 @@ export function createSyncRepository(db: Database, tools: RecordTools) {
     return found !== null;
   };
 
+  // Puts words that lost against another version aside, so the player can still pick them.
   const keepWords = async (
     sql: Sql,
     table: Table,
@@ -225,6 +240,8 @@ export function createSyncRepository(db: Database, tools: RecordTools) {
     return changed;
   }
 
+  // Empties the journal before another one takes its place. It goes backward through the tables, so nothing
+  // is left pointing at a row that is gone.
   async function empty(sql: Sql): Promise<void> {
     for (const table of [...syncTables].reverse()) {
       // Pictures that are used again needn't be fetched. The rest goes when the app starts.
@@ -280,6 +297,8 @@ export function createSyncRepository(db: Database, tools: RecordTools) {
       db.read(async (sql) => {
         // A backup can have been restored since the last question.
         if ((await readLink(sql))?.paused) return [];
+        // For every table: compare each row with the version both sides agreed on. `IS NOT` also finds rows
+        // that the server has never seen.
         const shapes = await readShapes(sql);
         const added: Outgoing[] = [];
         const gone: Outgoing[] = [];
@@ -301,6 +320,7 @@ export function createSyncRepository(db: Database, tools: RecordTools) {
           added.push(...parentsFirst(table, changed));
           // A setting is never deleted, and one that no longer travels isn't gone.
           if (table === 'settings') continue;
+          // Agreed on once and not here any more means that it was deleted here.
           const missing = await sql.all<{ key: string; seq: number }>(
             `SELECT key, seq FROM sync_rows WHERE record = '${table}' AND body IS NOT NULL AND waits = 0
                AND key NOT IN (SELECT key FROM (${select}))`,
@@ -330,6 +350,8 @@ export function createSyncRepository(db: Database, tools: RecordTools) {
       const records = all.filter((record): record is Incoming =>
         (syncTables as readonly string[]).includes(record.table),
       );
+      // **Step 1: decide, without touching anything.** For each row there are three versions: the one both
+      // agreed on, the one here and the one that came. Comparing them says who changed what.
       const { done, arrived } = await db.rebuild(
         async (sql) => {
           if (!replaces && (await readLink(sql))?.paused) return held;
@@ -360,6 +382,8 @@ export function createSyncRepository(db: Database, tools: RecordTools) {
               if (isSameBody(here, body) && !twin) continue;
               const step = { shape, key, mine: here, body, twin };
               const ids = [key, gameOf(step), here?.parent_id, body?.parent_id].flatMap((id) => id ?? []);
+              // The player is writing in it right now. Everything waits, because half a change could leave
+              // links to nowhere.
               if (isOpen(table, ids.map(String))) return held;
               steps.push(step);
             }
@@ -368,6 +392,8 @@ export function createSyncRepository(db: Database, tools: RecordTools) {
           const pictures = records.filter(({ table }) => table === 'pictures');
           const hadPictures = await takePictures(sql, pictures);
           if (steps.length) {
+            // **Step 2: write.** The rules that guard the tables are off meanwhile, since the journal is
+            // only whole again at the end.
             const restoreGuards = await dropGuards(sql);
             const games = new Set(steps.flatMap((step) => gameOf(step) ?? []));
             const before = await unpackRuns(sql, games);
@@ -376,6 +402,7 @@ export function createSyncRepository(db: Database, tools: RecordTools) {
               if (shape.table === 'library_entries' && body)
                 current.set(key, String(body[currentRun] ?? '') || null);
             }
+            // What was deleted goes first, from the last table to the first.
             for (const { shape, key, mine, body } of [...steps].reverse()) {
               if (body || !mine) continue;
               const values = keyValues(shape, key);
@@ -384,6 +411,8 @@ export function createSyncRepository(db: Database, tools: RecordTools) {
                 ...values,
               );
             }
+            // Both sides changed something that can't be one, such as a drawing. Then both stay, and one
+            // gets another name.
             const twins: { kind: string; key: string; id: string }[] = [];
             for (const { shape, key, mine, body, twin } of steps) {
               if (body) await write(sql, shape, key, body, !mine);
@@ -409,6 +438,8 @@ export function createSyncRepository(db: Database, tools: RecordTools) {
               );
             }
             await packRuns(sql, current, before);
+            // **Step 3: mend and check.** If a link still led nowhere, the error undoes everything that was
+            // done here.
             await repairJournal(sql, async (table, rowid) => {
               const shape = shapes.get(table);
               const row = shape && (await sql.first<Found>(`${shape.select} AND ${table}.rowid = ?`, rowid));
@@ -430,6 +461,7 @@ export function createSyncRepository(db: Database, tools: RecordTools) {
               throw new Error('The journal would have broken links after the sync.');
             }
           }
+          // **Step 4: remember** what lost, what is agreed on now, and how far this device has read.
           for (const keep of losses) await keep();
           for (const record of records)
             if (record.table !== 'pictures') await noteAgreed(sql, record, record.seq);

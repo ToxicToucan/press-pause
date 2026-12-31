@@ -103,6 +103,7 @@ function useTalk({ label, lines, value = '', onChangeText, talk, gameId }: TalkP
   };
 }
 
+/** A field with a microphone. What is said goes in where the cursor is. */
 function TalkField(props: BoxProps & TalkProps) {
   const { talk: _, gameId: __, ...box } = props;
   const { dictation, mic, below } = useTalk(props);
@@ -170,6 +171,7 @@ const useHeightOf = () => {
   return (count: number) => count * type.body.lineHeight + space.md;
 };
 
+/** The field itself, with its label above. */
 function Box({ label, hideLabel, large, lines, mic, below, note, finds, ...rest }: BoxProps) {
   const styles = useStyles(makeStyles);
   const input = useInput({ label, lines });

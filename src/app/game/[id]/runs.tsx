@@ -24,6 +24,7 @@ import { describePlayTime } from '@/domain/sessions/session';
 import { useJournal } from '@/state/journal-context';
 import { useGame, useRuns } from '@/state/records';
 
+/** A playthrough in one line, such as "Open now · Playing · 12 hours". */
 const describe = ({ isCurrent, playState, playMinutes, startedAt }: Run) =>
   [
     isCurrent && 'Open now',

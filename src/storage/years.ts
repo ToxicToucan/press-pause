@@ -28,6 +28,10 @@ const sources: [table: string, column: string, kind: PlayedMark['kind']][] = [
   ['entries', 'done_at', 'written'],
 ];
 
+/**
+ * Signs that a game was played, at most one for an hour. The first 13 letters of a moment are its day and
+ * hour. It reads what the journal knows anyway, so the player never has to fill in months.
+ */
 const readMarks = (sql: Sql): Promise<PlayedMark[]> =>
   sql.all<PlayedMark>(
     sources
@@ -42,6 +46,7 @@ const readMarks = (sql: Sql): Promise<PlayedMark[]> =>
       .join(' UNION ALL '),
   );
 
+/** The months the player put in or took out by hand. These win over what the app works out. */
 const readByHand = async (sql: Sql): Promise<HandMonth[]> =>
   (
     await sql.all<Omit<HandMonth, 'isIn'> & { isIn: number }>(

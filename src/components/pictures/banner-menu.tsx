@@ -29,6 +29,7 @@ export function BannerMenu({ game, onClose, onMove, onReset }: Props) {
   const picture = useGamePicture();
   const offer = useUndo();
 
+  // This changes the picture on every game, so the message says that.
   const pick = (next: GamePicture) => {
     onClose();
     if (!picture || next === picture) return;

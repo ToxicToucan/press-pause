@@ -228,6 +228,11 @@ const lostCopies = `
     WHERE edition_id NOT IN (SELECT id FROM editions) AND game_id IN (SELECT id FROM games);
 `;
 
+/**
+ * Makes the journal whole again after two devices were put together. Each was right by itself, but together
+ * a note can point at something the other one deleted. The order matters, since each step can leave
+ * something for the next.
+ */
 export async function repairJournal(
   sql: Sql,
   lose: (table: Table, rowid: number) => Promise<void>,

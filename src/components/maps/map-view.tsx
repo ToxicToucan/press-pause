@@ -527,6 +527,7 @@ type PeekProps = {
 /** A map to look at, without anything to touch. */
 export function MapPeek({ picture, at, icon = 'manage', height, ...props }: PeekProps) {
   const { floor = at ? floorOf(at) : null } = props;
+  // A small look at a map, without anything that can be moved. It shows one floor, or all of them.
   const map = useMemo(() => mapOn(props.map, floor), [props.map, floor]);
   const pins = (props.pins ?? []).filter((pin) => floor === null || floorOf(pin) === floor);
   const styles = useStyles(makeStyles);

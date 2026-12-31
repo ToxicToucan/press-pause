@@ -50,6 +50,7 @@ export default function UpNextScreen() {
   const queue = upNext(games ?? []);
   const order = queue.map(({ id }) => id);
   const bin = useBin();
+  // Holding a line lifts it, to put it elsewhere in the line or to take it out.
   const arranger = useArranging({
     scroller,
     place,
@@ -72,6 +73,7 @@ export default function UpNextScreen() {
   });
   if (!games) return <Screen />;
 
+  // Games that aren't in line yet, to add. What is typed searches these.
   const others = sortGames(
     filterGames(games, 'all').filter(({ id }) => !order.includes(id)),
     'priority',

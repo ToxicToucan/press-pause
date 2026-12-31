@@ -9,6 +9,7 @@ import type { RecordTools } from './record-tools';
 
 type NewOnes = { made: FromGuide[]; areGoals: boolean; draft?: string };
 
+/** Saves what the player picked from a guide as notes and to-dos, all in one save. */
 export function createGuideNoteRepository(
   db: Database,
   { now }: RecordTools,
@@ -42,6 +43,7 @@ export function createGuideNoteRepository(
         return added;
       }),
 
+    /** Takes back what `save` added. */
     undo: (ids: readonly string[]): Promise<void> =>
       db.transaction(async (sql) => {
         const at = now().toISOString();

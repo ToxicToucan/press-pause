@@ -93,6 +93,7 @@ import {
 } from '@/components/maps/map-tool-bar';
 import { PinCard } from '@/components/maps/pin-card';
 
+/** Finds the map, asks first when it is hidden, and waits for the size of its picture. */
 export default function MapScreen() {
   const {
     id,
@@ -162,6 +163,11 @@ type PageProps = {
   near: Spot | null;
 };
 
+/**
+ * The map with everything that can be done on it. Only one of three things goes on at a time, which is
+ * `mode`: looking around, drawing, or rubbing away fog. It reads from top to bottom like this: what is in
+ * view, pins, drawing and fog, floors, stairs and doors, the menus, and last the page.
+ */
 function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageProps) {
   const { id, gameId } = map;
   const { maps: journal } = useJournal();
@@ -223,6 +229,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   const pins = find?.(map.pins) ?? null;
   const pin = pins?.find((item) => item.id === picked?.id);
 
+  // Opens the form for a new pin. The pin itself is made when that is saved.
   const dropAt = ({ x, y, floor: at = 1 }: Spot, isLow = true) => {
     setDropsLow(isLow);
     setPicked(null);
@@ -232,6 +239,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
       params: { id: gameId, map: id, x: String(x), y: String(y), floor: String(at) },
     });
   };
+  // A game has one "I am here", so putting it on this map takes it off another. Undo puts it back there.
   const markHere = (spot: Spot | null) =>
     run(async () => {
       const before = await journal.setHere(id, spot);
@@ -283,6 +291,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   const seen = layers.filter((layer) => !map.offLayers.includes(layer));
   /** Where drawing and rubbing go. */
   const onto = floor ?? workFloor(floorsOn(map));
+  // The pen: what is drawn now, its steps for Undo, and making the map larger when a line leaves it.
   const pen = useDrawTool(
     map.drawing ?? { ...grid, shapes: [] },
     drawSave.save,
@@ -306,6 +315,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   );
   const canvas = map.canvas && writeCanvas(map.canvas);
   const { arrive, refresh } = pen;
+  // When the map got larger or was changed elsewhere, the pen goes on with the new one.
   const arrived = useEffectEvent(arrive);
   useLayoutEffect(() => arrived(), [canvas]);
   const refreshed = useEffectEvent(() => refresh(map.drawing ?? { ...grid, shapes: [] }));
@@ -368,6 +378,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
       offerUndo('Turned off the fog', () => journal.cover(id, before));
     });
 
+  // Stairs know where they lead: to another floor of this map, or to another map.
   const stairs = stairsOn(map, others);
   const goTo = ({ to, toFloor }: (typeof stairs)[number]) => {
     if (!to) return;
@@ -422,6 +433,8 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
       if (isNew) return addFloor(to);
       offerUndo(`These stairs lead to floor ${nameFloor(to)}`, () => journal.draw(id, before));
     });
+  // Makes stairs lead to another map, or to a new one. The stairs over there get a way back in the same
+  // save.
   const leadStairs = (stamp: Stamp, to: GameMap | null) =>
     run(async () => {
       if (to) {

@@ -87,6 +87,7 @@ export function RedrawMargin({ size }: { size: BoxSize }) {
   );
 }
 
+/** All sides of a box, each turned to its place. Only those that face the player are seen. */
 const Sides = ({ stance, ...box }: { size: BoxSize; looks: BoxLooks; stance: SharedValue<Stance> }) => (
   <>
     <RedrawMargin size={box.size} />
@@ -120,9 +121,13 @@ export function TurningBox({
     const now = { ...stance.get() };
     let high = up.get();
     let left = Math.min(longestFrame, (timeSincePreviousFrame ?? 16) / 1000);
+    // Springs only behave in small steps. So a slow picture is worked out in several of them, instead of
+    // one leap that would throw the box about.
     while (left > 0) {
       const dt = Math.min(stepSeconds, left);
       left -= dt;
+      // Turning and rolling pull toward the new way it stands. Up and down is a small hop: it falls, and
+      // bounces a little.
       v.yaw += ((goal.yaw - now.yaw) * 150 - 16 * v.yaw) * dt;
       now.yaw += v.yaw * dt;
       v.roll += ((goal.roll - now.roll) * 150 - 17 * v.roll) * dt;
@@ -134,6 +139,7 @@ export function TurningBox({
         v.up = v.up < -70 ? -v.up * 0.3 : 0;
       }
     }
+    // Done when it stands and hardly moves any more.
     v.isDone =
       high === 0 &&
       Math.abs(goal.yaw - now.yaw) + Math.abs(goal.roll - now.roll) < 0.4 &&

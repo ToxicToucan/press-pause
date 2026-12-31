@@ -34,6 +34,7 @@ export default function WebSearchScreen() {
   );
 }
 
+/** The words to search the web for, which can be changed before the browser opens. */
 function SearchForm({ words: suggested }: { words: string }) {
   const [words, setWords] = useState(suggested);
   const [failed, setFailed] = useState(false);

@@ -211,6 +211,7 @@ export function GameRow({ game, holds, ...holding }: { game: Game; holds?: boole
   const progress = game.overall !== null && !game.hidesProgress && `${game.overall}%`;
   const time = game.playMinutes > 0 && describePlayTime(roughMinutes(game.playMinutes));
   const lastPlayed = game.lastPlayedAt && describeDay(game.lastPlayedAt);
+  // What VoiceOver says about the row, all of it in one go.
   const said = [
     game.title,
     game.favorite && 'Favorite',

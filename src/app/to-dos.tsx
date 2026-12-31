@@ -42,6 +42,7 @@ export default function TodosScreen() {
   return <Todos todos={todos} games={games} playing={nowPlaying(games, running?.gameId, open, picked)} />;
 }
 
+/** The to-dos of every game: those being played each in a box, and the others together below. */
 function Todos({ todos, games, playing }: { todos: Entry[]; games: Game[]; playing: Game[] }) {
   const { failed, toggle, count, swipes, hold, menu } = useEntryActions(todos);
   /** Ticked a moment ago, so no longer among the open ones. */
@@ -55,6 +56,7 @@ function Todos({ todos, games, playing }: { todos: Entry[]; games: Game[]; playi
   const cutPlaying = useShowMore(gamesAtFirst)(groups.playing);
   const cutWaiting = useShowMore(gamesAtFirst)(groups.waiting);
 
+  // A ticked line stays a moment, so the player sees which one it was.
   const actions = {
     onToggle: (todo: Entry) => {
       if (todo.doneAt) return;

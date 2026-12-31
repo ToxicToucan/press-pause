@@ -155,6 +155,7 @@ export function StatusBadge({
   const [isOpen, setIsOpen] = useState(false);
   const { playState } = game;
 
+  // The menu closes at once and the save goes on behind it. If that fails, it offers to try again.
   async function pick(save: () => Promise<void>) {
     setIsOpen(false);
     try {

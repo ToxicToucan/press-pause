@@ -112,6 +112,10 @@ export function glanceNext(
   return { nextLabel: null, next: null };
 }
 
+/**
+ * Everything the widget is given, in one flat record. The widget runs without the app, so it can't look
+ * anything up.
+ */
 export const glanceContent = (
   game: Pick<Game, 'id' | 'title'> | null,
   about: { next: ReturnType<typeof glanceNext>; clock: GlanceClock | null; scene: string | null } | null,

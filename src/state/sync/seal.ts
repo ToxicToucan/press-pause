@@ -23,6 +23,10 @@ export function toBase64Url(bytes: Uint8Array): string {
   return text;
 }
 
+/**
+ * From text back to bytes. Each letter stands for 6 bits and a byte has 8, so the bits are collected until
+ * there are enough.
+ */
 export function fromBase64Url(text: string): Uint8Array {
   const bytes = new Uint8Array(Math.floor((text.length * 3) / 4));
   let bits = 0;
@@ -41,6 +45,11 @@ const worthPacking = 400;
 
 export type Seal = Awaited<ReturnType<typeof makeSeal>>;
 
+/**
+ * Locks and opens what is sent to the server. Everything is made from the secret, which only the player's
+ * own devices have. So the server keeps boxes that it can't open. docs/SYNC.md explains why it is done this
+ * way.
+ */
 export async function makeSeal(secret: Uint8Array) {
   // Changing one of these words locks everyone out of what they synced before.
   const keyFor = (use: string, size = 32) =>
@@ -61,6 +70,8 @@ export async function makeSeal(secret: Uint8Array) {
     /** The name is part of the lock, so the server can't put one record in the place of another. */
     async close(name: string, text: string): Promise<string> {
       const plain = strToU8(text);
+      // Long text is made smaller first. Afterwards it couldn't be, because what is locked looks like
+      // chance. The first byte says whether it was done.
       const packed = plain.length > worthPacking;
       const bytes = packed ? deflateSync(plain) : plain;
       const all = new Uint8Array(bytes.length + 1);

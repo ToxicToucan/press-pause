@@ -28,6 +28,7 @@ import { nothingToRead, readPlace } from '@/domain/writing/reading';
 import { useJournal } from '@/state/journal-context';
 import { useEntries, useGame, usePeople, usePlaces, useRevealed } from '@/state/records';
 
+/** The page of a place: what was written there, the places inside it, and who is there. */
 export default function PlaceScreen() {
   const { id, place: placeId } = useLocalSearchParams<{ id: string; place: string }>();
   const journal = useJournal();
@@ -55,6 +56,7 @@ export default function PlaceScreen() {
     );
   }
 
+  // What is in a room of this place counts as being here too.
   const here = entries.filter((entry) => placeIdsOf(entry).some((at) => isInside(at, place.id, places)));
   const rooms = places.filter(({ parentId }) => parentId === place.id);
   const locals = people.filter((person) => isInside(person.placeId, place.id, places));

@@ -340,6 +340,7 @@ const foldHeading = (text: string) => fold(text.replace(/_/g, ' '));
 
 /** Finds the row with the headings, which may be under a title or two, and which column holds what. */
 function findTable(sheet: ReadSheet): Table | null {
+  // The headings don't have to be on the first row: many lists have a title or a total above them.
   const at = sheet.rows
     .slice(0, 20)
     .findIndex(({ cells }) =>
@@ -361,6 +362,7 @@ function findTable(sheet: ReadSheet): Table | null {
     (field: GameField) => columns[field].aliases,
   ]) {
     for (const field of fields) {
+      // Found under its own name already, so the other names aren't needed.
       if (places.has(field)) continue;
       for (const name of names(field)) {
         const place = headings.findIndex((heading, index) => heading === fold(name) && !taken.has(index));
@@ -371,6 +373,7 @@ function findTable(sheet: ReadSheet): Table | null {
       }
     }
   }
+  // Columns with a job of their own. The rest is what the player hears was left out.
   const idPlace = headings.indexOf(fold(idColumn));
   const steamPlace = headings.findIndex((heading) => ['appid', 'steam appid'].includes(heading));
   const unused = headings.flatMap((heading, index) =>
@@ -456,16 +459,19 @@ function readDay({ text, number }: ReadCell, { dayFirst }: Habits): string | nul
 /** What a number is in, by how high the scores of its list go. */
 const scales = { 5: 'stars', 10: 'ten', 100: 'hundred' } as const;
 
+/** A rating as people write it: drawn stars, "8", "8.7", "87%" or "4 / 5". */
 function readStars({ text }: ReadCell, { bestScore }: Habits): Rating | null {
   const drawn = /^\s*(★*)\s*(½?)\s*☆*\s*$/.exec(text);
   if (drawn) return makeRating(drawn[1].length + (drawn[2] ? 0.5 : 0), 'stars');
   const [, score, outOf] = /^\s*(\d+(?:[.,]\d+)?)\s*(?:\/\s*(\d+))?\s*$/.exec(text) ?? [];
+  // "8 / 20" fits none of the app's scales, so it is read as a share of the best score.
   // The app's own column has stars in it, and a player can type 8.7 or 87% there as in the app.
   if (!score || !bestScore || outOf === '5' || outOf === '10' || outOf === '100') {
     return parseRating(text, 'stars');
   }
   const best = outOf ? Number(outOf) : bestScore;
   const share = Number(score.replace(',', '.')) / best;
+  // Written this way round, so a share that isn't a number is refused too.
   if (!(share <= 1)) throw unreadable();
   return outOf ? makeRating(share * 100, 'hundred') : makeRating(share * best, scales[bestScore]);
 }
@@ -475,6 +481,10 @@ function toHours(hours: number): number | null {
   return Math.round(hours * 10) / 10 || null;
 }
 
+/**
+ * Hours as people write them: "12", "12.5 h", "12h 30m" or "45 min". In a column that counts minutes, a
+ * plain number is minutes.
+ */
 function readHours({ text, number }: ReadCell, { countsMinutes }: Habits): number | null {
   const [, h, m] =
     /^\s*(?:(\d+(?:[.,]\d+)?)\s*(?:h|hrs?|hours?)?)?\s*(?:(\d+)\s*(?:m|mins?|minutes?))?\s*$/i.exec(text) ??
@@ -485,6 +495,10 @@ function readHours({ text, number }: ReadCell, { countsMinutes }: Habits): numbe
   return toHours(hours);
 }
 
+/**
+ * One of the app's own choices, from its label or from another word people use for it. "Beaten" and
+ * "completed" can both lead to the same play state.
+ */
 function readChoice(field: GameField, text: string): string {
   const { choices = {}, words = {} } = columns[field];
   const wanted = fold(text);
@@ -552,6 +566,7 @@ function readValue(field: GameField, cell: ReadCell, habits: Habits): Value {
     case 'store':
     case 'region':
       return readShort(text);
+    // What is left are the yes and no columns, such as Favorite.
     default: {
       if (/^(yes|y|true|x|1|✓|✔)$/.test(fold(text))) return true;
       if (/^(no|n|false|0|-)$/.test(fold(text))) return false;
@@ -641,6 +656,10 @@ export const wasPlayed = ({ values: { hours, playState } }: NewGame) =>
 const isRating = (value: Value | undefined): value is Rating =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/**
+ * Are two values the same to a player? The order of collections doesn't matter, and neither does the scale
+ * a rating was typed in. "Nothing" and "not there" count as the same.
+ */
 const equal = (a: Value | undefined, b: Value | undefined) =>
   Array.isArray(a) && Array.isArray(b)
     ? a.length === b.length && a.every((name) => b.some((other) => sameName(name, other)))
@@ -651,6 +670,7 @@ const equal = (a: Value | undefined, b: Value | undefined) =>
 const isEmpty = (field: GameField, value: Value | undefined) =>
   value === undefined || equal(value, emptyOf(field)) || value === null;
 
+/** A value the way the page before importing shows it, such as "yes" or "80%". */
 function inWords(field: GameField, value: Value | undefined): string {
   if (value === undefined || value === null || (Array.isArray(value) && value.length === 0)) return 'empty';
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
@@ -664,6 +684,7 @@ function inWords(field: GameField, value: Value | undefined): string {
 const describeChange = (field: GameField, from: Value | undefined, to: Value | undefined) =>
   `${columns[field].title}: ${inWords(field, from)} → ${inWords(field, to)}`;
 
+/** The part of a row that is about the copy: its platform, store and so on. */
 const toCopy = (values: Partial<GameValues>): CopyDetails => ({
   platform: values.platform ?? null,
   region: values.region ?? null,
@@ -725,6 +746,7 @@ function fillsIn(values: Partial<GameValues>, game: Partial<GameValues>, skipsCo
 /** Says what bringing in a spreadsheet would do. Changes nothing, and never deletes a game. */
 export function planImport(sheets: ReadSheet[], library: LibraryGame[], dayFirst: boolean): ImportPlan {
   const visible = sheets.filter(({ hidden }) => !hidden);
+  // The app's own sheet first, then whichever other one has a Title column.
   const table = [...visible.filter(({ name }) => name === gamesSheet), ...visible]
     .map(findTable)
     .find((found) => found !== null);
@@ -735,6 +757,8 @@ export function planImport(sheets: ReadSheet[], library: LibraryGame[], dayFirst
   }
   const reading = readRows(table, dayFirst);
   if (reading.rows.length === 0) throw new ValidationError('There are no games in this spreadsheet.');
+  // An exported file has a hidden sheet that says how everything was then. Comparing with it tells what the
+  // player changed in Excel apart from what changed in the app since.
   const hiddenCopy = sheets.find(({ name }) => name === originalSheet);
   const originalTable = hiddenCopy && findTable(hiddenCopy);
   const originals = new Map(
@@ -753,12 +777,14 @@ export function planImport(sheets: ReadSheet[], library: LibraryGame[], dayFirst
   const byId = new Map(library.map((game) => [game.id, game]));
   const changes = new Map<string, GameChange>();
   const kept = new Set<string>();
+  // The changes of one game are collected in one place, also when several rows are about it.
   const change = (game: LibraryGame) => {
     const found = changes.get(game.id) ?? { id: game.id, title: game.title, set: {}, copies: [] };
     changes.set(game.id, found);
     return found;
   };
 
+  // Step 1: rows with an ID the journal knows are changes to that game.
   // Someone who copies a row to start a new game copies its ID too. The row with the old title keeps it.
   const owners = new Map<string, Row>();
   for (const row of reading.rows) {
@@ -767,6 +793,7 @@ export function planImport(sheets: ReadSheet[], library: LibraryGame[], dayFirst
     const other = owners.get(row.id);
     if (!other || (other.values.title !== title && row.values.title === title)) owners.set(row.id, row);
   }
+  // What isn't the owner of its ID is treated like a row from any other list.
   const others: Row[] = [];
   for (const row of reading.rows) {
     if (!row.id || owners.get(row.id) !== row) {
@@ -777,6 +804,7 @@ export function planImport(sheets: ReadSheet[], library: LibraryGame[], dayFirst
     Object.assign(change(game).set, changesByPlayer(row, originals.get(row.id), game));
   }
 
+  // Step 2: the other rows are matched by name, and by platform where one name fits several games.
   const named = byName(library);
   const added = new Map<string, NewGame>();
   for (const { number, values } of others) {
@@ -787,12 +815,14 @@ export function planImport(sheets: ReadSheet[], library: LibraryGame[], dayFirst
       ? matches.filter(({ copies }) => copies.some((copy) => samePlatform(copy.platform, values.platform)))
       : [];
     const game = onPlatform.length === 1 ? onPlatform[0] : matches.length === 1 ? matches[0] : undefined;
+    // Guessing could write over the wrong game, so the player hears about it instead.
     if (!game && matches.length > 0) {
       plan.problems.push(
         `Row ${number}: you have more than one game called ${title}, so this row was left out`,
       );
       continue;
     }
+    // A game the player has. A list may fill in what is empty and never writes over what is there.
     if (game) {
       const found = change(game);
       const now = { ...valuesOf(game), ...found.set };
@@ -806,6 +836,7 @@ export function planImport(sheets: ReadSheet[], library: LibraryGame[], dayFirst
       if (!hasPlatform && isNewCopy) found.copies.push(toCopy(values));
       continue;
     }
+    // A new game. The second row with the same new name is another copy of it, not a second game.
     const twin = added.get(foldName(title));
     if (!twin) {
       added.set(foldName(title), { values: { ...values, title }, copies: [] });
@@ -822,6 +853,7 @@ export function planImport(sheets: ReadSheet[], library: LibraryGame[], dayFirst
     );
   }
 
+  // Step 3: say each change in words, for the page that asks before anything is saved.
   for (const found of changes.values()) {
     const now = valuesOf(byId.get(found.id)!);
     const lines = [
@@ -834,6 +866,8 @@ export function planImport(sheets: ReadSheet[], library: LibraryGame[], dayFirst
     else if (!kept.has(found.id)) plan.same++;
   }
   plan.added = [...added.values()];
+  // Lists from Steam have hours and no play state. Without this every played game would come in as one that
+  // was never started.
   if (table.idPlace < 0 && !table.places.has('playState')) {
     const begun = plan.added.filter(({ values }) => values.hours);
     for (const { values } of begun) values.playState = 'started';

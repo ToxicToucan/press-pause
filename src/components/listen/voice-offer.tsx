@@ -24,6 +24,7 @@ export function VoiceOffer() {
   const { settings } = useJournal();
   const states = usePackStates();
   const close = () => void settings.set('voiceOffer', 'done');
+  // This box goes through three states: a voice is on its way, one failed, or nothing was picked yet.
   const coming = offeredPacks.find((id) => ['loading', 'preparing'].includes(states[id].kind));
 
   if (coming) {

@@ -46,6 +46,7 @@ function aboutOf({ goalAt, pinned, place, steps, hidden }: Entry): string {
 function TodoRow({ todo, isFirst, ...on }: TodoActions & { todo: Entry; isFirst: boolean }) {
   const styles = useStyles(makeStyles);
   const held = useShakeThenHold(() => on.onHold(todo));
+  // Empty lines are left out, or a to-do could be mostly air.
   const words = wordsOf(todo).replace(/\n\s*\n/g, '\n');
   const about = aboutOf(todo);
   const { counter } = todo;
@@ -113,6 +114,7 @@ export function TodoList({
 }) {
   const styles = useStyles(makeStyles);
   const [showsAll, setShowsAll] = useState(false);
+  // The first few are in sight and the rest is one tap away.
   const { shown, others } = splitTodos(todos, first);
   const rows = showsAll ? [...shown, ...others] : shown;
   return (
@@ -176,6 +178,7 @@ export function WaitingGames({
   mark: (game: Game) => React.ReactNode;
 }) {
   const styles = useStyles(makeStyles);
+  // Which games are folded out. It isn't saved, so the page starts tidy.
   const [open, setOpen] = useState<readonly string[]>([]);
   return (
     <View>

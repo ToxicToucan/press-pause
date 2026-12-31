@@ -12,6 +12,10 @@ type OnFloor = { floor?: number };
 
 export const floorOf = ({ floor }: OnFloor) => floor ?? 1;
 
+/**
+ * The same thing on another floor. Floor 1 isn't written down, so maps from before there were floors stay
+ * as they are.
+ */
 export const withFloor = <T extends OnFloor>(thing: T, floor: number): T => {
   if (floorOf(thing) === floor) return thing;
   if (floor !== 1) return { ...thing, floor };

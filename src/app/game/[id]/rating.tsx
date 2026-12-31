@@ -41,6 +41,7 @@ type Draft = {
   parts: { name: string; rating: Rating | null }[];
 };
 
+/** The form for how far the player got and what they thought of the game. */
 export default function RatingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { games } = useJournal();
@@ -103,6 +104,7 @@ type Props = {
   onSave: (draft: Draft) => Promise<void>;
 };
 
+/** The form itself. Numbers stay text until they are saved, so "7." can be typed on the way to "7.5". */
 function RatingForm({ title, others, start, onDraft, onCancel, onSave }: Props) {
   const [draft, setDraft] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();

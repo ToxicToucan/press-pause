@@ -81,6 +81,10 @@ export function TourCard({ at }: { at: 'top' | 'bottom' }) {
   );
 }
 
+/**
+ * The card of the tour: what to try now, and the way on. Some steps go on by themselves once the player did
+ * what they say.
+ */
 function Card({ tour, path }: { tour: Tour; path: string }) {
   const { setTour } = use(TourContext);
   const { games } = useJournal();

@@ -20,6 +20,10 @@ const seen = new Set<string>();
 let moving: Slider | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+/**
+ * Lets the next title in sight slide, if none is sliding now. Each does that once, and only one at a time,
+ * or the page would never be still.
+ */
 async function next() {
   if (moving || isMotionReduced()) return;
   for (const slider of [...waiting]) {
@@ -34,6 +38,7 @@ async function next() {
   }
 }
 
+/** Slides one title, and then looks for the next. */
 async function run(slider: Slider) {
   moving = slider;
   seen.add(slider.words);

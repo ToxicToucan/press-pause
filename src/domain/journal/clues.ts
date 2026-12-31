@@ -21,6 +21,10 @@ export const clueKinds = { fact: 'Fact', clue: 'Clue', theory: 'Theory', tried: 
 export type ClueKind = keyof typeof clueKinds;
 export type Clue = { kind: ClueKind; text: string };
 
+/**
+ * Reads the clues of a mystery as the database keeps them. What can't be read is left out, so one bad clue
+ * never keeps the note from opening.
+ */
 export function toClues(saved: string): Clue[] {
   try {
     const list: unknown = JSON.parse(saved);

@@ -13,6 +13,7 @@ export type OwnTab = OwnTabDetails & { id: string };
 /** Longer names don't fit under the icon. */
 export const longestTabName = 12;
 
+/** Checks the name of a tab the player made. */
 export function parseTabName(typed: string): string {
   const name = typed.replace(/\s+/g, ' ').trim();
   if (!name) throw new ValidationError('Give the tab a name.');

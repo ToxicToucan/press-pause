@@ -132,6 +132,8 @@ export function useNotesTab({ gameId, isOpen, closed, scroller, place }: Props) 
   const saved = useBoxOrder('noteBoxes');
   const pad = useNotepad(gameId, isOpen);
   const [full, setFull] = useState<NoteBox | null>(null);
+  // The boxes on this tab can be moved, like those of the whole game page, and the order is kept for all
+  // games.
   const parts = toParts(saved ?? null, boxIds);
   const order = parts.map(({ id }) => id);
   const arrange = (next: Part[]) => settings.set('noteBoxes', fromParts(next));
@@ -150,6 +152,7 @@ export function useNotesTab({ gameId, isOpen, closed, scroller, place }: Props) 
       return true;
     },
   });
+  // Makes one of the boxes, in its place on the page or filling the screen.
   const box = (part: NoteBox, isFull = false) => (
     <Box
       key={part}

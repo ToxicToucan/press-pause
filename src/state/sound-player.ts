@@ -13,6 +13,7 @@ type SoftSounds = {
 /** From modules/soft-sounds. Null where the app was built without it, such as Expo Go. */
 const softSounds = requireOptionalNativeModule<SoftSounds>('SoftSounds');
 
+/** Reads the small sounds before they are needed, since a click that comes late feels broken. */
 export async function loadSounds(files: number[]): Promise<void> {
   if (!softSounds) return;
   const assets = await Promise.all(files.map((file) => Asset.fromModule(file).downloadAsync()));

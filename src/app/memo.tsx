@@ -78,6 +78,7 @@ async function fileMemo(
   };
 }
 
+/** Saves a memo without a game. It waits in Unfiled until the player says where it belongs. */
 async function fileInInbox(journal: Journal, words: Words, draft: string): Promise<Filed> {
   const id = await journal.inbox.add(allWords(words), draft);
   return {
@@ -100,6 +101,10 @@ type Draft = Omit<ReturnType<typeof useDraft<Words>>, 'saved'> & {
   saved: Words | null;
 };
 
+/**
+ * The page itself: which game, what kind, and then talking. A question that has an answer already is
+ * skipped.
+ */
 function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
   const journal = useJournal();
   const offerUndo = useUndo();
@@ -271,6 +276,7 @@ function WhatKind({ kinds, own, disabled, onPick }: KindProps) {
 const tick =
   'M1 0h9v1h-9zM1 1h1v8h-1zM9 1h1v8h-1zM1 9h9v1h-9zM7 2h1v2h-1zM6 4h1v1h-1zM5 5h1v1h-1zM4 6h1v1h-1zM3 5h1v1h-1z';
 
+/** What was answered before, with a button to change it. */
 function Answer({ label, action, onChange }: { label: string; action: string; onChange: () => void }) {
   return (
     <View style={styles.answer}>
@@ -306,6 +312,7 @@ type TalkProps = {
   onClose: () => void;
 };
 
+/** The box that listens and writes down what is said, with the buttons to save it. */
 function Talk({ about, kind, gameId, question, named, words, latest, file, kinds, ...on }: TalkProps) {
   const journal = useJournal();
   const offerUndo = useUndo();
@@ -317,6 +324,7 @@ function Talk({ about, kind, gameId, question, named, words, latest, file, kinds
     on.onWords({ ...latest(), ...part });
   }
 
+  // With `another` the page stays open for the next memo.
   const save = (put: FileMemo, another = false) =>
     void run(async () => {
       await finishTalking();

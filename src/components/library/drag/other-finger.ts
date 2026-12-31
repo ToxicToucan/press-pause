@@ -46,6 +46,7 @@ export class OtherFinger {
 
   constructor(private readonly host: OtherFingerHost) {}
 
+  /** A second finger came down while the first holds a game. */
   start(at: Point, base: Point) {
     this.stop();
     const time = Date.now();
@@ -62,10 +63,15 @@ export class OtherFinger {
     };
   }
 
+  /**
+   * The second finger moved. Its first bit decides what it does: turn the game, slide the shelf or scroll
+   * the page.
+   */
   move(now: Point, base: Point) {
     const { down } = this;
     if (!down) return;
     const angle = degrees(base, now);
+    // How much the angle changed, by the short way around. From 350 to 10 degrees is 20, not 340.
     const more = ((((angle - down.angle + 180) % 360) + 360) % 360) - 180;
     down.angle = angle;
     if (!down.does) {
@@ -74,6 +80,8 @@ export class OtherFinger {
         { x: base.x - down.base.x, y: base.y - down.base.y },
       ];
       const [far, otherFar] = [Math.hypot(by.x, by.y), Math.hypot(other.x, other.y)];
+      // Both fingers go around each other, as on a knob: they move in opposite ways and are close together.
+      // If the first one stays still, the other one is scrolling.
       const isKnob =
         far >= 8 &&
         otherFar >= 5 &&
@@ -108,6 +116,7 @@ export class OtherFinger {
     else this.host.slide(down.at, distance, ms);
   }
 
+  /** The second finger lifted. A tap turns the game one step, and after a fast swipe the page glides on. */
   end() {
     const { down } = this;
     this.down = null;
@@ -125,6 +134,7 @@ export class OtherFinger {
       const distance = speed * glideTick;
       if (does === 'page') this.host.scroll(distance, glideTick);
       else this.host.slide(at, distance, glideTick);
+      // Gets slower by the same share each time, which is how scrolling on a phone feels.
       speed *= Math.exp(-glideTick / glideFades);
     }, glideTick);
   }

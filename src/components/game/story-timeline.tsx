@@ -30,6 +30,7 @@ export function useStory({
   const offer = useUndo();
   const [held, setHeld] = useState<GameEvent | null>(null);
   const order = story.map(({ id }) => id);
+  // Says whether anything changed, so a drop in the same place isn't saved.
   const save = (next: string[]) => {
     if (next.join() === order.join()) return false;
     const put = () => events.order(gameId, next);
@@ -44,6 +45,7 @@ export function useStory({
     };
     drop().catch(() => offer("That didn't delete", drop, 'Try again'));
   };
+  // What a drag does is in the menu as well, for VoiceOver and for a finger that would rather tap.
   const movesOf = ({ id }: GameEvent): MenuItem[] => {
     const index = order.indexOf(id);
     return [

@@ -37,6 +37,7 @@ export default function DeletedScreen() {
   const [asking, setAsking] = useState<string | null>(null);
   const cut = useShowMore(shownAtFirst);
   const [typed, setTyped] = useState('');
+  // Matches the name, the game and the kind, so typing "note" finds all deleted notes.
   const found = (deleted ?? []).filter(({ kind, title, gameTitle }) =>
     fold([toWords(title), gameTitle, trashKinds[kind]].filter(Boolean).join('\n')).includes(
       fold(typed.trim()),
@@ -44,6 +45,7 @@ export default function DeletedScreen() {
   );
   const { shown, moreLabel, showMore } = cut(found);
 
+  // This is for good. The pictures and PDFs that nothing else uses go with it.
   const erase = (work: () => Promise<void>) =>
     run(async () => {
       await eraseWithFiles(journal, work);
@@ -147,6 +149,7 @@ export default function DeletedScreen() {
 
 type ConfirmProps = { question: string; disabled: boolean; onYes: () => void; onNo: () => void };
 
+/** Asks once more before something is gone for good. */
 function Confirm({ question, disabled, onYes, onNo }: ConfirmProps) {
   return (
     <View style={styles.confirm} accessibilityLiveRegion="polite">

@@ -46,6 +46,7 @@ type PictureUse = keyof typeof pictureUses;
 const isMap = (shared: SharedIn, draft: Draft): boolean =>
   shared.kind === 'pictures' && shared.pictures.length === 1 && draft.picture === 'map';
 
+/** What the form starts with, from what the other app sent along. */
 const firstDraft = (shared: SharedIn): Draft =>
   shared.kind === 'link'
     ? { words: shared.name, kind: kindOfLink(shared.url) }
@@ -61,6 +62,7 @@ const readPicture = (address: string, longest?: number, name?: string) =>
 
 type SharedPictures = Extract<SharedIn, { kind: 'pictures' }>;
 
+/** Saves pictures as photos of a game. */
 async function savePictures(
   journal: Journal,
   game: Game,
@@ -88,6 +90,7 @@ async function savePictures(
   };
 }
 
+/** Saves a picture as a map of a game. */
 async function saveMap(
   journal: Journal,
   game: Game,
@@ -103,6 +106,7 @@ async function saveMap(
   };
 }
 
+/** Saves a link or a PDF. The same one is never saved twice for a game. */
 async function saveLink(journal: Journal, game: Game, url: string, { words, kind }: Draft): Promise<Filed> {
   const details = parseLink({
     kind,
@@ -122,6 +126,7 @@ async function saveLink(journal: Journal, game: Game, url: string, { words, kind
   };
 }
 
+/** Saves text as a note, or in Unfiled when there is no game for it. */
 async function saveNote(journal: Journal, game: Game | null, text: string): Promise<Filed> {
   if (!game) {
     const id = await journal.inbox.add(text);
@@ -144,6 +149,10 @@ async function saveNote(journal: Journal, game: Game | null, text: string): Prom
   };
 }
 
+/**
+ * Picks the right one of the functions above. All of them answer with what to say, how to undo it, and
+ * where to see it.
+ */
 function save(journal: Journal, shared: SharedIn, game: Game | null, draft: Draft): Promise<Filed> {
   if (shared.kind === 'pictures') {
     return isMap(shared, draft)
@@ -224,6 +233,7 @@ type SortProps = {
   onSaved: () => void;
 };
 
+/** Asks which game it belongs to, and then for the details. */
 function Sort({ shared, more, onCancel, onSaved }: SortProps) {
   const { game: added } = useLocalSearchParams<{ game?: string }>();
   const choices = useGameChoices();
@@ -277,6 +287,7 @@ function Sort({ shared, more, onCancel, onSaved }: SortProps) {
 
 const mostShown = 4;
 
+/** A look at what came in. */
 function Preview({ shared }: { shared: SharedIn }) {
   const styles = useStyles(makeStyles);
   if (shared.kind !== 'pictures') {
@@ -327,6 +338,7 @@ const kinds = { pictures: 'Photo', link: 'Link', pdf: 'PDF', text: 'Note' } as c
 /** What a PDF can be. A link has more. */
 const pdfKinds = { manual: linkKinds.manual, guide: linkKinds.guide };
 
+/** The last step: a few words about it, what kind of thing it is, and Save. */
 function Details({ shared, game, start, onDraft, onChangeGame, onSaved }: DetailsProps) {
   const styles = useStyles(makeStyles);
   const journal = useJournal();

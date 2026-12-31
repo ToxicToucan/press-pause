@@ -106,6 +106,7 @@ export default function YearsScreen() {
   );
 }
 
+/** Lines of a label and its number. */
 function Facts({ facts }: { facts: [label: string, value: string][] }) {
   return (
     <View style={styles.facts}>
@@ -166,6 +167,7 @@ function useTime(year: number | null) {
 
 type YearProps = { top: React.ReactNode; year: number; years: PlayedYears; isList: boolean };
 
+/** The games of one year, by month or as a list, with the time played. */
 function OneYear({ top, year, years, isList }: YearProps) {
   const menu = useGameMenu({ year });
   const time = useTime(year);
@@ -184,6 +186,7 @@ function OneYear({ top, year, years, isList }: YearProps) {
     time: 'Time played',
     most: 'Most played',
   };
+  // Each box under the name it has in `names`, because the player can move and shut them.
   const boxes: Record<string, React.ReactNode> = {
     list: (
       <Panel label={`Games in ${year}`} note={String(list.length)} fills={false}>
@@ -267,6 +270,7 @@ function OneYear({ top, year, years, isList }: YearProps) {
   );
 }
 
+/** All years together. Tapping one opens it. */
 function AllTime({
   top,
   years,

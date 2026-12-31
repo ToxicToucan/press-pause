@@ -196,6 +196,7 @@ async function writeGame(
     kept,
   }: { home: string; nameFor: Namer; collections: string[]; played: PlayedData; kept?: KeptFolder },
 ): Promise<Pick<ObsidianExport, 'notes' | 'pictures'>> {
+  // **Step 1: read everything about this game.**
   const { id } = game;
   const all = {
     entries: await journal.entries.list(id),
@@ -223,6 +224,8 @@ async function writeGame(
     ],
   );
 
+  // **Step 2: leave out what is hidden.** These files leave the app, so nothing hidden may be in them, not
+  // even in the name of a link.
   const hidesText = new Set(all.entries.filter(({ hidden }) => hidden.includes('text')).map((e) => e.id));
   const hidesSteps = new Set(all.entries.filter(({ hidden }) => hidden.includes('steps')).map((e) => e.id));
   const entries = all.entries.filter(
@@ -239,6 +242,9 @@ async function writeGame(
   const called = (entry: Entry) =>
     entry.discoveryType === 'code' ? oneLine(entry.text) : titleOf(entry.text);
 
+  // **Step 3: decide on the name of every file,** before writing any, because the notes link to each other.
+  // `kept` is there for the switch that works both ways. Then a file the player moved or renamed in
+  // Obsidian stays where it is.
   const stays = kept?.find(`game/${id}`, game.title);
   const lastFolder = folderOfPath(kept?.last(`game/${id}`) ?? '');
   const folder = stays
@@ -281,6 +287,7 @@ async function writeGame(
     ),
     ...maps.map((map) => [map.id, pathFor(`map/${map.id}`, map.name, `${folder}Maps/`)] as const),
   ]);
+  // What each thing is called, and below how to link to it.
   const nameOf = new Map<string, string>([
     ...people.map((person) => [person.id, person.name] as const),
     ...places.map((place) => [place.id, place.name] as const),
@@ -321,6 +328,7 @@ async function writeGame(
   };
   const linksTo = (ids: string[]) => ids.map((target) => linkTo(target)).filter(isText);
 
+  // Pictures get their place when the first note shows them, so one that no note shows isn't written.
   const pictures = new Map<string, string>();
   const show = (pictureId: string | null, what: string, width?: number): string | null => {
     if (!pictureId) return null;
@@ -402,6 +410,7 @@ async function writeGame(
       .join('\n');
   };
 
+  // **Step 4: write the notes,** one kind after the other.
   const gameLink = wikiLink(`${top}/${gamePath}`, game.title);
   const notes: ObsidianExport['notes'] = [];
   const write = (
@@ -423,6 +432,7 @@ async function writeGame(
   const fullName = (own: string, text: string) =>
     kept && titleOfPath(pathOf.get(own)!) !== text ? text : null;
 
+  // A page for each character and group.
   for (const person of people) {
     const owner = about({ personId: person.id });
     const members = people.filter(({ groupIds }) => groupIds.includes(person.id));
@@ -479,6 +489,7 @@ async function writeGame(
     );
   }
 
+  // A page for each place.
   for (const place of places) {
     write(
       pathOf.get(place.id)!,
@@ -507,6 +518,7 @@ async function writeGame(
     );
   }
 
+  // A page for each note. To-dos have none, and are listed on the game's page.
   for (const entry of noted) {
     const needs = [entry.needs && words(oneLine(entry.needs)), ...linksTo(entry.discoveryIds)].filter(isText);
     write(
@@ -540,6 +552,7 @@ async function writeGame(
     );
   }
 
+  // A page for each map, with what is on it in words.
   for (const map of maps) {
     const percent = (part: number) => `${Math.round(part * 100)}%`;
     write(
@@ -576,6 +589,7 @@ async function writeGame(
     );
   }
 
+  // One page with every session, the newest first.
   if (sessions.length > 0) {
     write(
       journalPath,
@@ -603,6 +617,8 @@ async function writeGame(
     );
   }
 
+  // A page for each script. With the switch on, each part of it has a page as well, because those are
+  // written in on both sides.
   for (const [index, { script, notes: forScript }] of scripts.entries()) {
     const listed = (partId: string | null) =>
       notesOf(forScript, partId)
@@ -617,6 +633,7 @@ async function writeGame(
       { type: 'script', name: scripts.length > 1 ? script.name : null, game: gameLink },
       ...script.parts.map((part) => {
         const toUse = listed(part.id);
+        // The free notes of the game are a page of their own for the same reason.
         if (kept) {
           const path = pathFor(`script/${part.id}`, part.title, `${folder}Script/`);
           write(
@@ -648,6 +665,7 @@ async function writeGame(
     );
   }
 
+  // Last the page of the game itself, which leads to all the others.
   const sorted = sortEntries(entries.filter(({ kind }) => kind === 'todo'));
   const going = goingOf(sessions, goings, entries);
   const goingTo = going && !going.todo?.doneAt && (going.text ? words(going.text) : linkTo(going.todoId));

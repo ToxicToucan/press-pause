@@ -103,6 +103,10 @@ function Preview({
   );
 }
 
+/**
+ * Writes the games to an Excel file, and reads one back. A file is first shown as a plan of what would
+ * change, and nothing is saved before the player agrees.
+ */
 export default function SpreadsheetScreen() {
   const journal = useJournal();
   const { spreadsheet } = journal;
@@ -116,6 +120,7 @@ export default function SpreadsheetScreen() {
   const [cameIn, setCameIn] = useState(false);
   const busy = useRef(false);
 
+  // All work of this page goes through here, one thing at a time.
   async function run(where: typeof place, action: () => Promise<Message | null>, failure: string) {
     if (busy.current) return;
     busy.current = true;
@@ -132,6 +137,7 @@ export default function SpreadsheetScreen() {
     }
   }
 
+  // Every new game is ticked at first.
   function show(next: ImportPlan) {
     setPicked(new Set(next.added));
     setPlan(next);

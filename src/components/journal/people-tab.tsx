@@ -32,6 +32,7 @@ export function PeopleTab({ gameId: id }: { gameId: string }) {
   const [filter, setFilter] = useState<Filter>('all');
   if (!people || !places || !entries || !board) return null;
 
+  // With only a few people a search field is in the way.
   const searches = people.length > fewPeople;
   const shown = searchPeople(people, searches ? typed : '').filter(
     ({ kind }) => !searches || filter === 'all' || kind === filter,

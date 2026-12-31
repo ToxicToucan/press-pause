@@ -9,6 +9,7 @@ import { useJournal } from '@/state/journal-context';
 import { useDescription, useGame } from '@/state/records';
 import { keepFound } from '@/state/lookup';
 
+/** The form of a game that exists. Adding a new one uses the same form. */
 export default function EditGameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const journal = useJournal();

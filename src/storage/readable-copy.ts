@@ -35,6 +35,9 @@ const under = (text: string): string[] =>
     const said = wordsBetween(text, [one], one.words, one.to);
     return [one.kind === 'heading' ? `  **${said}**` : `  ${said}`];
   });
+/**
+ * The day of a moment where the player is, such as 2026-12-31. `toISOString` would give the day in London.
+ */
 const day = (instant: string) => {
   const date = new Date(instant);
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
@@ -81,6 +84,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     journal.scripts.findAll(id),
     journal.goings.list(id),
   ]);
+  // Everything hidden is taken out first, and what follows only uses these lists.
   const placeOf = (placeId: string | null) => visiblePlacePath(placeId, places);
   const visible = withoutHiddenText(entries);
   const known = people.filter(({ hidden }) => !hidden.includes('name'));
@@ -91,10 +95,12 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     (!placeId || placeOf(placeId) !== null) &&
     (!entryId || visible.some((entry) => entry.id === entryId));
 
+  // The text is put together from the top down. `add` leaves a heading out when there is nothing under it.
   const parts: string[] = [`# ${line(game.title)}`];
   const add = (heading: string, lines: string[]) => {
     if (lines.length > 0) parts.push(`## ${heading}\n\n${lines.join('\n')}`);
   };
+  // One line that says how it stands with the game.
   const facts = [
     stateOf(game),
     game.platform,
@@ -153,6 +159,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
         .map((step) => `  - [${step.doneAt ? 'x' : ' '}] ${words(step.text)}`),
     ].join('\n');
   };
+  // What is still open comes first, because that is what someone who reads this wants to know.
   const open = sortEntries(visible);
   const going = goingOf(sessions, goings, visible);
   if (going && !going.todo?.doneAt) add('Where I was going', [`- ${line(wordsOfGoing(going))}`]);
@@ -225,6 +232,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
       return `- **${line(person.name)}**${about.length > 0 ? `: ${about.map(words).join('. ')}` : ''}`;
     }),
   );
+  // A connection only shows when both of its people do.
   const nameOf = (personId: string) => known.find((person) => person.id === personId)?.name;
   add(
     'Connections',

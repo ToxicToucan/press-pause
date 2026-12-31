@@ -506,6 +506,10 @@ export class GameDragger {
     this.bin.follow(this.finger, this.binning(held));
     this.look();
   };
+  /**
+   * From now on the game follows the finger. A clock runs along, because the page also has to scroll while
+   * the finger is still at its edge.
+   */
   private beginMoving() {
     if (this.state.isMoving) return;
     clearTimeout(this.stay);
@@ -552,6 +556,7 @@ export class GameDragger {
     this.shelves.get(shelf)?.(distance);
   }
   toBin = (game: Game, from: ShelfId) => this.host?.toBin(game, from) ?? null;
+  /** What the trash bin offers for what is held. */
   private binning({ game, from, all }: Held) {
     const many = all.length > 1 && this.host?.manyToBin;
     return (
@@ -629,6 +634,8 @@ export class GameDragger {
   /** Decides where a dropped game goes and tells the page, which saves it. */
   private letGo(held: Held, over: State['over']) {
     const { all, game, from } = held;
+    // There are four ways to end, checked in this order: on the button that turns a box over, on the name
+    // of another bookcase, back where it came from, and on a shelf.
     const { named, spot } = this.state;
     if (spot === 'flip') {
       const at = held.rect && this.middle(held.rect);
@@ -656,6 +663,7 @@ export class GameDragger {
       this.fly(from, null, false);
       return this.rested?.();
     }
+    // On a shelf. One game keeps the way it was turned, and several are put there together.
     const drop = { to: over.shelf, spot: over.spot, apart };
     // A copy of the one on the stand is on its own shelf, so the shelves may stay as they are.
     const isThere =
@@ -911,6 +919,7 @@ export class GameDragger {
     this.look();
   }
 
+  /** Where the games of a shelf are on the screen right now, for the list view. */
   private framesOf(shelf: ShelfId): Frame[] {
     return [...this.cards.values()].flatMap((card) => {
       const rect = card.shelf === shelf && rectOf(card.view);
@@ -1028,6 +1037,7 @@ export class GameDragger {
     const at = this.middle(rect);
     const { over } = this.state;
     const ids = all.map(({ game }) => game.id);
+    // Closes the gap a game leaves behind, on every shelf it didn't stay on.
     const closeUp = (shelf: ShelfId | null) => {
       const room: State['room'] = {};
       for (const from of new Set(all.map((one) => one.from)))
@@ -1036,6 +1046,7 @@ export class GameDragger {
             room[`${from}/${id}`] = shift;
       return room;
     };
+    // First the names of the bookcases, above the shelves.
     const name = this.nameAt(this.finger);
     if (name !== null && name === this.state.named?.id) return;
     const named =
@@ -1056,6 +1067,7 @@ export class GameDragger {
       });
     }
     if (this.state.named) this.set({ ...this.state, named: null });
+    // Then the round spots beside the console, such as Play.
     const { on, isNear } = this.spotUnder(held, rect);
     if (on) {
       if (this.state.spot === on) return;
@@ -1070,11 +1082,13 @@ export class GameDragger {
     }
     if (this.state.spot) this.set({ ...this.state, spot: null, over: null });
     if (isNear !== this.state.isNearSpots) this.set({ ...this.state, isNearSpots: isNear });
+    // Then the shelves. The one it is on wins near the border, or it would flicker between the two.
     const isStillOn = over && [-sticky, sticky].some((by) => this.shelfAt(at.y + by) === over.shelf);
     const shelf = isStillOn ? over.shelf : this.shelfAt(at.y);
     if (!shelf || (shelf === 'stand' && all.length > 1)) return;
     if (over && over.shelf !== shelf && !all.some(({ from }) => from === shelf)) buzz('tick');
     const now = Date.now();
+    // In a fast move gaps don't open at every game it passes. They would only make everything jump.
     if (!isLast && over?.shelf === shelf && Math.abs(this.speed.x) > fast && now - this.gapAt < gapMs) return;
     const poses = all.map(({ game, from }, at) =>
       at === 0 && all.length === 1 && box
@@ -1087,6 +1101,7 @@ export class GameDragger {
         poses,
         { ...at, x },
       );
+    // Nothing is drawn again while the gap would stay where it is.
     const isSame = (plan: Plan | undefined) => {
       const [was, next] = [over?.plan?.seats[0], plan?.seats[0]];
       return (

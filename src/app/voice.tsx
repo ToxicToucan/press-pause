@@ -45,6 +45,7 @@ const voiceSettings = isDesktop
     ? "the phone's Settings, under Text-to-speech output"
     : "the iPhone's Settings, under Accessibility, Read & Speak, Voices";
 
+/** Picks the voice that reads aloud, and how fast. */
 export default function VoiceScreen() {
   const choice = useVoiceChoice();
   // iOS can take long to list them, and the page doesn't wait for that.
@@ -61,8 +62,10 @@ export default function VoiceScreen() {
   const downloaded = downloadedVoice(choice.voiceId);
   const isDownloaded = downloaded !== null && ready.includes(downloaded.packId);
   const accents = accentsOf(voices);
+  // The accent in view: the one that was tapped, that of the voice in use, or else the first.
   const language = picked ?? current?.language ?? accents[0]?.id ?? usualLanguage;
 
+  // Each choice is heard at once, so nobody has to go back to Listen to try it.
   const change = (next: Partial<VoiceChoice>, save: () => Promise<void>) => {
     setFailed(false);
     stopSample();
@@ -130,6 +133,7 @@ export default function VoiceScreen() {
   );
 }
 
+/** Names that the voice says wrong, each with how to say it instead. */
 function Pronunciations({ choice }: { choice: VoiceChoice }) {
   const { settings } = useJournal();
   const offerUndo = useUndo();

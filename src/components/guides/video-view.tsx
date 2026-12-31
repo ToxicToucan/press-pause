@@ -14,6 +14,10 @@ import { cantPlay, startAt, videoPage } from './video-page';
 /** YouTube only plays for a page that says whose it is, and asks apps to use their own ID for that. */
 const origin = `https://${appInfo.appId.toLowerCase()}`;
 
+/**
+ * A YouTube video, in YouTube's own player. It tells how far the player got, so it goes on from there next
+ * time.
+ */
 export function VideoView({ link, onPlace, onOutside }: GuideViewProps) {
   const [start] = useState(() =>
     link.place?.in === 'video' ? startAt(link.place.seconds, link.place.of) : (link.start ?? 0),

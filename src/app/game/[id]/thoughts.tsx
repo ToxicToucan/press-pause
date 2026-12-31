@@ -47,6 +47,7 @@ export default function ThoughtsScreen() {
       </FormScreen>
     );
   }
+  // What these thoughts most likely are: after the end, somewhere in the middle, or the first ones.
   const guess: ThoughtKind =
     game.playState === 'beaten' || game.finishedOn ? 'later' : thoughts.length > 0 ? 'midway' : 'first';
   const start = saved ?? { kind: guess, text: '', day: today() };
@@ -90,6 +91,7 @@ type Props = {
   onRemove: (old: GameThought) => Promise<void>;
 };
 
+/** The form itself. */
 function ThoughtForm({ title, saved, start, onDraft, onCancel, onSave, onRemove }: Props) {
   const [draft, setDraft] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();

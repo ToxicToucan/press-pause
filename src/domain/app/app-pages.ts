@@ -79,6 +79,10 @@ const appPages = [
 /** Too short a word is in almost all of them. */
 const leastLetters = 3;
 
+/**
+ * The pages of the app that fit what was typed. Each typed word has to begin a word of the page, in any
+ * order, so "lock fa" finds Face ID lock.
+ */
 export function findPages(typed: string) {
   const words = fold(typed).split(/\s+/).filter(Boolean);
   if (words.join('').length < leastLetters) return [];

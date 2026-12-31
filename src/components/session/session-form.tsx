@@ -37,6 +37,7 @@ export type SessionDraft = Omit<SessionDetails, 'minutes'> & {
   fromTimer?: boolean;
 };
 
+/** A saved session as the form needs it. */
 export function toDraft(session: Session): SessionDraft {
   const { id, minutes, goalIds: _, ...details } = session;
   return {
@@ -80,6 +81,7 @@ function dayBefore(count: number): Date {
   return day;
 }
 
+/** What the player did and where they go next, at the end of a session or later on. */
 export function SessionForm({
   gameId,
   gameTitle,
@@ -120,8 +122,10 @@ export function SessionForm({
     });
 
   const hasTime = Number(draft.hours) > 0 || Number(draft.minutes) > 0;
+  // Only the time is enough to save, when the session was there already.
   const isTimeOnly = isBlankSession(draft) && hasTime && Boolean(session);
 
+  // Makes one of the text fields. They only differ in their words.
   const text = (name: SessionText, label: string, placeholder: string, lines?: number) => (
     <Field
       label={label}
@@ -166,6 +170,8 @@ export function SessionForm({
     );
   }
 
+  // The questions that aren't asked at first. Each has the name of its button, and the field that opens in
+  // its place.
   const extras: Record<ExtraQuestion, { add: string; field: ReactNode }> = {
     place: {
       add: 'Place',

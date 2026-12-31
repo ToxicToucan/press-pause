@@ -69,6 +69,10 @@ export const emptyDrawing = (size: Size): Drawing => ({ ...gridOf(size), shapes:
 
 const isCount = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 0;
 
+/**
+ * Is this really a shape, with all it needs? Drawings come from the database and from backups, and one
+ * broken shape must not keep a map from opening.
+ */
 function isShape(shape: Shape): boolean {
   if (shape?.floor !== undefined && !Number.isInteger(shape.floor)) return false;
   if (shape?.kind === 'pen') return Array.isArray(shape.points) && shape.points.every(Number.isFinite);

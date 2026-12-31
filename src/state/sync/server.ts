@@ -17,6 +17,10 @@ type Letter = { schema: number } & SyncRecord;
 
 export type SyncServer = ReturnType<typeof createServer>;
 
+/**
+ * Talks to the sync server. It turns records into locked boxes and back, and every way in which that can go
+ * wrong into a `SyncTrouble`, which has words for the player.
+ */
 export function createServer(url: string, seal: Seal, ask: typeof fetch = (...args) => fetch(...args)) {
   /** What it answered, or null when what was asked for isn't there. */
   async function send(
@@ -74,6 +78,7 @@ export function createServer(url: string, seal: Seal, ask: typeof fetch = (...ar
     },
 
     async save(changes) {
+      // As many as fit in one go. What is left goes with the next one.
       const boxes: { name: string; base: number; box: string }[] = [];
       let room = 0;
       for (const { table, key, body, base } of changes.slice(0, recordsAtOnce)) {
@@ -90,6 +95,8 @@ export function createServer(url: string, seal: Seal, ask: typeof fetch = (...ar
       });
       const answer = JSON.parse(text!) as { saved: [name: string, seq: number][]; before: number };
       const seqOf = new Map(answer.saved);
+      // A record that isn't in the answer was changed by another device meanwhile. It is looked at again in
+      // the next round.
       const saved = changes.slice(0, boxes.length).flatMap(({ table, key, body }, at) => {
         const seq = seqOf.get(boxes[at].name);
         return seq === undefined ? [] : [{ table, key, body, seq }];

@@ -27,6 +27,10 @@ const groups: [number, string][] = [
   [100, 'hundred'],
 ];
 
+/**
+ * A whole number in English words, such as "one hundred twenty". It takes off the largest group that fits
+ * and calls itself for what is left.
+ */
 export function numberWords(value: number): string {
   if (value < 20) return ones[value];
   for (const [size, name] of groups) {
@@ -130,6 +134,10 @@ const otherLetters: Record<string, string> = {
   þ: 'th',
   ı: 'i',
 };
+/**
+ * Letters without their accents, because the voice only learned a to z. `NFKD` splits "é" into "e" and an
+ * accent, and the accent is then taken out. Letters such as "ß" don't split, so they have a list.
+ */
 const plainLetters = (text: string) =>
   text
     .normalize('NFKD')

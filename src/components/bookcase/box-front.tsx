@@ -34,6 +34,7 @@ const lines: Record<Pattern, (wide: number, high: number) => string> = {
   eye: (w, h) => ring(w / 2, h - w * 0.45, w * 0.22) + ring(w / 2, h - w * 0.45, w * 0.08),
   grid: (w, h) => every(5, w, (at) => `M${at} 0v${h}`) + every(5, h, (at) => `M0 ${at}h${w}`),
 };
+/** The pattern of lines behind a word on the front of a box. */
 function Lines({
   pattern,
   wide,
@@ -77,6 +78,8 @@ export function DressedFront({ looks, size, front }: { looks: BoxLooks; size: Bo
   const zoom = useBoxZoom();
   const letters = useLetters();
   const strip = stripHeight * zoom;
+  // What the player reads on it, and how large each part is. A box of this console is so many millimeters
+  // wide, and `millimeter` is how large one is here, so every part keeps its real proportions.
   const words = [letters(stripHeight), { color: front.top[1] }];
   const { top, side, panel, edge, behind } = front;
   const millimeter = size.width / boxKinds[looks.kind].size[0];
@@ -87,11 +90,13 @@ export function DressedFront({ looks, size, front }: { looks: BoxLooks; size: Bo
   const sideWide = side ? Math.round(side.wide * millimeter) : 0;
   const column = inWide - sideWide;
   const artHigh = inHigh - strip;
+  // Next to a panel the picture keeps its shape. Without one it fills the column.
   const artWide = panel ? Math.round(artHigh * pictureShape) : column;
   const [system, year] = facts;
   // Where its name isn't on the front already, it takes the place of the year.
   const isNamed = Boolean(side ?? panel);
   const hasYear = isNamed && year && ((system ?? '').length + year.length) * 8 * zoom + 14 * zoom <= column;
+  // The strip along the side, with the name of the console written upward.
   const band = side && (
     <View style={{ width: sideWide, height: inHigh, backgroundColor: side.inks[0], overflow: 'hidden' }}>
       {side.pattern && <Lines pattern={side.pattern} wide={sideWide} high={inHigh} color={side.inks[2]} />}

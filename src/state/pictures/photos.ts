@@ -56,6 +56,11 @@ const toLoaded = ({ data, width, height }: Photo): Loaded => ({
 /** Smaller copies are made one at a time, so a long shelf of new photos stays smooth. */
 let making: Promise<unknown> = Promise.resolve();
 
+/**
+ * A small version of a photo, for lists and covers. It is made the first time it is needed and kept from
+ * then on. They are made one after another, because several large photos at once can fill the memory of a
+ * phone.
+ */
 async function loadSmall({ photos }: Journal, id: string): Promise<Loaded | null> {
   const found = await photos.findSmall(id);
   if (!found) return null;
@@ -133,6 +138,7 @@ export function usePhoto(code: string | null, size: PhotoSize = 'full'): ShownPh
   return photo && { ...photo, crop: cropOf(code), fitting: fittingOf(code) };
 }
 
+/** Lets the player pick or take a picture. Null when they changed their mind. */
 async function pickFile(from: 'library' | 'camera') {
   if (from === 'camera' && !(await requestCameraPermissionsAsync()).granted) {
     throw new ValidationError('The camera is off for this app. You can turn it on in the Settings app.');
@@ -177,6 +183,7 @@ export function dropRead(address: string) {
   }
 }
 
+/** The picture that was copied on the phone. */
 async function copiedPicture() {
   const copied = await getImageAsync({ format: 'jpeg', jpegQuality: 0.95 });
   if (!copied) {
@@ -225,6 +232,7 @@ async function shrink({ uri, width, height }: Size & { uri: string }, longest = 
   return toPhoto(image);
 }
 
+/** A picture as the journal keeps it. */
 async function toPhoto(image: ImageRef): Promise<Photo> {
   // Saving it again also leaves out where and when it was taken.
   const { base64 } = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });

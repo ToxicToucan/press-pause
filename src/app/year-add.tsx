@@ -36,6 +36,7 @@ export default function YearAddScreen() {
     .filter(({ title }) => fold(title).includes(fold(name)))
     .sort((a, b) => inTitleOrder(a.title, b.title));
   const rows = cut(found);
+  // A name that isn't in the library can be added right here.
   const isNew = name !== '' && !found.some(({ title }) => fold(title) === fold(name));
   const inYear = new Map(played.years.get(year)?.map((each) => [each.game.id, each]));
   const pick = (id: string) =>

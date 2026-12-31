@@ -20,6 +20,7 @@ export type Wood = {
 };
 
 const parts = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
+/** A color on the way from one to another: 0 is the first, 1 is the second. */
 const mix = (from: string, to: string, much: number) => {
   const [a, b] = [parts(from), parts(to)];
   return `#${a

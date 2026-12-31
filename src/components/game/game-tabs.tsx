@@ -137,6 +137,7 @@ function useTabMoves(
   const scrolled = useRef(0);
   const { id: gameId } = game;
   const visible = shown.map((tab) => tab.id);
+  // Every change of the tabs goes the same way: do it, then offer undo, or another try.
   const attempt = (save: () => Promise<unknown>, done: string, undo: () => Promise<unknown>) => {
     save().then(
       () => offer(done, undo),
@@ -154,6 +155,8 @@ function useTabMoves(
     );
     return true;
   };
+  // Holding a tab makes them wobble, as the apps on a Home Screen do. The dragging itself is shared with
+  // the boxes of a page.
   const arranger = useArranging({
     ...scroll,
     place: () => scrolled.current,
@@ -192,6 +195,7 @@ function useTabMoves(
       () => games.setTabs(gameId, game.tabs),
     );
   };
+  // On a wide screen the tabs are under each other, so the words have to fit.
   const words = across ? { up: 'Move left', down: 'Move right' } : { up: 'Move up', down: 'Move down' };
   return {
     arranger,
@@ -378,6 +382,7 @@ function Tab({
   const { isOn } = arranger;
   const held = useShakeThenHold(() => arranger.start(id, true));
   const actions = actionsFor(tab);
+  // Everything a hold can do is also an action here, for someone who can't see the tabs move.
   const box = (
     <TabBox
       {...props}
@@ -429,6 +434,7 @@ function Tab({
 /** The way out while the tabs can be moved. */
 const done = { icon: 'done', label: 'Done', accessibilityLabel: 'Done moving tabs' } as const;
 
+/** The last tab, which opens the page to choose tabs. */
 const ManageTab = ({ gameId, fixed }: { gameId: string; fixed?: boolean }) => (
   <ActionBox
     icon="manage"

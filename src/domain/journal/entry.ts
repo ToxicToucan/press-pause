@@ -89,6 +89,10 @@ const maxDetailsLength = 20_000;
 const maxPlaceLength = 500;
 const maxClueLength = 2_000;
 
+/**
+ * Text without spaces around it, refused when it is too long. The message names the field, so the player
+ * knows which one to shorten.
+ */
 function limited(input: string | null | undefined, name: string, limit: number): string {
   const text = input?.trim() ?? '';
   if (Array.from(text).length > limit) {

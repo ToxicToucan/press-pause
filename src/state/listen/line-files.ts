@@ -6,6 +6,10 @@ export type LineFile = { uri: string; drop: () => void };
 
 let made = 0;
 
+/**
+ * Writes a spoken line to a file, because the player of the phone only plays files. `drop` removes it
+ * again.
+ */
 export async function writeLine(wav: Uint8Array): Promise<LineFile> {
   const file = new File(Paths.cache, `line-${++made}.wav`);
   if (file.exists) file.delete();

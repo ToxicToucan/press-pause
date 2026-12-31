@@ -197,6 +197,7 @@ type PartsProps = {
   choices: NonNullable<ReturnType<typeof useScriptChoices>>;
 };
 
+/** The parts of a script in their order, with how long each takes to say. */
 function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps) {
   const { parts } = script;
   const { order, move, remove, problem } = usePartMoves(script);
@@ -210,6 +211,7 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
   const seconds = secondsOf(script, speed);
   const { isPoints } = scriptKinds[script.kind];
   const size = sizeOfAll(script, speed);
+  // A script of single points isn't read aloud, so it has no length to reach.
   const goal = !isPoints && length ? length * 60 : null;
   const isEmpty = parts.every(({ text }) => !text.trim());
   const actionsOf = (part: ScriptPart): MenuItem[] => {
@@ -273,6 +275,7 @@ type RowProps = {
   onMore: () => void;
 };
 
+/** One part of the script: its title and how it begins. */
 function PartRow({ part, notes, size, isHeld, actions, onOpen, onHold, onMore }: RowProps) {
   const styles = useStyles(makeStyles);
   const { title, text } = part;

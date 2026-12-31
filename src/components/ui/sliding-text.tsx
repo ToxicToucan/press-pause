@@ -56,6 +56,10 @@ export const SlidingTextOverPages = (props: Props) => <Sliding {...props} isFocu
  */
 export const SlidingText = (props: Props) => <Sliding {...props} isFocused={useIsFocused()} />;
 
+/**
+ * Words that slide by once when they don't fit. The text is drawn twice: cut off to be seen at rest, and
+ * whole to be measured and moved.
+ */
 function Sliding({
   isFocused,
   children: words,
@@ -87,6 +91,7 @@ function Sliding({
         timers.push(setTimeout(resolve, ms));
       });
     let isGone = false;
+    // It doesn't slide on its own. It waits in a queue for its turn, so only one title moves at a time.
     const mine: Slider = {
       words,
       isInSight: () =>

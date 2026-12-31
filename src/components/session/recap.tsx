@@ -66,6 +66,7 @@ type Props = {
 export function RecapLines({ gameId, sections, going, when }: Props) {
   const entries = useEntries(gameId) ?? [];
   const { failed, toggle } = useEntryActions(entries);
+  // Two halves come first: what happened, and where to go next. The rest follows under its own headings.
   const did = sections.filter(({ id }) => didSections.includes(id));
   const next = sections.find(({ id }) => id === 'next');
   const rest = sections.filter((section) => !did.includes(section) && section !== next);
@@ -151,6 +152,7 @@ type SectionProps = {
   isPlain?: boolean;
 };
 
+/** A heading with its lines, such as "Notes". */
 function Section({ gameId, section, isPlain }: SectionProps) {
   const styles = useStyles(makeStyles);
   return (
@@ -171,6 +173,7 @@ function Section({ gameId, section, isPlain }: SectionProps) {
   );
 }
 
+/** One line of the recap. A tap opens what it is about. */
 function Line({ gameId, line }: { gameId: string; line: RecapLine }) {
   const styles = useStyles(makeStyles);
   const day = line.source.kind === 'entry' ? describeDay(line.at) : null;

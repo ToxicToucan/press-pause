@@ -199,6 +199,8 @@ type Props = {
  */
 export function MapLayers({ box, layout, isSheet, drawing, ghost, off = noLayers, fog, grid }: Props) {
   const { colors } = useTheme();
+  // The order is what matters here. What comes later lies on top: the paper, the drawing, the fog, and the
+  // grid last.
   const { turn = 0 } = layout;
   const drawn = drawing && (
     <G transform={toScreen(drawing, layout)}>

@@ -128,6 +128,7 @@ type Props = {
   onRemove: (old: GameEvent) => Promise<void>;
 };
 
+/** The form itself. An event has a real day, or a place in the story. */
 function EventForm({ heading, saved, start, story, onDraft, onCancel, onSave, onRemove }: Props) {
   const [draft, setDraft] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();
@@ -137,6 +138,8 @@ function EventForm({ heading, saved, start, story, onDraft, onCancel, onSave, on
     clearProblem();
     onDraft(next);
   }
+  // Where in the story it goes. What was picked by hand wins. Next comes where it stands already, then what
+  // its date says, and at last the end.
   const others = story.filter(({ id }) => id !== saved?.id);
   /** Where it is now, for one that was in the story already and keeps its date. */
   const now = saved ? story.findIndex(({ id }) => id === saved.id) : -1;

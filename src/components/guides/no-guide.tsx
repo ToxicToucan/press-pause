@@ -15,6 +15,7 @@ type Props = {
   onOutside?: () => void;
 };
 
+/** What stands where a guide should be when it can't be shown, with another way to open it. */
 export const NoGuide = ({ words, label = 'Open in browser', onOutside }: Props) => (
   <View style={styles.middle}>
     <AppText style={styles.words}>{words}</AppText>

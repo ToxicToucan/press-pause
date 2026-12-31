@@ -27,6 +27,7 @@ export function PeopleField({ gameId, personIds, onChange }: Props) {
   const [typed, setTyped] = useState('');
   const { saving, problem, run } = useSave();
 
+  // Who is picked stays in sight, whatever is typed. The others are only offered when they fit.
   const matches = searchPeople(people, typed).filter(({ id }) => !personIds.includes(id));
   const offered = matches.slice(0, mostShown);
   const shown = pickedFirst(people).filter(
@@ -34,6 +35,7 @@ export function PeopleField({ gameId, personIds, onChange }: Props) {
   );
   const isNew = Boolean(typed.trim()) && !findPerson(people, typed);
 
+  // A name nobody has yet can be added right here, without leaving the note.
   const add = () =>
     run(async () => {
       const id = await journal.add(gameId, { ...blankPerson, name: typed });

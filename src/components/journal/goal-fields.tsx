@@ -271,6 +271,7 @@ function MoreLink({ label, onPress }: { label: string; onPress: () => void }) {
 
 /** A to-do that comes by itself at a number. One empty line is there from the start. */
 function AtNumberFields({ draft, change, entry }: GoalProps) {
+  // There is always one empty row to type in.
   const reminders = draft.reminders.length > 0 ? draft.reminders : [{ id: null, at: '', text: '' }];
   const wasReached = (id: string | null) => entry?.reminders.find((old) => old.id === id)?.reachedAt;
   return (
@@ -326,6 +327,7 @@ function AtNumberFields({ draft, change, entry }: GoalProps) {
 
 /** What to count, how many there are, and a reminder on the way. */
 function CounterFields({ draft, change, entry }: GoalProps) {
+  // Going past the goal is fine, and is said in case it was a slip.
   const [count, target] = [draft.count, draft.target].map((text) => Number(text.trim() || 0));
   const isPast = target > 0 && count > target;
   const [showMore, setShowMore] = useState(

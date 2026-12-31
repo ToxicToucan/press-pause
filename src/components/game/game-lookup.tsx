@@ -22,6 +22,7 @@ export function GameLookup({ words, onPick }: Props) {
   const [answer, setAnswer] = useState<{ words: string; games: FoundGame[] }>();
   const [showAll, setShowAll] = useState(false);
 
+  // The title is only sent when the player taps the button, never while typing.
   async function look() {
     setLooking(true);
     setFailed(false);
@@ -36,6 +37,7 @@ export function GameLookup({ words, onPick }: Props) {
     }
   }
 
+  // The first few are enough most of the time.
   const found = answer?.games ?? [];
   const shown = showAll ? found : found.slice(0, shownAtFirst);
   return (

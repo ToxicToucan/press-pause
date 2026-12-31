@@ -20,6 +20,10 @@ export function fullFog(size: Size): Fog {
 
 export const covered = ({ across, down }: Grid): Fog => ({ across, down, open: '0'.repeat(across * down) });
 
+/**
+ * Reads the fog as it is kept: the squares across and down, then a 0 or 1 for every square, where 1 is
+ * open. The other floors follow after a line.
+ */
 export function readFog(saved: string | null): Fog | null {
   if (!saved) return null;
   const [first, ...others] = saved.split('|');

@@ -17,6 +17,7 @@ import { borderWidth, choiceName, resolveTheme, space, themeIds, useTheme, type 
 
 const choices: readonly ThemeChoice[] = ['auto', ...themeIds];
 
+/** The page to pick a theme, and to say whether a game's page takes the colors of its cover. */
 export default function ColorsScreen() {
   const journal = useJournal();
   const current = useSavedTheme();

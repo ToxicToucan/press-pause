@@ -20,6 +20,10 @@ type Known = {
 };
 const knownOf = new WeakMap<Journal, Known>();
 
+/**
+ * What was already read from this journal. A save makes the answers old, so they are thrown away then.
+ * `last` stays, to fill a page while the new answer is on its way.
+ */
 function knownOfJournal(journal: Journal): Known {
   let known = knownOf.get(journal);
   if (!known) {

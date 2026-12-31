@@ -212,6 +212,7 @@ function Flag({
 }
 const isLine = ({ width, height }: Rect) => width > height * 1.5;
 
+/** One of the games in the hand, as a line or as a cover, whichever it was where it was picked up. */
 function HeldGame({ game, rect }: { game: Game; rect: Rect }) {
   const styles = useStyles(makeStyles);
   const { status } = useTheme();

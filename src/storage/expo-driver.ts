@@ -16,6 +16,10 @@ export const openExpoDriver = async () => driverFor(await openDatabaseAsync(jour
 export const openFile = async (name: string, folder: string) =>
   driverFor(await openDatabaseAsync(name, { useNewConnection: true }, folder));
 
+/**
+ * Puts Expo's database behind the small interface in `sql.ts`, so nothing else in the app knows Expo is
+ * there.
+ */
 function driverFor(db: SQLiteDatabase): SqlDriver {
   return {
     exec: (sql) => db.execAsync(sql),

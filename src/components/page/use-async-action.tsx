@@ -28,6 +28,7 @@ export function useAsyncAction(failed: string | ((error: unknown) => string)) {
   return { message, isWorking, run };
 }
 
+/** What an action has to say when it is done, in red when it failed. */
 export const ActionMessage = ({ message }: { message: Message | null }) =>
   message && (
     <AppText tone={message.problem ? 'danger' : undefined} accessibilityLiveRegion="polite">

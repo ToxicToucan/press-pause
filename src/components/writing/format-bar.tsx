@@ -230,6 +230,7 @@ export function FormatBar({
 
 type Ends = { first: ReactNode; last: ReactNode; bottom: number };
 
+/** The row of keys above the keyboard. */
 function Bar({ first, last, bottom, children }: Ends & { children: ReactNode }) {
   const styles = useStyles(makeStyles);
   return (
@@ -249,6 +250,7 @@ function ListenBar({ statements, onDone, ...ends }: Ends & { statements: Stateme
   const [picksSpeed, setPicksSpeed] = useState(false);
   const { state, back, forward, pause, resume, stop, voice } = reader;
   const isDone = state === 'finished';
+  // The newest `onDone` is kept aside, so a new one doesn't count as being done again.
   const latest = useRef(onDone);
   useEffect(() => {
     latest.current = onDone;
@@ -333,6 +335,7 @@ type KeyProps = {
   children: (color: string) => ReactNode;
 };
 
+/** One key of the bar. */
 function Key({ label, hint, width, isOn, isOff, onPress, children }: KeyProps) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();

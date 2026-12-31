@@ -115,6 +115,7 @@ export async function openJournal(
     await db.close().catch(() => undefined);
     throw error;
   }
+  // These are made first, because others below use them to do their work.
   const entries = createEntryRepository(db, tools);
   const inbox = createInboxRepository(db, tools, entries);
   const places = createPlaceRepository(db, tools);

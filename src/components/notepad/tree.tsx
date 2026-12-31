@@ -161,6 +161,7 @@ const adds: Record<string, string> = {
   script: '+ Part',
 };
 
+/** The folders of one game. It reads its records, and `GameFolders` only draws once they are all there. */
 function Folders({ game, ...shared }: TreeControls & { game: Game; depth: number }) {
   const { id: gameId } = game;
   const entries = useEntries(gameId);
@@ -405,6 +406,7 @@ type InnerProps = TreeControls & {
   stepsOf: (page: PageRef) => MenuItem[];
 };
 
+/** One folder of a game, such as Notes or Places, with its pages when it is unfolded. */
 function InnerFolder({
   gameId,
   folder: { id, label, pages },
@@ -431,6 +433,7 @@ function InnerFolder({
   const isOpen = unfolded.has(key);
   const shown = showAll ? pages : pages.slice(0, shownAtFirst);
   const line = { gameId, folder: id, page: null };
+  // Each kind of page begins in its own form. Only plain notes begin right here.
   const add = () => {
     if (id === 'person') writePerson(gameId);
     else if (id === 'place') writePlace(gameId);

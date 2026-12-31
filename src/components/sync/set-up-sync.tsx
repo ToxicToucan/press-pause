@@ -14,6 +14,7 @@ import { joinSync, startSync, whyNot } from '@/state/sync/sync';
 /** A code that needs a choice first, because there is a journal here already. */
 export type Joining = { code: string };
 
+/** The first page of the sync: join with a code from another device, or start on this one. */
 export function SetUpSync({ onChoose }: { onChoose: (joining: Joining) => void }) {
   const journal = useJournal();
   const [code, setCode] = useState('');

@@ -10,6 +10,7 @@ import { cantPlay, startAt } from './video-page';
 
 const youtube = 'https://www.youtube.com';
 
+/** The same in a browser, where YouTube's player sends its news as messages between the two pages. */
 export function VideoView({ link, onPlace, onOutside }: GuideViewProps) {
   const [start] = useState(() =>
     link.place?.in === 'video' ? startAt(link.place.seconds, link.place.of) : (link.start ?? 0),

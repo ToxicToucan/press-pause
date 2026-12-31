@@ -76,6 +76,7 @@ function Choice({
   const look = useStyles(makeStyles);
   const { colors } = useTheme();
   const tone = selected ? 'onSelected' : 'onSurfaceRaised';
+  // The tabs such a game would start with. They depend on the genre too, so the picture changes with it.
   const starting = startsWith(genre, layout.startingTabs);
   return (
     <Pressable

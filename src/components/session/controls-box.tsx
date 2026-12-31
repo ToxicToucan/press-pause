@@ -18,6 +18,7 @@ import { ZoomPhoto } from '@/components/pictures/zoom-photo';
 
 export const writeControls = (id: string) => router.push({ pathname: '/game/[id]/controls', params: { id } });
 
+/** The controls, one on each line. */
 function Lines({ lines }: { lines: string[] }) {
   return (
     <View style={styles.lines}>

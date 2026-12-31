@@ -75,6 +75,7 @@ function RowFace({
   const held = useShakeThenHold(onHold);
   const menu = onMenu ?? onHold;
   const isFolder = fold !== undefined;
+  // What VoiceOver says, with what the eye sees from the picture and the indent.
   const words = [
     isAction ? label.replace('+ ', 'Add ') : label,
     isAction && about && `in ${about}`,
