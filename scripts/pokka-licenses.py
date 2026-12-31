@@ -41,7 +41,7 @@ for package in packages:
     if not text and package["source"].startswith("git"):
         # Its license lies at the top of its project, a few folders up.
         text = next(filter(None, (text_of(above) for above in list(folder.parents)[:3])), "")
-    authors = ", ".join(re.sub(r"\s*<.*", "", author) for author in package["authors"])
+    authors = ", ".join(re.sub(r"\s*(<.*|\S+@\S+)", "", author) for author in package["authors"])
     items.append({"name": f"{package['name']} {package['version']}", "license": package["license"], "authors": authors, "text": text})
 items.sort(key=lambda item: item["name"].lower())
 out = root / "scripts/licenses/pokka.json"
