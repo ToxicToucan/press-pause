@@ -247,11 +247,16 @@ function homeMoves(home: Home): Host {
       return setDown(to, id, isNew ? pose : undefined);
     });
     const standBack = () => standBacks.forEach((back) => back?.());
+    /** They are where they were, but some may lie another way now. */
+    const offerStandBacks = () => {
+      if (standBacks.some(Boolean)) offer(`Moved ${count}`, async () => standBack());
+    };
     clearPicked();
     if (to === 'upNext') {
       const line = queue.map(({ id }) => id);
       const next = spot ? placeIds(line, ids, spot) : [...line.filter((id) => !ids.includes(id)), ...ids];
       const isIn = ids.every((id) => line.includes(id));
+      if (next.join() === line.join()) return offerStandBacks();
       attempt(
         () => journal.saveQueue(next),
         () =>
@@ -266,10 +271,7 @@ function homeMoves(home: Home): Host {
     const next = spot && placeIds(before, ids, spot);
     const changes = some.some(({ playState }) => playState !== to);
     // Put back where they were.
-    if (!changes && (!next || next.join() === before.join())) {
-      if (standBacks.some(Boolean)) offer(`Moved ${count}`, async () => standBack());
-      return;
-    }
+    if (!changes && (!next || next.join() === before.join())) return offerStandBacks();
     attempt(async () => {
       if (next) await saveOrder(next, 'custom', !changes);
       const takeBack = changes ? await many.change(ids, { playState: to }) : null;
