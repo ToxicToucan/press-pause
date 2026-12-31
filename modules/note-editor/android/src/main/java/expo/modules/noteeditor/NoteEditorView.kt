@@ -73,6 +73,7 @@ class NoteEditorView(context: Context, appContext: AppContext) : ExpoView(contex
     box.text?.let(next::clear)
   }
 
+  /** Brings the box up to date after JavaScript changed something about it. */
   fun update() {
     box.setKeys(capitalizes, corrects)
     if (!hasStarted) {
@@ -118,6 +119,7 @@ class NoteEditorView(context: Context, appContext: AppContext) : ExpoView(contex
 
   // Writing
 
+  /** Tells JavaScript what the text and the cursor are now. */
   private fun tell() {
     val text = box.text.toString()
     if (text == sent) return

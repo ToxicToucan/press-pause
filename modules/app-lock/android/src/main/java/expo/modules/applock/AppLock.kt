@@ -85,6 +85,7 @@ internal object AppLock {
   /** Other libraries open pages of their own, such as for cropping a picture. */
   private fun isApp(it: Activity) = it.javaClass.simpleName == "MainActivity"
 
+  /** What the phone would ask for, in the words the app shows. */
   fun asksFor(): String {
     if (!isDeviceSecure()) return "none"
     val canUse = BiometricManager.from(app).canAuthenticate(BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
@@ -97,6 +98,7 @@ internal object AppLock {
     activity.get()?.runOnUiThread { cover?.dress(look) }
   }
 
+  /** Asks who it is first, both to turn the lock on and off. */
   fun setOn(on: Boolean, reason: String, then: (String) -> Unit) = ask(reason) { answer ->
     if (answer == "yes") {
       saved.edit().putBoolean(onKey, on).apply()
@@ -117,6 +119,7 @@ internal object AppLock {
     }
   }
 
+  /** The app went away: from here on the cover is over it. */
   private fun lock() {
     if (!isOn) return
     // Before Android 11 the phone asks for its PIN on a page of its own, which puts this one away.
@@ -129,6 +132,7 @@ internal object AppLock {
     tell()
   }
 
+  /** The app is back in front. It asks once by itself, and after that only when the button is tapped. */
   private fun inFront() {
     if (!isLocked) return
     cover()
@@ -137,6 +141,7 @@ internal object AppLock {
     unlock()
   }
 
+  /** Asks, and takes the cover away when the answer is yes. */
   private fun unlock() = ask(look["reason"] ?: "Open your journal") { answer ->
     if (!isLocked || (answer != "yes" && answer != "noPasscode")) return@ask
     if (answer == "noPasscode") {
@@ -149,6 +154,7 @@ internal object AppLock {
     tell()
   }
 
+  /** The question itself, which Android shows. The answer is one word, the same ones as on the iPhone. */
   private fun ask(reason: String, then: (String) -> Unit) {
     val page = activity.get() as? FragmentActivity ?: return then("failed")
     if (!isDeviceSecure()) return then("noPasscode")

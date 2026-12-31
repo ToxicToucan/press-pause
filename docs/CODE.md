@@ -1,6 +1,6 @@
 # How the code is put together
 
-A map for anyone who opens this code for the first time. You don't need to read it all. Read [the idea](#the-idea), follow [the trip of a note](#the-trip-of-a-note) once, and look the rest up when you need it.
+A map for anyone who opens this code for the first time. You don't need to read it all. Read [the idea](#the-idea), follow [the trip of a note](#the-trip-of-a-note) once, and look the rest up when you need it. When something is wrong, go to [when something breaks](#when-something-breaks).
 
 ## The idea
 
@@ -20,11 +20,23 @@ Why bother? Because it says where to look. A wrong number is a rule, so it is in
 
 `tests/structure.test.ts` fails when a file breaks this, or when two files need each other in a circle.
 
+Each of these folders has a `README.md` that says why it is apart, how it is built and where to start reading: [domain](../src/domain/README.md), [theme](../src/theme/README.md), [storage](../src/storage/README.md), [state](../src/state/README.md), [components](../src/components/README.md), [app](../src/app/README.md).
+
+### The thinking behind it
+
+Five ideas decide where things go. Whoever knows them can guess the rest.
+
+1. **Everything has one home.** A color, a rule, a word or a way to save is written down once. Change it there and it changes everywhere. If you find yourself changing the same thing in two files, one of them shouldn't have it.
+2. **What changes together is kept together.** Folders are about a subject, such as maps, and not about a kind of code, such as "helpers". Work on maps then mostly stays in the folders called `maps`.
+3. **What must not break is furthest in.** People's notes and the rules about them are in the middle, and know nothing of pages. A new look or a whole new page can't damage them.
+4. **Nobody has to be told.** A save says "something changed", and whoever shows something looks again. If pages had to tell each other, every new page would mean changes in the old ones, and forgetting one would be a bug.
+5. **The same job is done the same way.** That is worth more than doing it a little better in one place. Who has read one form has read them all.
+
 Beside `src`:
 
 | Folder | What is in it |
 |---|---|
-| `modules` | Swift code, for what only the iPhone can do, and Kotlin beside it for Android. The app has to work without each of them |
+| `modules` | [What only a phone can do](../modules/README.md). Swift code, for what only the iPhone can do, and Kotlin beside it for Android. The app has to work without each of them |
 | `plugins` | Changes the Xcode project while the app is built, so it includes the widget, the share sheet and the voices |
 | `server` | The small web service that looks games up |
 | `sync` | The small web service that brings the journal to the player's other devices. [SYNC.md](SYNC.md) explains it |
@@ -92,6 +104,27 @@ In `src/state`, `records.ts` has a hook for each thing in the journal and `prefe
 
 In `src/storage` there is one file for each subject, all built the same way. Read `entries.ts` or the shorter `links.ts` first.
 
+## The one way
+
+For jobs that come up again and again there is one tool. Use it, also when it would be quick to write your own: it knows the odd cases that were found the hard way.
+
+| To do this | Use | Where it is |
+|---|---|---|
+| Read something from the journal | `useGame`, `useEntries` and the others, or `useJournalQuery` | `state/records.ts`, `state/journal-query.ts` |
+| Read or change a setting | A hook from `preferences.ts`, and `useSwitchSetting` | `state/preferences.ts`, `components/ui` |
+| Save from a form, with "Saving" and what went wrong | `useSave` | `components/page/form-screen.tsx` |
+| Do something slow on a page, such as making a file | `useAsyncAction` | `components/page` |
+| Offer Undo | `useUndo` | `components/ui/undo.tsx` |
+| Keep what is being typed | `useDraft`, and `useCancel` for the Cancel button | `state/drafts.ts`, `components/page` |
+| Ask before something hidden shows | `useRevealed` and `HiddenGate` | `state/records.ts`, `components/journal/spoilers.tsx` |
+| Leave a page | `leavePage`, or `leaveToGame` for the pages of a game | `components/page/leave-page.ts` |
+| Move boxes or lines by holding them | `useArranging` | `components/touch` |
+| Find out where a finger is | `fingerAt` | `components/touch/fingers.ts` |
+| Keep a number between two others | `clamp` | `domain/basics/clamp.ts` |
+| Tell others that something outside of React changed | `Listeners` | `domain/basics/listeners.ts` |
+| Write to the database | `Database.transaction` | `storage/database.ts` |
+| Ask only for the open playthrough | `inCurrentRun` | `storage/run-sql.ts` |
+
 ## How to change things
 
 **A color.** `src/theme/palettes.ts`.
@@ -112,6 +145,43 @@ In `src/storage` there is one file for each subject, all built the same way. Rea
 **A new page.** A new file in `src/app`. Build it from `Screen`, `Panel` and the other parts in `src/components/page`. If it slides up or opens in another way, add a line in `src/app/_layout.tsx`.
 
 Then run `npm run format` and `npm run check`. Before changing one part of the app, look at its page in [docs/code](code). It says what Mitch decided there and which mistakes were made before.
+
+## When something breaks
+
+**First, what kind of wrong is it?**
+
+| What you see | Where to look |
+|---|---|
+| A wrong number, state, date or sentence | The rule in `src/domain`. Search for a word from the screen to find who shows it, and follow the import inward |
+| "That didn't save", or it is gone after opening the app again | The file of that subject in `src/storage` |
+| It saved, but the page shows the old thing until it is opened again | The question isn't asked again. Is it a `useJournalQuery`? Does it have a `key`, though the answer depends on the time? |
+| A page stays empty | Its `if (!…) return <Screen />` is still waiting. One of those answers never comes, or stays `undefined` |
+| It looks wrong on one theme only | A color or distance that isn't from `src/theme` |
+| It looks wrong on one screen size only | `src/theme/layout.ts`, or a width with a number of its own |
+| It works in the browser and not on the phone, or the other way around | A file with a twin that ends in `.web.ts`, or a folder in `modules` |
+| The app doesn't open at all | `src/storage/journal.ts` and the newest step in `migrations.ts`. **Don't delete the app: the journal is in it** |
+
+**Then, step by step:**
+
+1. **Make it happen again.** Write down the taps. Something that can be repeated is half solved.
+2. **Look at what changed last.** On GitHub, open the file and tap History. A bug that is new today is mostly in what is new since yesterday.
+3. **Read the comment over the function**, and the page about that part in [docs/code](code). What looks odd may be there because of another bug.
+4. **Write a test that fails.** Look for the test file with the name of the part and copy the example closest to yours. `npx jest tests/links` runs only the files with that in their name.
+5. **Fix it as far in as you can.** A wrong number is best fixed in the rule and not on the page that shows it, or the next page has it wrong too.
+6. **`npm run check`.** It says what else depended on it.
+
+**If a change made things worse,** nothing is lost. Every pull request on GitHub has a Revert button, which takes exactly that change back. Only a step in `migrations.ts` that has been on a phone can't be taken back that way: add a new step that puts it right.
+
+**What the checks mean when they complain**
+
+| Check | What it is saying |
+|---|---|
+| Prettier | Only the shape. `npm run format` fixes it |
+| Types | A value isn't what the code around it expects. The first message is often the real one, and the others follow from it |
+| Linter | A mistake that is easy to make, such as something that is never used |
+| `structure.test.ts` | A file uses something further out than itself. Move the part that both need further in |
+| `every-page.test.tsx` | A page fails to open with a full journal. The name of the page is in the message |
+| `random-player.test.ts` | Doing things in some odd order broke Undo, the backup or hiding. It prints a seed, and `FIRST_SEED=<that number> SEEDS=1` in front of the command does the same again |
 
 ## Habits
 
@@ -147,4 +217,4 @@ Then run `npm run format` and `npm run check`. Before changing one part of the a
 - `cover-scenes.ts` is drawings. Each is one function, and nobody reads them in a row.
 - `migrations.ts` is a history and only grows.
 - `map-reader.ts` is one long calculation with steps that depend on each other.
-- `src/app/(tabs)/index.tsx` and `src/app/game/[id]/map.tsx` are the two pages where most things meet. What could stand alone has moved out of them.
+- `src/app/(tabs)/index.tsx`, `src/app/game/[id]/index.tsx` and `src/app/game/[id]/map.tsx` are the three pages where most things meet. What could stand alone has moved out of them.

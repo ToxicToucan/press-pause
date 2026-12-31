@@ -1,3 +1,7 @@
+/**
+ * What this service asks IGDB, how it picks the best games from the answers, and what it makes of them for the
+ * app. No network in here, so all of it can be tested by itself.
+ */
 import type { FoundGame, Genre, OtherTitle } from './format.ts';
 
 /** The parts of IGDB's answers we use. Any field can be missing. */

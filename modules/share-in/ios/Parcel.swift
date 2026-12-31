@@ -40,6 +40,7 @@ enum Parcel {
     }
   }
 
+  /// The way around, without an app group: the whole folder goes on the clipboard as one thing.
   private static func sendOnBoard(_ folder: URL) -> Bool {
     let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? []
     let size = files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
@@ -73,6 +74,7 @@ enum Parcel {
     board.items = []
   }
 
+  /// One that is there already was brought in before, so it only has to go.
   private static func move(_ parcel: URL, into folder: URL) throws {
     let place = folder.appendingPathComponent(parcel.lastPathComponent)
     if FileManager.default.fileExists(atPath: place.path) {

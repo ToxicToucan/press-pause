@@ -44,6 +44,7 @@ public final class ListenControlsModule: Module {
     }
   }
 
+  /// The title and the play button on the lock screen.
   private func show(_ title: String, rate: Double) {
     let info = Bundle.main.infoDictionary
     MPNowPlayingInfoCenter.default().nowPlayingInfo = [
@@ -55,6 +56,7 @@ public final class ListenControlsModule: Module {
     MPNowPlayingInfoCenter.default().playbackState = rate > 0 ? .playing : .paused
   }
 
+  /// Asks iOS for the buttons of the lock screen and of headphones, and passes each tap on to the app.
   private func listen() {
     guard targets.isEmpty else { return }
     let center = MPRemoteCommandCenter.shared()
@@ -103,6 +105,7 @@ public final class ListenControlsModule: Module {
     sendEvent("onCommand", ["command": command])
   }
 
+  /// Gives everything back, so other apps can play again.
   private func end() {
     guard silence != nil else { return }
     silence?.stop()

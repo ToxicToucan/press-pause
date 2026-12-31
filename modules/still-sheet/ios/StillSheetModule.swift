@@ -36,6 +36,7 @@ final class StillSheetView: ExpoView {
     letGo()
   }
 
+  /// Turns off the drags that would move the sheet, and remembers them for later.
   private func hold() {
     guard let sheet = controller(), sheet.presentingViewController != nil else { return }
     // The sheet's own drag sits on what iOS puts around the page, never inside the page.

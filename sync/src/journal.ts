@@ -56,6 +56,7 @@ const day = 24 * 3_600_000;
 const isName = (name: unknown): name is string => typeof name === 'string' && /^[\w-]{22}$/.test(name);
 const isBox = (box: unknown): box is string => typeof box === 'string' && /^[\w+/-]+=*$/.test(box);
 
+/** Everything the server can do with one journal: take in locked boxes, and give out those that are new. */
 export function createJournal(sql: Sql, allowed: Limits = limits, now: () => number = Date.now) {
   const first = <Row extends Record<string, SqlStorageValue>>(
     query: string,

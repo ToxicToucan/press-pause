@@ -1,3 +1,4 @@
+/** Adds the share sheet from modules/share-in, and says for what kinds of things it shows up. */
 const withExtension = require('./extension-target');
 
 const has = (test) => `ANY $attachment.registeredTypeIdentifiers ${test}`;

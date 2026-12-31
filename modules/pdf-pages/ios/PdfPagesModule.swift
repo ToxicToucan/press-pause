@@ -151,6 +151,7 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
     }
   }
 
+  /// Goes to a page, and a part of its height into it.
   func go(to number: Int, within: Double) {
     guard let document = pages.document,
       let page = document.page(at: min(max(number, 1), document.pageCount) - 1)
@@ -201,6 +202,7 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
     tell()
   }
 
+  /// Four times a second is enough, however fast the pages move.
   private func tellSoon() {
     guard waiting == nil else { return }
     let work = DispatchWorkItem { [weak self] in
@@ -211,6 +213,7 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
   }
 
+  /// The page in view, and how far into it the top of the view is. This is what is remembered.
   private func place() -> (page: Int, within: Double)? {
     guard let page = pages.currentPage, let document = pages.document else { return nil }
     let bounds = page.bounds(for: pages.displayBox)
@@ -226,6 +229,7 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
 
   // MARK: - Finding
 
+  /// iOS looks through the PDF by itself, and calls the two functions below with what it finds.
   func find(_ words: String) {
     guard let document = pages.document else { return }
     document.cancelFindString()
@@ -260,6 +264,7 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
     showFound()
   }
 
+  /// Goes to the place that was found, and says which one of how many it is.
   private func showFound() {
     if !found.isEmpty {
       pages.setCurrentSelection(found[foundAt], animate: true)

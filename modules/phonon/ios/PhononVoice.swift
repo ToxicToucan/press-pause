@@ -19,6 +19,7 @@ final class PhononVoice {
   private var speaker: String?
   private let ending = Ending()
 
+  /// Unpacks a download and tries it. Only then does it count as installed.
   func install(_ download: URL, in folder: URL, speakers: [String], then done: @escaping (Result<Void, Error>) -> Void) {
     queue.async {
       self.close()
@@ -38,6 +39,7 @@ final class PhononVoice {
     }
   }
 
+  /// Makes the sound of a text, away from the rest of the app.
   func speak(_ text: String, by name: String, from folder: URL, then done: @escaping (Result<Data?, Error>) -> Void) {
     ending.isAsked = false
     queue.async {
@@ -68,6 +70,7 @@ final class PhononVoice {
 
   func stop() { ending.isAsked = true }
 
+  /// Gives the memory back.
   func rest(then done: @escaping () -> Void) {
     queue.async {
       self.close()

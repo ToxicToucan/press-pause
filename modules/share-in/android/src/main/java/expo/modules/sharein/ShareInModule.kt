@@ -29,6 +29,7 @@ class ShareInModule : Module() {
 
   private val context: Context get() = requireNotNull(appContext.reactContext)
 
+  /** Writes one thing that was shared into a folder of its own, with a list of what is in it. */
   private fun write(intent: Intent, place: File) {
     val pdf = pdfIn(intent)
     // Where the iPhone puts one too. src/state/files/shared-pdfs.ts looks there.
@@ -52,6 +53,7 @@ class ShareInModule : Module() {
     File(folder, "item.json").writeText(item.toString())
   }
 
+  /** Where the pictures are that another app sent, one or several. */
   private fun picturesIn(intent: Intent): List<Uri> {
     if (intent.type?.startsWith("image/") != true) return emptyList()
     if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
@@ -67,6 +69,7 @@ class ShareInModule : Module() {
     return file.takeIf { type == "application/pdf" }
   }
 
+  /** A PDF is copied, because the other app only lends it for a moment. */
   private fun copyPdf(pdf: Uri, inbox: File) {
     // The other app names it, so nothing in the name may lead out of the folder.
     val called = runCatching {

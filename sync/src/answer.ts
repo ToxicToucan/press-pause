@@ -37,6 +37,7 @@ async function mayStart(request: Request, invite: string | undefined): Promise<b
   return Boolean(word) && (await markOf(said)) === (await markOf(encodeURIComponent(word!)));
 }
 
+/** Turns a request into the right question for the journal, and its answer or problem into a response. */
 export async function answer(
   request: Request,
   storage: Storage,
