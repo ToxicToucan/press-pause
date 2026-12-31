@@ -1,9 +1,9 @@
 /**
  * Home: the game being played, and the library as a bookcase, shelves or a list. What a drop does
- * is in home-moves.tsx, and the top of the page in home-header.tsx.
+ * is in home-drops.tsx, and the top of the page in home-header.tsx.
  */
 
-import { useHandling } from '@/components/touch/handling';
+import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import { router, useNavigation, useScrollToTop } from 'expo-router';
 import {
   useEffect,
@@ -26,10 +26,10 @@ import {
 } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { BoardFront } from '@/components/bookcase/board';
+import { BoardFront } from '@/components/bookcase/shelf-boards';
 import { useConsolePlay } from '@/components/bookcase/console-play';
 import { CurrentGame, currentName, DropSpots } from '@/components/bookcase/current-game';
-import { BookcaseNames, TurnPicked } from '@/components/bookcase/names';
+import { BookcaseNames, TurnPicked } from '@/components/bookcase/bookcase-names';
 import { SignHeading } from '@/components/bookcase/sign-heading';
 import type { StandHandle } from '@/components/bookcase/stand';
 import type { Slide } from '@/components/page/box-context';
@@ -37,7 +37,7 @@ import { Button } from '@/components/ui/button';
 import { useFilterMark } from '@/components/library/collection-mark';
 import { coverHeight, coverWidth } from '@/components/pictures/cover-scenes';
 import { PinnedEntries } from '@/components/journal/pinned-entries';
-import { Snap } from '@/components/touch/feel';
+import { Collapsible } from '@/components/touch/motion';
 import { coveredBy, FullWindow } from '@/components/page/full-window';
 import { GameBookshelf } from '@/components/library/game-bookshelf';
 import { GameCard, GameRow } from '@/components/library/game-card';
@@ -45,22 +45,22 @@ import { DropArea, GameSpot, useDragging, useGameDragger } from '@/components/li
 import { where, type ShelfId } from '@/components/library/drag/game-dragger';
 import { HomeHistory, StepButtons, useHomeSteps } from '@/components/library/home-history';
 import { HomeHeader } from '@/components/library/home-header';
-import { HomeDragArea } from '@/components/library/home-moves';
+import { HomeDragArea } from '@/components/library/home-drops';
 import { ShowAndSort } from '@/components/library/view-menu';
 import { Welcome } from '@/components/library/welcome';
 import { useGameMenu } from '@/components/library/game-menu';
 import { fitsOnShelf, GameShelf, glowRoom, ShelfHeading } from '@/components/library/game-shelf';
-import { IntoSight } from '@/components/page/into-sight';
+import { IntoSight } from '@/components/page/scroll-into-view';
 import { NowPlaying, usePickNow } from '@/components/session/now-playing';
 import { rectOf } from '@/components/ui/rect';
 import { Choosing, Selecting, usePicking, type Chosen } from '@/components/library/selecting';
 import { ShowsSession } from '@/components/session/shown-session';
 import { useStatusChange } from '@/components/library/status-menu';
 import { StatusTag } from '@/components/library/status-tag';
-import { useSteadyScroll } from '@/components/page/steady-scroll';
+import { useSteadyScroll } from '@/components/page/scroll-position';
 import { useStripBack } from '@/components/tabs/strip-back';
 import { TabGlyph } from '@/components/tabs/tab-box';
-import { useCovered, useUndo } from '@/components/ui/undo';
+import { useMessageHeight, useUndo } from '@/components/ui/undo';
 import { useUpClose } from '@/components/library/up-close';
 import { putBackWords } from '@/components/bookcase/put-back';
 import { YearOnHome } from '@/components/library/year-on-home';
@@ -93,8 +93,8 @@ import {
   useTurnHints,
 } from '@/state/preferences';
 import { useCollections, useOpenSessions, usePinned, useRunningGame, useShelvedGames } from '@/state/records';
-import { buzz } from '@/state/feel';
-import { look } from '@/state/one-at-a-time';
+import { buzz } from '@/state/haptics';
+import { showNextSoon } from '@/state/title-queue';
 import { useReadyPhotos } from '@/state/pictures/photos';
 import { useShelfPoses } from '@/state/shelf-poses';
 import { play } from '@/state/sounds';
@@ -156,7 +156,7 @@ function Home() {
   const closed = useClosedBoxes();
   const putAway = useSetClosed();
   const insets = useScreenInsets();
-  const covered = useCovered();
+  const covered = useMessageHeight();
   const styles = useStyles(makeStyles);
   const { columns, contentWidth, rail, twoPane } = useLayout();
   const { width: windowWidth, height: windowHeight, fontScale } = useWindowDimensions();
@@ -233,7 +233,7 @@ function Home() {
       .flatMap(({ cover, spine }) => [cover, spine]),
   );
   const dragger = useGameDragger();
-  const touches = useHandling({
+  const touches = useTouchOrMouse({
     onTouchStart: (event) => {
       const at = where(event);
       besideGames.current = dragger.isTouched || at.y < (rectOf(listStart.current)?.y ?? 0) ? null : at;
@@ -527,7 +527,7 @@ function Home() {
     const head = <View style={[styles.width, sides]}>{heading}</View>;
     const row = (
       <View style={styles.width}>
-        <Snap open={!isClosed}>{content}</Snap>
+        <Collapsible open={!isClosed}>{content}</Collapsible>
       </View>
     );
     return (
@@ -664,9 +664,9 @@ function Home() {
   const flat: ShelfId = filter === 'upNext' ? 'upNext' : 'all';
   const onScroll = ({ nativeEvent }: { nativeEvent: NativeScrollEvent }) => {
     scrolled.seen(nativeEvent);
-    look();
+    showNextSoon();
   };
-  /** What a drop needs to know. What it does is in home-moves.tsx. */
+  /** What a drop needs to know. What it does is in home-drops.tsx. */
   const home = {
     journal,
     settings,
@@ -796,7 +796,7 @@ function Home() {
           />
         </DropArea>
         <DropArea shelf="upNext" part="row" isPlain>
-          <Snap open={!isQueueShut}>{shelf}</Snap>
+          <Collapsible open={!isQueueShut}>{shelf}</Collapsible>
           {isQueueShut && <BoardFront />}
         </DropArea>
         <View style={styles.underQueue} />
@@ -1101,16 +1101,16 @@ function Home() {
               ) : isBookcase ? (
                 <DropArea shelf={state} part="row" isPlain>
                   <View style={styles.width}>
-                    <Snap open={!closed.includes(`library.${state}`)}>
+                    <Collapsible open={!closed.includes(`library.${state}`)}>
                       {inBookcase(state, item, playStates[state]).shelf}
-                    </Snap>
+                    </Collapsible>
                     {closed.includes(`library.${state}`) && <BoardFront />}
                   </View>
                 </DropArea>
               ) : (
                 <DropArea shelf={state} part="row">
                   <View style={styles.width}>
-                    <Snap open={!closed.includes(`library.${state}`)}>
+                    <Collapsible open={!closed.includes(`library.${state}`)}>
                       <GameShelf
                         id={state}
                         games={item}
@@ -1119,7 +1119,7 @@ function Home() {
                         isShared={isShared}
                         onMenu={menu.open}
                       />
-                    </Snap>
+                    </Collapsible>
                   </View>
                 </DropArea>
               )

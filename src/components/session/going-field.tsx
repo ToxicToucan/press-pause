@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { sortEntries, type Entry } from '@/domain/journal/entry';
 import type { GoingDetails } from '@/domain/sessions/going';
 import { toWords } from '@/domain/writing/markdown';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useEntries } from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 

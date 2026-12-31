@@ -2,12 +2,12 @@
 
 import { Pressable, StyleSheet } from 'react-native';
 
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { CheckBox } from './check-row';
-import { useEarly } from '@/components/touch/feel';
+import { useOptimisticTick } from '@/components/touch/motion';
 
 type Props = {
   label: string;
@@ -21,7 +21,7 @@ type Props = {
 
 /** A setting that is on or off. */
 export function SwitchRow({ label, hint, on: saved, waits, onChange }: Props) {
-  const [early, flip] = useEarly(saved ?? false);
+  const [early, flip] = useOptimisticTick(saved ?? false);
   const on = saved === undefined ? undefined : early;
   return (
     <Pressable

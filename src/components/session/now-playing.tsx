@@ -8,7 +8,7 @@ import { didLabel, goingLabel, goingOf, wordsOfGoing } from '@/domain/sessions/g
 import { didIn, latestSession } from '@/domain/sessions/recap';
 import { guidesOf, nameOfLink } from '@/domain/journal/link';
 import { describePlace } from '@/domain/journal/reading-place';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useEntries, useGoings, useLinks, useSessions } from '@/state/records';
 import { borderWidth, space, useTheme } from '@/theme';
@@ -18,9 +18,9 @@ import { AppText } from '@/components/ui/app-text';
 import { BoxContext, type BoxControls } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
 import { Cover } from '@/components/pictures/cover';
-import { openGuide } from '@/components/guides/ways';
+import { openGuide } from '@/components/guides/guide-routes';
 import { writeEntry } from '@/components/journal/entry-actions';
-import { useHeld } from '@/components/touch/feel';
+import { useShakeThenHold } from '@/components/touch/motion';
 import { menuActions, openGame } from '@/components/library/game-card';
 import { MemoButton } from '@/components/writing/memo-button';
 import { Menu, type MenuItem } from '@/components/ui/menu';
@@ -118,7 +118,7 @@ type Props = {
  */
 export function NowPlaying({ playing, name, onMenu, box }: Props) {
   const [game] = playing;
-  const held = useHeld(() => onMenu(game));
+  const held = useShakeThenHold(() => onMenu(game));
   const largeText = useLargeText();
   const [isSwitching, setIsSwitching] = useState(false);
   const { id, title } = game;

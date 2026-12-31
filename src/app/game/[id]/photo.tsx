@@ -8,13 +8,13 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
-import { HiddenGate, HideButton } from '@/components/journal/hidden';
-import { Gone } from '@/components/ui/missing-game';
+import { HiddenGate, HideButton } from '@/components/journal/spoilers';
+import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { ZoomPhoto } from '@/components/pictures/zoom-photo';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { picturesOf } from '@/domain/games/game';
 import type { GamePhoto } from '@/domain/pictures/photo';
 import { photoCode } from '@/domain/pictures/picture';
@@ -39,7 +39,7 @@ export default function PhotoScreen() {
       {photo ? (
         <PhotoPage key={photo.id} photo={photo} onClose={close} />
       ) : (
-        <Gone text="There is no photo here any more." />
+        <GoneNotice text="There is no photo here any more." />
       )}
     </FormScreen>
   );

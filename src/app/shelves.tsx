@@ -10,7 +10,7 @@ import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
-import { useTurn } from '@/components/ui/use-turn';
+import { useSwitchSetting } from '@/components/ui/use-switch-setting';
 import { hasConsoleJokes } from '@/config/console-names';
 import { shelfLooks, type ShelfLook } from '@/domain/shelves/bookcase';
 import { useJournal } from '@/state/journal-context';
@@ -33,7 +33,7 @@ const about: Record<ShelfLook, string> = {
 export default function ShelvesScreen() {
   const { settings } = useJournal();
   const style = useShelfStyle();
-  const turn = useTurn();
+  const turn = useSwitchSetting();
   const jokes = useConsoleJokes();
   const matches = useShelfMatches();
   const hints = useTurnHints();

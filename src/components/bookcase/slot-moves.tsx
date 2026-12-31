@@ -3,9 +3,9 @@
 import { useLayoutEffect, useRef, type PropsWithChildren } from 'react';
 import { Animated, Easing } from 'react-native';
 
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 
-import { useMovement } from '@/components/touch/feel';
+import { useAnimatedNumber } from '@/components/touch/motion';
 
 type SlidesProps = PropsWithChildren<{
   /** Where it is on the shelf. When that changes, it slides there. */
@@ -15,13 +15,13 @@ type SlidesProps = PropsWithChildren<{
 }>;
 
 /** A place on a shelf that moves along when what stands before it turns. */
-export function Slides({ at, isLanding, children }: SlidesProps) {
-  const slid = useMovement(0);
+export function SlidingSpot({ at, isLanding, children }: SlidesProps) {
+  const slid = useAnimatedNumber(0);
   const was = useRef(at);
   useLayoutEffect(() => {
     const by = was.current - at;
     was.current = at;
-    if (by === 0 || isStill() || isLanding()) return;
+    if (by === 0 || isMotionReduced() || isLanding()) return;
     slid.setValue(by);
     Animated.spring(slid, {
       toValue: 0,
@@ -51,10 +51,10 @@ export type Leaning = {
 type LeansProps = PropsWithChildren<Leaning & { height: number; width: number }>;
 
 /** Leans a box over the lower corner that rests on the board. */
-export function Leans({ rock, share, leans, squash, isLanded, height, width, children }: LeansProps) {
-  const lean = useMovement(0);
+export function LeaningBox({ rock, share, leans, squash, isLanded, height, width, children }: LeansProps) {
+  const lean = useAnimatedNumber(0);
   useLayoutEffect(() => {
-    if (isStill()) return lean.setValue(leans);
+    if (isMotionReduced()) return lean.setValue(leans);
     Animated.spring(lean, {
       toValue: leans,
       stiffness: 190,
@@ -103,7 +103,7 @@ const bits = [
 
 /** A little dust from under a box that lands. Give it a new `key` for each landing. */
 export function Dust({ color, force }: { color: string; force: number }) {
-  const gone = useMovement(0);
+  const gone = useAnimatedNumber(0);
   useLayoutEffect(() => {
     const puff = Animated.timing(gone, {
       toValue: 1,

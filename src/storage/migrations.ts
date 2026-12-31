@@ -179,7 +179,7 @@ export const migrations: readonly string[] = [
   `,
 
   // 4: details of an edition, and where a game stands in the backlog. The
-  // choices are checked in src/domain/game.ts, because a CHECK can't be widened
+  // choices are checked in src/domain/games/game.ts, because a CHECK can't be widened
   // later without rebuilding the table.
   `
   ALTER TABLE games ADD COLUMN official_title TEXT;
@@ -482,7 +482,7 @@ export const migrations: readonly string[] = [
   `,
 
   `
-  -- What the player hid, such as a spoiler. src/domain/hidden.ts names the parts.
+  -- What the player hid, such as a spoiler. src/domain/journal/hidden.ts names the parts.
   CREATE TABLE hidden_parts (
     record TEXT NOT NULL,
     record_id TEXT NOT NULL,
@@ -968,7 +968,7 @@ export const migrations: readonly string[] = [
   `,
 
   `
-  -- What sort of thing a row is, from src/domain/kinds.ts. This app only makes games.
+  -- What sort of thing a row is, from src/domain/games/kinds.ts. This app only makes games.
   ALTER TABLE games ADD COLUMN kind TEXT NOT NULL DEFAULT 'game';
   ALTER TABLE collections ADD COLUMN emoji TEXT;
   -- NULL until the player puts them in order. Those come last, by name.
@@ -1032,7 +1032,7 @@ export const migrations: readonly string[] = [
     -- Such as 'entry/' and its ID.
     page TEXT PRIMARY KEY NOT NULL,
     path TEXT NOT NULL,
-    -- Marks from src/domain/vault-page.ts, never the words. NULL for a page without words that come back.
+    -- Marks from src/domain/files/vault-page.ts, never the words. NULL for a page without words that come back.
     text_mark TEXT,
     words_mark TEXT NOT NULL,
     block_mark TEXT NOT NULL,

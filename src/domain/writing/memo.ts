@@ -1,7 +1,7 @@
 /** What a voice memo can become. */
 
 import type { DiscoveryType, EntryKind } from '@/domain/journal/entry-kinds';
-import { general, groupOfType } from '@/domain/journal/finds';
+import { general, groupOfType } from '@/domain/journal/note-categories';
 import type { OwnTab } from '@/domain/games/own-tab';
 import type { TabId } from '@/domain/games/tabs';
 

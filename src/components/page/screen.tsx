@@ -13,7 +13,7 @@ import {
 import { space, useStyles, type Theme } from '@/theme';
 import { maxContentWidth, maxReadingWidth, useScreenInsets } from '@/theme/layout';
 
-import { useKeyRoom } from '@/components/writing/above-keys';
+import { useKeyboardRoom } from '@/components/writing/above-keyboard';
 import { DraftTrouble } from './draft-trouble';
 import { PageEnd } from './page-end';
 import { PageScroll } from './page-scroll';
@@ -69,7 +69,7 @@ export function Screen({
   const offset = useRef(0);
   const start = useRef<ViewInstance>(null);
   const [isHeld, setIsHeld] = useState(false);
-  const { room, makeRoom } = useKeyRoom();
+  const { room, makeRoom } = useKeyboardRoom();
   const ownBin = useBin();
   const bin = given ?? ownBin;
   const scroll = useMemo(

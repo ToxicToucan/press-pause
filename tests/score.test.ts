@@ -5,14 +5,14 @@ import {
   describeStars,
   numberIn,
   parseRating,
-  rate,
+  makeRating,
   type Scale,
 } from '@/domain/games/score';
 import { readWorkbook } from '@/domain/files/xlsx';
 import { openJournal } from '@/storage/journal';
 import { migrations } from '@/storage/migrations';
 import { obsidianExport } from '@/storage/obsidian';
-import { readableCopy } from '@/storage/readable';
+import { readableCopy } from '@/storage/readable-copy';
 import { createSpreadsheet } from '@/storage/spreadsheet';
 
 import { digest, fakeTools, useTemporaryJournalPath } from './helpers';
@@ -53,7 +53,7 @@ it('reads a rating the way people write one, in the scale that is picked', () =>
   }
   // Too low to show any other way.
   expect(parseRating('0.01%', 'stars')).toEqual({ score: 0.1, as: 'hundred' });
-  for (let stars = 0.5; stars <= 5; stars += 0.5) expect(rate(stars, 'stars')!.score).toBe(stars * 20);
+  for (let stars = 0.5; stars <= 5; stars += 0.5) expect(makeRating(stars, 'stars')!.score).toBe(stars * 20);
 });
 
 const at = "'2026-12-01T00:00:00.000Z'";

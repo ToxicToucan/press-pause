@@ -21,7 +21,7 @@ import {
   openPlace,
   openRead,
   openUnfiled,
-} from '@/components/journal/world-links';
+} from '@/components/journal/game-routes';
 import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/basics/dates';
 import { findPages } from '@/domain/app/app-pages';

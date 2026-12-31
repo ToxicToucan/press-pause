@@ -20,7 +20,7 @@ import {
   type Progress,
 } from '@/domain/journal/entry';
 import { discoveryTypes, type DiscoveryType, type EntryKind } from '@/domain/journal/entry-kinds';
-import type { Filing } from '@/domain/journal/finds';
+import type { Filing } from '@/domain/journal/note-categories';
 import { toClues, toStage } from '@/domain/journal/clues';
 import { wholeGame } from '@/domain/pictures/photo';
 import { ValidationError } from '@/domain/basics/errors';
@@ -32,7 +32,7 @@ import type { Photo } from '@/domain/pictures/picture';
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
 import { currentRunOf, ensurePlaythrough, type RecordTools } from './games';
-import type { TakeBack } from './many';
+import type { TakeBack } from './many-games';
 import { readHider, saveHidden } from './hidden';
 import { checkOwnTab } from './own-tabs';
 import { checkPeople } from './people';

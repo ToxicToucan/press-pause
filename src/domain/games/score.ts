@@ -29,7 +29,7 @@ export const readRating = (score: unknown, as: unknown): Rating | null =>
     : null;
 
 /** Nothing, or 0, is no rating. */
-export const rate = (number: number, as: Scale): Rating | null =>
+export const makeRating = (number: number, as: Scale): Rating | null =>
   number > 0 ? { score: Math.max(0.1, oneDecimal((number / bests[as]) * 100)), as } : null;
 
 /** The number the player would type in a scale, such as 8.7. */
@@ -67,5 +67,5 @@ export function parseRating(typed: string, picked: Scale): Rating | null {
   if (!as || !(number <= bests[as])) {
     throw new ValidationError('Write a rating such as 4.5, 8.7/10 or 87%.');
   }
-  return rate(number, as);
+  return makeRating(number, as);
 }

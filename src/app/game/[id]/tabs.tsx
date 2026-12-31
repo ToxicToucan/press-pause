@@ -15,7 +15,7 @@ import { writeTab } from '@/components/journal/own-tab';
 import { Panel } from '@/components/page/panel';
 import { PixelEmoji } from '@/components/ui/pixel-emoji';
 import { Screen } from '@/components/page/screen';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { plainLook } from '@/domain/games/layouts';
 import {
   fromTabChoices,
@@ -23,7 +23,7 @@ import {
   tabs,
   tabsOfGenre,
   toTabChoices,
-  turnTab,
+  setTabOn,
   type TabChoices,
   type TabId,
 } from '@/domain/games/tabs';
@@ -63,7 +63,7 @@ export default function TabsScreen() {
 
   /** Turns it on and opens it, since an empty tab is only wanted for writing in it. */
   async function start(tab: TabId) {
-    if (await save(turnTab(choices, tab, true)))
+    if (await save(setTabOn(choices, tab, true)))
       router.dismissTo({ pathname: '/game/[id]', params: { id, tab } });
   }
 
@@ -127,7 +127,7 @@ export default function TabsScreen() {
                   label={tabs[tab]}
                   about={count > 0 ? `${count} saved` : undefined}
                   checked
-                  onPress={() => void save(turnTab(choices, tab, false))}
+                  onPress={() => void save(setTabOn(choices, tab, false))}
                 />
               );
             })}

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 
-import { openNotepad } from '@/components/notepad/opened';
+import { openNotepad } from '@/components/notepad/open-state';
 import { Button } from '@/components/ui/button';
 import { Choices } from '@/components/ui/choices';
 import { Dropdown } from '@/components/ui/dropdown';

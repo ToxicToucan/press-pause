@@ -12,7 +12,7 @@ import { borderWidth, space, useTheme } from '@/theme';
 
 import { Button } from '@/components/ui/button';
 import { writeEntry } from '@/components/journal/entry-actions';
-import { useMovement } from '@/components/touch/feel';
+import { useAnimatedNumber } from '@/components/touch/motion';
 import { ShelvedGame, useLooks } from '@/components/library/game-bookshelf';
 import { openGame } from '@/components/library/game-card';
 import { DropArea, useDropSpot, useShelfPlanner } from '@/components/library/drag/drag-area';
@@ -26,8 +26,8 @@ import { SessionButtons } from '@/components/session/session-button';
 import { openRecap } from '@/components/session/session-list';
 import { StatusTag } from '@/components/library/status-tag';
 import { useSessionClock } from '@/components/session/timer';
-import { Board, BoardFront, underBox } from './board';
-import { consoleOf } from './console-of';
+import { Board, BoardFront, underBox } from './shelf-boards';
+import { consoleOf } from './console-of-game';
 import { screenPixel } from './console-picture';
 import { sizeOfBox } from './packaging';
 import { SmallBack, SmallConsole } from './small-pictures';
@@ -176,7 +176,7 @@ function OnStand({ ref, game, layout, width, console, onPlay, onMenu }: OnStandP
   const looks = useLooks(game);
   const size = sizeOfBox(game, width, jokes);
   const session = useSessionClock(game.id);
-  const still = useMovement(0);
+  const still = useAnimatedNumber(0);
   const [place, setPlace] = useState<ViewInstance | null>(null);
   const middle = { x: layout.boxX, up: layout.boxUp };
   useShelfPlanner('stand', {

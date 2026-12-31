@@ -8,11 +8,11 @@ import { space } from '@/theme';
 
 import { BoxContext } from '@/components/page/box-context';
 import { Button } from './button';
-import { Arrive } from '@/components/touch/feel';
+import { SpringIn } from '@/components/touch/motion';
 import { PageEnd } from '@/components/page/page-end';
 import { PageScroll } from '@/components/page/page-scroll';
 import { Panel } from '@/components/page/panel';
-import { useKeysHeight } from '@/components/writing/use-keys';
+import { useKeyboardHeight } from '@/components/writing/use-keyboard-height';
 
 export type MenuItem = {
   label: string;
@@ -36,7 +36,7 @@ type Props = {
 /** A short list of actions over the page. Tapping outside it closes it. */
 export function Menu({ title, children, items = [], closeLabel = 'Cancel', finds, onClose }: Props) {
   const insets = useSafeAreaInsets();
-  const keys = useKeysHeight();
+  const keys = useKeyboardHeight();
   const page = use(PageScroll);
   return (
     <Modal
@@ -61,7 +61,7 @@ export function Menu({ title, children, items = [], closeLabel = 'Cancel', finds
         <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={styles.menu}>
           {/* Scrolls when large text makes it taller than the screen. */}
           <ScrollView bounces={false} keyboardShouldPersistTaps="handled" style={styles.scroll}>
-            <Arrive from="small">
+            <SpringIn from="small">
               {/* It can be opened from a box, and isn't one. */}
               <BoxContext value={null}>
                 <PageEnd off>
@@ -92,7 +92,7 @@ export function Menu({ title, children, items = [], closeLabel = 'Cancel', finds
                   </PageScroll>
                 </PageEnd>
               </BoxContext>
-            </Arrive>
+            </SpringIn>
           </ScrollView>
         </View>
       </View>

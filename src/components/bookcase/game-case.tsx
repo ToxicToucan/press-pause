@@ -14,8 +14,8 @@ import { AppText } from '@/components/ui/app-text';
 import { InPageColors } from '@/components/game/page-colors';
 import type { BoxLooks } from './box';
 import { ConsoleLogo } from './console-logo';
-import { frontOf } from './fronts';
-import { Inside } from './insides';
+import { frontOf } from './front-layouts';
+import { Inside } from './disc-and-cartridge';
 import { OpeningCase, useDaysSince } from './opening-case';
 
 type Props = Omit<

@@ -14,7 +14,7 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { SessionOpen } from '@/components/session/session-open';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { runKinds, type Run, type RunKind } from '@/domain/games/playthrough';
 import { useJournal } from '@/state/journal-context';
 import { useGame, useLinks, useRuns } from '@/state/records';

@@ -3,7 +3,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { HiddenGate } from '@/components/journal/hidden';
+import { HiddenGate } from '@/components/journal/spoilers';
 import { MarkSpot } from '@/components/maps/maps-box';
 import { Screen } from '@/components/page/screen';
 import { SessionForm, toDraft, type SessionDraft } from '@/components/session/session-form';

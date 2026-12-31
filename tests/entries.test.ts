@@ -1,4 +1,4 @@
-import { openRelatives, sortEntries } from '@/domain/journal/entry';
+import { relatedOpenEntries, sortEntries } from '@/domain/journal/entry';
 import { filterGames } from '@/domain/games/library';
 import { openJournal } from '@/storage/journal';
 
@@ -76,7 +76,7 @@ it('finishing a to-do leaves the note it came from open', async () => {
     ['Locked door'],
     ['Find the key'],
   ]);
-  expect(texts(openRelatives(done, entries))).toEqual(['Locked door']);
+  expect(texts(relatedOpenEntries(done, entries))).toEqual(['Locked door']);
   await journal.close();
 });
 

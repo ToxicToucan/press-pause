@@ -24,7 +24,7 @@ import {
   type GameStatus,
 } from '@/domain/games/game';
 import { foldName, sameName } from '@/domain/world/place';
-import { describeStars, parseRating, rate, starsOf, type Rating } from '@/domain/games/score';
+import { describeStars, parseRating, makeRating, starsOf, type Rating } from '@/domain/games/score';
 import {
   dayOfSerial,
   type ColumnKind,
@@ -458,7 +458,7 @@ const scales = { 5: 'stars', 10: 'ten', 100: 'hundred' } as const;
 
 function readStars({ text }: ReadCell, { bestScore }: Habits): Rating | null {
   const drawn = /^\s*(★*)\s*(½?)\s*☆*\s*$/.exec(text);
-  if (drawn) return rate(drawn[1].length + (drawn[2] ? 0.5 : 0), 'stars');
+  if (drawn) return makeRating(drawn[1].length + (drawn[2] ? 0.5 : 0), 'stars');
   const [, score, outOf] = /^\s*(\d+(?:[.,]\d+)?)\s*(?:\/\s*(\d+))?\s*$/.exec(text) ?? [];
   // The app's own column has stars in it, and a player can type 8.7 or 87% there as in the app.
   if (!score || !bestScore || outOf === '5' || outOf === '10' || outOf === '100') {
@@ -467,7 +467,7 @@ function readStars({ text }: ReadCell, { bestScore }: Habits): Rating | null {
   const best = outOf ? Number(outOf) : bestScore;
   const share = Number(score.replace(',', '.')) / best;
   if (!(share <= 1)) throw unreadable();
-  return outOf ? rate(share * 100, 'hundred') : rate(share * best, scales[bestScore]);
+  return outOf ? makeRating(share * 100, 'hundred') : makeRating(share * best, scales[bestScore]);
 }
 
 function toHours(hours: number): number | null {

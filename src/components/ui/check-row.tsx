@@ -3,12 +3,12 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
-import { Pop, useEarly } from '@/components/touch/feel';
+import { Pop, useOptimisticTick } from '@/components/touch/motion';
 import type { MenuItem } from './menu';
 
 export function CheckBox({ checked }: { checked: boolean }) {
@@ -35,7 +35,7 @@ export function Check({
   onPress: () => void;
   onHold?: () => void;
 }) {
-  const [done, tick] = useEarly(saved);
+  const [done, tick] = useOptimisticTick(saved);
   const styles = useStyles(makeStyles);
   return (
     <Pressable
@@ -83,7 +83,7 @@ export function CheckRow({
   /** Opens what else can be done with it. */
   onHold?: () => void;
 }) {
-  const [checked, tick] = useEarly(saved.checked);
+  const [checked, tick] = useOptimisticTick(saved.checked);
   const styles = useStyles(makeStyles);
   return (
     <Pressable

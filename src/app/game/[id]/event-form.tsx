@@ -7,10 +7,10 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
 import { Dropdown } from '@/components/ui/dropdown';
-import { Gone } from '@/components/ui/missing-game';
+import { GoneNotice } from '@/components/ui/missing-game';
 import { useUndo } from '@/components/ui/undo';
-import { HiddenGate, HideButton } from '@/components/journal/hidden';
-import { backTo } from '@/components/journal/world-links';
+import { HiddenGate, HideButton } from '@/components/journal/spoilers';
+import { backTo } from '@/components/journal/game-routes';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
@@ -72,7 +72,7 @@ export default function EventFormScreen() {
   if (which && !saved) {
     return (
       <FormScreen title={game.title} onCancel={close}>
-        <Gone text="This event is no longer here." />
+        <GoneNotice text="This event is no longer here." />
       </FormScreen>
     );
   }

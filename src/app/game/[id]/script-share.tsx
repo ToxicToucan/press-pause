@@ -9,11 +9,11 @@ import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
 import { CheckRow } from '@/components/ui/check-row';
 import { Problem, useSave } from '@/components/page/form-screen';
-import { Gone } from '@/components/ui/missing-game';
+import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { ShareAs, withoutHidden } from '@/components/sharing/share-as';
-import { backTo, openTab } from '@/components/journal/world-links';
+import { backTo, openTab } from '@/components/journal/game-routes';
 import {
   notesOf,
   scriptDocument,
@@ -75,7 +75,7 @@ export default function ScriptShareScreen() {
         </AppText>
       </View>
       {!script && notes.length === 0 ? (
-        <Gone text="There is no script for this game yet." />
+        <GoneNotice text="There is no script for this game yet." />
       ) : (
         <>
           <Panel main label="What goes in">

@@ -10,7 +10,7 @@ import { BackLink } from '@/components/tabs/back-link';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { usePageColors, useSavedTheme } from '@/state/preferences';
 import { borderWidth, choiceName, resolveTheme, space, themeIds, useTheme, type ThemeChoice } from '@/theme';

@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
 import { describeGame } from './game-card';
 import { LinkRow } from '@/components/ui/link-row';
-import { useMore } from '@/components/ui/use-more';
+import { useShowMore } from '@/components/ui/use-show-more';
 
 export const findGameLabel = 'Find a game';
 export const noGameFound = 'No game has that in its name.';
@@ -32,7 +32,7 @@ export function GameList({ games, atFirst = games, shownAtFirst, autoFocus, onPi
   const [typed, setTyped] = useState('');
   // Typing stays quick while a large library is looked through.
   const words = useDeferredValue(typed);
-  const more = useMore(shownAtFirst);
+  const more = useShowMore(shownAtFirst);
   const { shown, moreLabel, showMore } = more(words.trim() ? findGames(games, words) : atFirst);
   return (
     <View style={{ gap: space.sm }}>

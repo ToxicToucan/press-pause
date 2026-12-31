@@ -5,7 +5,7 @@ import { useDeferredValue, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { Slot, useArranging } from '@/components/touch/arrange';
+import { ArrangeSlot, useArranging } from '@/components/touch/arrange';
 import { BackLink } from '@/components/tabs/back-link';
 import { HoldContext } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
@@ -13,17 +13,17 @@ import { Field } from '@/components/writing/field';
 import { describeGame, openGame } from '@/components/library/game-card';
 import { findGameLabel, noGameFound } from '@/components/library/game-list';
 import { useGameMenu } from '@/components/library/game-menu';
-import { useKeptPlace } from '@/components/page/kept-place';
+import { useKeptPlace } from '@/components/page/keep-scroll-place';
 import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useBin } from '@/components/touch/trash-bin';
 import { useUndo } from '@/components/ui/undo';
-import { useMore } from '@/components/ui/use-more';
+import { useShowMore } from '@/components/ui/use-show-more';
 import { placeId } from '@/domain/basics/boxes';
 import type { Game } from '@/domain/games/game';
 import { filterGames, findGames, isLargeLibrary, moveBy, sortGames, upNext } from '@/domain/games/library';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useGames } from '@/state/records';
 import { space, useTheme } from '@/theme';
@@ -38,7 +38,7 @@ export default function UpNextScreen() {
   const [failed, setFailed] = useState(false);
   const [typed, setTyped] = useState('');
   const words = useDeferredValue(typed);
-  const cut = useMore(shownAtFirst);
+  const cut = useShowMore(shownAtFirst);
   const { colors } = useTheme();
   const attempt = (action: Promise<unknown>) => {
     setFailed(false);
@@ -113,7 +113,7 @@ export default function UpNextScreen() {
           <Button label="Add a game" kind="quiet" onPress={() => router.push('/add-game')} />
         )}
         {queue.map((game, index) => (
-          <Slot key={game.id} id={game.id} arranger={arranger}>
+          <ArrangeSlot key={game.id} id={game.id} arranger={arranger}>
             <HoldContext value={() => lift(game)}>
               <View style={[styles.row, arranger.heldId === game.id && { backgroundColor: colors.surface }]}>
                 <AppText variant="control">{index + 1}</AppText>
@@ -145,7 +145,7 @@ export default function UpNextScreen() {
                 />
               </View>
             </HoldContext>
-          </Slot>
+          </ArrangeSlot>
         ))}
       </Panel>
       {others.length > 0 && (

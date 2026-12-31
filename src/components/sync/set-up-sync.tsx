@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { Panel } from '@/components/page/panel';
-import { Said, useWork } from '@/components/page/use-work';
+import { ActionMessage, useAsyncAction } from '@/components/page/use-async-action';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
@@ -18,8 +18,8 @@ export function SetUpSync({ onChoose }: { onChoose: (joining: Joining) => void }
   const journal = useJournal();
   const [code, setCode] = useState('');
   const [invite, setInvite] = useState('');
-  const joins = useWork((error) => whyNot(error, 'join'));
-  const starts = useWork((error) => whyNot(error, 'start'));
+  const joins = useAsyncAction((error) => whyNot(error, 'join'));
+  const starts = useAsyncAction((error) => whyNot(error, 'start'));
   const isBusy = joins.isWorking || starts.isWorking;
   const typing = { mic: false, autoComplete: 'off', editable: !isBusy } as const;
   return (
@@ -40,7 +40,7 @@ export function SetUpSync({ onChoose }: { onChoose: (joining: Joining) => void }
           onChangeText={setCode}
           autoCapitalize="characters"
         />
-        <Said message={joins.message} />
+        <ActionMessage message={joins.message} />
         <Button
           label={joins.isWorking ? 'Getting your journal…' : 'Use this code'}
           disabled={isBusy || !code.trim()}
@@ -64,7 +64,7 @@ export function SetUpSync({ onChoose }: { onChoose: (joining: Joining) => void }
           onChangeText={setInvite}
           autoCapitalize="none"
         />
-        <Said message={starts.message} />
+        <ActionMessage message={starts.message} />
         <Button
           label={starts.isWorking ? 'Starting…' : 'Start syncing'}
           kind="quiet"

@@ -1,13 +1,13 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import type { GestureResponderEvent, ViewInstance } from 'react-native';
 
-import { SteadyScroll } from '@/components/page/steady-scroll';
+import { SteadyScroll } from '@/components/page/scroll-position';
 import { GameDragger, type GameDrop, type HeldLooks } from '@/components/library/drag/game-dragger';
 import { turnBin } from '@/components/touch/trash-bin';
 import { cardSpot, placeId } from '@/domain/basics/boxes';
 import type { Game } from '@/domain/games/game';
 import { sortGames, toLibraryOrder } from '@/domain/games/library';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -15,7 +15,7 @@ import { openNodeDriver } from './node-driver';
 
 const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
-jest.mock('@/state/feel', () => ({ ...jest.requireActual('@/state/feel'), buzz: jest.fn() }));
+jest.mock('@/state/haptics', () => ({ ...jest.requireActual('@/state/haptics'), buzz: jest.fn() }));
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));

@@ -31,9 +31,9 @@ import {
   putVoiceAway,
   stopDownloadedVoice,
 } from './voice-player';
-import { whenPutAway } from '@/state/away';
+import { whenPutAway } from '@/state/when-put-away';
 import { hushSounds } from '@/state/sounds';
-import { within } from '@/state/within';
+import { withTimeout } from '@/state/with-timeout';
 
 type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
 
@@ -132,7 +132,9 @@ async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Speaker 
   // a file. So a downloaded voice never waits for the list.
   // When the list is late, the phone picks the voice. A PC has its list at once, and always needs it.
   const voices =
-    downloaded && !isDesktop ? null : await within(10, 'The list of voices', phoneVoices()).catch(() => null);
+    downloaded && !isDesktop
+      ? null
+      : await withTimeout(10, 'The list of voices', phoneVoices()).catch(() => null);
   // Left to choose, a PC may take one that sends the text away.
   const isSilent = voices?.length === 0 || (isDesktop && !voices);
   if (isSilent && !downloaded) return null;
@@ -163,7 +165,7 @@ async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Speaker 
 async function hush(isJump = false) {
   if (isJump) hushDownloadedVoice();
   else stopDownloadedVoice();
-  if (phoneSpoke) await within(5, 'Stopping the voice', Speech.stop()).catch(() => undefined);
+  if (phoneSpoke) await withTimeout(5, 'Stopping the voice', Speech.stop()).catch(() => undefined);
 }
 
 /** Quiet, and off the lock screen. */
@@ -302,7 +304,7 @@ export function useNarrator(
       voice.current = speech;
       // Without the lock screen it still reads, as long as the app is open.
       if (listenControls) {
-        await within(5, 'The lock screen', listenControls.playing(title)).catch(() => undefined);
+        await withTimeout(5, 'The lock screen', listenControls.playing(title)).catch(() => undefined);
       }
       say(from, speech, seconds);
     } catch {

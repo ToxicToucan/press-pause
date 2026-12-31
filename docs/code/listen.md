@@ -12,7 +12,7 @@ A downloaded voice changes in the middle of a word through `setPlaybackRate`, an
 
 The first tap on Listen offers a better voice, Phonon or Kokoro, and `/voice` has all of them, to add, switch or remove. `src/domain/listen/voice-packs.json` pins each file by address, size and SHA-256. Phonon comes from GitHub and the others from Hugging Face. They stay in the cache folder, and never go in the journal or a backup. When one can't talk, or takes too long, the phone's voice does.
 
-Expo runs the async calls of all modules one after another, so a slow answer from iOS holds up every file too. iOS's list of voices once took minutes, so `patches/` gives that call of `expo-speech` a queue of its own, with `buildFromSource` as for `expo-image-manipulator`, and the voice modules have theirs. Never make a downloaded voice wait for the phone's list of voices, and give each wait in Listen a limit with `within`.
+Expo runs the async calls of all modules one after another, so a slow answer from iOS holds up every file too. iOS's list of voices once took minutes, so `patches/` gives that call of `expo-speech` a queue of its own, with `buildFromSource` as for `expo-image-manipulator`, and the voice modules have theirs. Never make a downloaded voice wait for the phone's list of voices, and give each wait in Listen a limit with `withTimeout`.
 
 ## Phonon
 

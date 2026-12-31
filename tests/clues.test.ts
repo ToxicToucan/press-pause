@@ -1,9 +1,9 @@
 import { toClues, usedFor, whatItNeeds } from '@/domain/journal/clues';
-import { openRelatives } from '@/domain/journal/entry';
+import { relatedOpenEntries } from '@/domain/journal/entry';
 import { narrate } from '@/domain/listen/narration';
 import { buildRecap } from '@/domain/sessions/recap';
 import { openJournal } from '@/storage/journal';
-import { readableCopy } from '@/storage/readable';
+import { readableCopy } from '@/storage/readable-copy';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';
@@ -63,7 +63,7 @@ it('links a crescent key to a door, and solving it keeps the theory and shows no
   const solved = after.find(({ id }) => id === door.id)!;
   expect(solved).toMatchObject({ clues: door.clues, solution: 'The wind did' });
   expect(solved.doneAt).toBeTruthy();
-  expect(openRelatives(solved, after)).toEqual([]);
+  expect(relatedOpenEntries(solved, after)).toEqual([]);
   expect(JSON.stringify([after, await readableCopy(journal), await journal.search.records()])).not.toContain(
     'Silver bell',
   );

@@ -22,7 +22,7 @@ import { space, useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
 import { LinkRow } from '@/components/ui/link-row';
-import { openTimeline } from '@/components/journal/world-links';
+import { openTimeline } from '@/components/journal/game-routes';
 import { Panel } from '@/components/page/panel';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import type { TabIcon } from '@/components/tabs/tab-icons';

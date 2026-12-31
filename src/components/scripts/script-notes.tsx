@@ -15,13 +15,13 @@ import { space, useStyles, type Theme } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Check } from '@/components/ui/check-row';
-import { useHeld } from '@/components/touch/feel';
+import { useShakeThenHold } from '@/components/touch/motion';
 import { Menu, type MenuItem } from '@/components/ui/menu';
 import { Panel } from '@/components/page/panel';
 import { Thumbnail } from '@/components/pictures/photo-list';
 import { useUndo } from '@/components/ui/undo';
-import { useMore } from '@/components/ui/use-more';
-import { addToScript, openPerson, openPlace, openRead } from '@/components/journal/world-links';
+import { useShowMore } from '@/components/ui/use-show-more';
+import { addToScript, openPerson, openPlace, openRead } from '@/components/journal/game-routes';
 
 /** The page of the thing itself, in the journal. */
 function openSource(id: string, { source, sourceId }: NoteRef) {
@@ -92,7 +92,7 @@ function NoteList({ gameId, page, partId }: ListProps) {
   const attempt = useAttempt();
   const [held, setHeld] = useState<ScriptNote | null>(null);
   const [isMoving, setIsMoving] = useState(false);
-  const { shown, moreLabel, showMore } = useMore(shownAtFirst)(notesOf(page.notes, partId));
+  const { shown, moreLabel, showMore } = useShowMore(shownAtFirst)(notesOf(page.notes, partId));
   const parts = (page.script?.parts ?? []).filter(({ id }) => id !== partId);
   const move = ({ id, partId: from }: ScriptNote, to: string | null, name: string) =>
     attempt(
@@ -183,7 +183,7 @@ function NoteRow({ note, isFirst, hasBox, onUse, onOpen, onHold }: RowProps) {
   const styles = useStyles(makeStyles);
   const { title, isUsed, pictureId } = note;
   const about = [note.about, note.hidesSome && 'something hidden'].filter(Boolean).join(', ');
-  const held = useHeld(onHold);
+  const held = useShakeThenHold(onHold);
   return (
     <View style={[styles.row, !isFirst && styles.line]}>
       {hasBox && <Check done={isUsed} label={`Used: ${title}`} onPress={onUse} />}

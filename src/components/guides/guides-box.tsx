@@ -27,7 +27,7 @@ import { Panel } from '@/components/page/panel';
 import { buttonRow } from '@/components/session/session-button';
 import { useGuideCover } from './guide-cover';
 import { GuideView } from './guide-view';
-import { openGuide, writeGuide } from './ways';
+import { openGuide, writeGuide } from './guide-routes';
 
 const windowHeight = 300;
 

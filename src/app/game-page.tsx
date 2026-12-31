@@ -12,7 +12,7 @@ import { PagePreview } from '@/components/game/page-preview';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { pageViews, viewOf } from '@/domain/games/sections';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import {
   gamePictures,

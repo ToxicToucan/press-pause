@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { SlidingTextOverPages } from '@/components/ui/sliding-text';
-import { lineUp, look, slideNow, type Slider } from '@/state/one-at-a-time';
+import { queueTitle, showNextSoon, slideNow, type Slider } from '@/state/title-queue';
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -22,15 +22,15 @@ function slider(words: string, log: string[], isInSight = () => true): Slider {
 
 it('slides one text after another, and each of them once', async () => {
   const log: string[] = [];
-  lineUp(slider('one', log));
-  lineUp(slider('two', log));
+  queueTitle(slider('one', log));
+  queueTitle(slider('two', log));
   expect(log).toEqual([]);
   await later(900);
   expect(log).toEqual(['one']);
   await later(5000);
   expect(log).toEqual(['one', 'two']);
   // The same title on another page, or after scrolling back to it.
-  lineUp(slider('one', log));
+  queueTitle(slider('one', log));
   await later(5000);
   expect(log).toEqual(['one', 'two']);
 });
@@ -38,12 +38,12 @@ it('slides one text after another, and each of them once', async () => {
 it('waits until a text is in sight, and forgets one that is gone', async () => {
   const log: string[] = [];
   let isInSight = false;
-  lineUp(slider('far down', log, () => isInSight));
-  lineUp(slider('gone', log))();
+  queueTitle(slider('far down', log, () => isInSight));
+  queueTitle(slider('gone', log))();
   await later(5000);
   expect(log).toEqual([]);
   isInSight = true;
-  look();
+  showNextSoon();
   await later(900);
   expect(log).toEqual(['far down']);
   await later(5000);
@@ -52,14 +52,14 @@ it('waits until a text is in sight, and forgets one that is gone', async () => {
 it('goes first when it is touched, also a second time', async () => {
   const log: string[] = [];
   const touched = slider('touched', log);
-  const leave = lineUp(touched);
+  const leave = queueTitle(touched);
   await later(3000);
   slideNow(touched);
   slideNow(touched);
   expect(log).toEqual(['touched', 'touched']);
   // Taken away in the middle, so the next one may go.
   leave();
-  lineUp(slider('after it', log));
+  queueTitle(slider('after it', log));
   await later(900);
   expect(log).toEqual(['touched', 'touched', 'after it']);
   await later(5000);

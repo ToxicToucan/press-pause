@@ -13,13 +13,13 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { StatusTag } from '@/components/library/status-tag';
 import { CoverBeside, TodoList, WaitingGames } from '@/components/journal/todo-list';
-import { useMore } from '@/components/ui/use-more';
+import { useShowMore } from '@/components/ui/use-show-more';
 import { describeDay } from '@/domain/basics/dates';
 import type { Entry } from '@/domain/journal/entry';
 import { playStates, type Game } from '@/domain/games/game';
 import { nowPlaying } from '@/domain/games/library';
 import { firstTodos, groupTodos } from '@/domain/games/todos';
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 import { useNowPicked } from '@/state/preferences';
 import { useGames, useOpenSessions, useRunningGame, useTodos } from '@/state/records';
 
@@ -52,14 +52,14 @@ function Todos({ todos, games, playing }: { todos: Entry[]; games: Game[]; playi
   const groups = groupTodos(all, games, playing);
   // Only what was there at the start, so ticking one never brings up another.
   const [first] = useState(() => firstTodos([...groups.playing, ...groups.waiting]));
-  const cutPlaying = useMore(gamesAtFirst)(groups.playing);
-  const cutWaiting = useMore(gamesAtFirst)(groups.waiting);
+  const cutPlaying = useShowMore(gamesAtFirst)(groups.playing);
+  const cutWaiting = useShowMore(gamesAtFirst)(groups.waiting);
 
   const actions = {
     onToggle: (todo: Entry) => {
       if (todo.doneAt) return;
       void toggle(todo);
-      if (isStill()) return;
+      if (isMotionReduced()) return;
       setLeaving((list) => [
         ...list.filter(({ id }) => id !== todo.id),
         { ...todo, doneAt: new Date().toISOString() },

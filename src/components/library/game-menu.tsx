@@ -23,7 +23,7 @@ import { openRecap } from '@/components/session/session-list';
 import { sessionWords } from '@/components/session/session-words';
 import { MarkChoices, StatusChoices, useMarkChange, useStatusChange } from './status-menu';
 import { useUndo } from '@/components/ui/undo';
-import { openMonths, sendToFriend } from '@/components/journal/world-links';
+import { openMonths, sendToFriend } from '@/components/journal/game-routes';
 
 /**
  * The actions for a game in a list. Show `menu` on the page and call `open` from each game. On a page

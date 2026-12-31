@@ -2,7 +2,7 @@ import { blankAchievement, progressOf, sortAchievements } from '@/domain/journal
 import { blankEntry } from '@/domain/journal/entry';
 import { noCounter } from '@/domain/journal/counter';
 import { openJournal } from '@/storage/journal';
-import { readableCopy } from '@/storage/readable';
+import { readableCopy } from '@/storage/readable-copy';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';

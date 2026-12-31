@@ -8,7 +8,7 @@ import { buildRecap } from '@/domain/sessions/recap';
 import { blankEntry } from '@/domain/journal/entry';
 import { withSpots } from '@/components/journal/may-help';
 import { openJournal } from '@/storage/journal';
-import { readableCopy } from '@/storage/readable';
+import { readableCopy } from '@/storage/readable-copy';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';

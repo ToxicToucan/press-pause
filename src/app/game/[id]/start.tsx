@@ -21,11 +21,11 @@ import { Screen } from '@/components/page/screen';
 import { useStartSession } from '@/components/session/session-button';
 import { openListen, SessionRows } from '@/components/session/session-list';
 import { sessionWords } from '@/components/session/session-words';
-import { useMore } from '@/components/ui/use-more';
+import { useShowMore } from '@/components/ui/use-show-more';
 import { useCancel } from '@/components/page/use-cancel';
-import { openPerson } from '@/components/journal/world-links';
+import { openPerson } from '@/components/journal/game-routes';
 import { describeBreak, describeDay } from '@/domain/basics/dates';
-import { canSolve } from '@/domain/journal/finds';
+import { canSolve } from '@/domain/journal/note-categories';
 import { shutDoors } from '@/domain/maps/map-words';
 import type { Entry } from '@/domain/journal/entry';
 import type { Game } from '@/domain/games/game';
@@ -156,7 +156,7 @@ function WelcomeBack({
     (entry) => entry.pinned && !entry.doneAt && entry.kind !== 'todo' && !goBack.includes(entry),
   );
   const people = props.people.filter(({ kind }) => kind === 'person');
-  const { shown, moreLabel, showMore } = useMore(shownAtFirst)(people);
+  const { shown, moreLabel, showMore } = useShowMore(shownAtFirst)(people);
   const played = game.playMinutes ? ` ${describePlayTime(game.playMinutes)} played so far.` : '';
   return (
     <>

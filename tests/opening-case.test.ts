@@ -2,9 +2,9 @@ import {
   aroundBooklet,
   atOneDepth,
   backOfCase,
-  begins,
+  startOpening,
   caseShape,
-  closes,
+  startClosing,
   dustAfter,
   facesPlayer,
   hasRisen,
@@ -45,10 +45,10 @@ const corner = (m: readonly number[], x: number, y: number) => {
 };
 
 it('waits before it clicks, opens all the way, and shuts quicker than that', () => {
-  const opening = run(begins(shutCase), 'open');
+  const opening = run(startOpening(shutCase), 'open');
   expect(opening.now).toMatchObject({ lid: 180, grown: 1, turn: 1 });
   expect(opening.felt.clicks - opening.felt.gives).toBeGreaterThan(250);
-  const shutting = run(closes(openCase), 'rests');
+  const shutting = run(startClosing(openCase), 'rests');
   expect(shutting.now).toMatchObject({ lid: 0, grown: 0, turn: 0 });
   expect(shutting.felt.shuts).toBeGreaterThan(0);
   expect(shutting.felt.shuts).toBeLessThan(500);
@@ -56,7 +56,7 @@ it('waits before it clicks, opens all the way, and shuts quicker than that', () 
 });
 
 it('never waits on the way shut', () => {
-  let now = closes(openCase);
+  let now = startClosing(openCase);
   let slowest = Infinity;
   while (now.phase === 'shuts') {
     const next = stepCase(now, 0.004);
@@ -69,9 +69,9 @@ it('never waits on the way shut', () => {
 
 it('can shut from any moment while it opens', () => {
   for (let steps = 0; steps < 400; steps += 23) {
-    let now = begins(shutCase);
+    let now = startOpening(shutCase);
     for (let at = 0; at < steps; at++) now = stepCase(now, 0.004);
-    expect(run(closes(now), 'rests').now).toMatchObject({ lid: 0, grown: 0, turn: 0 });
+    expect(run(startClosing(now), 'rests').now).toMatchObject({ lid: 0, grown: 0, turn: 0 });
   }
 });
 
@@ -108,8 +108,8 @@ it('looks the same with everything at one depth, and is made of pieces with a na
 
 it('is shut on all sides until it clicks, and again before it turns back', () => {
   for (const [start, end] of [
-    [begins(shutCase), 'open'],
-    [closes(openCase), 'rests'],
+    [startOpening(shutCase), 'open'],
+    [startClosing(openCase), 'rests'],
   ] as const) {
     let now = start;
     const seen = new Set<string>();
@@ -176,8 +176,8 @@ it('keeps words readable on the back of any box', () => {
 
 it('knows when it will click, so the sound can start before that', () => {
   for (const [start, felt, end] of [
-    [begins(shutCase), 'clicks', 'open'],
-    [closes(openCase), 'shuts', 'rests'],
+    [startOpening(shutCase), 'clicks', 'open'],
+    [startClosing(openCase), 'shuts', 'rests'],
   ] as const) {
     expect(Math.abs(untilClick(start)! - run(start, end).felt[felt])).toBeLessThan(12);
   }

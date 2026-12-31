@@ -16,7 +16,7 @@ import {
   isSeen,
   laidFlat,
   lidMatrix,
-  nearer,
+  closeUpScale,
   sideMatrix,
   sideSize,
   stances,
@@ -28,13 +28,13 @@ import {
 import { boxKinds, type BoxKind } from '@/domain/shelves/box-kinds';
 import { atOneDepth } from '@/domain/shelves/opening-case';
 import type { Pose } from '@/domain/shelves/shelf';
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 
 import { AppText } from '@/components/ui/app-text';
 import { isWeb, SideArt, type BoxLooks } from './box';
-import { frontOf } from './fronts';
-import { Inside } from './insides';
-import { Around, longestFrame, stepSeconds, type Point } from './moving-box';
+import { frontOf } from './front-layouts';
+import { Inside } from './disc-and-cartridge';
+import { RedrawMargin, longestFrame, stepSeconds, type Point } from './moving-box';
 import type { CasedBack } from './opening-case';
 import { BoxZoom, useLetters } from './zoom';
 
@@ -269,11 +269,11 @@ export function UpCloseBox({
   behind,
   children,
 }: Props) {
-  const calm = isStill();
+  const calm = isMotionReduced();
   const size = { width: own.width * zoom, height: own.height * zoom, depth: own.depth * zoom };
   const middle = { x: page.x + page.width / 2, y: page.y + page.height / 2 };
   // How much larger than on its shelf. The back is nearer, which already makes it a little larger.
-  const near = nearer(own);
+  const near = closeUpScale(own);
   const grown = { x: page.width / own.width / near, y: page.height / own.height / near };
   const stance = useSharedValue<Stance>(enters ? upClose : stances[pose]);
   const lid = useSharedValue(0);
@@ -491,7 +491,7 @@ export function UpCloseBox({
             pointerEvents="none"
             style={[{ position: 'absolute', left: page.width / 2, top: page.height / 2 }, sidesShown]}>
             <BoxZoom value={zoom}>
-              <Around size={size} />
+              <RedrawMargin size={size} />
               {walls.map((part) => (
                 <Piece key={part} part={part} {...piece}>
                   {part === 'bottom' ? (

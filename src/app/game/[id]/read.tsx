@@ -2,7 +2,7 @@
 
 import { useLocalSearchParams } from 'expo-router';
 
-import { ReadEntry } from '@/components/read/entry';
+import { ReadEntry } from '@/components/read/read-entry';
 import {
   ReadAchievement,
   ReadConnection,
@@ -12,9 +12,9 @@ import {
   ReadScript,
   ReadSession,
   ReadThought,
-} from '@/components/read/others';
+} from '@/components/read/read-others';
 import { Screen } from '@/components/page/screen';
-import type { ReadParams } from '@/components/journal/world-links';
+import type { ReadParams } from '@/components/journal/game-routes';
 import { useGame } from '@/state/records';
 
 /** One thing the player wrote, whole, with Listen and Edit at the top. See `openRead`. */

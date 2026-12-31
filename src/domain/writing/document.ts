@@ -6,7 +6,7 @@
 import { describeCount } from '@/domain/journal/counter';
 import { formatDate, today } from '@/domain/basics/dates';
 import { withoutHiddenText, type Entry } from '@/domain/journal/entry';
-import { nameOfKind } from '@/domain/journal/finds';
+import { nameOfKind } from '@/domain/journal/note-categories';
 import { fileName } from '@/domain/games/game';
 import { staysInApp } from '@/domain/journal/hidden';
 import { readMarkdown, titleOf, type MarkdownLine, type Style } from './markdown';

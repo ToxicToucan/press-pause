@@ -15,7 +15,7 @@ import { sayWhyNot } from '@/domain/sync/words';
 import { draftKeeperOf } from '@/state/drafts';
 import { autoCopies } from '@/state/files/auto-copies';
 import { vaultFolder } from '@/state/files/vault-folder';
-import { isHeldFor, isTyping, noteArrivals } from '@/state/open-pages';
+import { isHeldFor, isTyping, noteArrivals } from '@/state/pages-being-written';
 import type { Journal } from '@/storage/journal';
 
 import { exchange, fetchPictures } from './exchange';

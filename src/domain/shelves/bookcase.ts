@@ -103,7 +103,7 @@ export function sideMatrix(
 /** A box held up close, with its back to the player and nothing of its other sides in sight. */
 export const upClose: Stance = { yaw: 180, roll: 0, lean: 0, tip: 7 };
 /** How much larger the back looks then than it is, because it is nearer than the middle of the box. */
-export const nearer = ({ depth }: BoxSize) => 1 / (1 - depth / 2 / eyeAt);
+export const closeUpScale = ({ depth }: BoxSize) => 1 / (1 - depth / 2 / eyeAt);
 
 /** The back, for a view that is laid out as large as it will be seen, so its letters stay sharp. */
 export function backMatrix(box: Matrix, size: BoxSize, page: { width: number; height: number }): Matrix {
@@ -226,10 +226,11 @@ export const leanDegrees = 6;
 /** The middle of a box from the start of the shelf, how many lie under it, and how high they are together. */
 export type Seat = { x: number; level: number; up: number };
 
-export const unparted = (items: readonly Shelved[]) => items.map((item) => ({ ...item, part: undefined }));
+export const withoutSections = (items: readonly Shelved[]) =>
+  items.map((item) => ({ ...item, part: undefined }));
 
 /** Two or more of a kind get a section, in the order they first come. The rest share one at the end. */
-export function inParts<T extends Shelved>(items: readonly T[], other = 'Other'): T[] {
+export function groupInSections<T extends Shelved>(items: readonly T[], other = 'Other'): T[] {
   if (items.length < leastDivided) return items.map((item) => ({ ...item, part: undefined }));
   const many = new Map<string, number>();
   for (const { part } of items) if (part) many.set(part, (many.get(part) ?? 0) + 1);
@@ -313,7 +314,7 @@ type Planning = {
 };
 
 const arranged = (items: readonly Shelved[], { size, divided }: Planning) =>
-  seatsOf(toSlots(divided ? inParts(items) : unparted(items), size).slots);
+  seatsOf(toSlots(divided ? groupInSections(items) : withoutSections(items), size).slots);
 
 const between = (before: Map<string, Seat>, after: Map<string, Seat>) => {
   const shifts: Record<string, Shift> = {};

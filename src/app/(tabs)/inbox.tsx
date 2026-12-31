@@ -19,7 +19,7 @@ import { TabGlyph } from '@/components/tabs/tab-box';
 import { useUndo } from '@/components/ui/undo';
 import { useSessionGame } from '@/components/journal/which-game';
 import { withSpots } from '@/components/journal/may-help';
-import { openDrawing, openRead, openUnfiled } from '@/components/journal/world-links';
+import { openDrawing, openRead, openUnfiled } from '@/components/journal/game-routes';
 import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/basics/dates';
 import { blankEntry } from '@/domain/journal/entry';

@@ -103,10 +103,10 @@ export const shutCase: CaseState = {
   beat: 0,
   felt: 'none',
 };
-export const begins = (now: CaseState): CaseState => ({ ...now, phase: 'opens', time: 0 });
+export const startOpening = (now: CaseState): CaseState => ({ ...now, phase: 'opens', time: 0 });
 /** From the page of the game. */
 export const openCase: CaseState = { ...shutCase, phase: 'open', turn: 1, lid: 180, grown: 1 };
-export const closes = (now: CaseState): CaseState => ({
+export const startClosing = (now: CaseState): CaseState => ({
   ...now,
   phase: 'shuts',
   time: 0,
@@ -141,7 +141,7 @@ const feel = (now: CaseState, felt: Felt) => {
   now.beat += 1;
   now.felt = felt;
 };
-const passes = (before: CaseState, now: CaseState, at: number) => {
+const crossesTime = (before: CaseState, now: CaseState, at: number) => {
   'worklet';
   return before.time <= at && now.time > at;
 };
@@ -172,12 +172,12 @@ export function stepCase(before: CaseState, seconds: number): CaseState {
     speed.turn += ((1 - now.turn) * 1150 - 64 * speed.turn) * dt;
     now.turn += speed.turn * dt;
     if (time < swingsAt) {
-      if (passes(before, now, givesAt)) {
+      if (crossesTime(before, now, givesAt)) {
         speed.knock = 30;
         feel(now, 'gives');
       }
-      if (passes(before, now, clicksAt)) feel(now, 'clicks');
-      if (passes(before, now, clicksAt + 80)) {
+      if (crossesTime(before, now, clicksAt)) feel(now, 'clicks');
+      if (crossesTime(before, now, clicksAt + 80)) {
         speed.knock = -90;
         feel(now, 'lands');
       }

@@ -34,7 +34,7 @@ import {
 } from '@/domain/maps/map';
 import { photoCode, type Size } from '@/domain/pictures/picture';
 import { usePhoto, type ShownPhoto } from '@/state/pictures/photos';
-import { buzz, isStill } from '@/state/feel';
+import { buzz, isMotionReduced } from '@/state/haptics';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
@@ -238,7 +238,7 @@ export function MapView(props: Props) {
   useEffect(() => () => clearTimeout(sliding.current), []);
   function slideTo(from: Where, to: Where) {
     clearTimeout(sliding.current);
-    const steps = isStill() ? 1 : slideSteps;
+    const steps = isMotionReduced() ? 1 : slideSteps;
     const slide = (done: number) => {
       const part = 1 - (1 - done / steps) ** 2;
       onView({
@@ -279,7 +279,7 @@ export function MapView(props: Props) {
     if (turn === map.turn) return;
     const by = ((((map.turn - turn + 180) % 360) + 360) % 360) - 180;
     const from = view && { ...view, turn };
-    const steps = isStill() ? 1 : slideSteps;
+    const steps = isMotionReduced() ? 1 : slideSteps;
     const step = (done: number) => {
       const next = done < steps ? turn + by * (1 - (1 - done / steps) ** 2) : map.turn;
       setTurn(next);

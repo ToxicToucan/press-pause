@@ -11,7 +11,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { CheckRow } from '@/components/ui/check-row';
 import { useEntryActions } from '@/components/journal/entry-actions';
-import { useLingering } from '@/components/touch/feel';
+import { useJustFinished } from '@/components/touch/motion';
 import { Panel } from '@/components/page/panel';
 import { openGoals } from './session-button';
 
@@ -66,7 +66,7 @@ export function GoalsBox({ gameId }: { gameId: string }) {
   const entries = useEntries(gameId);
   const time = usePlayTime(gameId);
   // One that was just ticked stays long enough to be seen.
-  const lingering = useLingering(entries ?? []);
+  const lingering = useJustFinished(entries ?? []);
   if (!entries || !time) return null;
   const current = goalsOf(entries, time.sitting?.startedAt);
   const goals = goalsOf(entries, '').filter(

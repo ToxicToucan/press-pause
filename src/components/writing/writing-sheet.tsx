@@ -25,7 +25,7 @@ import { FullWindowOverlay } from 'react-native-screens';
 
 import { toggleTask } from '@/domain/writing/markdown';
 import { editBetween, type Selection } from '@/domain/writing/markdown-edit';
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxReadingWidth, minTop } from '@/theme/layout';
@@ -35,8 +35,8 @@ import { HoldContext } from '@/components/page/box-context';
 import { FormatBar, type Writes } from './format-bar';
 import { ShrinkIcon } from './mic-icon';
 import { NoteEditor, type Editor } from './note-editor';
-import { useTargets } from '@/components/notepad/targets';
-import { useKeysHeight } from './use-keys';
+import { useTargets } from '@/components/notepad/link-targets';
+import { useKeyboardHeight } from './use-keyboard-height';
 import { BackToWords } from './writing-row';
 
 const slideMs = 280;
@@ -123,7 +123,7 @@ export function WritingSheet({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const keys = useKeysHeight();
+  const keys = useKeyboardHeight();
   const targets = useTargets(gameId);
   const editor = useRef<Editor>(null);
   const [isTyping, setIsTyping] = useState(true);
@@ -143,7 +143,7 @@ export function WritingSheet({
 
   const top = Math.max(insets.top, minTop) + pageInSight;
   const start = Math.max(0, Math.min(from, height) - top);
-  const down = useSharedValue(isStill() ? 0 : start);
+  const down = useSharedValue(isMotionReduced() ? 0 : start);
   useLayoutEffect(() => {
     down.set(withTiming(0, { duration: slideMs, easing: Easing.out(Easing.cubic) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it comes up once
@@ -158,14 +158,14 @@ export function WritingSheet({
   useEffect(() => {
     if (!isLeaving) return;
     editor.current?.close();
-    if (!isStill())
+    if (!isMotionReduced())
       down.set(
         withTiming(start, {
           duration: slideMs,
           easing: Easing.inOut(Easing.cubic),
         }),
       );
-    const timer = setTimeout(() => gone.current(), isStill() ? 0 : slideMs);
+    const timer = setTimeout(() => gone.current(), isMotionReduced() ? 0 : slideMs);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it leaves once
   }, [isLeaving]);

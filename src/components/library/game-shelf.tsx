@@ -10,7 +10,7 @@ import { AppText } from '@/components/ui/app-text';
 import { GameCard } from './game-card';
 import { GameSpot, useShelfScroll } from '@/components/library/drag/drag-area';
 import type { ShelfId } from '@/components/library/drag/game-dragger';
-import { useSteadyScroll } from '@/components/page/steady-scroll';
+import { useSteadyScroll } from '@/components/page/scroll-position';
 import { MinimizeButton } from '@/components/page/window-buttons';
 
 /** Scroll views cut off shadows, so each shelf has room around it for the glow. */

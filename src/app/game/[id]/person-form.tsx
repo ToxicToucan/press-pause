@@ -7,12 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
 import { Field } from '@/components/writing/field';
 import { FormScreen, Problem, SaveBelow, useSave } from '@/components/page/form-screen';
-import { HiddenGate } from '@/components/journal/hidden';
+import { HiddenGate } from '@/components/journal/spoilers';
 import { Panel } from '@/components/page/panel';
 import { PlaceField } from '@/components/journal/place-field';
 import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo, openPeople } from '@/components/journal/world-links';
+import { backTo, openPeople } from '@/components/journal/game-routes';
 import {
   blankPerson,
   personKinds,

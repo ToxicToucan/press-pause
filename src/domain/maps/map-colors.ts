@@ -1,6 +1,6 @@
 /** Finds the few main colors in the picture of a map. */
 
-import type { Steps } from '@/domain/basics/steps';
+import type { Steps } from '@/domain/basics/work-in-steps';
 
 /** Lightness and two color axes, spaced so that equal steps look about equal. */
 export type Tones = {
@@ -10,7 +10,7 @@ export type Tones = {
 };
 export type Color = [number, number, number];
 
-export const apart = (a: Color, b: Color) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+export const colorDistance = (a: Color, b: Color) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /** What a color on the picture stands for: the floors it is part of, a door, or nothing to draw. */
 export type ColorTag = number[] | 'door' | 'out';
@@ -41,7 +41,7 @@ function gather(bins: Iterable<Bin>, near: number): { count: number; tone: Color
     const tone = sum.map((value) => value / count) as Color;
     // Black that compression left a little blue or green is still black.
     const same = found.find(
-      (other) => apart(other.tone, tone) < near || (other.tone[0] < black && tone[0] < black),
+      (other) => colorDistance(other.tone, tone) < near || (other.tone[0] < black && tone[0] < black),
     );
     if (same) same.count += count;
     else found.push({ count, tone });
@@ -55,7 +55,7 @@ function offBlend(color: Color, a: Color, b: Color): number {
   const length = along.reduce((sum, value) => sum + value * value, 0) || 1;
   const part = along.reduce((sum, value, p) => sum + value * (color[p] - a[p]), 0) / length;
   const at = Math.min(1, Math.max(0, part));
-  return apart(color, a.map((value, p) => value + at * along[p]) as Color);
+  return colorDistance(color, a.map((value, p) => value + at * along[p]) as Color);
 }
 
 /** Works something out once for each small step of color, because a picture has the same ones over and over. */
@@ -108,7 +108,8 @@ export function* paletteOf({ width, height, planes }: Tones): Steps<Palette> {
   const isMark = remember((color) => {
     const isApart = main.every(
       ({ tone }, k) =>
-        apart(color, tone) > 22 && main.every((other, j) => j <= k || offBlend(color, tone, other.tone) > 12),
+        colorDistance(color, tone) > 22 &&
+        main.every((other, j) => j <= k || offBlend(color, tone, other.tone) > 12),
     );
     return isApart ? 1 : 0;
   });
@@ -121,7 +122,7 @@ export function* paletteOf({ width, height, planes }: Tones): Steps<Palette> {
     ...marks.map(({ tone }) => ({ tone, isMark: true })),
   ];
   const nearest = remember((color) => {
-    const far = colors.map(({ tone }) => apart(color, tone));
+    const far = colors.map(({ tone }) => colorDistance(color, tone));
     return far.indexOf(Math.min(...far));
   });
   const labels = new Uint8Array(width * height);

@@ -4,10 +4,10 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 import { useTheme } from '@/theme';
 
-import { useMovement } from '@/components/touch/feel';
+import { useAnimatedNumber } from '@/components/touch/motion';
 import { peekMs } from './moving-box';
 
 /** By then a box that was let go stands on its shelf. */
@@ -18,7 +18,7 @@ type Hint = { onShown: () => void };
 /** Whether the box shows it now. `hint` is there while it is the chosen one. */
 export function useTurnHint(hint: Hint | undefined): boolean {
   const [isOn, setIsOn] = useState(false);
-  const isWanted = hint !== undefined && !isStill();
+  const isWanted = hint !== undefined && !isMotionReduced();
   const shown = useEffectEvent(() => hint?.onShown());
   useEffect(() => {
     if (!isWanted) return;
@@ -46,7 +46,7 @@ const size = { wide: 9, high: 7 };
 /** Three lines of dots that go over the box the way a finger would. */
 export function Streak({ wide, tall, isBack }: { wide: number; tall: number; isBack: boolean }) {
   const { colors } = useTheme();
-  const at = useMovement(0);
+  const at = useAnimatedNumber(0);
   useEffect(() => {
     const goes = Animated.timing(at, {
       toValue: 1,

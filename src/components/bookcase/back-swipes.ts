@@ -4,8 +4,8 @@ import { useRef } from 'react';
 import type { GestureResponderEvent } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
-import { useHandling } from '@/components/touch/handling';
-import { buzz } from '@/state/feel';
+import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
+import { buzz } from '@/state/haptics';
 import { atRest, type Grip } from './up-close-box';
 
 /** This far, or this fast after a little way, is meant. In points, and points for each millisecond. */
@@ -71,7 +71,7 @@ export function useBackSwipes({
     buzz('tick');
     onBeside(way);
   };
-  const touches = useHandling({
+  const touches = useTouchOrMouse({
     onTouchStart: (event) => {
       // A second finger ends it.
       if (finger.current) return end(false);

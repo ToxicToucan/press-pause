@@ -8,7 +8,7 @@ import { View, type TextInputInstance } from 'react-native';
 
 import { discoveryTypes, type DiscoveryType, entryKinds, type EntryKind } from '@/domain/journal/entry-kinds';
 import type { Entry, EntryDetails } from '@/domain/journal/entry';
-import { findGroupIds, groupOfType, isFindGroup, saysMore } from '@/domain/journal/finds';
+import { findGroupIds, groupOfType, isFindGroup, saysMore } from '@/domain/journal/note-categories';
 import { titleOf } from '@/domain/writing/markdown';
 import { placePath, placeTree } from '@/domain/world/place';
 import type { OwnTab } from '@/domain/games/own-tab';
@@ -21,7 +21,7 @@ import { Chip, Chips } from '@/components/ui/chip';
 import { categoriesFor, CategoryChips } from './category-chips';
 import { Choices } from '@/components/ui/choices';
 import { Field } from '@/components/writing/field';
-import { HideButton } from './hidden';
+import { HideButton } from './spoilers';
 import { FormScreen, Problem, SaveBelow, useSave } from '@/components/page/form-screen';
 import { LinksAbout } from './links';
 import { OnTheMap } from '@/components/maps/maps-box';
@@ -35,7 +35,7 @@ import { SketchList } from '@/components/sketch/sketch-list';
 import { WritingRow } from '@/components/writing/writing-row';
 import { type EntryDraft, type FiledAs, newDraft, readGoal, nameFor } from './entry-draft';
 import { GoalFields } from './goal-fields';
-import { type LinkProps, hasIt, WhatYouKnow } from './what-you-know';
+import { type LinkProps, typesInHand, WhatYouKnow } from './what-you-know';
 
 /** Where Save goes: back, on to one more, or to a sheet to draw on for this one. */
 export type AfterSave = 'close' | 'another' | 'draw';
@@ -277,7 +277,7 @@ export function EntryForm(props: Props) {
         )}
       </Panel>
 
-      {showMore && !filedAs && kind === 'discovery' && !hasIt.includes(draft.discoveryType) && (
+      {showMore && !filedAs && kind === 'discovery' && !typesInHand.includes(draft.discoveryType) && (
         <WhatYouKnow gameId={gameId} entry={entry} draft={draft} change={change} />
       )}
 

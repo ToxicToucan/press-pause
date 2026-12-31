@@ -31,7 +31,7 @@ import {
   openRead,
   writeConnection,
   writePerson,
-} from '@/components/journal/world-links';
+} from '@/components/journal/game-routes';
 import {
   cardSize,
   fitBoard,

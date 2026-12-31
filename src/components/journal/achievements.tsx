@@ -10,7 +10,7 @@ import type { Entry } from '@/domain/journal/entry';
 import type { Game } from '@/domain/games/game';
 import { toWords } from '@/domain/writing/markdown';
 import { toTabChoices } from '@/domain/games/tabs';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useAchievements, useEntries } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
@@ -18,15 +18,15 @@ import { useLargeText } from '@/theme/layout';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { Pop, useHeld } from '@/components/touch/feel';
+import { Pop, useShakeThenHold } from '@/components/touch/motion';
 import { LinkRow } from '@/components/ui/link-row';
 import { Menu } from '@/components/ui/menu';
 import { Panel } from '@/components/page/panel';
 import { PixelEmoji } from '@/components/ui/pixel-emoji';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { useUndo } from '@/components/ui/undo';
-import { useMore } from '@/components/ui/use-more';
-import { openRead } from './world-links';
+import { useShowMore } from '@/components/ui/use-show-more';
+import { openRead } from './game-routes';
 
 const shownAtFirst = 20;
 
@@ -42,8 +42,8 @@ export function AchievementsTab({ gameId: id }: { gameId: string }) {
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
   const [held, setHeld] = useState<Achievement | null>(null);
-  const moreOpen = useMore(shownAtFirst);
-  const moreEarned = useMore(shownAtFirst);
+  const moreOpen = useShowMore(shownAtFirst);
+  const moreEarned = useShowMore(shownAtFirst);
   if (!achievements || !entries) return null;
 
   async function attempt(action: () => Promise<void>) {
@@ -145,7 +145,7 @@ type RowProps = {
 function AchievementRow({ achievement, entry, first, onEarn, onHold }: RowProps) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
-  const held = useHeld(onHold);
+  const held = useShakeThenHold(onHold);
   const isLarge = useLargeText();
   const { title, icon, notes, earnedOn, hidden } = achievement;
   const linked = entry && !earnedOn ? progressOf(entry) : null;

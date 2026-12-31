@@ -9,16 +9,16 @@ import { placeId as placeLine } from '@/domain/basics/boxes';
 import { moveBy } from '@/domain/games/library';
 import { titleOf } from '@/domain/writing/markdown';
 import { stepsFrom } from '@/domain/journal/step-list';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { space, useTheme } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
 import { Field } from '@/components/writing/field';
 import { Menu } from '@/components/ui/menu';
-import { Slot } from '@/components/touch/arrange';
+import { ArrangeSlot } from '@/components/touch/arrange';
 import { HoldContext } from '@/components/page/box-context';
-import { useLines } from '@/components/page/page-scroll';
+import { useReorderLines } from '@/components/page/page-scroll';
 import { buttonRow } from '@/components/session/session-button';
 import { Glyph, WriteChoice } from './write-choice';
 import { blankStep, type EntryDraft } from './entry-draft';
@@ -110,7 +110,7 @@ function StepFields({ draft, change }: GoalProps) {
     setKeys([...keys.slice(0, index), key, ...keys.slice(index)]);
     change({ steps: [...steps.slice(0, index), step, ...steps.slice(index)] });
   };
-  const arranger = useLines(
+  const arranger = useReorderLines(
     keys.join(),
     (key, spot) => arrange(placeLine(keys, key, spot)),
     (key) => ({ label: 'Delete', onDrop: () => takeOut(key) }),
@@ -136,7 +136,7 @@ function StepFields({ draft, change }: GoalProps) {
             arranger.lift(key, () => setMenuFor(key));
           };
           return (
-            <Slot key={key} id={key} arranger={arranger}>
+            <ArrangeSlot key={key} id={key} arranger={arranger}>
               <HoldContext value={lift}>
                 <Pressable
                   accessible={false}
@@ -167,7 +167,7 @@ function StepFields({ draft, change }: GoalProps) {
                   />
                 </Pressable>
               </HoldContext>
-            </Slot>
+            </ArrangeSlot>
           );
         })}
       </View>

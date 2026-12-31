@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { isSame } from '@/domain/basics/same';
+import { isSame } from '@/domain/basics/is-same';
 import type { Journal } from '@/storage/journal';
 import { useJournal } from './journal-context';
 

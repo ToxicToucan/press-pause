@@ -10,12 +10,12 @@ import { Chip, Chips } from '@/components/ui/chip';
 import { DayField } from '@/components/writing/day-field';
 import { Field } from '@/components/writing/field';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
-import { Gone } from '@/components/ui/missing-game';
+import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { today } from '@/domain/basics/dates';
 import { readDay } from '@/domain/basics/day-words';
 import { thoughtKinds, type GameThought, type ThoughtDetails, type ThoughtKind } from '@/domain/games/review';
@@ -43,7 +43,7 @@ export default function ThoughtsScreen() {
   if (thoughtId && !saved) {
     return (
       <FormScreen title={game.title} cancel="Back" onCancel={close}>
-        <Gone text="This is no longer here." />
+        <GoneNotice text="This is no longer here." />
       </FormScreen>
     );
   }

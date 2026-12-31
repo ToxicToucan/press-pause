@@ -4,7 +4,7 @@ import { createContext, use, useDeferredValue, useRef, useState, type ReactNode 
 import { Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import {
   borderWidth,
   edges,
@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from './field';
 import { PageScroll } from '@/components/page/page-scroll';
 import { SlidingText } from '@/components/ui/sliding-text';
-import { useMore } from '@/components/ui/use-more';
+import { useShowMore } from '@/components/ui/use-show-more';
 
 type RowPick = {
   /** What it decides, for VoiceOver. */
@@ -124,7 +124,7 @@ function PickList({
   const words = useDeferredValue(typed);
   // The keys were up for the words already, so they cover nothing new.
   const [startsTyping] = useState(() => Keyboard.isVisible());
-  const more = useMore(find ? shownAtFirst : Infinity);
+  const more = useShowMore(find ? shownAtFirst : Infinity);
   const { shown, moreLabel, showMore } = more(find && words.trim() ? find.search(words) : options);
   return (
     <View style={styles.list}>

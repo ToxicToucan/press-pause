@@ -3,7 +3,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { borderWidth, edges, useTheme } from '@/theme';
 
 /** Pixel drawings on a 7 by 7 grid, sharpest at 14. */

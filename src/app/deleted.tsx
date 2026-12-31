@@ -12,7 +12,7 @@ import { Field } from '@/components/writing/field';
 import { Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
-import { useMore } from '@/components/ui/use-more';
+import { useShowMore } from '@/components/ui/use-show-more';
 import { describeDay } from '@/domain/basics/dates';
 import { toWords } from '@/domain/writing/markdown';
 import { fold } from '@/domain/world/person';
@@ -35,7 +35,7 @@ export default function DeletedScreen() {
   const { saving, problem, run } = useSave();
   /** What the player still has to confirm: one of them, or 'all'. */
   const [asking, setAsking] = useState<string | null>(null);
-  const cut = useMore(shownAtFirst);
+  const cut = useShowMore(shownAtFirst);
   const [typed, setTyped] = useState('');
   const found = (deleted ?? []).filter(({ kind, title, gameTitle }) =>
     fold([toWords(title), gameTitle, trashKinds[kind]].filter(Boolean).join('\n')).includes(

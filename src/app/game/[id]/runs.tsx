@@ -15,7 +15,7 @@ import { Screen } from '@/components/page/screen';
 import { SessionOpen } from '@/components/session/session-open';
 import { StatusTag } from '@/components/library/status-tag';
 import { useUndo } from '@/components/ui/undo';
-import { writeRun } from '@/components/journal/world-links';
+import { writeRun } from '@/components/journal/game-routes';
 import { formatDate, today } from '@/domain/basics/dates';
 import { playStates } from '@/domain/games/game';
 import { runTitle, type Run } from '@/domain/games/playthrough';

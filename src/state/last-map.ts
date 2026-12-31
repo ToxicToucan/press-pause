@@ -13,9 +13,9 @@ export const lastFloor = (map: string) => floors.get(map);
 /** A pin that was just dropped, so the map can show it when the player is back there. */
 let dropped: { map: string; pin: string } | null = null;
 
-export const keepDropped = (map: string, pin: string) => void (dropped = { map, pin });
+export const rememberDroppedPin = (map: string, pin: string) => void (dropped = { map, pin });
 /** Only answers once. */
-export function takeDropped(map: string): string | null {
+export function takeDroppedPin(map: string): string | null {
   if (dropped?.map !== map) return null;
   const { pin } = dropped;
   dropped = null;

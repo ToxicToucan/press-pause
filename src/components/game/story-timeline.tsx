@@ -7,16 +7,16 @@ import { placeId } from '@/domain/basics/boxes';
 import { moveBy } from '@/domain/games/library';
 import type { GameEvent } from '@/domain/journal/event';
 import { titleOf } from '@/domain/writing/markdown';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 
-import { openRead, writeEvent } from '@/components/journal/world-links';
-import { useLines } from '@/components/page/page-scroll';
-import { Slot } from '@/components/touch/arrange';
+import { openRead, writeEvent } from '@/components/journal/game-routes';
+import { useReorderLines } from '@/components/page/page-scroll';
+import { ArrangeSlot } from '@/components/touch/arrange';
 import { AppText } from '@/components/ui/app-text';
 import { Menu, type MenuItem } from '@/components/ui/menu';
 import { useUndo } from '@/components/ui/undo';
-import { OnLine, Plate } from './timeline-day';
+import { OnLine, MilestoneCard } from './timeline-day';
 
 type Props = { gameId: string; story: GameEvent[] };
 
@@ -70,7 +70,7 @@ export function useStory({
 /** Holding an event lets it be dragged to where it belongs, or opens its menu. */
 export function StoryTimeline({ gameId, story }: Props) {
   const { order, save, eventOf, remove, itemsOf, openMenu, menu } = useStory({ gameId, story });
-  const arranger = useLines(
+  const arranger = useReorderLines(
     order.join(),
     (id, spot) => save(placeId(order, id, spot)),
     (id) => ({ label: 'Delete', onDrop: () => remove(eventOf(id)) }),
@@ -83,9 +83,9 @@ export function StoryTimeline({ gameId, story }: Props) {
         const goesOn = index > 0 && storyDate !== null && storyDate === story[index - 1].storyDate;
         const about = notes && titleOf(notes);
         return (
-          <Slot key={id} id={id} arranger={arranger}>
+          <ArrangeSlot key={id} id={id} arranger={arranger}>
             <OnLine name={goesOn ? undefined : (storyDate ?? 'Some time')} isFirst={index === 0}>
-              <Plate
+              <MilestoneCard
                 title={title}
                 about={about}
                 mark={{ emoji: icon, isEvent: true }}
@@ -98,7 +98,7 @@ export function StoryTimeline({ gameId, story }: Props) {
                 actions={itemsOf(event)}
               />
             </OnLine>
-          </Slot>
+          </ArrangeSlot>
         );
       })}
       {menu}

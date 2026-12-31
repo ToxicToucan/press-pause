@@ -174,7 +174,7 @@ pub fn look_up(address: &str) -> Said<Response> {
         .into();
     let mut answer = agent.get(address).call().map_err(say)?;
     if !answer.status().is_success() {
-        // `web-answer.web.ts` waits and asks again when the number says that the server is busy.
+        // `ask-web.web.ts` waits and asks again when the number says that the server is busy.
         return Err(answer.status().as_u16().to_string());
     }
     let mut bytes = Vec::new();

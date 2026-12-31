@@ -15,11 +15,11 @@ import { Thumbnail } from '@/components/pictures/photo-list';
 import { Row } from '@/components/ui/row';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { useMore } from '@/components/ui/use-more';
-import { openMap, openPerson, openRuns } from '@/components/journal/world-links';
+import { useShowMore } from '@/components/ui/use-show-more';
+import { openMap, openPerson, openRuns } from '@/components/journal/game-routes';
 import { describeSize, type StoredPicture } from '@/domain/pictures/photo';
 import { photoCode } from '@/domain/pictures/picture';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useStoredPictures } from '@/state/records';
 import { space } from '@/theme';
@@ -43,7 +43,7 @@ export default function PhotosScreen() {
   const offerUndo = useUndo();
   const { saving, problem, run } = useSave();
   const [picked, setPicked] = useState<string[]>([]);
-  const cut = useMore(shownAtFirst);
+  const cut = useShowMore(shownAtFirst);
   if (!stored) return <Screen />;
 
   const { pictures, deletedBytes } = stored;

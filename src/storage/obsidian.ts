@@ -12,7 +12,7 @@ import { linesOf } from '@/domain/journal/controls';
 import { today } from '@/domain/basics/dates';
 import { discoveryTypes } from '@/domain/journal/entry-kinds';
 import { openNotes, placeIdsOf, sortEntries, type Entry } from '@/domain/journal/entry';
-import { canSolve } from '@/domain/journal/finds';
+import { canSolve } from '@/domain/journal/note-categories';
 import { genres, ownerships, playStates, type Game, type PlayState } from '@/domain/games/game';
 import { stateOf } from '@/domain/games/kinds';
 import { goingLabel, goingOf } from '@/domain/sessions/going';

@@ -16,8 +16,8 @@ import {
 } from 'react-native';
 import Moving, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { isStill } from '@/state/feel';
-import { lineUp, slideNow, type Slider } from '@/state/one-at-a-time';
+import { isMotionReduced } from '@/state/haptics';
+import { queueTitle, slideNow, type Slider } from '@/state/title-queue';
 
 import { AppText } from './app-text';
 
@@ -111,7 +111,7 @@ function Sliding({
       },
     };
     slider.current = mine;
-    const leave = lineUp(mine);
+    const leave = queueTitle(mine);
     return () => {
       isGone = true;
       slider.current = null;
@@ -138,7 +138,7 @@ function Sliding({
       onLayout={({ nativeEvent: { layout } }) => setRoom(isSideways ? layout.width : layout.height)}>
       <AppText
         {...text}
-        numberOfLines={isStill() ? stillLines : lines}
+        numberOfLines={isMotionReduced() ? stillLines : lines}
         style={[textStyle, isSliding && styles.gone]}>
         {words}
       </AppText>

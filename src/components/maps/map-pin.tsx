@@ -1,23 +1,23 @@
 /** A pin, and what it stands for. */
 
-import { useHandling } from '@/components/touch/handling';
+import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { Animated, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { discoveryTypes } from '@/domain/journal/entry-kinds';
 import { isAbout, placeIdsOf, type Entry } from '@/domain/journal/entry';
-import { canSolve, groupOf } from '@/domain/journal/finds';
+import { canSolve, groupOf } from '@/domain/journal/note-categories';
 import type { Pin, PinTarget } from '@/domain/maps/map';
 import { titleOf } from '@/domain/writing/markdown';
 import type { Person } from '@/domain/world/person';
 import { isInside, placePath, type Place } from '@/domain/world/place';
 import { useEntries, usePeople, usePlaces } from '@/state/records';
-import { buzz, isStill } from '@/state/feel';
+import { buzz, isMotionReduced } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import { useTheme } from '@/theme';
 
-import { holdMs, useMovement } from '@/components/touch/feel';
+import { holdMs, useAnimatedNumber } from '@/components/touch/motion';
 import { tabIcons } from '@/components/tabs/tab-icons';
 import type { Bin } from '@/components/touch/trash-bin';
 
@@ -245,7 +245,7 @@ export function PinButton(props: ButtonProps) {
   };
   const size = selected ? large : plain;
   const extra = Math.max(0, (touch - size) / 2);
-  const touches = useHandling({
+  const touches = useTouchOrMouse({
     onTouchStart: (event: GestureResponderEvent) => {
       drag.current = { isLifted: false, from: where(event), by: { x: 0, y: 0 } };
     },
@@ -324,8 +324,8 @@ export function PinDrop({
   selected,
   children,
 }: PropsWithChildren<{ isNew: boolean; wait: number; selected: boolean }>) {
-  const [start] = useState(() => (isNew && !isStill() ? 0 : 1));
-  const there = useMovement(start);
+  const [start] = useState(() => (isNew && !isMotionReduced() ? 0 : 1));
+  const there = useAnimatedNumber(start);
   useEffect(() => {
     if (!isNew) return;
     const fall = Animated.sequence([

@@ -36,9 +36,9 @@ import {
   type SyncTools,
 } from './folder-sync';
 import type { Journal } from './journal';
-import type { KeptFile, RawPage } from './kept-files';
+import type { KeptFile, RawPage } from './vault-files';
 import { knownProperties, obsidianExport, unsorted, type KeptPage } from './obsidian';
-import type { WrittenPage } from './pages';
+import type { WrittenPage } from './notepad-pages';
 
 export type VaultFile = {
   /** Inside the folder, with forward slashes. */

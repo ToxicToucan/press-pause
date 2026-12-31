@@ -16,7 +16,7 @@ import type { GuideViewProps } from './guide-view';
 import { NoGuide } from './no-guide';
 import { loadForMs, readScript, type PageWish } from './read-script';
 import { siteScript } from './site-script';
-import { openGuide } from './ways';
+import { openGuide } from './guide-routes';
 
 /** The page that is open, once all of it has loaded. */
 export type OpenSite = { address: string; title: string; lines: PageLine[] };

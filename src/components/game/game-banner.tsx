@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/button';
 import { useCropMoves } from '@/components/pictures/crop-box';
 import { coverFor } from '@/components/pictures/cover-art';
 import { CroppedPhoto } from '@/components/pictures/cropped-photo';
-import { useHeld } from '@/components/touch/feel';
+import { useShakeThenHold } from '@/components/touch/motion';
 import { StatusBadge } from '@/components/library/status-menu';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { useUndo } from '@/components/ui/undo';
@@ -81,7 +81,7 @@ export function GameBanner({ game, onBack, onMore, onPad, isMoving, onMoving }: 
     if (next) save(next);
     onMoving(false);
   };
-  const held = useHeld(() => setMenuIsOpen(true));
+  const held = useShakeThenHold(() => setMenuIsOpen(true));
   return (
     <Animated.View
       onLayout={({ nativeEvent: { layout } }) => {
@@ -127,7 +127,7 @@ export function GameBanner({ game, onBack, onMore, onPad, isMoving, onMoving }: 
             <View style={styles.right}>
               <MorePlate title={game.title} onPress={onMore} />
               <StatusBadge game={game} />
-              <PadPlate title={game.title} onPress={onPad} />
+              <NotepadPlate title={game.title} onPress={onPad} />
             </View>
           </View>
         )}
@@ -193,7 +193,7 @@ export function MorePlate({ title, onPress }: { title: string; onPress: () => vo
 }
 
 /** Flips to Notepad mode, in the folder of this game. As big as what is beside it. */
-export function PadPlate({ title, onPress }: { title: string; onPress: () => void }) {
+export function NotepadPlate({ title, onPress }: { title: string; onPress: () => void }) {
   const { colors, bevel } = useTheme();
   const styles = useStyles(makeStyles);
   return (

@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
-import { Said, useWork } from '@/components/page/use-work';
+import { ActionMessage, useAsyncAction } from '@/components/page/use-async-action';
 import { appInfo } from '@/config/app-info';
 import { toFileName } from '@/domain/files/obsidian';
 import { sayVault } from '@/domain/files/vault-words';
@@ -33,7 +33,9 @@ const nothingCame = {
 function KeepNotes() {
   const journal = useJournal();
   const vault = useVault();
-  const { message, isWorking, run } = useWork("That didn't work. Your notes are safe in the app. Try again.");
+  const { message, isWorking, run } = useAsyncAction(
+    "That didn't work. Your notes are safe in the app. Try again.",
+  );
   const isOn = vault.is !== 'off';
   const pick = () =>
     run(async () => {
@@ -61,7 +63,7 @@ function KeepNotes() {
         waits
         onChange={turn}
       />
-      <Said message={message} />
+      <ActionMessage message={message} />
       {isOn && !isWorking && (
         <AppText tone={status.isProblem ? 'danger' : undefined} accessibilityLiveRegion="polite">
           {status.text}
@@ -104,7 +106,7 @@ function KeepNotes() {
 
 export default function ObsidianScreen() {
   const journal = useJournal();
-  const { message, isWorking, run } = useWork(
+  const { message, isWorking, run } = useAsyncAction(
     "That didn't finish. Your journal is fine. Try again, and check that there is room left.",
   );
   return (
@@ -113,7 +115,7 @@ export default function ObsidianScreen() {
       <AppText variant="screenTitle">Obsidian</AppText>
       {canKeepVault && <KeepNotes />}
       <Panel main={!canKeepVault} label="A copy as a ZIP">
-        <Said message={message} />
+        <ActionMessage message={message} />
         <AppText>
           Every game, character, place and note as a page that Obsidian can read. What you change in this copy
           doesn&apos;t come back into the app.

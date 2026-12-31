@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { phoneName } from '@/config/phone';
 import { photosAbout, type GamePhoto, type PhotoOwner } from '@/domain/pictures/photo';
 import { photoCode, type Photo } from '@/domain/pictures/picture';
-import { Held } from '@/components/touch/feel';
+import { HoldToOpen } from '@/components/touch/motion';
 import { useJournal } from '@/state/journal-context';
 import { useGame, usePeople, usePhotos } from '@/state/records';
 import { alsoInAlbum } from '@/state/pictures/photo-album';
@@ -22,7 +22,7 @@ import { ways } from './new-photos';
 import { Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { useUndo } from '@/components/ui/undo';
-import { useMore } from '@/components/ui/use-more';
+import { useShowMore } from '@/components/ui/use-show-more';
 
 /** A square cut from a picture. Empty when the picture is gone. */
 export function Thumbnail({ code, size }: { code: string; size: number }) {
@@ -56,7 +56,7 @@ export function PhotoList({ gameId, owner, label = 'Photos' }: PhotoListProps) {
   const [ticked, setTicked] = useState<string[] | null>(null);
   const game = useGame(gameId);
   const people = usePeople(gameId);
-  const cut = useMore(shownAtFirst);
+  const cut = useShowMore(shownAtFirst);
   if (!every) return null;
   const photos = photosAbout(every, owner);
   const { shown, moreLabel, showMore } = cut(photos);
@@ -108,7 +108,7 @@ export function PhotoList({ gameId, owner, label = 'Photos' }: PhotoListProps) {
       {photos.length > 0 && (
         <View style={styles.row}>
           {shown.map((photo, index) => (
-            <Held key={photo.id} onHold={() => toggle(photo)}>
+            <HoldToOpen key={photo.id} onHold={() => toggle(photo)}>
               {(hold) => (
                 <Pressable
                   accessibilityRole={ticked ? 'checkbox' : 'imagebutton'}
@@ -135,7 +135,7 @@ export function PhotoList({ gameId, owner, label = 'Photos' }: PhotoListProps) {
                   )}
                 </Pressable>
               )}
-            </Held>
+            </HoldToOpen>
           ))}
         </View>
       )}

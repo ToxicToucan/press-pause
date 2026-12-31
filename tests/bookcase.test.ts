@@ -3,7 +3,7 @@ import {
   boxMatrix,
   boxSize,
   edgePull,
-  inParts,
+  groupInSections,
   isSeen,
   laidFlat,
   landingForce,
@@ -50,14 +50,14 @@ it('stacks lying boxes by three and keeps everything apart', () => {
 
 it('makes sections of two or more, only on a shelf with enough on it', () => {
   const few = shelf('a:cover:RPG', 'b:cover:RPG');
-  expect(toSlots(inParts(few), size).slots.some(({ divider }) => divider)).toBe(false);
+  expect(toSlots(groupInSections(few), size).slots.some(({ divider }) => divider)).toBe(false);
   const many = shelf('a:cover:RPG', 'b:cover:Puzzle', 'c:cover:RPG', 'd', 'e:cover:Puzzle', 'f:cover:Racing');
   expect(
-    inParts(many)
+    groupInSections(many)
       .map(({ id }) => id)
       .join(''),
   ).toBe('acbedf');
-  const { slots } = toSlots(inParts(many), size);
+  const { slots } = toSlots(groupInSections(many), size);
   expect(slots.flatMap(({ divider }) => divider ?? [])).toEqual(['RPG', 'Puzzle', 'Other']);
 });
 

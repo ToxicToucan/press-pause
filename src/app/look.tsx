@@ -12,7 +12,7 @@ import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
-import { useTurn } from '@/components/ui/use-turn';
+import { useSwitchSetting } from '@/components/ui/use-switch-setting';
 import { shelfLooks } from '@/domain/shelves/bookcase';
 import {
   gamePictures,
@@ -45,7 +45,7 @@ export default function LookScreen() {
   const bin = useTrashBinOn();
   const player = usePlayerOn();
   const shelves = useShelfStyle();
-  const turn = useTurn();
+  const turn = useSwitchSetting();
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />

@@ -7,14 +7,14 @@ import { placeId } from '@/domain/basics/boxes';
 import type { Step } from '@/domain/journal/entry';
 import { moveBy } from '@/domain/games/library';
 import { toWords } from '@/domain/writing/markdown';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
-import { Slot } from '@/components/touch/arrange';
+import { ArrangeSlot } from '@/components/touch/arrange';
 import { Check } from '@/components/ui/check-row';
 import { Menu, type MenuItem } from '@/components/ui/menu';
-import { useLines } from '@/components/page/page-scroll';
+import { useReorderLines } from '@/components/page/page-scroll';
 
 type Props = {
   steps: Step[];
@@ -36,7 +36,7 @@ export function StepList({ steps, onStep, onOrder, onRemove, onOpen }: Props) {
     return true;
   };
   const stepOf = (id: string) => steps.find((step) => step.id === id)!;
-  const arranger = useLines(
+  const arranger = useReorderLines(
     order.join(),
     (id, spot) => save(stepOf(id), placeId(order, id, spot)),
     (id) => ({ label: 'Delete', onDrop: () => onRemove(stepOf(id)) }),
@@ -58,7 +58,7 @@ export function StepList({ steps, onStep, onOrder, onRemove, onOpen }: Props) {
           arranger.lift(step.id, () => setHeld(step));
         };
         return (
-          <Slot key={step.id} id={step.id} arranger={arranger}>
+          <ArrangeSlot key={step.id} id={step.id} arranger={arranger}>
             <Pressable
               accessible={false}
               onLongPress={lift}
@@ -76,7 +76,7 @@ export function StepList({ steps, onStep, onOrder, onRemove, onOpen }: Props) {
                 {`${toWords(step.text)}${step.optional ? ' (optional)' : ''}`}
               </AppText>
             </Pressable>
-          </Slot>
+          </ArrangeSlot>
         );
       })}
       {held && (

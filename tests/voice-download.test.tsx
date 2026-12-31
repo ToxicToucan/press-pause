@@ -103,7 +103,7 @@ jest.mock('@/state/listen/phonon', () => ({
 }));
 
 const mockPrepare = jest.fn();
-jest.mock('@/state/listen/more-voices', () => ({
+jest.mock('@/state/listen/kokoro-and-pocket', () => ({
   moreVoices: {
     // The phone keeps only what it made of Kokoro's models.
     isInstalled: (folder: string) => mockDisk.has(`${folder}/installed.json`),

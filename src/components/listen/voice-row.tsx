@@ -2,7 +2,7 @@
 
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

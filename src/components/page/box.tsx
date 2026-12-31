@@ -7,7 +7,7 @@ import type { BoxMove } from '@/domain/basics/boxes';
 import { useSetClosed } from '@/state/closed-boxes';
 import { play } from '@/state/sounds';
 
-import { Slot, type Arranger } from '@/components/touch/arrange';
+import { ArrangeSlot, type Arranger } from '@/components/touch/arrange';
 import { BoxContext, type Slide } from './box-context';
 import { ContentContext, usePageEnd } from './page-end';
 import type { MenuItem } from '@/components/ui/menu';
@@ -127,7 +127,7 @@ export function Box({
           // Its place on the page behind it is the one that can be moved.
           children
         ) : (
-          <Slot id={part} arranger={arranger} dim={isHidden} fills={isEnd} viewRef={place}>
+          <ArrangeSlot id={part} arranger={arranger} dim={isHidden} fills={isEnd} viewRef={place}>
             {id === 'game.stops' ? (
               <TourSpot step="hold" fills>
                 {children}
@@ -135,7 +135,7 @@ export function Box({
             ) : (
               children
             )}
-          </Slot>
+          </ArrangeSlot>
         )}
       </ContentContext>
     </BoxContext>

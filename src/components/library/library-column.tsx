@@ -13,7 +13,7 @@ import { useScreenInsets, type Beside } from '@/theme/layout';
 
 import { AppText, InsideWindow } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { Held } from '@/components/touch/feel';
+import { HoldToOpen } from '@/components/touch/motion';
 import { useGameMenu } from './game-menu';
 import { SlidingText } from '@/components/ui/sliding-text';
 import { StatusTag } from './status-tag';
@@ -84,7 +84,7 @@ export function LibraryColumn({ games, open, beside: { side, width }, onOpen }: 
             renderItem={({ item: game }) => {
               const selected = game.id === open;
               return (
-                <Held onHold={() => menu.open(game)}>
+                <HoldToOpen onHold={() => menu.open(game)}>
                   {(hold) => (
                     <Pressable
                       accessibilityRole="button"
@@ -111,7 +111,7 @@ export function LibraryColumn({ games, open, beside: { side, width }, onOpen }: 
                       </SlidingText>
                     </Pressable>
                   )}
-                </Held>
+                </HoldToOpen>
               );
             }}
           />

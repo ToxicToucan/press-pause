@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { findPlatforms, isSamePlatform, platformGroups, platformsOn } from '@/domain/games/platform';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useGames } from '@/state/records';
 import { space, useStyles, type Theme } from '@/theme';
 

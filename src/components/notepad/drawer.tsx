@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet } from 'react-native';
 
-import { buzz, isStill } from '@/state/feel';
+import { buzz, isMotionReduced } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import { borderWidth, useStyles, type Theme } from '@/theme';
 
-import { useMovement } from '@/components/touch/feel';
+import { useAnimatedNumber } from '@/components/touch/motion';
 import type { TreeDragger } from './tree-drag';
 
 /** Far enough, or fast enough, to be meant. */
@@ -38,7 +38,7 @@ type Options = {
 export function useFolderSwipe(options: Options) {
   const { isOn, onTurn, isOver, width, from, to, isOnRight, isWriting, dragger } = options;
   /** From 0, away, to 1. */
-  const shown = useMovement(isOn ? 1 : 0);
+  const shown = useAnimatedNumber(isOn ? 1 : 0);
   const [isSwiped, setIsSwiped] = useState(false);
   /** They stay until they have slid away. */
   const [isThere, setIsThere] = useState(isOn);
@@ -47,7 +47,7 @@ export function useFolderSwipe(options: Options) {
     if (isSwiped) return;
     const glide = Animated.timing(shown, {
       toValue: isOn ? 1 : 0,
-      duration: isStill() ? 0 : glideMs,
+      duration: isMotionReduced() ? 0 : glideMs,
       useNativeDriver: false,
     });
     glide.start(({ finished }) => {

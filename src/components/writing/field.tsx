@@ -12,17 +12,17 @@ import type { Selection } from '@/domain/writing/markdown-edit';
 import { isAndroid } from '@/config/phone';
 import { pageKey, type PageRef } from '@/domain/writing/notepad';
 import { canDictate } from '@/state/dictation';
-import { holdPage } from '@/state/open-pages';
+import { holdPage } from '@/state/pages-being-written';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
-import { useAboveKeys } from './above-keys';
+import { useAboveKeyboard } from './above-keyboard';
 import { AppText } from '@/components/ui/app-text';
-import { RiseWithKeys } from '@/components/touch/feel';
+import { RiseWithKeyboard } from '@/components/touch/motion';
 import type { Writes } from './format-bar';
 import { DownIcon, MicIcon } from './mic-icon';
-import { useRaiseKeys } from './note-editor';
-import { lend, takeBack, type LentBox } from '@/components/notepad/lent';
-import { openNotepad } from '@/components/notepad/opened';
+import { useShowKeyboard } from './note-editor';
+import { lendTextBox, returnTextBox, type LentBox } from '@/components/notepad/lent-text-box';
+import { openNotepad } from '@/components/notepad/open-state';
 import { ContentContext, useContent } from '@/components/page/page-end';
 import { rectOf } from '@/components/ui/rect';
 import { TabGlyph } from '@/components/tabs/tab-box';
@@ -175,7 +175,7 @@ function Box({ label, hideLabel, large, lines, mic, below, note, finds, ...rest 
   const input = useInput({ label, lines });
   const heightOf = useHeightOf();
   const [isTyping, setIsTyping] = useState(false);
-  const { box, setIsTyping: seeAbove } = useAboveKeys(finds ? foundRoom : 0);
+  const { box, setIsTyping: seeAbove } = useAboveKeyboard(finds ? foundRoom : 0);
   return (
     <View ref={box} collapsable={false} style={styles.field}>
       {!hideLabel && <AppText variant="small">{label}</AppText>}
@@ -203,9 +203,9 @@ function Box({ label, hideLabel, large, lines, mic, below, note, finds, ...rest 
           ]}
         />
         {lines !== undefined && isTyping && (
-          <RiseWithKeys style={[styles.frame, styles.onRight]}>
+          <RiseWithKeyboard style={[styles.frame, styles.onRight]}>
             <DoneButton />
-          </RiseWithKeys>
+          </RiseWithKeyboard>
         )}
       </View>
       {note && <AppText variant="small">{note}</AppText>}
@@ -298,12 +298,12 @@ function PageField({
   const written = sheet && page ? pageKey(page) : null;
   useEffect(() => (written ? holdPage(written) : undefined), [written]);
 
-  const raiseKeys = useRaiseKeys();
+  const raiseKeys = useShowKeyboard();
   const loan = useRef<string | null>(null);
   useEffect(
     () => () => {
       clearTimeout(opening.current);
-      if (loan.current) takeBack(loan.current);
+      if (loan.current) returnTextBox(loan.current);
     },
     [],
   );
@@ -325,14 +325,14 @@ function PageField({
         latest.current.onChangeText?.(text);
       },
       onBack: () => {
-        if (loan.current) takeBack(loan.current);
+        if (loan.current) returnTextBox(loan.current);
         loan.current = null;
         cursor.current = box.selection;
         // The words are in sight already, so nothing slides.
         if (wasOpen) open(0);
       },
     };
-    loan.current = lend(box);
+    loan.current = lendTextBox(box);
     raiseKeys(rest.autoCapitalize === 'none' ? null : box.text.slice(0, box.selection.start));
     // It leaves as soon as this page is no longer the one in front, so the page isn't seen in between. The
     // browser's keeps the cursor to itself while it is there.

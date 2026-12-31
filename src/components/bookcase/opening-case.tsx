@@ -19,10 +19,10 @@ import {
   aroundBooklet,
   atOneDepth,
   backOfCase,
-  begins,
+  startOpening,
   bookletStretch,
   caseShape,
-  closes,
+  startClosing,
   dustOf,
   facesPlayer,
   hasRisen,
@@ -46,7 +46,7 @@ import {
   type Tint,
 } from '@/domain/shelves/opening-case';
 import { caseSounds } from '@/domain/app/sounds';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useCaseSound } from '@/state/preferences';
 import { play } from '@/state/sounds';
 
@@ -124,13 +124,13 @@ export function OpeningCase({
   const { under, over, lid } = useMemo(() => aroundBooklet(piecesOf(shape)), [shape]);
   const color = useMemo<Tint>(() => partsOf(tint), [tint]);
   const specks = useMemo(() => dustOf(dust, shape), [dust, shape]);
-  const state = useSharedValue<CaseState>(goal === 'opens' ? begins(shutCase) : openCase);
+  const state = useSharedValue<CaseState>(goal === 'opens' ? startOpening(shutCase) : openCase);
   const placed = useDerivedValue(() => placeCase(shape, state.get()));
   const told = useSharedValue({ beat: 0, isOpen: false, isShut: false, heard: 'none' });
   /** Since the click, in ms on a clock. */
   const since = useSharedValue(-1);
   useEffect(() => {
-    if (goal === 'shuts') state.set(closes(state.get()));
+    if (goal === 'shuts') state.set(startClosing(state.get()));
   }, [goal, state]);
   const feel = (felt: Felt) => {
     const kind = feels[felt];
