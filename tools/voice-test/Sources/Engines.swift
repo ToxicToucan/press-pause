@@ -17,12 +17,17 @@ protocol Engine: AnyObject {
 }
 
 enum Voice: String, CaseIterable, Identifiable {
+  case pokkaBritishMan, pokkaBritishWoman, pokkaAmericanMan, pokkaAmericanWoman
   case phonon, phononNeural, pocket, pocketNeural, kokoro, kokoroCoreML, qwen
 
   var id: String { rawValue }
 
   var name: String {
     switch self {
+    case .pokkaBritishMan: "Pokka Mini, British man"
+    case .pokkaBritishWoman: "Pokka Mini, British woman"
+    case .pokkaAmericanMan: "Pokka Mini, American man"
+    case .pokkaAmericanWoman: "Pokka Mini, American woman"
     case .phonon: "Phonon, processor"
     case .phononNeural: "Phonon, Neural Engine"
     case .pocket: "Pocket, processor"
@@ -35,6 +40,8 @@ enum Voice: String, CaseIterable, Identifiable {
 
   var size: String {
     switch self {
+    case .pokkaBritishMan, .pokkaBritishWoman, .pokkaAmericanMan, .pokkaAmericanWoman:
+      "156 MB, one download for all four"
     case .phonon, .phononNeural: "96 MB, one download for both"
     case .pocket, .pocketNeural: "400 MB, one download for both"
     case .kokoro: "114 MB"
@@ -45,6 +52,10 @@ enum Voice: String, CaseIterable, Identifiable {
 
   func make() -> Engine {
     switch self {
+    case .pokkaBritishMan: PokkaMini(speaker: "en-gb-m2")
+    case .pokkaBritishWoman: PokkaMini(speaker: "en-gb-f")
+    case .pokkaAmericanMan: PokkaMini(speaker: "en-us-m")
+    case .pokkaAmericanWoman: PokkaMini(speaker: "en-us-f")
     case .phonon: Phonon(unit: PTTS_UNIT_CPU)
     case .phononNeural: Phonon(unit: PTTS_UNIT_ANE)
     case .pocket: Pocket(isNeural: false)
@@ -68,7 +79,7 @@ let home: URL = {
 }()
 
 /// Fetches one file and checks that it is the right one.
-private func fetch(_ address: String, sha256: String, to place: URL, _ progress: @escaping @Sendable (Double) -> Void) async throws {
+func fetch(_ address: String, sha256: String, to place: URL, _ progress: @escaping @Sendable (Double) -> Void) async throws {
   let watcher = Watcher(progress)
   let (file, answer) = try await URLSession.shared.download(from: URL(string: address)!, delegate: watcher)
   defer { try? files.removeItem(at: file) }

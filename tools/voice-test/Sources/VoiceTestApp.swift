@@ -8,7 +8,7 @@ struct VoiceTestApp: App {
 
 struct MainPage: View {
   @StateObject private var tester = Tester()
-  @State private var voice = Voice.phonon
+  @State private var voice = Voice.pokkaBritishMan
   @State private var minutes = 10.0
   @State private var battery = ""
   @State private var isCopied = false
