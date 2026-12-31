@@ -1,6 +1,6 @@
 /** A box held up in front of the shelves, which a finger can turn and open. */
 
-import { useEffect, type PropsWithChildren, type ReactNode } from 'react';
+import { useEffect, useRef, type PropsWithChildren, type ReactNode } from 'react';
 import { Image, StyleSheet, View, type ViewStyle } from 'react-native';
 import Moving, {
   useAnimatedStyle,
@@ -38,9 +38,12 @@ import { Around, longestFrame, stepSeconds, type Point } from './moving-box';
 import type { CasedBack } from './opening-case';
 import { BoxZoom, useLetters } from './zoom';
 
-/** How a finger holds the box: turned and tipped by so many degrees from its rest, and its lid open or shut. */
-export type Grip = { turn: number; tip: number; lid: number; isHeld: boolean };
-export const atRest: Grip = { turn: 0, tip: 0, lid: 0, isHeld: false };
+/**
+ * How a finger holds the box: turned and tipped by so many degrees from its rest, and its lid open or shut.
+ * `pull` is how far it is pulled down, and `slide` how far to the side.
+ */
+export type Grip = { turn: number; tip: number; lid: number; isHeld: boolean; pull: number; slide: number };
+export const atRest: Grip = { turn: 0, tip: 0, lid: 0, isHeld: false, pull: 0, slide: 0 };
 
 /** Its front is held up a little turned, so it is always a box. Open, it faces the player more. */
 export const restYaw = (lid: number) => {
@@ -65,7 +68,13 @@ type Props = PropsWithChildren<{
   heldUp: HeldUp;
   /** Its lid was open, so what is in it has to be drawn. */
   hasInside: boolean;
+  /** The disc or cartridge is out, in the player's hand. */
+  isEmpty: boolean;
   manual: CaseManual | null;
+  /** Its back comes in from the left (-1) or the right (1), instead of off its shelf. */
+  enters?: 1 | -1;
+  /** On its way back it makes room for the next one, and goes out to the other side. */
+  leaves?: 1 | -1;
   /** Where its back ends up. */
   page: { x: number; y: number; width: number; height: number };
   /** On its way back: the middle of its place, or false when that is out of sight. */
@@ -128,16 +137,29 @@ const asTransform = (matrix: Matrix) => {
   return [isWeb ? { matrix3d: matrix } : { matrix }];
 };
 
+/** How large what is in the tray can be. */
+export const trayRoom = (size: BoxSize, zoom = 1) => Math.min(size.width, size.height) - 18 * zoom;
+
 /** What one sees under the lid: a tray with the disc or cartridge in it. */
-function Tray({ looks, size, zoom }: { looks: BoxLooks; size: BoxSize; zoom: number }) {
+function Tray({
+  looks,
+  size,
+  zoom,
+  isEmpty,
+}: {
+  looks: BoxLooks;
+  size: BoxSize;
+  zoom: number;
+  isEmpty: boolean;
+}) {
   const kind: BoxKind = boxKinds[looks.kind];
   const wall = frontOf(looks.joke)?.shell ?? looks.colors[3];
-  const across = Math.min(size.width, size.height) - 18 * zoom;
+  const across = trayRoom(size, zoom);
   return (
     <View style={[styles.fill, { padding: 3 * zoom, backgroundColor: wall }]}>
       <View style={[styles.fill, styles.tray, { boxShadow: `inset 0 0 ${8 * zoom}px rgba(0, 0, 0, 0.7)` }]}>
         <View style={{ width: across, height: across }}>
-          <Inside holds={kind.holds} picture={looks.picture} disc={looks.joke?.disc} />
+          {!isEmpty && <Inside holds={kind.holds} picture={looks.picture} disc={looks.joke?.disc} />}
         </View>
       </View>
     </View>
@@ -235,7 +257,10 @@ export function UpCloseBox({
   grip,
   heldUp,
   hasInside,
+  isEmpty,
   manual,
+  enters,
+  leaves,
   page,
   home,
   onHome,
@@ -250,34 +275,46 @@ export function UpCloseBox({
   // How much larger than on its shelf. The back is nearer, which already makes it a little larger.
   const near = nearer(own);
   const grown = { x: page.width / own.width / near, y: page.height / own.height / near };
-  const stance = useSharedValue<Stance>(stances[pose]);
+  const stance = useSharedValue<Stance>(enters ? upClose : stances[pose]);
   const lid = useSharedValue(0);
-  const at = useSharedValue({ ...start, wide: 1, tall: 1, dark: 0, shown: 1 });
+  const at = useSharedValue(
+    enters
+      ? { x: middle.x + enters * page.width, y: middle.y, wide: grown.x, tall: grown.y, dark: 0, shown: 1 }
+      : { ...start, wide: 1, tall: 1, dark: 0, shown: 1 },
+  );
   const speed = useSharedValue({
     x: 0,
-    y: -260,
+    y: enters ? 0 : -260,
     yaw: 0,
     roll: 0,
-    lean: 50,
+    lean: enters ? 0 : 50,
     tip: 0,
     lid: 0,
     wide: 0,
     tall: 0,
     time: 0,
     isDone: false,
+    /** How far the finger had pulled it a moment ago. */
+    pull: 0,
+    slide: 0,
   });
   const isHome = home !== null;
-  const isLost = home === false;
+  const isLost = home === false && !leaves;
+  /** Out of the way it goes as it is, without turning. */
+  const isFlat = isHome && leaves !== undefined;
   const isBack = view === 'back';
   const rests = stances[pose];
+  const comesFlat = useRef(enters !== undefined);
   // It goes on turning the way it did, and never the long way around.
   useEffect(() => {
+    if (isFlat) return;
+    if (comesFlat.current) return void (comesFlat.current = false);
     const now = stance.get();
     if (isHome) stance.set({ ...now, yaw: now.yaw - 360 * Math.round((now.yaw - rests.yaw) / 360) });
     else if (isBack) stance.set({ ...now, yaw: ((now.yaw % 360) + 360) % 360 });
     else if (now.yaw > 90) stance.set({ ...now, yaw: now.yaw - 360 });
     if (!calm && !isHome) speed.set({ ...speed.get(), yaw: speed.get().yaw + 160 });
-  }, [isBack, isHome, calm, stance, speed, rests]);
+  }, [isBack, isHome, isFlat, calm, stance, speed, rests]);
   const { width } = own;
   useFrameCallback(({ timeSincePreviousFrame }) => {
     const v = { ...speed.get() };
@@ -288,22 +325,29 @@ export function UpCloseBox({
     let open = lid.get();
     const frame = Math.min(longestFrame, (timeSincePreviousFrame ?? 16) / 1000);
     const opensTo = isHome || isBack ? 0 : hand.lid;
-    const large = heldUp.size + (heldUp.openSize - heldUp.size) * opensTo;
+    // Pulled down it gets smaller, as if it went back already.
+    const shrinks = 1 - Math.min(0.45, hand.pull / 900);
+    const large = (heldUp.size + (heldUp.openSize - heldUp.size) * opensTo) * shrinks;
+    const away = leaves ? middle.x - leaves * page.width * 1.06 : middle.x;
     const goal = {
       x: isHome
         ? home
           ? home.x
-          : middle.x
+          : away
         : isBack
-          ? middle.x
+          ? middle.x + hand.slide
           : heldUp.middle.x + width * large * asideFor * opensTo,
-      y: isHome ? (home ? home.y - 10 : middle.y + 60) : isBack ? middle.y : heldUp.middle.y,
-      yaw: isHome ? rests.yaw : isBack ? upClose.yaw : restYaw(opensTo) + hand.turn,
-      tip: isHome ? rests.tip : isBack ? upClose.tip : hand.tip,
-      roll: isHome ? rests.roll : 0,
-      wide: isHome ? 1 : isBack ? grown.x : large,
-      tall: isHome ? 1 : isBack ? grown.y : large,
-      dark: isHome ? 0 : isBack ? 0.7 : 0.92,
+      y: isHome
+        ? home
+          ? home.y - 10
+          : middle.y + (isFlat ? 0 : 60)
+        : (isBack ? middle.y : heldUp.middle.y) + hand.pull,
+      yaw: isHome && !isFlat ? rests.yaw : isBack ? upClose.yaw : restYaw(opensTo) + hand.turn,
+      tip: isHome && !isFlat ? rests.tip : isBack ? upClose.tip : hand.tip,
+      roll: isHome && !isFlat ? rests.roll : 0,
+      wide: isHome && !isFlat ? 1 : isBack ? grown.x * shrinks : large,
+      tall: isHome && !isFlat ? 1 : isBack ? grown.y * shrinks : large,
+      dark: isHome ? 0 : (isBack ? 0.7 : 0.92) * (1 - Math.min(0.6, hand.pull / 400)),
     };
     const follows = hand.isHeld && !isHome && !isBack;
     if (calm) {
@@ -312,6 +356,13 @@ export function UpCloseBox({
       open = opensTo;
       if (isHome) v.isDone = true;
     }
+    // Right with the finger. Only what is let go swings back.
+    if (hand.isHeld && !isHome && !calm) {
+      now.x += hand.slide - v.slide;
+      now.y += hand.pull - v.pull;
+    }
+    v.slide = hand.slide;
+    v.pull = hand.pull;
     let left = calm ? 0 : frame;
     // Quick on the way, and soft at the end.
     const [pull, slow] = isHome ? [380, 36] : [460, 38];
@@ -349,10 +400,11 @@ export function UpCloseBox({
     if (isHome) {
       v.time += frame;
       if (isLost) now.shown = Math.max(0, now.shown - frame * 5);
-      const isThere = off < 3 && Math.abs(goal.yaw - held.yaw) < 4 && now.wide < 1.08;
+      const isThere = isFlat ? off < 8 : off < 3 && Math.abs(goal.yaw - held.yaw) < 4 && now.wide < 1.08;
       if (isLost ? now.shown === 0 : isThere || v.time > 0.6) v.isDone = true;
     } else if (
       isBack &&
+      !hand.isHeld &&
       off + Math.abs(goal.yaw - held.yaw) + Math.abs(goal.tip - held.tip) < 0.4 &&
       Math.abs(goal.wide - now.wide) + Math.abs(goal.tall - now.tall) < 0.006 &&
       Math.hypot(v.x, v.y) + Math.abs(v.yaw) < 2
@@ -393,14 +445,14 @@ export function UpCloseBox({
       return { opacity: cover.opacity, transform: asTransform(cover.matrix) } as unknown as ViewStyle;
     const now = stance.get();
     const matrix = backMatrix(boxMatrix(size, now, zoom), size, page);
-    const isFlat =
+    const isLaid =
       now.yaw === upClose.yaw &&
       now.roll === upClose.roll &&
       now.lean === upClose.lean &&
       now.tip === upClose.tip;
     return {
       opacity: isSeen(matrix, zoom) ? 1 : 0,
-      transform: asTransform(isFlat ? laidFlat(matrix) : atOneDepth(matrix)),
+      transform: asTransform(isLaid ? laidFlat(matrix) : atOneDepth(matrix)),
     } as unknown as ViewStyle;
   });
   // A faint, soft light that goes with the turn. It is gone once the back is there.
@@ -451,7 +503,7 @@ export function UpCloseBox({
               ))}
               {hasInside && (
                 <Piece part="tray" {...piece}>
-                  <Tray looks={looks} size={size} zoom={zoom} />
+                  <Tray looks={looks} size={size} zoom={zoom} isEmpty={isEmpty} />
                 </Piece>
               )}
               <Piece part="lid" {...piece}>

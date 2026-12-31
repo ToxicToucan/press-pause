@@ -43,7 +43,7 @@ export default function TodosScreen() {
 }
 
 function Todos({ todos, games, playing }: { todos: Entry[]; games: Game[]; playing: Game[] }) {
-  const { failed, toggle, count, hold, menu } = useEntryActions(todos);
+  const { failed, toggle, count, swipes, hold, menu } = useEntryActions(todos);
   /** Ticked a moment ago, so no longer among the open ones. */
   const [leaving, setLeaving] = useState<Entry[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -68,6 +68,7 @@ function Todos({ todos, games, playing }: { todos: Entry[]; games: Game[]; playi
       timer.current = setTimeout(() => setLeaving([]), staysMs);
     },
     onCount: (todo: Entry, amount: number) => void count(todo, amount),
+    swipes,
     onHold: hold,
   };
   const add = (game: Game) => writeEntry({ id: game.id, kind: 'todo' });

@@ -56,9 +56,16 @@ export function useSelecting(id: string) {
   };
 }
 
+/** Shows that a swipe turns the chosen game. */
+export type SwipeHint = { onShown: () => void; onSwiped: () => void };
 /** The one game that was held and let go, so it can be turned. Only one at a time, and Select is for several. */
 export type Chosen = { shelf: string; id: string };
-const ChosenContext = createContext<{ chosen: Chosen | null; choose: (next: Chosen | null) => void }>({
+const ChosenContext = createContext<{
+  chosen: Chosen | null;
+  choose: (next: Chosen | null) => void;
+  /** Left out when the player has seen it often enough, or never wants to. */
+  hint?: SwipeHint;
+}>({
   chosen: null,
   choose: () => undefined,
 });

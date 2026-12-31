@@ -14,10 +14,18 @@ import { useTurn } from '@/components/ui/use-turn';
 import { hasConsoleJokes } from '@/config/console-names';
 import { shelfLooks, type ShelfLook } from '@/domain/shelves/bookcase';
 import { useJournal } from '@/state/journal-context';
-import { useConsoleJokes, useShelfStyle } from '@/state/preferences';
+import {
+  turnHints,
+  useConsoleJokes,
+  useShelfMatches,
+  useShelfStyle,
+  useTurnHints,
+  type TurnHints,
+} from '@/state/preferences';
 
 const about: Record<ShelfLook, string> = {
-  shelves: 'Games stand in a bookcase. Tap one to see its back, tap it twice to turn it, hold it to move it.',
+  shelves:
+    'Games stand in a bookcase. Tap one to hold it up, hold it to move it. Let go, and swipe over it to turn it.',
   simple: 'Covers in rows, without boards.',
 };
 
@@ -27,12 +35,19 @@ export default function ShelvesScreen() {
   const style = useShelfStyle();
   const turn = useTurn();
   const jokes = useConsoleJokes();
+  const matches = useShelfMatches();
+  const hints = useTurnHints();
   const [failed, setFailed] = useState(false);
   if (!style) return <Screen />;
   const { look, hasSections, hasNames } = style;
-  const choose = (next: ShelfLook) => {
+  const save = (setting: 'shelfLook' | 'turnHint', next: string) => {
     setFailed(false);
-    settings.set('shelfLook', next).catch(() => setFailed(true));
+    settings.set(setting, next).catch(() => setFailed(true));
+  };
+  const chooseHints = async (next: TurnHints) => {
+    // The first few times begin again.
+    if (next === 'few') await settings.setQuietly('turnHintsSeen', '0').catch(() => undefined);
+    save('turnHint', next);
   };
   return (
     <Screen>
@@ -47,7 +62,7 @@ export default function ShelvesScreen() {
               role="radio"
               label={shelfLooks[one]}
               selected={one === look}
-              onPress={() => choose(one)}
+              onPress={() => save('shelfLook', one)}
             />
           ))}
         </Chips>
@@ -78,6 +93,31 @@ export default function ShelvesScreen() {
           <AppText variant="small">
             A spine can have a picture of your own. Open the game, tap the three dots, then Change picture.
           </AppText>
+        </Panel>
+      )}
+      {look !== 'simple' && (
+        <Panel label="Turning games">
+          <AppText variant="small">
+            Hold a game and let go. Then swipe over it: cover, spine, lying down. A game that you put down can
+            show that with a small movement.
+          </AppText>
+          <Chips accessibilityRole="radiogroup">
+            {(Object.keys(turnHints) as TurnHints[]).map((one) => (
+              <Chip
+                key={one}
+                role="radio"
+                label={turnHints[one]}
+                selected={one === hints?.when}
+                onPress={() => void chooseHints(one)}
+              />
+            ))}
+          </Chips>
+          <SwitchRow
+            label="Match neighbors"
+            hint="Dropped between two spines, a game stands as a spine too."
+            on={matches}
+            onChange={(on) => turn('shelfMatches', on)}
+          />
         </Panel>
       )}
       {look !== 'simple' && (

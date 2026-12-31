@@ -288,6 +288,7 @@ it('takes every selected box along as soon as the finger moves, and lands them o
     show: () => undefined,
     onLift: jest.fn(),
     still: jest.fn(),
+    besides: () => [null, null],
     spotOf: ({ x }) => ({ x, y: 550 }),
     onLand: (_, id) => landed.push(id),
   });
@@ -302,10 +303,8 @@ it('takes every selected box along as soon as the finger moves, and lands them o
   expect(dragger.get().held?.mates.map(({ game }) => game.id)).toEqual(['a', 'c']);
   dragger.move(at(145, 550));
   expect(dragger.wasDrag).toBe(true);
-  // Another shelf takes them only after a moment.
-  expect(dragger.get()).toMatchObject({ waits: 'beaten', over: null });
-  jest.advanceTimersByTime(450);
-  expect(dragger.get()).toMatchObject({ waits: null, over: { shelf: 'beaten' } });
+  // Another shelf takes them at once.
+  expect(dragger.get()).toMatchObject({ over: { shelf: 'beaten' } });
   dragger.release();
   expect(onDropMany).toHaveBeenCalledWith({ games, from: 'playing', to: 'beaten', spot: null, apart: false });
   dragger.settle(() => true);
@@ -549,48 +548,142 @@ it('adds up its steps, because iOS says where a list is only later, and stops at
   jest.useRealTimers();
 });
 
-it('takes one back that is let go too soon, and turns the one in the hand', () => {
-  jest.useFakeTimers();
+/** A shelf, the shelf under it and the two spots, with one game to carry around between them. */
+const carries = (more: Partial<Parameters<GameDragger['serve']>[0]> = {}) => {
   const at = (pageX: number, pageY: number) =>
     ({ nativeEvent: { pageX, pageY, touches: [{ pageX, pageY }] } }) as unknown as GestureResponderEvent;
-  const view = (x: number, y: number, width = 90) =>
-    ({ getBoundingClientRect: () => ({ x, y, width, height: 120 }) }) as unknown as ViewInstance;
+  const view = (x: number, y: number, width = 90, height = 120) =>
+    ({ getBoundingClientRect: () => ({ x, y, width, height }) }) as unknown as ViewInstance;
   const dragger = new GameDragger();
-  const [onDrop, onMissed] = [jest.fn(), jest.fn()];
+  const [onDrop, onFlip, onRest, scrollBy, slide] = [jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn()];
   dragger.serve({
     onDrop,
-    onMissed,
+    onFlip,
     onStay: jest.fn(),
     canPlace: () => true,
-    scrollBy: jest.fn(),
+    scrollBy,
     toBin: () => ({ label: 'Delete', onDrop: jest.fn() }),
+    ...more,
   });
   const box = { looks: {}, size: { width: 90, height: 120, depth: 34 }, pose: 'cover' } as never;
   const game = { id: 'a', playState: 'playing' } as GameDrop['game'];
   dragger.addCard('playing', 'a', view(0, 300));
   dragger.addArea('playing', 'row', view(0, 300, 400));
   dragger.addArea('onHold', 'row', view(0, 500, 400));
-  dragger.addArea('stand', 'mini', view(300, 60));
+  dragger.addShelf('playing', slide);
+  dragger.addSpot('play', view(300, 60, 80, 80));
+  dragger.addSpot('flip', view(200, 60, 80, 80));
   const carry = (x: number, y: number) => {
     dragger.touch(at(45, 360));
-    dragger.lift(game, 'playing', box);
+    dragger.lift(game, 'playing', box, { onRest });
     dragger.move(at(x, y));
   };
+  return { dragger, carry, game, onDrop, onFlip, onRest, scrollBy, slide };
+};
+
+it('lands on another shelf at once, and turned in the hand it stands like that', () => {
+  jest.useFakeTimers();
+  const { dragger, carry, onDrop } = carries();
   carry(45, 560);
-  jest.advanceTimersByTime(200);
   dragger.release();
-  expect(onDrop).not.toHaveBeenCalled();
-  expect(onMissed).toHaveBeenCalledWith(expect.objectContaining({ game, from: 'playing', to: 'onHold' }));
+  expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ from: 'playing', to: 'onHold' }));
   dragger.stop();
 
-  // The little console takes it at once.
-  carry(340, 120);
+  carry(45, 560);
   dragger.turnHeld();
   expect(dragger.get().held?.box?.pose).toBe('spine');
   dragger.release();
-  expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ to: 'stand', pose: 'spine' }));
+  expect(onDrop).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'onHold', pose: 'spine' }));
   dragger.stop();
   jest.useRealTimers();
+});
+
+it('takes the box on the console or its little back by where the box is, not the finger', () => {
+  jest.useFakeTimers();
+  const { dragger, carry, game, onDrop, onFlip } = carries();
+  // The finger is far under the console, and the upper part of the box lies over it.
+  carry(340, 165);
+  expect(dragger.get().spot).toBe('play');
+  dragger.release();
+  expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ to: 'stand' }));
+  dragger.stop();
+
+  carry(236, 150);
+  expect(dragger.get().spot).toBe('flip');
+  dragger.release();
+  expect(onFlip).toHaveBeenCalledWith(game, 'playing', expect.anything());
+  expect(onDrop).toHaveBeenCalledTimes(1);
+  dragger.stop();
+
+  // Not even a corner of it is on one.
+  carry(45, 330);
+  expect(dragger.get().spot).toBeNull();
+  dragger.stop();
+  jest.useRealTimers();
+});
+
+it('scrolls, slides and turns with a second finger while the first one holds the game', () => {
+  jest.useFakeTimers();
+  const { dragger, scrollBy, slide, game, onDrop } = carries();
+  type Finger = { identifier: number; pageX: number; pageY: number };
+  const finger = (identifier: number, pageX: number, pageY: number): Finger => ({ identifier, pageX, pageY });
+  const event = (touches: Finger[], changedTouches = touches) =>
+    ({ nativeEvent: { ...changedTouches[0], touches, changedTouches } }) as unknown as GestureResponderEvent;
+  const hold = finger(1, 45, 360);
+  const box = { looks: {}, size: { width: 90, height: 120, depth: 34 }, pose: 'cover' } as never;
+  const pose = () => dragger.get().held?.box?.pose;
+  dragger.touch(event([hold]));
+  dragger.lift(game, 'playing', box);
+
+  const moves = (to: [number, number][]) => {
+    const start = finger(2, 250, 400);
+    dragger.otherDown(event([hold, start], [start]));
+    for (const [x, y] of to) {
+      jest.advanceTimersByTime(30);
+      dragger.otherMoved(event([hold, finger(2, x, y)], [finger(2, x, y)]));
+    }
+    jest.advanceTimersByTime(200);
+    expect(dragger.isStillDown(event([hold], [start]))).toBe(true);
+    dragger.otherLeft(event([hold], [start]));
+    jest.advanceTimersByTime(500);
+  };
+  // Up with the finger, on through the page.
+  moves([[250, 380], [250, 350], [250, 310]]); // prettier-ignore
+  expect(scrollBy.mock.calls.reduce((sum, [by]) => sum + by, 0)).toBeGreaterThan(50);
+  expect(slide).not.toHaveBeenCalled();
+  scrollBy.mockClear();
+  // To the left, along the shelf under that finger.
+  moves([[230, 400], [200, 400], [160, 400]]); // prettier-ignore
+  expect(slide.mock.calls.reduce((sum, [by]) => sum + by, 0)).toBeGreaterThan(50);
+  expect(scrollBy).not.toHaveBeenCalled();
+  expect(pose()).toBe('cover');
+  // A short tap turns it one step.
+  const tap = finger(2, 250, 400);
+  dragger.otherDown(event([hold, tap], [tap]));
+  jest.advanceTimersByTime(60);
+  dragger.otherLeft(event([hold], [tap]));
+  expect(pose()).toBe('spine');
+  expect(onDrop).not.toHaveBeenCalled();
+  expect(dragger.get().held).not.toBeNull();
+  dragger.stop();
+  jest.useRealTimers();
+});
+
+it('turns the chosen game a step for each swipe, and leaves up and down to the page', () => {
+  const { dragger } = carries();
+  const at = (pageX: number, pageY: number) =>
+    ({ nativeEvent: { pageX, pageY, touches: [{ pageX, pageY }] } }) as unknown as GestureResponderEvent;
+  dragger.touch(at(45, 360));
+  dragger.stillShelf('playing', true);
+  expect(dragger.swiped(at(55, 360))).toBe(0);
+  expect(dragger.swiped(at(80, 362))).toBe(1);
+  expect(dragger.swiped(at(120, 362))).toBe(0);
+  dragger.touch(at(45, 360));
+  dragger.stillShelf('playing', true);
+  expect(dragger.swiped(at(10, 362))).toBe(-1);
+  dragger.touch(at(45, 360));
+  dragger.stillShelf('playing', true);
+  expect(dragger.swiped(at(75, 420))).toBe(0);
 });
 
 it('adds a game to a collection whose name it is held over, and leaves it where it is', () => {
@@ -624,14 +717,7 @@ it('adds a game to a collection whose name it is held over, and leaves it where 
     dragger.move(at(x, y));
   };
   carry(120, 120);
-  expect(dragger.get().named).toEqual({ id: 'in:rpg', label: 'RPGs', isIn: false, takes: false });
-  dragger.release();
-  expect(onNamed).not.toHaveBeenCalled();
-  dragger.stop();
-
-  carry(120, 120);
-  jest.advanceTimersByTime(500);
-  expect(dragger.get().named?.takes).toBe(true);
+  expect(dragger.get().named).toEqual({ id: 'in:rpg', label: 'RPGs', isIn: false });
   expect(scrollBy).not.toHaveBeenCalled();
   dragger.release();
   expect(onNamed).toHaveBeenCalledWith([game], 'in:rpg');
@@ -645,7 +731,7 @@ it('adds a game to a collection whose name it is held over, and leaves it where 
   expect(dragger.get().named).toBeNull();
   jest.advanceTimersByTime(700);
   expect(more).toBeLessThan(0);
-  expect(dragger.get().named).toEqual({ id: 'in:rpg', label: 'RPGs', isIn: false, takes: true });
+  expect(dragger.get().named).toEqual({ id: 'in:rpg', label: 'RPGs', isIn: false });
   dragger.stop();
   dragger.addNamesRow(null);
 
@@ -654,7 +740,7 @@ it('adds a game to a collection whose name it is held over, and leaves it where 
   onNamed.mockClear();
   carry(200, 120);
   jest.advanceTimersByTime(700);
-  expect(dragger.get().named).toEqual({ id: 'in:has', label: 'RPGs', isIn: true, takes: false });
+  expect(dragger.get().named).toEqual({ id: 'in:has', label: 'RPGs', isIn: true });
   expect(scrollBy).not.toHaveBeenCalled();
   dragger.release();
   expect(onNamed).not.toHaveBeenCalled();

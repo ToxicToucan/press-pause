@@ -8,7 +8,8 @@ import { Animated, Dimensions, type GestureResponderEvent, type ViewInstance } f
 import {
   edgePull,
   landingForce,
-  turned,
+  roomOf,
+  stepPose,
   type BoxSize,
   type Plan,
   type Seat,
@@ -22,6 +23,7 @@ import type { BoxLooks } from '@/components/bookcase/box';
 import { stayTime } from '@/components/touch/feel';
 import { rectOf, type Rect } from '@/components/ui/rect';
 import { Bin, type Binning } from '@/components/touch/trash-bin';
+import { OtherFinger } from './other-finger';
 
 /** A play state, the line of games to play next, every game together, or the stand of the one that is played. */
 export type ShelfId = PlayState | 'upNext' | 'all' | 'stand';
@@ -79,6 +81,8 @@ export type ShelfPlanner = {
   onLift: (x: number) => void;
   /** Keeps the shelf from scrolling, before the finger has moved. */
   still: (on: boolean) => void;
+  /** How the ones on both sides of that place stand, without the held one. */
+  besides: (spot: DropSpot, held: string) => [Pose | null, Pose | null];
   /** The middle of a box in that place, in the window. */
   spotOf: (seat: Seat, pose: Pose, size?: BoxSize) => Point | null;
   /** It landed there, so the others can feel it. `force` is about 1, and more when it was let go in a hurry. */
@@ -90,12 +94,12 @@ type State = {
   /** The finger has moved since, so it is being dragged. */
   isMoving: boolean;
   over: { shelf: ShelfId; spot: DropSpot | null; plan?: Plan } | null;
-  /** Another shelf, which takes it once it was held there a moment. Let go before that, it goes back. */
-  waits: ShelfId | null;
-  /** Over the name of another bookcase. Once it was held there a moment it `takes` the game, which also stays where it is. */
-  named: { id: string; label: string; isIn: boolean; takes: boolean } | null;
-  /** Close to the little console, which hangs under the names of the bookcases. */
-  isNearMini: boolean;
+  /** Over the name of another bookcase, which takes the game too. It also stays where it is. */
+  named: { id: string; label: string; isIn: boolean } | null;
+  /** On one of the two spots that hang under the names of the bookcases: it is played, or its back is shown. */
+  spot: DropPlace | null;
+  /** Close to those, so it gets out of their way. */
+  isNearSpots: boolean;
   /** How far games move to open a gap, by shelf and ID. */
   room: Record<string, Shift>;
   /** Dropped, and waiting for the shelves to be drawn with it in its new place. */
@@ -107,18 +111,22 @@ type State = {
   /** Going back to other shelves by themselves, after Undo. */
   trips: Trip[];
 };
+/** The little console and the little back of the box, which are there while one game is carried. */
+export type DropPlace = 'play' | 'flip';
 /** `at` is where it was in the window, and `to` the middle of where it stands now. */
 type Trip = { id: string; shelf: ShelfId; box: HeldLooks; at: Rect; to: Point };
 
 export type Host = {
   onDrop: (drop: GameDrop) => void;
   onDropMany?: (drop: ManyDrop) => void;
-  /** Let go over another shelf before that took it. */
-  onMissed?: (drop: GameDrop) => void;
+  /** Let go on the little back of its box. It keeps its place, and its back comes up close from `at`, in the window. */
+  onFlip?: (game: Game, from: ShelfId, at: Point) => void;
   /** What the name of a bookcase can do with these games, and whether it has all of them already. Null for one that takes none. */
   nameFor?: (games: Game[], id: string) => { label: string; isIn: boolean } | null;
   /** Dropped on that name. They belong there too from then on. */
   onNamed?: (games: Game[], id: string) => void;
+  /** A held game turns to stand like the two it is between. */
+  matches?: boolean;
   /** Held, and never moved. */
   onStay: (game: Game) => void;
   /** Whether a game gets a place between the others there. */
@@ -139,9 +147,9 @@ const nothing: State = {
   held: null,
   isMoving: false,
   over: null,
-  waits: null,
   named: null,
-  isNearMini: false,
+  spot: null,
+  isNearSpots: false,
   room: {},
   isLanding: false,
   flight: null,
@@ -167,12 +175,16 @@ const steady = 8;
 const scrollStep = 14;
 /** The names of the bookcases go by slowly enough to read them. */
 const nameStep = 8;
+/** A finger that went this far to the side over the chosen game turns it. */
+const swipedAt = 24;
 /** A finger that hasn't moved for this long is at rest. */
 const restsMs = 90;
-/** Another shelf takes a box only after this long, or it would land on some shelf by accident. */
-export const takesMs = 400;
-/** The little console draws a box in from here. */
-const miniReach = { over: 16, near: 60 };
+/** So much of the box or of a spot has to be over the other, less to stay on it, and one has to win by a little. */
+const covers = { takes: 0.25, keeps: 0.15, wins: 0.15 };
+/** From here on the box makes itself small beside the spots. */
+const nearSpots = 28;
+/** A box doesn't turn more often than this to match the others. */
+const matchMs = 260;
 /** Close to an edge things start to scroll. The heading of the page takes up more at the top. */
 const near = { top: 150, bottom: 80, side: 44 };
 /** Something held there already has to be moved this much further first. */
@@ -195,6 +207,18 @@ export const where = ({ nativeEvent }: GestureResponderEvent): Point => {
   const { pageX, pageY } = nativeEvent.touches[0] ?? nativeEvent;
   return { x: pageX, y: pageY };
 };
+type Finger = { identifier?: string | number; pageX: number; pageY: number };
+/** The one that just came down, moved or left. A mouse has no number. */
+const changed = ({ nativeEvent }: GestureResponderEvent): readonly Finger[] =>
+  nativeEvent.changedTouches ?? [];
+/** Where that finger is, also when others are on the screen. */
+const whereIs = (event: GestureResponderEvent, id: Finger['identifier']): Point | null => {
+  // In a browser this is a list without `find`.
+  const finger = Array.from(event.nativeEvent.touches as readonly Finger[]).find(
+    ({ identifier }) => identifier === id,
+  );
+  return finger ? { x: finger.pageX, y: finger.pageY } : null;
+};
 
 /**
  * Dragging a game to another place or shelf. The game itself stays in its shelf, because taking it
@@ -203,6 +227,8 @@ export const where = ({ nativeEvent }: GestureResponderEvent): Point => {
 export class GameDragger {
   state = nothing;
   readonly offset = new Animated.ValueXY();
+  /** How fast the shelves go by under the box, in points a second. It hangs back a little with them. */
+  readonly passing = new Animated.ValueXY();
   readonly bin = new Bin();
   private host: Host | null = null;
   private listeners = new Set<() => void>();
@@ -232,6 +258,19 @@ export class GameDragger {
   /** Where the shelf was that a game was put on, so the page can keep it there. */
   private kept: { shelf: ShelfId; y: number } | null = null;
   private finger: Point = { x: 0, y: 0 };
+  /** The number of the finger that holds it, and of a second one. */
+  private first: Finger['identifier'];
+  private second: Finger['identifier'];
+  private readonly other: OtherFinger = new OtherFinger({
+    turn: (steps) => this.turnHeld(steps),
+    scroll: (distance, ms) => this.alongWith(() => this.scrollPage(distance, ms)),
+    slide: (at, distance, ms) =>
+      this.alongWith(() => {
+        const shelf = this.shelfAt(at.y);
+        if (shelf) this.slideShelf(shelf, distance, ms);
+      }),
+  });
+  private spots = new Map<DropPlace, ViewInstance>();
   private start: Point = { x: 0, y: 0 };
   /** Whether the held box has been away from the edges since it was picked up. */
   private left = { x: false, y: false };
@@ -243,10 +282,11 @@ export class GameDragger {
   private gapAt = 0;
   /** A hold that waits until the finger is still. */
   private waiting: { timer: ReturnType<typeof setTimeout>; onBrief?: () => void } | null = null;
-  private taking: ReturnType<typeof setTimeout> | undefined;
-  /** The shelf that it was held over long enough. */
-  private taken: ShelfId | null = null;
   private wasTurned = false;
+  /** How it stood before it was made to match the ones beside it. */
+  private unmatched: Pose | null = null;
+  private matchedAt = 0;
+  private isSwiped = false;
   private stay: ReturnType<typeof setTimeout> | undefined;
   private landing: ReturnType<typeof setTimeout> | undefined;
   private ticking: ReturnType<typeof setInterval> | undefined;
@@ -303,6 +343,11 @@ export class GameDragger {
     if (view) this.names.set(id, view);
     else this.names.delete(id);
   }
+  /** The little console and the little back, while they are there. */
+  addSpot(place: DropPlace, view: ViewInstance | null) {
+    if (view) this.spots.set(place, view);
+    else this.spots.delete(place);
+  }
   addNamesRow(row: GameDragger['namesRow']) {
     this.namesRow = row;
   }
@@ -357,9 +402,9 @@ export class GameDragger {
     this.brief = onBrief;
     this.rested = onRest;
     this.landed.clear();
-    clearTimeout(this.taking);
-    this.taken = null;
+    this.passing.setValue({ x: 0, y: 0 });
     this.wasTurned = false;
+    this.unmatched = null;
     this.endTrips();
     this.set({ ...nothing, held: { game, from, rect, box, all, mates: mates.slice(0, mostMates), pops } });
     if (box && rect) this.planners.get(from)?.onLift(rect.x + rect.width / 2);
@@ -367,7 +412,7 @@ export class GameDragger {
     if (!box) this.stay = setTimeout(() => this.keepHolding(), stayTime());
   }
   /** With a tap of another finger, while it is carried: its cover, its spine, and lying down. */
-  turnHeld = () => {
+  turnHeld = (steps = 1) => {
     const { held, isLanding } = this.state;
     if (!held?.box || held.all.length > 1 || isLanding) return;
     buzz('pick');
@@ -375,7 +420,7 @@ export class GameDragger {
     this.wasTurned = true;
     this.set({
       ...this.state,
-      held: { ...held, box: { ...held.box, pose: turned[held.box.pose], apart: false } },
+      held: { ...held, box: { ...held.box, pose: stepPose(held.box.pose, steps), apart: false } },
     });
     this.look(true);
   };
@@ -385,7 +430,10 @@ export class GameDragger {
     if (held) this.host?.onStay(held.game);
   }
   touch = (event: GestureResponderEvent) => {
-    this.finger = where(event);
+    // Another finger, on the place that the held one left.
+    if (this.state.held) return;
+    this.first = changed(event)[0]?.identifier;
+    this.finger = whereIs(event, this.first) ?? where(event);
     this.down = this.finger;
     this.touched = Date.now();
     this.wasDrag = false;
@@ -408,16 +456,34 @@ export class GameDragger {
     this.host?.still?.(on);
     this.planners.get(shelf)?.still(on);
   }
+  /** The same for one shelf only, so that the page can still be scrolled from there. */
+  stillShelf(shelf: ShelfId, on: boolean) {
+    this.isSwiped = false;
+    this.planners.get(shelf)?.still(on);
+  }
+  /** Whether a finger just swiped over the chosen game: a step on to the right, a step back to the left. Once for each touch. */
+  swiped = (event: GestureResponderEvent): 1 | -1 | 0 => {
+    if (this.state.held || this.isSwiped) return 0;
+    const at = whereIs(event, this.first) ?? where(event);
+    const by = { x: at.x - this.down.x, y: at.y - this.down.y };
+    if (Math.abs(by.x) < swipedAt || Math.abs(by.x) < Math.abs(by.y) * 1.2) return 0;
+    this.isSwiped = true;
+    this.wasDrag = true;
+    this.forget();
+    return by.x > 0 ? 1 : -1;
+  };
   /** Whether a finger on a selected game has begun to drag it. */
   begins = (event: GestureResponderEvent) => {
     if (this.state.held) return false;
-    this.finger = where(event);
+    this.finger = whereIs(event, this.first) ?? where(event);
     return Math.hypot(this.finger.x - this.down.x, this.finger.y - this.down.y) > dragsAt;
   };
   /** The finger moved. A few points don't count yet, and from then on the game is being dragged. */
   move = (event: GestureResponderEvent) => {
     const was = this.finger;
-    this.finger = where(event);
+    const at = this.first === undefined ? where(event) : whereIs(event, this.first);
+    if (!at) return;
+    this.finger = at;
     const now = Date.now();
     const ms = Math.max(4, now - this.hurry.at);
     const speed = (Math.hypot(this.finger.x - was.x, this.finger.y - was.y) / ms) * 1000;
@@ -426,17 +492,58 @@ export class GameDragger {
     const by = { x: this.finger.x - this.start.x, y: this.finger.y - this.start.y };
     if (!this.state.isMoving) {
       if (Math.max(Math.abs(by.x), Math.abs(by.y)) < steady) return;
-      clearTimeout(this.stay);
-      this.wasDrag = true;
-      this.set({ ...this.state, isMoving: true });
-      this.ticked = Date.now();
-      this.ticking = setInterval(() => this.tick(), tickMs);
+      this.beginMoving();
     }
     this.offset.setValue(by);
     const { held } = this.state;
     this.bin.follow(this.finger, this.binning(held));
     this.look();
   };
+  private beginMoving() {
+    if (this.state.isMoving) return;
+    clearTimeout(this.stay);
+    this.wasDrag = true;
+    this.set({ ...this.state, isMoving: true });
+    this.ticked = Date.now();
+    this.ticking = setInterval(() => this.tick(), tickMs);
+  }
+  /** Whether the finger that holds the game is still down. Then another one left. */
+  isStillDown = (event: GestureResponderEvent) =>
+    this.first !== undefined && whereIs(event, this.first) !== null;
+  /** Another finger came down, moved or left while a game is carried. */
+  otherDown = (event: GestureResponderEvent) => {
+    const { held, isLanding } = this.state;
+    const [finger] = changed(event);
+    if (!held?.box || isLanding || !finger || event.nativeEvent.touches.length < 2) return;
+    if (finger.identifier === this.first) return;
+    this.second = finger.identifier;
+    this.other.start({ x: finger.pageX, y: finger.pageY }, this.finger);
+  };
+  otherMoved = (event: GestureResponderEvent) => {
+    if (this.second === undefined) return;
+    const at = whereIs(event, this.second);
+    if (at) this.other.move(at, whereIs(event, this.first) ?? this.finger);
+  };
+  otherLeft = (event: GestureResponderEvent) => {
+    if (this.second === undefined || whereIs(event, this.second)) return;
+    this.second = undefined;
+    this.other.end();
+  };
+  /** The shelves go by under a box that may not have moved itself yet. */
+  private alongWith(scroll: () => void): void {
+    if (!this.state.held || this.state.isLanding) return this.other.stop();
+    this.beginMoving();
+    scroll();
+    this.look();
+  }
+  private scrollPage(distance: number, ms: number) {
+    this.passing.setValue({ x: 0, y: (-distance / Math.max(1, ms)) * 1000 });
+    this.host?.scrollBy(distance);
+  }
+  private slideShelf(shelf: ShelfId, distance: number, ms: number) {
+    this.passing.setValue({ x: (-distance / Math.max(1, ms)) * 1000, y: 0 });
+    this.shelves.get(shelf)?.(distance);
+  }
   toBin = (game: Game, from: ShelfId) => this.host?.toBin(game, from) ?? null;
   private binning({ game, from, all }: Held) {
     const many = all.length > 1 && this.host?.manyToBin;
@@ -455,7 +562,8 @@ export class GameDragger {
     this.host?.onDrop(drop);
   }
   private watchPlace({ from, to }: { from: ShelfId; to: ShelfId }) {
-    const y = from === to ? null : this.rowStart(to);
+    // The stand keeps its height, and is built anew for another game, so there is nothing to measure.
+    const y = from === to || to === 'stand' ? null : this.rowStart(to);
     this.kept = y === null ? null : { shelf: to, y };
   }
   /** Where the games of a shelf begin. An empty one is only a heading, with room for them under it. */
@@ -475,6 +583,7 @@ export class GameDragger {
   /** The finger let go. Depending on what came before, that was a tap, a hold or a drop. */
   release = () => {
     const { waiting } = this;
+    this.endOther();
     this.isTouched = false;
     this.forget();
     if (waiting && Date.now() - this.touched < slowTapMs) return waiting.onBrief?.();
@@ -513,20 +622,20 @@ export class GameDragger {
   /** Decides where a dropped game goes and tells the page, which saves it. */
   private letGo(held: Held, over: State['over']) {
     const { all, game, from } = held;
-    const { waits, named } = this.state;
+    const { named, spot } = this.state;
+    if (spot === 'flip') {
+      const at = held.rect && this.middle(held.rect);
+      this.stop();
+      if (at) this.host?.onFlip?.(game, from, at);
+      return;
+    }
     if (named) {
       this.fly(from, null, false);
-      if (named.takes)
+      if (!named.isIn)
         this.host?.onNamed?.(
           all.map((one) => one.game),
           named.id,
         );
-      return;
-    }
-    if (waits) {
-      this.fly(from, null, false);
-      if (all.length === 1)
-        this.host?.onMissed?.({ game, from, to: waits, spot: null, pose: held.box?.pose });
       return;
     }
     const wasApart = held.box?.apart ?? false;
@@ -536,14 +645,22 @@ export class GameDragger {
       (all.some((one) => one.from !== over.shelf) ||
         Object.keys(this.state.room).length > 0 ||
         (all.length === 1 && (apart !== wasApart || this.wasTurned)));
-    if (!moves) return this.fly(from, null, false);
+    if (!moves) {
+      this.fly(from, null, false);
+      return this.rested?.();
+    }
     const drop = { to: over.shelf, spot: over.spot, apart };
     // A copy of the one on the stand is on its own shelf, so the shelves may stay as they are.
     const isThere =
       over.shelf !== from && all.length === 1 && this.host?.isThere?.(game, over.shelf) === true;
     this.fly(over.shelf, over.plan ?? null, !isThere);
     if (all.length === 1)
-      return this.drop({ ...drop, game, from, ...(this.wasTurned && { pose: held.box?.pose }) });
+      return this.drop({
+        ...drop,
+        game,
+        from,
+        ...((this.wasTurned || this.unmatched) && { pose: held.box?.pose }),
+      });
     this.watchPlace({
       from: from === over.shelf ? (all.find((one) => one.from !== from)?.from ?? from) : from,
       to: over.shelf,
@@ -606,6 +723,10 @@ export class GameDragger {
     this.set({ ...this.state, isLanding: true });
     this.landing = setTimeout(this.stop, longestSave);
   }
+  private endOther() {
+    this.second = undefined;
+    this.other.stop();
+  }
   /** The page goes away. */
   leave = () => {
     this.stop();
@@ -614,8 +735,8 @@ export class GameDragger {
   stop = () => {
     this.isTouched = false;
     this.forget();
+    this.endOther();
     this.bin.close();
-    clearTimeout(this.taking);
     clearTimeout(this.stay);
     clearInterval(this.ticking);
     clearTimeout(this.landing);
@@ -766,7 +887,7 @@ export class GameDragger {
     this.ticked = now;
     if (this.slideNames()) return;
     // Nothing may scroll away from under a finger that has found its place.
-    if (this.bin.get().isOver || this.state.named) {
+    if (this.bin.get().isOver || this.state.named || this.state.spot) {
       this.speed = { x: 0, y: 0 };
       this.look();
       return;
@@ -777,9 +898,9 @@ export class GameDragger {
     const isOnRow = row && y >= row.y - sticky && y <= row.y + row.height + sticky;
     const pull = this.oneWay({ x: isOnRow ? this.pullAcross(row) : 0, y: this.pull() });
     const down = this.paced('y', pull.y, ms);
-    if (down) this.host?.scrollBy(down);
+    if (down) this.scrollPage(down, ms);
     const across = this.paced('x', pull.x, ms);
-    if (over && across) this.shelves.get(over.shelf)?.(across);
+    if (over && across) this.slideShelf(over.shelf, across, ms);
     this.look();
   }
 
@@ -796,10 +917,7 @@ export class GameDragger {
    */
   private shelfAt(y: number): ShelfId | null {
     const areas = [...this.areas]
-      .filter(
-        ([key, { shelf }]) =>
-          !key.startsWith('mini/') && (key.startsWith('row/') || !this.areas.has(`row/${shelf}`)),
-      )
+      .filter(([key, { shelf }]) => key.startsWith('row/') || !this.areas.has(`row/${shelf}`))
       .flatMap(([, { shelf, view }]) => {
         const rect = rectOf(view);
         return rect ? [{ shelf, end: rect.y + rect.height }] : [];
@@ -813,9 +931,8 @@ export class GameDragger {
     const { held, over } = this.state;
     if (!held) return;
     if (this.bin.get().isOver) {
-      this.forgetShelf();
-      if (over || this.state.waits || this.state.named)
-        this.set({ ...this.state, over: null, waits: null, named: null, room: {} });
+      if (over || this.state.named || this.state.spot)
+        this.set({ ...this.state, over: null, named: null, spot: null, room: {} });
       return;
     }
     if (held.box && held.rect) return this.lookInBookcase(held, held.rect, isLast);
@@ -836,24 +953,45 @@ export class GameDragger {
     this.set({ ...this.state, over: { shelf, spot }, room });
   }
 
-  private forgetShelf() {
-    clearTimeout(this.taking);
-    this.taken = null;
-  }
-  /** How far the finger is from the little console. */
-  private farFromMini(): number {
-    const rect = rectOf(this.areas.get('mini/stand')?.view);
-    if (!rect) return Infinity;
-    const { x, y } = this.finger;
-    return Math.hypot(
-      Math.max(rect.x - x, 0, x - rect.x - rect.width),
-      Math.max(rect.y - y, 0, y - rect.y - rect.height),
-    );
+  /**
+   * Which of the two spots the held box is on. It goes by the box, and not by the finger: Mitch had the box
+   * over the console and the finger below it, and it has to go in there.
+   */
+  private spotUnder(held: Held, rect: Rect): { on: DropPlace | null; isNear: boolean } {
+    const nothingThere = { on: null, isNear: false };
+    if (!held.box || held.all.length > 1) return nothingThere;
+    const at = this.middle(rect);
+    const { wide, tall } = roomOf(held.box.size, held.box.pose);
+    const box = { x: at.x - wide / 2, y: at.y - tall / 2, width: wide, height: tall };
+    const { finger } = this;
+    let best: { place: DropPlace; share: number } | null = null;
+    let isNear = false;
+    for (const [place, view] of this.spots) {
+      const spot = rectOf(view);
+      if (!spot) continue;
+      const across = Math.min(box.x + wide, spot.x + spot.width) - Math.max(box.x, spot.x);
+      const down = Math.min(box.y + tall, spot.y + spot.height) - Math.max(box.y, spot.y);
+      if (across > -nearSpots && down > -nearSpots) isNear = true;
+      const isUnderFinger =
+        finger.x >= spot.x &&
+        finger.x <= spot.x + spot.width &&
+        finger.y >= spot.y &&
+        finger.y <= spot.y + spot.height;
+      const isOn = this.state.spot === place;
+      const share = isUnderFinger
+        ? 1
+        : (Math.max(0, across) * Math.max(0, down)) /
+          Math.max(1, Math.min(wide * tall, spot.width * spot.height));
+      if (share < (isOn ? covers.keeps : covers.takes)) continue;
+      const weighs = share + (isOn ? covers.wins : 0);
+      if (!best || weighs > best.share) best = { place, share: weighs };
+    }
+    return { on: best?.place ?? null, isNear };
   }
   /** Names that don't fit slide by while a box is held at an end of their row. None of them counts until it rests. */
   private slideNames(): boolean {
     const { held, named, isLanding } = this.state;
-    const row = held?.box && !isLanding && !named?.takes ? rectOf(this.namesRow?.view()) : null;
+    const row = held?.box && !isLanding ? rectOf(this.namesRow?.view()) : null;
     if (!row) return false;
     const { x, y } = this.finger;
     if (y < row.y || y > row.y + row.height) return false;
@@ -865,10 +1003,7 @@ export class GameDragger {
       return this.state.named !== null;
     }
     this.speed = { x: 0, y: 0 };
-    if (named) {
-      this.forgetShelf();
-      this.set({ ...this.state, named: null });
-    }
+    if (named) this.set({ ...this.state, named: null });
     return true;
   }
   /** The name of a bookcase under the finger. */
@@ -880,29 +1015,11 @@ export class GameDragger {
     }
     return null;
   }
-  /** Whether that shelf takes it now. Its own one always does. */
-  private takes(shelf: ShelfId, { all }: Held, isLast: boolean): boolean {
-    if (all.some(({ from }) => from === shelf)) {
-      this.forgetShelf();
-      return true;
-    }
-    if (this.taken === shelf) return true;
-    this.taken = null;
-    if (this.state.waits === shelf || isLast) return false;
-    clearTimeout(this.taking);
-    this.taking = setTimeout(() => {
-      this.taken = shelf;
-      buzz('tick');
-      if (this.state.held && !this.state.isLanding) this.look();
-    }, takesMs);
-    return false;
-  }
-
   /** Goes by the middle of the box and not by the finger, because that is what one looks at. */
   private lookInBookcase(held: Held, rect: Rect, isLast: boolean) {
     const { all, box } = held;
     const at = this.middle(rect);
-    const { over, waits } = this.state;
+    const { over } = this.state;
     const ids = all.map(({ game }) => game.id);
     const closeUp = (shelf: ShelfId | null) => {
       const room: State['room'] = {};
@@ -921,51 +1038,35 @@ export class GameDragger {
         name,
       );
     if (name !== null && named) {
-      this.forgetShelf();
       buzz('pick');
-      if (!named.isIn)
-        this.taking = setTimeout(() => {
-          const now = this.state.named;
-          if (now?.id !== name || this.state.isLanding) return;
-          buzz('tick');
-          this.set({ ...this.state, named: { ...now, takes: true } });
-        }, takesMs);
       // It stays where it is as well, so its shelf keeps its place open.
       return this.set({
         ...this.state,
         over: null,
-        waits: null,
-        named: { ...named, id: name, takes: false },
+        spot: null,
+        named: { ...named, id: name },
         room: {},
       });
     }
-    if (this.state.named) {
-      this.forgetShelf();
-      this.set({ ...this.state, named: null });
-    }
-    const far = all.length > 1 ? Infinity : this.farFromMini();
-    const isNearMini = far < miniReach.near;
-    if (far < miniReach.over) {
-      if (over?.shelf === 'stand' && !over.plan) return;
-      this.forgetShelf();
+    if (this.state.named) this.set({ ...this.state, named: null });
+    const { on, isNear } = this.spotUnder(held, rect);
+    if (on) {
+      if (this.state.spot === on) return;
       buzz('tick');
       return this.set({
         ...this.state,
-        isNearMini,
-        over: { shelf: 'stand', spot: null },
-        waits: null,
-        room: closeUp('stand'),
+        isNearSpots: true,
+        spot: on,
+        over: on === 'play' ? { shelf: 'stand', spot: null } : null,
+        room: on === 'play' ? closeUp('stand') : {},
       });
     }
-    if (isNearMini !== this.state.isNearMini) this.set({ ...this.state, isNearMini });
+    if (this.state.spot) this.set({ ...this.state, spot: null, over: null });
+    if (isNear !== this.state.isNearSpots) this.set({ ...this.state, isNearSpots: isNear });
     const isStillOn = over && [-sticky, sticky].some((by) => this.shelfAt(at.y + by) === over.shelf);
-    const isStillWaiting = waits && [-sticky, sticky].some((by) => this.shelfAt(at.y + by) === waits);
-    const shelf = isStillOn ? over.shelf : isStillWaiting ? waits : this.shelfAt(at.y);
+    const shelf = isStillOn ? over.shelf : this.shelfAt(at.y);
     if (!shelf || (shelf === 'stand' && all.length > 1)) return;
-    if (!this.takes(shelf, held, isLast)) {
-      if (waits !== shelf) this.set({ ...this.state, over: null, waits: shelf, room: closeUp(null) });
-      return;
-    }
+    if (over && over.shelf !== shelf && !all.some(({ from }) => from === shelf)) buzz('tick');
     const now = Date.now();
     if (!isLast && over?.shelf === shelf && Math.abs(this.speed.x) > fast && now - this.gapAt < gapMs) return;
     const poses = all.map(({ game, from }, at) =>
@@ -999,6 +1100,22 @@ export class GameDragger {
     if (plan) add(shelf, plan.shifts);
     Object.assign(room, closeUp(shelf));
     if (Object.keys(room).length > 0 || Object.keys(this.state.room).length > 0) this.slide();
-    this.set({ ...this.state, over: { shelf, spot: plan?.spot ?? null, plan }, waits: null, room });
+    this.set({ ...this.state, over: { shelf, spot: plan?.spot ?? null, plan }, room });
+    this.match(shelf, plan?.spot ?? null);
+  }
+  /** Between two that stand the same way it stands like them, unless a finger turned it. */
+  private match(shelf: ShelfId, spot: DropSpot | null) {
+    const { held } = this.state;
+    if (!this.host?.matches || !held?.box || held.all.length > 1 || this.wasTurned) return;
+    const now = Date.now();
+    if (now - this.matchedAt < matchMs) return;
+    const [before, after] =
+      (spot && this.planners.get(shelf)?.besides(spot, held.game.id)) ?? ([null, null] as const);
+    const own = this.unmatched ?? held.box.pose;
+    const pose = before && before === after ? before : own;
+    if (pose === held.box.pose) return;
+    this.matchedAt = now;
+    this.unmatched = own;
+    this.set({ ...this.state, held: { ...held, box: { ...held.box, pose } } });
   }
 }

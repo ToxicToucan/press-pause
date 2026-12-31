@@ -27,29 +27,31 @@ import { ActionBox, useTabLine } from './tab-box';
 
 type Press = () => void;
 /** Adds a way back, and gives how to take it away again. */
-type AddBack = (press: Press) => () => void;
+type AddBack = (press: Press, label?: string) => () => void;
+/** `label` says it in other words than Back, such as Put back for a box. */
+type Way = { press: Press; label?: string };
 
 const StripBackContext = createContext<AddBack | null>(null);
 
 /** Every way back of a page. The last one that came is the one to take, such as a window over the page. */
 function useWaysBack() {
-  const [ways, setWays] = useState<readonly { press: Press }[]>([]);
-  const add = useCallback<AddBack>((press) => {
-    const way = { press };
+  const [ways, setWays] = useState<readonly Way[]>([]);
+  const add = useCallback<AddBack>((press, label) => {
+    const way = { press, label };
     setWays((now) => [...now, way]);
     return () => setWays((now) => now.filter((one) => one !== way));
   }, []);
   const last = ways.at(-1);
   useBackKey(() => last?.press(), last !== undefined);
-  return { back: last?.press ?? null, add };
+  return { back: last ?? null, add };
 }
 
-type SetTabBack = (tab: string, back: Press | null) => void;
-const TabBacksContext = createContext<{ backs: Record<string, Press | null>; set: SetTabBack } | null>(null);
+type SetTabBack = (tab: string, back: Way | null) => void;
+const TabBacksContext = createContext<{ backs: Record<string, Way | null>; set: SetTabBack } | null>(null);
 
 /** Around the main tabs. Their strip is outside of the pages, so what each page has open is kept here. */
 export function TabBacks({ children }: PropsWithChildren) {
-  const [backs, setBacks] = useState<Record<string, Press | null>>({});
+  const [backs, setBacks] = useState<Record<string, Way | null>>({});
   const set = useCallback<SetTabBack>((tab, back) => setBacks((now) => ({ ...now, [tab]: back })), []);
   const value = useMemo(() => ({ backs, set }), [backs, set]);
   return <TabBacksContext value={value}>{children}</TabBacksContext>;
@@ -61,7 +63,7 @@ export function TabBackPage({ tab, children }: PropsWithChildren<{ tab: string }
   const set = use(TabBacksContext)?.set;
   const isHere = usePathname() === tabPaths[tab as keyof typeof tabPaths];
   const goHome = tab === 'index' ? null : () => router.navigate('/');
-  useShortcut('back', isHere ? (back ?? goHome) : null);
+  useShortcut('back', isHere ? (back?.press ?? goHome) : null);
   useLayoutEffect(() => {
     set?.(tab, back);
   }, [set, tab, back]);
@@ -72,8 +74,8 @@ export function TabBackPage({ tab, children }: PropsWithChildren<{ tab: string }
 export const useTabBack = (tab: string) => use(TabBacksContext)?.backs[tab] ?? null;
 
 /** The way back at the end of the strip that holds the clock on iPhone Duo. It stays while the page scrolls. */
-export const StripBack = ({ onPress }: { onPress: () => void }) => (
-  <StripEnd icon="back" label="Back" accessibilityLabel="Back" onPress={onPress} />
+export const StripBack = ({ onPress, label = 'Back' }: { onPress: () => void; label?: string }) => (
+  <StripEnd icon="back" label={label} accessibilityLabel={label} onPress={onPress} />
 );
 
 /** For a page that draws its own Back: the key for it on a PC. */
@@ -98,7 +100,7 @@ export function StripEnd(
 /** Around a page whose way back is also in the strip, where there is one. */
 export function StripBackPage({ children }: PropsWithChildren) {
   const { back, add } = useWaysBack();
-  useShortcut('back', useIsFocused() ? back : null);
+  useShortcut('back', useIsFocused() ? (back?.press ?? null) : null);
   const { rail, inClockStrip } = useLayout();
   const top = useClockHeight();
   const insets = useScreenInsets();
@@ -111,7 +113,7 @@ export function StripBackPage({ children }: PropsWithChildren) {
         {inClockStrip && back && (
           <View style={[styles.column, { top, [side]: 0, width: insets[side] }]}>
             <View style={[line, styles.fill]} />
-            <StripBack onPress={back} />
+            <StripBack onPress={back.press} label={back.label} />
           </View>
         )}
       </View>
@@ -124,7 +126,7 @@ export function StripBackPage({ children }: PropsWithChildren) {
  * opens over a page, `isOn` says when it is open. It is kept without a strip too, so folding the phone can't mix
  * up which one came last.
  */
-export function useStripBack(onPress: () => void, isOn = true) {
+export function useStripBack(onPress: () => void, isOn = true, label?: string) {
   const add = use(StripBackContext);
   const isShown = useLayout().inClockStrip && add !== null;
   const latest = useRef(onPress);
@@ -132,8 +134,8 @@ export function useStripBack(onPress: () => void, isOn = true) {
     latest.current = onPress;
   });
   useLayoutEffect(() => {
-    if (isOn) return add?.(() => latest.current());
-  }, [isOn, add]);
+    if (isOn) return add?.(() => latest.current(), label);
+  }, [isOn, add, label]);
   return isShown;
 }
 

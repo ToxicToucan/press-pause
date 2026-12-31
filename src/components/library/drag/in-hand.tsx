@@ -1,7 +1,7 @@
 /** What is seen while dragging: the games under the finger, and those on their way back. */
 
-import { useEffect, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
-import { Animated, Dimensions, Easing, Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
+import { useState, useSyncExternalStore, type PropsWithChildren } from 'react';
+import { Animated, Dimensions, StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { roomOf, type BoxSize } from '@/domain/shelves/bookcase';
 import { playStates, type Game } from '@/domain/games/game';
@@ -14,8 +14,7 @@ import { Cover } from '@/components/pictures/cover';
 import { coverHeight, coverWidth } from '@/components/pictures/cover-scenes';
 import { Ghost, GhostLine, useLeaving } from '@/components/touch/ghost';
 import { rectOf, type Rect } from '@/components/ui/rect';
-import { TabGlyph } from '@/components/tabs/tab-box';
-import { type Point, type Held, takesMs, middleOf, GameDragger } from './game-dragger';
+import { type Point, type Held, middleOf, GameDragger } from './game-dragger';
 
 /** What follows the finger. */
 export function Ghosts({ dragger, page }: { dragger: GameDragger; page: ViewInstance | null }) {
@@ -88,7 +87,7 @@ function BoxesInHand({
   const falls = useSyncExternalStore(dragger.subscribe, () => dragger.get().falls);
   const isLanding = useSyncExternalStore(dragger.subscribe, () => dragger.get().isLanding);
   const isNearBin = useSyncExternalStore(dragger.bin.subscribe, () => dragger.bin.get().isNear);
-  const isNear = useSyncExternalStore(dragger.subscribe, () => dragger.get().isNearMini) || isNearBin;
+  const isNear = useSyncExternalStore(dragger.subscribe, () => dragger.get().isNearSpots) || isNearBin;
   // The page itself stays where it is while something on it is dragged.
   const [corner] = useState(() => rectOf(page) ?? { x: 0, y: 0, ...Dimensions.get('window') });
   const onPage = ({ x, y }: Point) => ({ x: x - corner.x, y: y - corner.y });
@@ -114,6 +113,7 @@ function BoxesInHand({
           weight={count - 1}
           pops={held.pops}
           offset={dragger.offset}
+          passing={dragger.passing}
           home={to ? onPage(to) : null}
           falls={falls && onPage(falls)}
           isSmall={isNear}
@@ -123,7 +123,6 @@ function BoxesInHand({
           {trail === 0 && !isLanding && (
             <WhereTo dragger={dragger} size={box.size} pose={box.pose} from={lead.x} wide={corner.width} />
           )}
-          {count === 1 && !isLanding && <TurnMark size={box.size} pose={box.pose} />}
         </HeldBox>
       );
     })
@@ -143,7 +142,7 @@ function Count({ of, size, pose }: { of: number; size: BoxSize; pose: Pose }) {
   );
 }
 
-/** What letting go would do, over the box. Another shelf fills a bar first, because it only takes a box after a moment. */
+/** What letting go would do, over the box. */
 function WhereTo({
   dragger,
   size,
@@ -158,38 +157,32 @@ function WhereTo({
   wide: number;
 }) {
   const styles = useStyles(makeStyles);
-  const waits = useSyncExternalStore(dragger.subscribe, () => dragger.get().waits);
   const goesTo = useSyncExternalStore(dragger.subscribe, () => {
     const { held, over } = dragger.get();
     return over && held && over.shelf !== held.from ? over.shelf : null;
   });
   const named = useSyncExternalStore(dragger.subscribe, () => dragger.get().named);
+  const spot = useSyncExternalStore(dragger.subscribe, () => dragger.get().spot);
   if (named)
     return (
       // Under the box, because the names are at the top.
       <View style={[styles.above, { top: roomOf(size, pose).tall / 2 + 12 }]}>
         <Flag offset={dragger.offset} from={from} wide={wide}>
           <AppText variant="small" tone="onSelected" maxFontSizeMultiplier={1.2} numberOfLines={1}>
-            {named.isIn
-              ? `Already in ${named.label}`
-              : named.takes
-                ? `Add to ${named.label}`
-                : `Hold for ${named.label}`}
+            {named.isIn ? `Already in ${named.label}` : `Add to ${named.label}`}
           </AppText>
-          {!named.takes && !named.isIn && <Fills key={named.id} />}
         </Flag>
       </View>
     );
-  const shelf = waits ?? goesTo;
-  if (!shelf || shelf === 'all') return null;
-  const name = shelf === 'stand' ? 'Play' : shelf === 'upNext' ? 'Up next' : playStates[shelf];
+  // On the spots under the names these say it themselves, right where one looks.
+  if (!goesTo || goesTo === 'all' || spot) return null;
+  const name = goesTo === 'stand' ? 'Play' : goesTo === 'upNext' ? 'Up next' : playStates[goesTo];
   return (
     <View style={[styles.above, { bottom: roomOf(size, pose).tall / 2 + 20 }]}>
       <Flag offset={dragger.offset} from={from} wide={wide}>
         <AppText variant="small" tone="onSelected" maxFontSizeMultiplier={1.2} numberOfLines={1}>
-          {waits ? (shelf === 'stand' ? 'Hold to play' : `Hold for ${name}`) : name}
+          {name}
         </AppText>
-        {waits && <Fills key={waits} />}
       </Flag>
     </View>
   );
@@ -217,76 +210,6 @@ function Flag({
     </Animated.View>
   );
 }
-function Fills() {
-  const styles = useStyles(makeStyles);
-  const [full] = useState(() => new Animated.Value(0.02));
-  useEffect(() => {
-    const fills = Animated.timing(full, {
-      toValue: 1,
-      duration: takesMs,
-      easing: Easing.linear,
-      useNativeDriver: true,
-    });
-    fills.start();
-    return () => fills.stop();
-  }, [full]);
-  return <Animated.View style={[styles.fills, { transformOrigin: 'left', transform: [{ scaleX: full }] }]} />;
-}
-
-const turnSize = 34;
-/** The round arrow stays under the finger this long, so that one tap can follow another. */
-const turnsAgainMs = 800;
-/** Where the round arrow is, from the middle of a box. */
-const turnSpot = (size: BoxSize, pose: Pose) => {
-  const { wide, tall } = roomOf(size, pose);
-  return { left: wide / 2 - turnSize * 0.6, top: -tall / 2 - turnSize * 0.4 };
-};
-
-/** The round arrow at the corner of a box. In the hand it says that another finger can turn it. */
-function TurnMark({ size, pose }: { size: BoxSize; pose: Pose }) {
-  const styles = useStyles(makeStyles);
-  const { colors } = useTheme();
-  return (
-    <View pointerEvents="none" style={[styles.turn, turnSpot(size, pose)]}>
-      <TabGlyph name="turn" color={colors.onSurfaceRaised} />
-    </View>
-  );
-}
-
-/** The same on a chosen game, where a tap turns it. It fills the box's place with a view that has a size, or iOS never shows it. */
-export function TurnButton({
-  title,
-  size,
-  pose,
-  onTurn,
-}: {
-  title: string;
-  size: BoxSize;
-  pose: Pose;
-  onTurn: () => void;
-}) {
-  const styles = useStyles(makeStyles);
-  const { colors } = useTheme();
-  const [shown, setShown] = useState(pose);
-  useEffect(() => {
-    if (shown === pose) return;
-    const timer = setTimeout(() => setShown(pose), turnsAgainMs);
-    return () => clearTimeout(timer);
-  }, [pose, shown]);
-  const spot = turnSpot(size, shown);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Turn ${title}`}
-      accessibilityHint="Cover, spine or lying down"
-      onPress={onTurn}
-      hitSlop={9}
-      style={[styles.turn, { left: '50%', top: '50%', marginLeft: spot.left, marginTop: spot.top }]}>
-      <TabGlyph name="turn" color={colors.onSurfaceRaised} />
-    </Pressable>
-  );
-}
-
 const isLine = ({ width, height }: Rect) => width > height * 1.5;
 
 function HeldGame({ game, rect }: { game: Game; rect: Rect }) {
@@ -311,18 +234,6 @@ const makeStyles = ({ colors }: Theme) =>
       paddingHorizontal: 8,
       paddingVertical: 4,
       backgroundColor: colors.selected,
-    },
-    fills: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: colors.accent },
-    turn: {
-      position: 'absolute',
-      width: turnSize,
-      height: turnSize,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: turnSize / 2,
-      borderWidth: heavyBorder,
-      borderColor: colors.line,
-      backgroundColor: colors.surfaceRaised,
     },
     count: {
       position: 'absolute',

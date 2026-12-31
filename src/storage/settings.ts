@@ -29,6 +29,10 @@ const settings = {
   shelfLook: 'everywhere',
   shelfSections: 'everywhere',
   shelfNames: 'everywhere',
+  shelfMatches: 'everywhere',
+  turnHint: 'everywhere',
+  /** How often it was shown. A new phone may show it a few times more. */
+  turnHintsSeen: 'here',
   coverPercent: 'everywhere',
   ratingScale: 'everywhere',
   recapOpen: 'here',

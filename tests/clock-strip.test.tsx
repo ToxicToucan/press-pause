@@ -120,7 +120,7 @@ it('puts Back in the strip while something is open on a main tab, and closes onl
   await journal.games.setStatus(id, { favorite: true });
   await journal.close();
   await renderRouter('./src/app', { initialUrl: '/' });
-  const back = () => screen.queryAllByRole('button', { name: 'Back' });
+  const back = () => screen.queryAllByRole('button', { name: /^(Back|Put back)$/ });
   const press = async () => fireEvent.press(back()[0]);
   const isOn = (name: string) => screen.getByRole('tab', { name }).props.accessibilityState.selected;
   await fireEvent.press(await screen.findByRole('tab', { name: 'Favorites' }));

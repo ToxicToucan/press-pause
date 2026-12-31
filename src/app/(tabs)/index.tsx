@@ -5,7 +5,15 @@
 
 import { useHandling } from '@/components/touch/handling';
 import { router, useNavigation, useScrollToTop } from 'expo-router';
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import {
   FlatList,
   SectionList,
@@ -20,7 +28,7 @@ import {
 import { AppText } from '@/components/ui/app-text';
 import { BoardFront } from '@/components/bookcase/board';
 import { useConsolePlay } from '@/components/bookcase/console-play';
-import { CurrentGame, currentName, MiniConsole } from '@/components/bookcase/current-game';
+import { CurrentGame, currentName, DropSpots } from '@/components/bookcase/current-game';
 import { BookcaseNames, TurnPicked } from '@/components/bookcase/names';
 import { SignHeading } from '@/components/bookcase/sign-heading';
 import type { StandHandle } from '@/components/bookcase/stand';
@@ -35,6 +43,7 @@ import { GameBookshelf } from '@/components/library/game-bookshelf';
 import { GameCard, GameRow } from '@/components/library/game-card';
 import { DropArea, GameSpot, useDragging, useGameDragger } from '@/components/library/drag/drag-area';
 import { where, type ShelfId } from '@/components/library/drag/game-dragger';
+import { HomeHistory, StepButtons, useHomeSteps } from '@/components/library/home-history';
 import { HomeHeader } from '@/components/library/home-header';
 import { HomeDragArea } from '@/components/library/home-moves';
 import { ShowAndSort } from '@/components/library/view-menu';
@@ -53,6 +62,7 @@ import { useStripBack } from '@/components/tabs/strip-back';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { useCovered, useUndo } from '@/components/ui/undo';
 import { useUpClose } from '@/components/library/up-close';
+import { putBackWords } from '@/components/bookcase/put-back';
 import { YearOnHome } from '@/components/library/year-on-home';
 import { nextPose } from '@/domain/shelves/bookcase';
 import { playStates, type Game } from '@/domain/games/game';
@@ -73,7 +83,15 @@ import { anyGame, candidates, pickSources } from '@/domain/games/pick';
 import { countGames } from '@/domain/games/year';
 import { useClosedBoxes, useSetClosed } from '@/state/closed-boxes';
 import { useJournal } from '@/state/journal-context';
-import { useCoverGlow, useLibraryView, useNowPicked, useShelfStyle } from '@/state/preferences';
+import {
+  enoughHints,
+  useCoverGlow,
+  useLibraryView,
+  useNowPicked,
+  useShelfMatches,
+  useShelfStyle,
+  useTurnHints,
+} from '@/state/preferences';
 import { useCollections, useOpenSessions, usePinned, useRunningGame, useShelvedGames } from '@/state/records';
 import { buzz } from '@/state/feel';
 import { look } from '@/state/one-at-a-time';
@@ -115,6 +133,14 @@ type TabNavigation = {
 };
 
 export default function HomeScreen() {
+  return (
+    <HomeHistory>
+      <Home />
+    </HomeHistory>
+  );
+}
+
+function Home() {
   const { settings, games: journal, collections: lists, many } = useJournal();
   const { games, sort, order } = useShelvedGames() ?? {};
   const running = useRunningGame();
@@ -154,6 +180,8 @@ export default function HomeScreen() {
   const nowPlace = useRef<ViewInstance>(null);
   const offer = useUndo();
   const shelfStyle = useShelfStyle();
+  const matches = useShelfMatches();
+  const hints = useTurnHints();
   const poses = useShelfPoses((again) => offer("That didn't save", async () => again(), 'Try again'));
   // Tapping the tab again goes back to the top.
   const scroller = useRef<ScrollViewInstance>(null);
@@ -173,7 +201,18 @@ export default function HomeScreen() {
   const picking = usePicking(games, shown, collections);
   /** Held and let go. It loses that with a tap on anything else. */
   const [chosen, choose] = useState<Chosen | null>(null);
-  const choosing = { chosen, choose };
+  const seeHints = (seen: number) => void settings.set('turnHintsSeen', String(seen)).catch(() => undefined);
+  const hasHint = hints && (hints.when === 'always' || (hints.when === 'few' && hints.seen < enoughHints));
+  const choosing = {
+    chosen,
+    choose,
+    hint: hasHint
+      ? {
+          onShown: () => hints.when === 'few' && seeHints(hints.seen + 1),
+          onSwiped: () => hints.when === 'few' && seeHints(enoughHints),
+        }
+      : undefined,
+  };
   /** Where a touch on the page began, unless that was on a game. */
   const besideGames = useRef<{ x: number; y: number } | null>(null);
   /** The game that was held to start picking. Its shelf turns into rows, so the page has to find it again. */
@@ -249,13 +288,15 @@ export default function HomeScreen() {
     },
     top: insets.top,
   });
+  const putOnStand = (game: Game) => {
+    if (onStand?.id === game.id) return;
+    setWanted({ id: game.id, at: new Date().toISOString() });
+    void pickNow(game.id);
+  };
   /** Puts it on the stand right away, and plays it. Its play state stays as it is. */
   const playIt = (game: Game, ...how: Tail<Parameters<typeof consolePlay.play>>) => {
     if (consolePlay.isBusy) return;
-    if (onStand?.id !== game.id) {
-      setWanted({ id: game.id, at: new Date().toISOString() });
-      void pickNow(game.id);
-    }
+    putOnStand(game);
     if (closed?.includes(nowShut)) void putAway(nowShut, false);
     consolePlay.play(game, ...how);
   };
@@ -267,6 +308,17 @@ export default function HomeScreen() {
     rowOn: (shelf) =>
       shelf === 'upNext' ? upNext(games ?? []) : shown.filter(({ playState }) => playState === shelf),
     onMenu: menu.open,
+    onTurned: (shelf, { id, title }, pose) => {
+      if (!poses || shelf === 'stand') return;
+      const was = poses.of(shelf)(id);
+      const turnIt = () => {
+        poses.stand(shelf, [id], pose);
+        offer(`${title} stands as a ${pose} now`, async () => poses.stand(shelf, [id], was), {
+          again: turnIt,
+        });
+      };
+      turnIt();
+    },
     onConsole: standsHere ? playIt : undefined,
   });
   const visit = (next: LibraryFilter) => {
@@ -276,9 +328,29 @@ export default function HomeScreen() {
     choose(null);
     setFilter(next);
   };
+  const stamp = useMemo(
+    () =>
+      games && collections
+        ? JSON.stringify([
+            games.map(({ id, playState, queuePosition, favorite, archivedAt, collectionIds }) => [
+              id,
+              playState,
+              queuePosition,
+              favorite,
+              archivedAt,
+              collectionIds,
+            ]),
+            sort,
+            order,
+            collections.map(({ id }) => id),
+          ])
+        : null,
+    [games, collections, sort, order],
+  );
+  useHomeSteps(filter, (where) => visit(where as LibraryFilter), stamp);
   // Back in the strip leaves another bookcase, and puts a box back first.
   useStripBack(() => visit('all'), filter !== 'all');
-  useStripBack(upClose.close, upClose.canClose);
+  useStripBack(upClose.close, upClose.canClose, putBackWords);
   // With a box up close, the tab puts that back, and the shelves stay where they are.
   const isUpClose = upClose.isOpen;
   const closeBox = useEffectEvent(upClose.close);
@@ -374,6 +446,21 @@ export default function HomeScreen() {
         ))}
       </View>
     ));
+  /** Turns games where they stand. Undo puts each back as it stood. */
+  const turnThem = (shelf: Shelf, ids: string[], to: Pose, before = ids.map(poses.of(shelf))) => {
+    poses.turn(shelf, ids, to);
+    const title = ids.length === 1 && games.find(({ id }) => id === ids[0])?.title;
+    offer(
+      `Turned ${title || countGames(ids.length)}`,
+      async () => {
+        for (const pose of ['cover', 'spine', 'lying'] as const) {
+          const some = ids.filter((_, at) => before[at] === pose);
+          if (some.length > 0) poses.stand(shelf, some, pose);
+        }
+      },
+      { quiet: true, again: () => turnThem(shelf, ids, to, before) },
+    );
+  };
   /** Turns several with one Undo, which puts each back as it stood before the first of a few quick taps. */
   const turnTogether = (groups: { shelf: Shelf; ids: string[] }[], to: Pose) => {
     const now = clock();
@@ -390,10 +477,14 @@ export default function HomeScreen() {
         );
     turnedLast.current = { key, at: now, before };
     for (const { shelf, ids } of groups) poses.stand(shelf, ids, to);
-    offer(`Turned ${countGames(groups.flatMap(({ ids }) => ids).length)}`, async () => {
-      turnedLast.current = null;
-      for (const { shelf, ids, pose } of before) if (ids.length > 0) poses.stand(shelf, ids, pose);
-    });
+    offer(
+      `Turned ${countGames(groups.flatMap(({ ids }) => ids).length)}`,
+      async () => {
+        turnedLast.current = null;
+        for (const { shelf, ids, pose } of before) if (ids.length > 0) poses.stand(shelf, ids, pose);
+      },
+      { key: goesOn ? key : `${key} ${now}`, again: () => turnTogether(groups, to) },
+    );
   };
   const inBookcase = (id: Shelf, some: Game[], name: string) => {
     const poseOf = poses.of(id);
@@ -409,7 +500,7 @@ export default function HomeScreen() {
           poseOf={poseOf}
           copyOf={hasStand ? onStand?.id : undefined}
           isApart={poses.apartOn(id)}
-          onTurn={(ids, to) => poses.turn(id, ids, to)}
+          onTurn={(ids, to) => turnThem(id, ids, to)}
           onTap={upClose.tap}
           onMenu={menu.open}
           along={along}
@@ -424,7 +515,7 @@ export default function HomeScreen() {
       ),
       poses: some.map((game) => poseOf(game.id)),
       onTurn: (to: Pose) =>
-        poses.turn(
+        turnThem(
           id,
           some.map((game) => game.id),
           to,
@@ -598,6 +689,10 @@ export default function HomeScreen() {
     offer,
     changeStatus,
     playIt,
+    putOnStand,
+    choose,
+    onFlip: upClose.flip,
+    matches,
     clearPicked: picking.clear,
     letGoOfStand: () => setWanted(null),
     showAll: () => {
@@ -862,7 +957,14 @@ export default function HomeScreen() {
           isStacked={isStacked}
           sides={sides}
           // It has its place beside the names of the bookcases, when there are any.
-          turnPicked={bookcases.length < 2 && turnPicked}
+          end={
+            bookcases.length < 2 && (
+              <>
+                <StepButtons isApart />
+                {turnPicked}
+              </>
+            )
+          }
           onSelect={() => {
             setHeldId(null);
             picking.start(chosen?.id);
@@ -875,11 +977,22 @@ export default function HomeScreen() {
           </AppText>
         )}
         {isBookcase && bookcases.length > 1 && (
-          <BookcaseNames bookcases={bookcases} here={filter} onVisit={visit} sides={sides} end={turnPicked} />
+          <BookcaseNames
+            bookcases={bookcases}
+            here={filter}
+            onVisit={visit}
+            sides={sides}
+            end={
+              <>
+                <StepButtons />
+                {turnPicked}
+              </>
+            }
+          />
         )}
-        {heldGame && isBookcase && onShelves && !isNowHidden && (
+        {heldGame && isBookcase && onShelves && (
           <View style={styles.mini}>
-            <MiniConsole game={heldGame} />
+            <DropSpots game={heldGame} canPlay={!isNowHidden} />
           </View>
         )}
         <View ref={listStart} collapsable={false} />
@@ -945,7 +1058,7 @@ export default function HomeScreen() {
                           isPicking
                             ? undefined
                             : (to) =>
-                                poses.turn(
+                                turnThem(
                                   state,
                                   onShelf.map(({ id }) => id),
                                   to,

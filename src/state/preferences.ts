@@ -204,6 +204,25 @@ const savedShelves = async ({ settings }: Journal) => {
 /** How the shelves on Home look, whether genres divide them, and whether titles are on their boards. */
 export const useShelfStyle = () => useLooksOf(savedShelves);
 
+/** When a game that was put down shows that a swipe turns it. */
+export const turnHints = { few: 'First few times', always: 'Every time', never: 'Never' } as const;
+export type TurnHints = keyof typeof turnHints;
+/** Seen this often, or swiped once, it is known. */
+export const enoughHints = 3;
+
+const savedTurnHint = async ({ settings }: Journal) => {
+  const [saved, seen] = await Promise.all([settings.get('turnHint'), settings.get('turnHintsSeen')]);
+  const when: TurnHints = saved !== null && Object.hasOwn(turnHints, saved) ? (saved as TurnHints) : 'few';
+  return { when, seen: Number(seen) || 0 };
+};
+
+export const useTurnHints = () => useLooksOf(savedTurnHint);
+
+const savedShelfMatches = async (journal: Journal) => (await journal.settings.get('shelfMatches')) === 'on';
+
+/** Whether a game that is dropped between two others stands the way they do. */
+export const useShelfMatches = () => useLooksOf(savedShelfMatches) ?? false;
+
 const savedCoverPercent = async (journal: Journal) => (await journal.settings.get('coverPercent')) === 'on';
 
 /** Whether covers show a rating as a percentage. Everywhere else it is stars. */

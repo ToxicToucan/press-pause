@@ -44,6 +44,8 @@ Each game has one page of free writing, `library_entries.notes`, in the Game not
 
 To-dos (`/to-dos`, a button at the top of Quick add) has the open to-dos of every game, three for each game being played. Mitch's worry was a list that feels like chores, so it never shows a total, and nothing moves up when one is ticked until the page is opened again: `firstTodos` and `splitTodos` in `src/domain/games/todos.ts`. Games that wait are in one shut box, and beaten and dropped ones are left out.
 
+A row of notes or to-dos slides under a finger (`swipe-row.tsx`): to the right ticks it, to the left shows Edit, Pin and Delete. All of that is in its menu too. A swipe that begins at the left edge of the screen goes back a page and never moves a row.
+
 ## Days
 
 Days are typed any way in `DayField` and read by `readDay` in `day-words.ts`. `parseDay` stays strict, because spreadsheets use it.

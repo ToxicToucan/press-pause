@@ -19,8 +19,8 @@ import {
   planDrop,
   planLeave,
   roomOf,
+  stepPose,
   toSlots,
-  turned,
   unparted,
   type BoxSize,
   type Slot,
@@ -42,7 +42,8 @@ import { Board, boardFront, Divider, underBox, useWood } from '@/components/book
 import { RestingBox, type BoxLooks } from '@/components/bookcase/box';
 import { frontOf } from '@/components/bookcase/fronts';
 import { packagingOf, sizeOfBox } from '@/components/bookcase/packaging';
-import { boxGrowsBy, TurningBox } from '@/components/bookcase/moving-box';
+import { boxGrowsBy, PeekingBox, TurningBox } from '@/components/bookcase/moving-box';
+import { Streak, useTurnHint } from '@/components/bookcase/turn-hint';
 import { useBoxZoom } from '@/components/bookcase/zoom';
 import { Dust, Leans, Slides, type Leaning } from '@/components/bookcase/slot-moves';
 import { CoverScene } from '@/components/pictures/cover';
@@ -52,7 +53,6 @@ import { CroppedPhoto } from '@/components/pictures/cropped-photo';
 import { boxHoldMs, useGrowing, useMovement } from '@/components/touch/feel';
 import { actionsFor, describeGame, openGame } from './game-card';
 import { GameSpot, useShelfPlanner, useShelfScroll } from '@/components/library/drag/drag-area';
-import { TurnButton } from '@/components/library/drag/in-hand';
 import type { HeldLooks, ShelfId } from '@/components/library/drag/game-dragger';
 import { rectOf } from '@/components/ui/rect';
 import { CornerCheck, useChosen, useSelecting } from './selecting';
@@ -175,7 +175,7 @@ type BoxProps = {
 };
 
 /**
- * One game in the bookcase. A tap brings its box up close, and holding picks it up. Held and let go, it is the chosen one, with a round arrow on it that turns it. While games are being selected a tap ticks it, and a ticked one is dragged without holding it.
+ * One game in the bookcase. A tap brings its box up close, and holding picks it up. Held and let go, it is the chosen one, and a swipe over it turns it. While games are being selected a tap ticks it, and a ticked one is dragged without holding it.
  */
 export const ShelvedGame = memo(function ShelvedGame({
   game,
@@ -201,10 +201,12 @@ export const ShelvedGame = memo(function ShelvedGame({
   const [rest, setRest] = useState(before);
   const { size: grown, grow, shrink } = useGrowing(boxGrowsBy);
   const selecting = useSelecting(game.id);
-  const { chosen, choose } = useChosen();
+  const { chosen, choose, hint } = useChosen();
   const isChosen = chosen?.id === game.id && chosen.shelf === shelf;
   const { wide, tall } = roomOf(size, pose);
-  const turn = onTurn && (() => onTurn(game.id, turned[pose]));
+  const turn = onTurn && ((steps: number) => onTurn(game.id, stepPose(pose, steps)));
+  const canSwipe = isChosen && !selecting && turn;
+  const isPeeking = useTurnHint(canSwipe && rest === pose ? hint : undefined);
   const tap = () => {
     if (chosen) choose(null);
     onTap(game, shelf);
@@ -220,6 +222,14 @@ export const ShelvedGame = memo(function ShelvedGame({
       selected={selecting?.together}
       // A slow tap is still a tap.
       onBrief={selecting ? selecting.props.onPress : tap}
+      onSwipe={
+        canSwipe
+          ? (steps) => {
+              hint?.onSwiped();
+              turn(steps);
+            }
+          : undefined
+      }
       onRest={selecting || !turn ? undefined : () => choose({ shelf, id: game.id })}
       style={{ width: wide, height: tall }}>
       {(hold, moves, wasDrag) => (
@@ -236,7 +246,7 @@ export const ShelvedGame = memo(function ShelvedGame({
               moves: [
                 { label: 'Open', onPress: () => openGame(game.id) },
                 ...moves,
-                ...(turn ? [{ label: 'Turn', onPress: turn }] : []),
+                ...(turn ? [{ label: 'Turn', onPress: () => turn(1) }] : []),
               ],
             })}
             accessibilityState={isChosen ? { selected: true } : undefined}
@@ -272,7 +282,9 @@ export const ShelvedGame = memo(function ShelvedGame({
                       isCopy && styles.copy,
                       { left: wide / 2, top: tall / 2, transform: [{ scale: grown }] },
                     ]}>
-                    {rest === pose || isStill() ? (
+                    {isPeeking ? (
+                      <PeekingBox looks={shown} size={size} pose={pose} />
+                    ) : rest === pose || isStill() ? (
                       <RestingBox looks={shown} size={size} pose={pose} covered={covered} />
                     ) : (
                       <TurningBox
@@ -305,11 +317,7 @@ export const ShelvedGame = memo(function ShelvedGame({
               </>
             )}
           </Pressable>
-          {isChosen && !selecting && turn && (
-            <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-              <TurnButton title={game.title} size={size} pose={pose} onTurn={turn} />
-            </View>
-          )}
+          {isPeeking && <Streak wide={wide} tall={tall} isBack={pose === 'spine'} />}
         </>
       )}
     </GameSpot>
@@ -466,6 +474,12 @@ export function GameBookshelf({
           y: rect.y + rect.height - underBox - seat.up - roomOf(own ?? size, pose).tall / 2,
         }
       );
+    },
+    besides: ({ id, side }, held) => {
+      const row = slots.flatMap(({ ids }) => ids).filter((one) => one !== held);
+      const at = row.indexOf(id) + (side === 'before' ? 0 : 1);
+      const poseAt = (index: number) => (row[index] === undefined ? null : poseOf(row[index]));
+      return row.includes(id) ? [poseAt(at - 1), poseAt(at)] : [null, null];
     },
     onLift: (x) => rockAt(x, null, -60),
     onLand: (x, id, force) => {

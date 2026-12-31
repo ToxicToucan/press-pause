@@ -1,21 +1,23 @@
 /** The Current game shelf at the top of Home, with the game that is being played on a stand. */
 
 import { router } from 'expo-router';
-import { useMemo, useState, type Ref } from 'react';
+import { useMemo, useState, type PropsWithChildren, type Ref } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { describeDay } from '@/domain/basics/dates';
 import type { Game } from '@/domain/games/game';
-import { layStand, monitor, monitorOf, type StandLayout } from '@/domain/shelves/stand';
+import { layStand, type StandLayout } from '@/domain/shelves/stand';
 import { useConsoleJokes } from '@/state/preferences';
-import { space, useTheme } from '@/theme';
+import { borderWidth, space, useTheme } from '@/theme';
 
 import { Button } from '@/components/ui/button';
 import { writeEntry } from '@/components/journal/entry-actions';
 import { useMovement } from '@/components/touch/feel';
 import { ShelvedGame, useLooks } from '@/components/library/game-bookshelf';
 import { openGame } from '@/components/library/game-card';
-import { DropArea, useShelfPlanner } from '@/components/library/drag/drag-area';
+import { DropArea, useDropSpot, useShelfPlanner } from '@/components/library/drag/drag-area';
+import type { DropPlace } from '@/components/library/drag/game-dragger';
+import { AppText } from '@/components/ui/app-text';
 import { Menu } from '@/components/ui/menu';
 import { LastGuide, LeftOff, SwitchGame } from '@/components/session/now-playing';
 import { rectOf } from '@/components/ui/rect';
@@ -26,8 +28,9 @@ import { StatusTag } from '@/components/library/status-tag';
 import { useSessionClock } from '@/components/session/timer';
 import { Board, BoardFront, underBox } from './board';
 import { consoleOf } from './console-of';
-import { ConsolePicture, DotPicture, screenPixel } from './console-picture';
+import { screenPixel } from './console-picture';
 import { sizeOfBox } from './packaging';
+import { SmallBack, SmallConsole } from './small-pictures';
 import { SignHeading } from './sign-heading';
 import { Stand, type StandHandle } from './stand';
 
@@ -184,6 +187,7 @@ function OnStand({ ref, game, layout, width, console, onPlay, onMenu }: OnStandP
       apart: false,
     }),
     leave: () => ({}),
+    besides: () => [null, null],
     poseOf: () => 'cover',
     show: () => undefined,
     still: () => undefined,
@@ -276,23 +280,43 @@ function Actions({ game, sides, onMore }: { game: Game; sides: Props['sides']; o
   );
 }
 
-/** Hangs under the names of the bookcases while a game is carried. Dropped on it, the game is played. */
-export function MiniConsole({ game }: { game: Game }) {
+/** One of the two spots. It lights up while the held box is on it. */
+function DropSpot({ name, label, children }: PropsWithChildren<{ name: DropPlace; label: string }>) {
   const { colors } = useTheme();
-  const art = consoleOf(game, useConsoleJokes());
+  const { place, isOver } = useDropSpot(name);
   return (
     <View
-      pointerEvents="none"
-      style={[styles.mini, { borderColor: colors.line, backgroundColor: colors.surfaceRaised }]}>
-      <DropArea shelf="stand" part="mini">
-        <View style={styles.miniIn}>
-          {art ? (
-            <ConsolePicture art={art} width={64} />
-          ) : (
-            <DotPicture paths={monitorOf(false)} wide={monitor.wide} high={monitor.high} dot={1} />
-          )}
-        </View>
-      </DropArea>
+      ref={place}
+      collapsable={false}
+      testID={`drop-${name}`}
+      style={[
+        styles.spot,
+        { borderColor: colors.line, backgroundColor: isOver ? colors.accent : colors.surfaceRaised },
+      ]}>
+      <View style={styles.spotPicture}>{children}</View>
+      <AppText variant="small" tone={isOver ? 'onAccent' : 'onSurfaceRaised'} maxFontSizeMultiplier={1.2}>
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+/**
+ * Hang under the names of the bookcases while a game is carried. Dropped on the back of its box, that comes up
+ * close. Dropped on the console, the game is played.
+ */
+export function DropSpots({ game, canPlay }: { game: Game; canPlay: boolean }) {
+  const art = consoleOf(game, useConsoleJokes());
+  return (
+    <View pointerEvents="none" style={styles.spots}>
+      <DropSpot name="flip" label="Flip it">
+        <SmallBack game={game} height={58} />
+      </DropSpot>
+      {canPlay && (
+        <DropSpot name="play" label="Play">
+          <SmallConsole art={art} width={64} />
+        </DropSpot>
+      )}
     </View>
   );
 }
@@ -301,6 +325,15 @@ const styles = StyleSheet.create({
   actions: { gap: space.sm, paddingTop: 10, paddingBottom: space.md },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   grows: { flexGrow: 1 },
-  mini: { position: 'absolute', right: 6, top: 0, borderWidth: 2, borderTopWidth: 0, zIndex: 5 },
-  miniIn: { width: 84, minHeight: 56, alignItems: 'center', justifyContent: 'center', padding: 6 },
+  spots: { position: 'absolute', right: 6, top: 0, zIndex: 5, flexDirection: 'row', gap: space.sm },
+  spot: {
+    minWidth: 88,
+    alignItems: 'center',
+    paddingHorizontal: space.sm,
+    paddingTop: 6,
+    paddingBottom: 2,
+    borderWidth,
+    borderTopWidth: 0,
+  },
+  spotPicture: { minHeight: 58, alignItems: 'center', justifyContent: 'center' },
 });

@@ -245,7 +245,7 @@ bin_at = (34, 605)
 
 def put_it_back():
     """A box that is held up close covers Home until it is put back."""
-    if frame := find("Put it back"):
+    if frame := find("Put back"):
         ui("tap", *middle(frame))
         time.sleep(1.2)
 
@@ -298,7 +298,7 @@ def link(path, label):
             time.sleep(8)
         time.sleep(1.5)
         on = elements()
-        if path == "" and find("Put it back", on):
+        if path == "" and find("Put back", on):
             put_it_back()
             on = elements()
         if find(label, on):
@@ -3106,7 +3106,7 @@ def look_at_the_back(title):
         if not wait_for("Flip it to the back of the box", 3):
             continue
         tap("Flip it to the back of the box")
-        if wait_for(f"Open {title}", 3) and find("Put it back"):
+        if wait_for(f"Open {title}", 3) and find("Put back"):
             time.sleep(1)
             return
     raise AssertionError(f"tapping {title} did not show its back")
@@ -3228,7 +3228,7 @@ def bookcase():
         time.sleep(1)
         assert not find("Close the note"), "a tap beside the note did not close it"
         put_it_back()
-        assert not find("Put it back"), "it did not go back"
+        assert not find("Put back"), "it did not go back"
         expect("Search your journal")
         shot("27-bookcase-put-back")
         for _ in range(3):  # While the page still glides, a tap only stops it.
@@ -3252,28 +3252,31 @@ def bookcase():
         for aside in (0, 60):
             ui("tap", held[0] + aside, held[1])
             time.sleep(1.5)
-            assert find("Put it back") and find("Box of Lantern Hollow (sample)"), "a tap on the open box went into the game"
+            assert find("Put back") and find("Box of Lantern Hollow (sample)"), "a tap on the open box went into the game"
             shot(f"27-bookcase-lid-{aside}")
         ui("swipe", "--duration", 0.5, *held, held[0] - 90, held[1] + 40)
         time.sleep(1)
         shot("27-bookcase-turned")
         put_it_back()
-        # Held and let go, only this one is chosen, and the round arrow turns it.
+        # Held and let go, only this one is chosen, and a swipe over it turns it.
+        stood = pose().get(now)
         for _ in range(3):
             spot = clear_of_heading(title)
             hold_and_drag(spot, spot, 1)
-            if find("Turn Lantern Hollow (sample)"):
+            shot("27-bookcase-chosen")
+            ui("swipe", "--duration", 0.3, spot[0] - 20, spot[1], spot[0] + 50, spot[1])
+            time.sleep(1.5)
+            if pose().get(now) != stood:
                 break
-        stood = pose().get(now)
-        shot("27-bookcase-chosen")
-        tap("Turn Lantern Hollow (sample)")
-        time.sleep(1)
-        assert pose().get(now) != stood, "the arrow did not turn the chosen game"
+        assert pose().get(now) != stood, "a swipe did not turn the chosen game"
+        tap("Undo: Turned Lantern Hollow (sample)")
+        time.sleep(1.5)
+        assert pose().get(now) == stood, "Undo did not turn it back"
         look_at_the_back("Lantern Hollow (sample)")
         with filmed("27-bookcase-opens"):
             tap("Open Lantern Hollow (sample)")
             time.sleep(3)
-        assert not find("Search your journal") and not find("Put it back"), "Open did not go into the game"
+        assert not find("Search your journal") and not find("Put back"), "Open did not go into the game"
         shot("27-bookcase-inside")
         # There is one Back, in the strip that holds the clock.
         backs = [middle(frame) for name, frame in elements() if name == "Back"]
@@ -3281,7 +3284,7 @@ def bookcase():
         with filmed("27-bookcase-shuts"):
             ui("tap", *backs[0])
             time.sleep(3)
-        assert wait_for("Put it back", 5), "the case did not shut to its back"
+        assert wait_for("Put back", 5), "the case did not shut to its back"
         expect("Open Lantern Hollow (sample)")
         shot("27-bookcase-shut")
         put_it_back()
@@ -3357,11 +3360,11 @@ def bookcase_stays():
     def stays(how, leave):
         x, y = middle(expect(f"{title}, "))
         ui("tap", x, y)
-        assert wait_for("Put it back", 5), "its back did not come up"
+        assert wait_for("Put back", 5), "its back did not come up"
         time.sleep(1)
         leave()
         time.sleep(1.5)
-        if find("Put it back"):
+        if find("Put back"):
             put_it_back()
             time.sleep(1)
         at = find(f"{title}, ")
@@ -3386,7 +3389,7 @@ def bookcase_stays():
     # Its shelf changes, so it stands somewhere else. The page must not go to the top for that.
     x, y = middle(expect(f"{title}, "))
     ui("tap", x, y)
-    assert wait_for("Put it back", 5), "its back did not come up"
+    assert wait_for("Put back", 5), "its back did not come up"
     new_state("Dropped")
     shot("29-stays-changed")
     put_it_back()
@@ -3671,7 +3674,7 @@ def console_boxes():
             with filmed(f"29-{name}-plays"):
                 tap(f"Play {title}")
                 time.sleep(3)
-            assert not find("Search your journal") and not find("Put it back"), f"{title} did not open"
+            assert not find("Search your journal") and not find("Put back"), f"{title} did not open"
             ui("tap", *middle(expect("Back")))
             assert wait_for(f"Play {title}", 6), f"{title} is not on the stand"
             shot(f"29-{name}-stand")

@@ -13,6 +13,7 @@ import { useOwnTabs } from '@/state/records';
 import { AppText } from '@/components/ui/app-text';
 import { chooseHidden } from './hidden';
 import { Menu, type MenuItem } from '@/components/ui/menu';
+import type { SwipeButton } from '@/components/touch/swipe-row';
 import { useScriptUse } from '@/components/scripts/script-notes';
 import { ShareEntry } from '@/components/sketch/share-entry';
 import { useUndo } from '@/components/ui/undo';
@@ -155,6 +156,19 @@ export function useEntryActions(
       offerUndo(`Deleted “${shorten(text)}”`, () => journal.restore(id));
     });
 
+  const pin = ({ id, pinned, text }: Entry) =>
+    attempt(async () => {
+      await journal.setPinned(id, !pinned);
+      offerUndo(`${pinned ? 'Unpinned' : 'Pinned'} “${shorten(text)}”`, () => journal.setPinned(id, pinned));
+    });
+
+  /** What a swipe to the left on its row shows. */
+  const swipes = (entry: Entry): SwipeButton[] => [
+    { label: 'Edit', onPress: () => writeEntry({ id: entry.gameId, entry: entry.id }) },
+    { label: entry.pinned ? 'Unpin' : 'Pin', onPress: () => void pin(entry) },
+    { label: 'Delete', onPress: () => void remove(entry), isBad: true },
+  ];
+
   const [held, setHeld] = useState<Entry | null>(null);
   /** The menu shows where it can go instead of what can be done. */
   const [isMoving, setIsMoving] = useState(false);
@@ -190,14 +204,7 @@ export function useEntryActions(
           : [
               {
                 label: held.pinned ? 'Unpin' : 'Pin to top',
-                onPress: () =>
-                  void attempt(async () => {
-                    const { id, pinned, text } = held;
-                    await journal.setPinned(id, !pinned);
-                    offerUndo(`${pinned ? 'Unpinned' : 'Pinned'} “${shorten(text)}”`, () =>
-                      journal.setPinned(id, pinned),
-                    );
-                  }),
+                onPress: () => void pin(held),
               },
               ...(held.kind === 'todo' && !held.parentId && !held.doneAt
                 ? [
@@ -284,6 +291,7 @@ export function useEntryActions(
     orderSteps,
     count,
     remove,
+    swipes,
     hold: setHeld,
     menu: (
       <>

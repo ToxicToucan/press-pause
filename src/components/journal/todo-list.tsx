@@ -16,12 +16,15 @@ import { Check } from '@/components/ui/check-row';
 import { Cover } from '@/components/pictures/cover';
 import { useHeld } from '@/components/touch/feel';
 import { openGame } from '@/components/library/game-card';
+import { SwipeRow, type SwipeButton } from '@/components/touch/swipe-row';
 import { openRead } from './world-links';
 
 /** What can be done to any of them, by whoever shows the page. */
 type TodoActions = {
   onToggle: (todo: Entry) => void;
   onCount: (todo: Entry, amount: number) => void;
+  /** The buttons that a swipe to the left shows. */
+  swipes: (todo: Entry) => SwipeButton[];
   onHold: (todo: Entry) => void;
 };
 
@@ -49,46 +52,50 @@ function TodoRow({ todo, isFirst, ...on }: TodoActions & { todo: Entry; isFirst:
   const isDone = Boolean(todo.doneAt);
   const count = counter.count === null ? null : describeCount(counter);
   return (
-    <Animated.View style={[styles.row, !isFirst && styles.line, held.style]}>
-      <Check done={isDone} label={`Finished: ${words}`} onPress={() => on.onToggle(todo)} />
-      <View style={styles.fill}>
+    <SwipeRow
+      right={isDone ? undefined : { label: 'Finished', onDo: () => on.onToggle(todo) }}
+      left={on.swipes(todo)}>
+      <Animated.View style={[styles.row, !isFirst && styles.line, held.style]}>
+        <Check done={isDone} label={`Finished: ${words}`} onPress={() => on.onToggle(todo)} />
+        <View style={styles.fill}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={[words, count, about].filter(Boolean).join('. ')}
+            accessibilityHint="Opens it to read, hear or change"
+            onPress={() => openRead({ id: todo.gameId, entry: todo.id })}
+            onLongPress={held.hold}
+            style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
+            <AppText numberOfLines={3} tone={isDone ? 'textMuted' : 'text'} style={isDone && styles.done}>
+              {words}
+            </AppText>
+            {about !== '' && <AppText variant="small">{about}</AppText>}
+          </Pressable>
+          {count !== null && (
+            <View style={styles.count}>
+              <AppText variant="small" style={styles.countWords}>
+                {count}
+              </AppText>
+              <Button
+                label={`+${counter.step}`}
+                accessibilityLabel={`Add ${counter.step} to ${words}`}
+                kind="quiet"
+                small
+                onPress={() => on.onCount(todo, counter.step)}
+              />
+            </View>
+          )}
+        </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={[words, count, about].filter(Boolean).join('. ')}
-          accessibilityHint="Opens it to read, hear or change"
-          onPress={() => openRead({ id: todo.gameId, entry: todo.id })}
-          onLongPress={held.hold}
-          style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
-          <AppText numberOfLines={3} tone={isDone ? 'textMuted' : 'text'} style={isDone && styles.done}>
-            {words}
+          accessibilityLabel={`More actions for ${words}`}
+          onPress={() => on.onHold(todo)}
+          style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+          <AppText variant="control" tone="textMuted">
+            ...
           </AppText>
-          {about !== '' && <AppText variant="small">{about}</AppText>}
         </Pressable>
-        {count !== null && (
-          <View style={styles.count}>
-            <AppText variant="small" style={styles.countWords}>
-              {count}
-            </AppText>
-            <Button
-              label={`+${counter.step}`}
-              accessibilityLabel={`Add ${counter.step} to ${words}`}
-              kind="quiet"
-              small
-              onPress={() => on.onCount(todo, counter.step)}
-            />
-          </View>
-        )}
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`More actions for ${words}`}
-        onPress={() => on.onHold(todo)}
-        style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
-        <AppText variant="control" tone="textMuted">
-          ...
-        </AppText>
-      </Pressable>
-    </Animated.View>
+      </Animated.View>
+    </SwipeRow>
   );
 }
 
