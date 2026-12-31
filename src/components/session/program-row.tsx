@@ -8,6 +8,7 @@ import { usePcGame } from '@/state/pc-games';
 import { useHold } from '@/components/page/box-context';
 import { AppText } from '@/components/ui/app-text';
 
+/** Which program on the PC belongs to this game. It only shows there. */
 export function ProgramRow({ gameId, title }: { gameId: string; title: string }) {
   const hold = useHold();
   const onPc = usePcGame(gameId);

@@ -62,6 +62,7 @@ export function Box({
   const saveClosed = useSetClosed();
   const offer = useUndo();
   const tourHold = useTourHold();
+  // Only what differs from the usual is saved. So a box that starts shut is remembered when it is open.
   const name = startsShut ? `${id}.open` : id;
   const isClosed = !folded && !isFull && closed.includes(name) !== Boolean(startsShut);
   const isArranging = arranger.isOn;
@@ -70,6 +71,7 @@ export function Box({
   const { slid, setSlide } = arranger;
   const slideThis = useCallback((next: Slide) => setSlide(part, next), [setSlide, part]);
 
+  // Every change goes this way, so one that fails always offers another try.
   const attempt = (save: () => Promise<unknown>, then?: () => void) => {
     save().then(then, () => offer("That didn't save", save, 'Try again'));
   };

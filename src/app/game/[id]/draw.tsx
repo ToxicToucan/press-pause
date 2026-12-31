@@ -15,6 +15,7 @@ import type { Journal } from '@/storage/journal';
 import { useJournalQuery } from '@/state/journal-query';
 import { useEntry, useGame, usePenCase, useRevealed } from '@/state/records';
 
+/** The page to draw on. It finds the drawing and the note it belongs to, and `DrawPage` does the rest. */
 export default function DrawScreen() {
   const params = useLocalSearchParams<DrawParams>();
   const { id, sketch: sketchId, person, place, tab } = params;

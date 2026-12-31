@@ -84,6 +84,7 @@ const matchAt = (pattern: RegExp, text: string, at: number) => {
   return pattern.exec(text);
 };
 
+/** The address itself, without what comes after it in the sentence. */
 const webAddress = (found: string) => {
   // The full stop belongs to the sentence, and so does a bracket that was opened before it.
   let url = found.replace(/[.,;:!?'"”’*_~]+$/, '');
@@ -106,6 +107,10 @@ function skipFrom(text: string, at: number): number | null {
   return null;
 }
 
+/**
+ * Finds where code between backticks ends, or null when it never does. It ends with as many backticks as it
+ * began with.
+ */
 function codeAt(text: string, at: number) {
   let size = 1;
   while (text[at + size] === '`') size++;
@@ -139,6 +144,8 @@ function closing(text: string, sign: string, from: number, to: number): number |
 
 /** Reads the words of one line, from `at` to `to`. */
 function readRuns(text: string, at: number, to: number, style: Style, add: (run: Run) => void) {
+  // `plain` is where the text that nobody has claimed yet begins. Each find first hands over what came
+  // before it.
   let plain = at;
   /** Signs with no second half further on. Without this a long row of stars would be read again and again. */
   const open = new Set<string>();
@@ -153,6 +160,7 @@ function readRuns(text: string, at: number, to: number, style: Style, add: (run:
     at = special.exec(text)?.index ?? to;
     if (at >= to) break;
     const letter = text[at];
+    // A backslash says that the next sign is meant as a sign.
     if (letter === '\\' && at + 1 < to && escapable.test(text[at + 1])) {
       upTo(at);
       put(at, at + 1, { sign: true });
@@ -160,6 +168,7 @@ function readRuns(text: string, at: number, to: number, style: Style, add: (run:
       at += 2;
       continue;
     }
+    // Code. Nothing inside it means anything.
     if (letter === '`') {
       const code = codeAt(text, at);
       if (code && code.end <= to) {
@@ -173,6 +182,7 @@ function readRuns(text: string, at: number, to: number, style: Style, add: (run:
       while (text[at] === '`') at++;
       continue;
     }
+    // A link to a note, `[[Name]]`, or to a page, `[words](address)`.
     if (letter === '[' || (letter === '!' && text[at + 1] === '[')) {
       const wiki = matchAt(wikiLink, text, at);
       const web = wiki ? null : matchAt(webLink, text, at);
@@ -191,6 +201,7 @@ function readRuns(text: string, at: number, to: number, style: Style, add: (run:
         continue;
       }
     }
+    // An address that is simply written there.
     if (letter === 'h' && !isWord(text[at - 1])) {
       const found = matchAt(address, text, at);
       const url = found && webAddress(found[0]);
@@ -201,6 +212,8 @@ function readRuns(text: string, at: number, to: number, style: Style, add: (run:
         continue;
       }
     }
+    // Bold, italic and the others, which have a sign on both sides. What is between them is read again by
+    // this same function, so bold can be inside italic.
     const pair = pairs.find(([sign]) => text.startsWith(sign, at));
     if (pair) {
       const [sign, more] = pair;

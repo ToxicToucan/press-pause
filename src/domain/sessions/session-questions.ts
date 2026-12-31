@@ -8,6 +8,7 @@ export type ExtraQuestion = (typeof extraQuestions)[number];
 
 type ByGame = Record<string, ExtraQuestion[]>;
 
+/** The choices for each game as settings keep them. What can't be read counts as no choices made. */
 function read(saved: string | null): ByGame {
   try {
     const value: unknown = JSON.parse(saved ?? '{}');

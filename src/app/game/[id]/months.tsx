@@ -32,6 +32,7 @@ import { space } from '@/theme';
 const oldestYear = 1975;
 const across = 3;
 
+/** Says in which months a game was played, also long before it was in the journal. */
 export default function MonthsScreen() {
   const { id, year } = useLocalSearchParams<{ id: string; year?: string }>();
   const game = useGame(id);
@@ -60,6 +61,7 @@ function MonthsForm({ game, data, asked }: { game: Game; data: PlayedData; asked
   const saved = start.get(year)?.[0];
   const { months, isUnsure }: Picked = changed[year] ?? saved ?? { months: [], isUnsure: false };
   const change = (next: Picked) => setChanged({ ...changed, [year]: next });
+  // A game is beaten on one day only, so the month in question can be in another year than the one in view.
   const beatenHere = finishedOn?.startsWith(String(year)) ? finishedOn.slice(0, 7) : '';
 
   const toggle = (month: number) => {
@@ -81,6 +83,7 @@ function MonthsForm({ game, data, asked }: { game: Game; data: PlayedData; asked
     } else if (when && months.length === 0) change({ months, isUnsure: true });
   };
 
+  // Each year that was looked at and changed is saved, and Undo takes them back in the opposite order.
   const save = () =>
     run(async () => {
       const after = withFinish(data, game, finishedOn);

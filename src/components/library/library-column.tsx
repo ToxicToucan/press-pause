@@ -31,6 +31,7 @@ export function LibraryColumn({ games, open, beside: { side, width }, onOpen }: 
   const order = useLibraryOrder();
   const menu = useGameMenu();
   const { fontScale } = useWindowDimensions();
+  // Every row has the same height, so the list can jump to the open game without drawing those above it.
   const height = Math.round(row * Math.max(1, fontScale));
   const shown = useMemo(
     () => (sort && order ? sortGames(filterGames(games, 'all'), sort, order) : []),

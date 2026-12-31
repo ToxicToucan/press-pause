@@ -119,6 +119,7 @@ export function CoverRating({ rating }: { rating: Rating }) {
   const { colors, type } = useTheme();
   const zoom = useBoxZoom();
   const inPercent = useCoverPercent();
+  // The strip is always black, so a dark theme color is made light enough to be seen on it.
   const lit = readableOnBlack(colors.accent, colors.onAccent, colors.surface);
   const strip = zoom > 1 && { height: starStripHeight * zoom };
   if (inPercent) {

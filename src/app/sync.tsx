@@ -41,6 +41,7 @@ const sayTime = (at: string) => {
   return `${day.toLowerCase()} at ${time}`;
 };
 
+/** How the sync is doing. After a backup was restored it asks which journal counts. */
 function Status() {
   const journal = useJournal();
   const state = useSync();
@@ -99,6 +100,7 @@ function Status() {
   );
 }
 
+/** The name and the pixel player, which show with or without sync. */
 function Profile() {
   const name = useProfileName();
   return (
@@ -115,6 +117,7 @@ function Profile() {
   );
 }
 
+/** Shows the code another device needs. It stays covered until the player asks for it. */
 function AddDevice() {
   const journal = useJournal();
   const [code, setCode] = useState<string | null>(null);
@@ -155,6 +158,7 @@ function AddDevice() {
   );
 }
 
+/** Stops the sync on this device, or also erases the copy that is online. */
 function TurnOff({ onErase }: { onErase: () => void }) {
   const journal = useJournal();
   const { message, isWorking, run } = useAsyncAction((error) => whyNot(error, 'other'));
@@ -225,6 +229,7 @@ function HowToJoin({ code, onClose }: Joining & { onClose: () => void }) {
   );
 }
 
+/** Asks once more before the copy that is online is erased. */
 function EraseCopy({ onClose }: { onClose: () => void }) {
   const journal = useJournal();
   const { message, isWorking, run } = useAsyncAction((error) => whyNot(error, 'other'));
@@ -260,6 +265,7 @@ function EraseCopy({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** The page for the journal on several devices. What it shows depends on whether sync is there, off or on. */
 export default function SyncScreen() {
   const isOn = useSyncLink();
   const [joining, setJoining] = useState<Joining | null>(null);

@@ -22,6 +22,7 @@ const selectReviews = `
   JOIN playthroughs ON playthroughs.id = reviews.playthrough_id AND playthroughs.is_current = 1
   WHERE reviews.deleted_at IS NULL`;
 
+/** From a row of the database to a review or thought. */
 const toThought = (row: ReviewRow): GameThought => ({
   id: row.id,
   gameId: row.game_id,
@@ -34,12 +35,15 @@ const toThought = (row: ReviewRow): GameThought => ({
 export function createReviewRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
 
+  // Says so instead of saving into nothing, for a form that was open while the review was deleted
+  // elsewhere.
   const mustExist = async (sql: Sql, id: string): Promise<void> => {
     if (!(await sql.first(`${selectReviews} AND reviews.id = ?`, id))) {
       throw new ValidationError('This is no longer here.');
     }
   };
 
+  // Deleting only marks the row, so undo is the same step the other way round.
   const setDeleted = (id: string, deleted: boolean): Promise<void> =>
     db.transaction(async (sql) => {
       const at = now().toISOString();

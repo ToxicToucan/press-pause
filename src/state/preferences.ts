@@ -192,6 +192,7 @@ export function useConsoleJokes(): boolean {
   return hasConsoleJokes && isOn === true;
 }
 
+/** The three settings about shelves, read together, so they never show one after another. */
 const savedShelves = async ({ settings }: Journal) => {
   const [look, sections, names] = await Promise.all([
     settings.get('shelfLook'),

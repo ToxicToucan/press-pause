@@ -105,6 +105,10 @@ const accentName = (language: string) => accents[language] ?? language;
 /** The words around the player's own are English, so those come first. */
 export const usualLanguage = 'en-US';
 
+/**
+ * The languages the phone has voices for, to pick from. The usual one comes first, then the other kinds of
+ * English, then the rest.
+ */
 export function accentsOf(voices: PhoneVoice[]): { id: string; label: string }[] {
   const rank = (language: string) => (language === usualLanguage ? 0 : language.startsWith('en') ? 1 : 2);
   return [...new Set(voices.map(({ language }) => language))]
@@ -115,6 +119,7 @@ export function accentsOf(voices: PhoneVoice[]): { id: string; label: string }[]
 /** iPhones have a set of joke voices, such as bells and robots. They go last. */
 const isNovelty = ({ id }: PhoneVoice) => id.startsWith('com.apple.speech.synthesis.voice');
 
+/** The voices of one language: the good ones first, and joke voices last. */
 export const voicesFor = (voices: PhoneVoice[], language: string): PhoneVoice[] =>
   voices
     .filter((voice) => voice.language === language)

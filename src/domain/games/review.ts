@@ -23,6 +23,7 @@ export type GameThought = ThoughtDetails & { id: string; gameId: string };
 
 const longestText = 20_000;
 
+/** Checks a thought or review before it is saved. */
 export function parseThought({ kind, text: typed, day }: ThoughtDetails): ThoughtDetails {
   const text = typed.trim();
   if (!text) throw new ValidationError('Write something first.');

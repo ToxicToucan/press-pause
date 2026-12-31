@@ -70,6 +70,7 @@ export function TabBox({
   const styles = useStyles(makeStyles);
   const theme = useTheme();
   const { colors, bevel, openTab } = theme;
+  // The colors depend on how the theme draws an open tab: filled, or only marked at the edge.
   const filled = isFilled(theme);
   const closed = bevel ? 'onSurfaceRaised' : openTab === 'filled' ? 'onTabBar' : 'onBackgroundMuted';
   const tone = selected ? (filled ? 'onAccent' : 'mainTitle') : closed;
@@ -188,6 +189,7 @@ type LabelProps = {
   holds?: boolean;
 };
 
+/** The name of a tab. A long one slides by when the tab is touched. */
 function Label({ text, tone, fixed, touched, holds }: LabelProps) {
   const styles = useStyles(makeStyles);
   return (

@@ -177,6 +177,10 @@ async function end() {
 /** The newest one wins, however fast voices are tapped. */
 let latest = 0;
 
+/**
+ * Says something short, such as an example of a voice. When another one is asked for before this one is
+ * ready, only the newest is heard.
+ */
 export async function sayOnce(text: string, choice: VoiceChoice): Promise<void> {
   const mine = ++latest;
   await hush();

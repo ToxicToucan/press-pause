@@ -31,6 +31,7 @@ import { useJournal } from '@/state/journal-context';
 import { useEntries, useGame, usePeople, usePlaces, useRevealed } from '@/state/records';
 import { space } from '@/theme';
 
+/** The page of a character: who they are, what was written about them, and who they are connected to. */
 export default function PersonScreen() {
   const { id, person: personId } = useLocalSearchParams<{ id: string; person: string }>();
   const journal = useJournal();
@@ -75,6 +76,7 @@ export default function PersonScreen() {
     }
   }
 
+  // A box with characters, such as the members of a group. Without any there is no box.
   const list = (label: string, shown: Person[]) =>
     shown.length > 0 && (
       <Panel label={label}>

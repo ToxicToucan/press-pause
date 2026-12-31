@@ -18,6 +18,7 @@ type Props = {
 
 /** What lies in a case or a box, with the cover on it. It looks like that of no system. */
 export function Inside({ holds, picture, disc = 1, isLoose }: Props) {
+  // A disc fills the box by itself. Everything else gets the shape it really has.
   if (holds.what === 'disc')
     return (
       <Disc left={disc} isLoose={isLoose}>

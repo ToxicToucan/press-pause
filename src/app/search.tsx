@@ -72,6 +72,7 @@ function openInNotepad({ kind, id, gameId }: SearchHit): boolean {
   return true;
 }
 
+/** Opens what was found on its own page. Each kind of thing has another one. */
 function open({ kind, id, gameId, texts }: SearchHit) {
   if (kind === 'collection') return router.push({ pathname: '/collection', params: { id } });
   if (kind === 'thought') return openUnfiled(id);

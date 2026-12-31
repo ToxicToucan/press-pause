@@ -10,6 +10,7 @@ import { Button } from './button';
 
 type Props = { title: string; message: string; detail?: string; onRetry: () => void };
 
+/** What shows when the app can't go on, with a way to try again. */
 export function ErrorScreen({ title, message, detail, onRetry }: Props) {
   const { colors } = useTheme();
   return (

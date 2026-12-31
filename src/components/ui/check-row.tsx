@@ -11,6 +11,7 @@ import { Pop, useOptimisticTick } from '@/components/touch/motion';
 import { AppText } from './app-text';
 import type { MenuItem } from './menu';
 
+/** Only the box, for rows that are pressed as a whole. */
 export function CheckBox({ checked }: { checked: boolean }) {
   const styles = useStyles(makeStyles);
   return (

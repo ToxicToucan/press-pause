@@ -1,3 +1,7 @@
+/**
+ * The pixel scenes on covers without a picture, such as a castle or a race track, and the few shapes they are
+ * painted with. `cover-art.ts` turns a scene into something the screen can draw.
+ */
 import type { Genre } from '@/domain/games/game';
 
 /**
@@ -63,6 +67,7 @@ const scatter = (n: number) => {
   return value - floor(value);
 };
 
+/** The box around a circle. Only the dots in it have to be looked at. */
 const around = (cx: number, cy: number, radius: number, squash: number): Box => [
   cx - radius,
   cy - radius / squash,
@@ -100,6 +105,7 @@ class Picture {
   all(paint: Paint) {
     return this.area(() => true, paint);
   }
+  /** A filled rectangle. */
   rect(left: number, top: number, width: number, height: number, paint: Paint) {
     return this.area((x, y) => x >= left && x < left + width && y >= top && y < top + height, paint, [
       left,
@@ -108,6 +114,7 @@ class Picture {
       top + height,
     ]);
   }
+  /** A filled circle. `squash` above 1 makes it flatter. */
   disc(cx: number, cy: number, radius: number, paint: Paint, squash = 1) {
     return this.area(
       (x, y) => hypot(x - cx, (y - cy) * squash) < radius,
@@ -115,6 +122,7 @@ class Picture {
       around(cx, cy, radius, squash),
     );
   }
+  /** A circle with a hole in it. */
   ring(cx: number, cy: number, outer: number, inner: number, paint: Paint, squash = 1) {
     return this.area(
       (x, y) => {
@@ -136,6 +144,10 @@ class Picture {
   below(line: Along, paint: Paint) {
     return this.area((x, y) => y > line(x), paint);
   }
+  /**
+   * A filled shape with any number of corners. A dot is inside when a line from it to the side crosses the
+   * edge an odd number of times.
+   */
   shape(points: readonly Point[], paint: Paint) {
     const xs = points.map(([x]) => x);
     const ys = points.map(([, y]) => y);
@@ -164,6 +176,7 @@ class Picture {
       [min(...xs) - 1, min(...ys) - 1, max(...xs), max(...ys)],
     );
   }
+  /** A line of some width, with round ends: every dot that is close enough to it. */
   line(ax: number, ay: number, bx: number, by: number, paint: Paint, width = 1) {
     const length = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
     return this.area(
@@ -186,6 +199,7 @@ class Picture {
     });
     return this;
   }
+  /** Stars spread over the sky. `seed` picks which pattern, and the same one always gives the same stars. */
   stars(count: number, seed: number, bottom: number, shade: Shade = 2) {
     const width = this.right - this.left;
     for (let i = 0; i < (count * width) / W; i++) {
@@ -197,6 +211,7 @@ class Picture {
 
 type Painting = (p: Picture) => void;
 
+/** A fir tree, one row at a time, with branches that step out. */
 const pine = (p: Picture, x: number, top: number, height: number, paint: Paint = 3) => {
   for (let i = 0; i < height; i++) {
     const half = ((i % 5) * 0.45 + i * 0.22) * 1.05;
@@ -228,6 +243,7 @@ const skyline = (p: Picture, seed: number, ground: number, tallest: number) => {
   }
 };
 
+/** A tree without leaves: a trunk and five branches, all leaning the same way. */
 const bareTree = (p: Picture, x: number, ground: number, height: number, lean: number) => {
   const top = ground - height;
   p.line(x, ground, x + lean, top + height * 0.35, 3, 3);
@@ -563,6 +579,7 @@ const rpg = {
 /** The little traveler in the platform scenes. */
 const runner = ['.333.', '33333', '32323', '33333', '33333', '.333.', '.3.3.', '.3.3.', '33.33'];
 
+/** A piece of land that floats in the air, with grass on top. */
 const island = (p: Picture, x: number, y: number, width: number) => {
   p.shape(
     [
@@ -577,6 +594,7 @@ const island = (p: Picture, x: number, y: number, width: number) => {
   p.area((cx, cy) => cx >= x && cx < x + width && cy === y + 2 && cx % 2 === 0, 1);
 };
 
+/** A cloud from three circles with a flat bottom. */
 const cloud = (p: Picture, x: number, y: number, size: number, paint: Paint) => {
   p.disc(x, y, size, paint)
     .disc(x + size * 1.2, y - size * 0.5, size * 1.2, paint)

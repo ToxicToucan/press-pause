@@ -84,6 +84,7 @@ export function parsePlacePath(typed: string): string[] {
   return names;
 }
 
+/** Checks the name of a place. */
 export function parsePlaceName(typed: string): string {
   const name = typed.trim();
   if (!name) throw new ValidationError('Give the place a name.');

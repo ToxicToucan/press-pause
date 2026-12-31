@@ -42,6 +42,7 @@ export default function CollectionScreen() {
 
 type Props = { collection?: Collection; games: Game[]; start: string[] };
 
+/** The name, the emoji and the games of a collection. Without a `collection` it makes a new one. */
 function CollectionForm({ collection, games, start }: Props) {
   const { collections } = useJournal();
   const offerUndo = useUndo();
@@ -55,6 +56,7 @@ function CollectionForm({ collection, games, start }: Props) {
   const save = () =>
     run(async () => {
       const id = await collections.save(collection?.id ?? null, { name, emoji, gameIds: picked });
+      // Undo puts an older collection back as it was, and takes a new one away.
       offerUndo(
         `Saved ${name.trim()}`,
         async () => {

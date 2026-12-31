@@ -34,6 +34,10 @@ export async function fileCharacter(
   };
 }
 
+/**
+ * Files something as a place. Like every way of filing, it gives back what to say, how to undo it and how
+ * to open it.
+ */
 export async function filePlace(
   journal: Journal,
   gameId: string,

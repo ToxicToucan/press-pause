@@ -41,6 +41,7 @@ export function SignHeading({
 }: Props) {
   const wood = useWood();
   const { colors } = useTheme();
+  // The button names what a tap would do, not how the shelf stands now.
   const to = nextPose(poses);
   return (
     <View

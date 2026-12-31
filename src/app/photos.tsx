@@ -27,6 +27,7 @@ import { space } from '@/theme';
 
 const shownAtFirst = 30;
 
+/** Opens the page a picture belongs to, which depends on what it is used for. */
 function open({ gameId, use, photoId, personId, mapId, inOtherRun }: StoredPicture) {
   // Its page only opens in its own playthrough.
   if (inOtherRun) openRuns(gameId);
@@ -47,6 +48,7 @@ export default function PhotosScreen() {
   const cut = useShowMore(shownAtFirst);
   if (!stored) return <Screen />;
 
+  // Deleted pictures still take up room until they are deleted for good.
   const { pictures, deletedBytes } = stored;
   const total = pictures.reduce((sum, { bytes }) => sum + bytes, deletedBytes);
   const { shown, moreLabel, showMore } = cut(pictures);

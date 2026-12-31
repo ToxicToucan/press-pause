@@ -22,6 +22,7 @@ import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useGame, useLinks } from '@/state/records';
 
+/** Makes notes from a guide. What was read from the website waits in a draft, and this page finds it. */
 export default function GuideNotesScreen() {
   const { id, link: linkId } = useLocalSearchParams<{ id: string; link: string }>();
   const game = useGame(id);
@@ -48,6 +49,7 @@ type FormProps = {
   draft: ReturnType<typeof useDraft<GuideNotesDraft>>;
 };
 
+/** The parts of the guide, each with what it becomes: a note, a to-do or nothing. */
 function GuideNotesForm({ id, link, title, start, draft }: FormProps) {
   const { guideNotes } = useJournal();
   const offerUndo = useUndo();
@@ -60,6 +62,7 @@ function GuideNotesForm({ id, link, title, start, draft }: FormProps) {
   const from = isHidden
     ? ''
     : `From ${asMarkdown({ label: null, url: read.address, start: null }, name.replace(/[[\]\n]/g, ' '))}`;
+  // What would be saved with the choices of now. The button counts it, so there are no surprises.
   const made = makeOf(parts, read.choices, from);
   const label = describeMade(made);
   const hasTodos = made.some(({ kind }) => kind === 'todo');

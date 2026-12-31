@@ -39,6 +39,7 @@ const toShown = ({ data, width, height }: Photo): ShownPhoto => ({
   fitting: null,
 });
 
+/** The form for a new map, or to change the name or the picture of one. */
 export default function MapFormScreen() {
   const { id, map: mapId, picture } = useLocalSearchParams<{ id: string; map?: string; picture?: string }>();
   const game = useGame(id);
@@ -88,6 +89,7 @@ type Props = {
 
 const mostPlaces = 6;
 
+/** The form itself. A new map starts with a photo, a picture from the web, or an empty sheet to draw on. */
 function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
   const gameId = game.id;
   const whole = useJournal();
@@ -128,6 +130,7 @@ function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
     clearProblem();
     onDraft(text);
   };
+  // The ways to get a picture. They only differ in where it comes from.
   const get = (from: () => Promise<Photo | null>) => () =>
     run(async () => {
       const next = await from();

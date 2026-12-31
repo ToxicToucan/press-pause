@@ -25,6 +25,7 @@ const kinds = Object.keys(documentKinds) as DocumentKind[];
 /** The one way out of the app for words: copied for a chat, or as a PDF, as text or as Markdown. */
 export function ShareAs({ document, note, onClose }: Props) {
   const offer = useUndo();
+  // The file is only made once a kind is picked. For a long script that takes a moment.
   const share = async (kind: DocumentKind): Promise<void> => {
     if (!document) return;
     try {

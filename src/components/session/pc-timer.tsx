@@ -59,12 +59,14 @@ export function PcTimerPanels() {
 
 const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
+/** The settings of the timer that watches games on the PC. */
 function Panels({ follower: { subscribe, read, change, notAGame, giveBack } }: { follower: Follower }) {
   const { status, settings, leftOut } = useSyncExternalStore(subscribe, read);
   const [picked, setPicked] = useState<string | null>(null);
   if (!settings) return null;
 
   const games = Object.entries(settings.games).filter(([, { isGame }]) => isGame);
+  // Which game the rules below are about: the picked one, else the one that runs, else the first.
   const key = [picked, status?.game?.key, games[0]?.[0]].find((id) => id && settings.games[id]?.isGame);
   const game = key ? settings.games[key] : null;
   const setRules = (rules: Partial<typeof usualRules>) =>
@@ -173,6 +175,7 @@ function Panels({ follower: { subscribe, read, change, notAGame, giveBack } }: {
   );
 }
 
+/** Time the timer left out, with a button to count it after all. */
 function Part({ part, now, onGiveBack }: { part: LeftOut; now: number; onGiveBack: () => void }) {
   const minutes = Math.round(minutesOf(part, now));
   const time = minutes < 1 ? 'under a minute' : describePlayTime(minutes);

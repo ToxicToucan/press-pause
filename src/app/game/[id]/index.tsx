@@ -163,6 +163,11 @@ export default function GameScreen() {
   );
 }
 
+/**
+ * The page of a game: its tabs, and in the first one the boxes that can be moved, shut and put in More. It
+ * reads from top to bottom like this: which tab is open, how boxes are moved, what may show yet, what can
+ * be done here, each box, and last the page they are put on.
+ */
 function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () => void }) {
   const wanted = tabFor(linked);
   const journal = useJournal();
@@ -181,6 +186,9 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   /** The one box that fills the page, if any. */
   const [full, setFull] = useState<SectionId | null>(null);
   // A tab made just now is opened from its form, over a page that is already here.
+  // The address of the page can change while it is open. React allows setting state right here, while
+  // drawing, as long as it is behind an `if`. So the new tab shows at once, without the old one flashing
+  // by.
   const [asked, setAsked] = useState(wanted);
   if (asked !== wanted) {
     setAsked(wanted);
@@ -215,6 +223,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
       : games.setSections(id, fromSections(next));
   const shared = useSections();
   const bin = useBin();
+  // The rules for dragging a box. `onDrop` puts it in its new place, and `toBin` puts it in More.
   const arranger = useArranging({
     scroller,
     place,
@@ -281,12 +290,14 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
         ? photos !== undefined && photosAbout(photos, wholeGame).length === 0
         : part === 'controls' && hasControls === false;
   const saved = game?.sections == null ? shared : toSections(game.sections);
+  // Boxes in front of the player, and those that wait in More. A box with nothing in it waits there too.
   const { front, more } = splitSections(saved ?? [], isEmpty);
   /** Which boxes are in which column. On a narrow page the second one is empty. */
   const columns = {
     left: twoPane ? front.filter((part) => sideIn(saved, part) === 'left') : front,
     right: twoPane ? front.filter((part) => sideIn(saved, part) === 'right') : [],
   };
+  // The order after a drop. On a wide page a box can also change to the other column.
   const dropped = (old: Section[], part: SectionId, spot: DropSpot): Section[] | null => {
     const side = spot.id === moreId ? (twoPane ? 'right' : 'left') : columnOf(spot.id as SectionId);
     const last = columns[side].filter((one) => one !== part).at(-1);
@@ -355,6 +366,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     );
 
   const hasBanner = picture !== 'backdrop';
+  // What is known about the game. Lines without an answer are left out.
   const details = [
     ['Platform', game.platform],
     ['Genre', game.genre && genres[game.genre]],
@@ -410,6 +422,8 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     setShowLists(true);
     void set(change);
   };
+  // Every box by its name. The order they show in is somewhere else, so a new box only needs a line here
+  // and its name in `src/domain/games/sections.ts`.
   const parts: Record<SectionId, ReactNode> = {
     goals: <GoalsBox gameId={id} />,
     journal: <EntryList game={game} />,
@@ -558,6 +572,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     ),
   };
 
+  // Draws one box with its menu. The same function draws it on the page and filling the screen.
   const section = (part: SectionId, isFull = false) => {
     const isInMore = more.includes(part);
     const column = columns[columnOf(part)];
@@ -604,6 +619,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
       <MoreBox game={game} ids={more} onOpen={setFull} />
     </Box>
   );
+  // "Keep on the page", for a box that was opened from More.
   const keep = (part: SectionId) => {
     const save = () => arrange(placeSection(arrangement, part, true));
     setFull(null);
@@ -612,6 +628,8 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
       () => offerUndo("That didn't save", save, 'Try again'),
     );
   };
+  // The page without its frame. How the tabs stand around it depends on the shape of the screen, further
+  // below.
   const page = (
     <>
       {menu && (
@@ -818,6 +836,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
         notes.setFull(null);
       }
     : goBack;
+  // Most phones have the tabs above the page. Beside the clock on iPhone Duo they are a column.
   if (!inClockStrip) {
     return (
       <TapAwayView away={away} style={styles.fill}>

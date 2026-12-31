@@ -63,6 +63,7 @@ export const useSync = () => useSyncExternalStore(listeners.add, () => state);
 /** What was asked for and isn't done yet. One thing goes at a time. */
 let waiting = 0;
 let queue: Promise<unknown> = Promise.resolve();
+/** Lets one piece of work finish before the next begins, so two rounds of the sync never mix. */
 function inTurn<T>(work: () => Promise<T>): Promise<T> {
   waiting++;
   const next = queue.then(work).finally(() => waiting--);
@@ -71,6 +72,7 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
 }
 
 let known: { secret: string; server: SyncServer } | null = null;
+/** The way to the server for this secret. Making the keys takes a moment, so they are kept. */
 async function serverFor(secret: string): Promise<SyncServer> {
   if (known?.secret !== secret) {
     known = { secret, server: createServer(appInfo.syncUrl, await makeSeal(fromBase64Url(secret))) };
@@ -123,6 +125,7 @@ async function round(journal: Journal, { replaces = false } = {}): Promise<void>
   show({ is: 'on', at, isHeld: false, pictures: left });
 }
 
+/** One round of the sync. It never throws: what went wrong is shown on the Sync page instead. */
 async function lookOnce(journal: Journal): Promise<void> {
   try {
     await round(journal);

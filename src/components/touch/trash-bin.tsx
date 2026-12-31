@@ -153,6 +153,10 @@ export function TrashBin({ bin }: { bin: Bin }) {
 
 const ink = '#141210';
 
+/**
+ * The bin while something is dragged. It peeks up, comes closer with the finger, and gulps when something
+ * falls in.
+ */
 function OpenBin({ bin, label, isLeaving }: { bin: Bin; label: string; isLeaving: boolean }) {
   const themed = useStyles(makeStyles);
   const { colors } = useTheme();

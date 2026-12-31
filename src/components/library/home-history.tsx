@@ -54,6 +54,7 @@ export class Steps {
   subscribe = this.listeners.add;
   /** What each button would do, in words. Null when there is nothing. */
   get = () => this.shown;
+  /** Tells the two buttons what they would do now, but only when that changed. */
   private tell() {
     const [undo, redo] = [this.done.at(-1)?.words ?? null, this.undone.at(-1)?.words ?? null];
     if (undo === this.shown.undo && redo === this.shown.redo) return;

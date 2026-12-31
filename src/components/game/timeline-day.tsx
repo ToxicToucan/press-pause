@@ -141,6 +141,7 @@ export const Day = memo(function Day({ gameId, day, gap, isCurrent, isFirst, onP
 function MomentRow({ gameId, moment }: { gameId: string; moment: Moment }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
+  // Each kind of moment looks a little different. Whatever isn't named here gets the plain row at the end.
   switch (moment.kind) {
     case 'photos':
       return <PhotoRow gameId={gameId} photos={moment.photos} />;

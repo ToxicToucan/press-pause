@@ -73,6 +73,8 @@ function remember(find: (color: Color) => number) {
 /** Finds the colors of a map. A blurry picture has thousands of shades, and still only a few of these. */
 export function* paletteOf({ width, height, planes }: Tones): Steps<Palette> {
   const [l, a, b] = planes;
+  // Counts how often each color is there. Colors that are nearly the same share a bin, or a photo would
+  // have thousands. `yield` hands the time back now and then, so the page doesn't freeze.
   const binned = function* (size: number, takes: (i: number) => boolean): Steps<Bin[]> {
     const bins = new Map<number, Bin>();
     for (let y = 0; y < height - 1; y++) {
@@ -92,11 +94,14 @@ export function* paletteOf({ width, height, planes }: Tones): Steps<Palette> {
     }
     return [...bins.values()];
   };
+  // How different two dots are.
   const change = (i: number, j: number) =>
     Math.abs(l[i] - l[j]) + Math.abs(a[i] - a[j]) + Math.abs(b[i] - b[j]);
   // Only what is even counts here, so the blur between two colors is none of its own.
   const even = yield* binned(5, (i) => change(i, i + 1) < 4 && change(i, i + width) < 4);
   const all = even.reduce((sum, bin) => sum + bin.count, 0);
+  // The main colors are the floors and the background: large and even. A color that lies between two others
+  // is probably only their blur, so it has to cover twice as much to count.
   const main: { count: number; tone: Color }[] = [];
   for (const one of gather(even, sameColor)) {
     const isBlend = main.some((from, i) =>
@@ -105,6 +110,7 @@ export function* paletteOf({ width, height, planes }: Tones): Steps<Palette> {
     if (main.length < mostColors && one.count > (isBlend ? 0.012 : 0.006) * all) main.push(one);
   }
 
+  // Marks are small things in a color of their own, such as a door or a chest.
   const isMark = remember((color) => {
     const isApart = main.every(
       ({ tone }, k) =>
@@ -121,6 +127,7 @@ export function* paletteOf({ width, height, planes }: Tones): Steps<Palette> {
     ...main.map(({ tone }) => ({ tone, isMark: false })),
     ...marks.map(({ tone }) => ({ tone, isMark: true })),
   ];
+  // At last every dot gets the number of the color that is nearest to it.
   const nearest = remember((color) => {
     const far = colors.map(({ tone }) => colorDistance(color, tone));
     return far.indexOf(Math.min(...far));

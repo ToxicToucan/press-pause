@@ -35,6 +35,7 @@ type Place = {
   read: () => Promise<string>;
 };
 
+/** The safety copy on the PC, kept as a file by the program around the page. */
 const onThisPc = ({ ask, give }: NonNullable<typeof desktop>): Place => ({
   stage: (name, text) => give('safety_stage', name, new TextEncoder().encode(text)),
   list: () => ask('safety_list'),
@@ -43,6 +44,10 @@ const onThisPc = ({ ask, give }: NonNullable<typeof desktop>): Place => ({
   read: async () => new TextDecoder().decode(await ask<ArrayBuffer>('safety_read')),
 });
 
+/**
+ * The safety copy in a browser. A page can't write files by itself, so it only lasts until the page is
+ * closed.
+ */
 function inThisPage(): Place {
   const files = new Map<string, string>();
   return {

@@ -85,6 +85,7 @@ export function Stand({
   const machine = useRef<ComponentRef<typeof View>>(null);
   const glass = useRef<ComponentRef<typeof View>>(null);
   const { dot, consoleX, consoleWidth, consoleHeight, monitorX, standWidth, caseWidth, boxUp } = layout;
+  // Lets the page ask where the slot and the screen are, so the box can fly to them.
   useImperativeHandle(
     ref,
     () => ({
@@ -108,6 +109,8 @@ export function Stand({
     setWasOn(isOn);
     setBurns(isOn);
   }
+  // A cartridge that is in still sticks out at the top. It is drawn first, so the console is in front of
+  // it.
   const piece = art && isIn ? pieceOf(art, dot, caseWidth) : null;
   const box = caseWidth * 1.34;
   return (
@@ -157,6 +160,7 @@ export function Stand({
           </Screen>
         </View>
       </View>
+      {/* The wires between the console and the screen. */}
       {wires && (
         <DotPicture
           paths={wires.paths}
@@ -169,6 +173,7 @@ export function Stand({
       {art?.then?.flies && isIn && isOn && burns && !isLidUp && !isMotionReduced() && (
         <FlyAway art={art} dot={dot} left={consoleX} height={consoleHeight} />
       )}
+      {/* One large button over all of it, or an empty place for a game when there is none. */}
       {title !== null ? (
         <Pressable
           accessibilityRole="button"

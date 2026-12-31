@@ -169,6 +169,7 @@ export function hintFor(title: string, kind: ScriptKind): string {
 
 const longestTitle = 60;
 
+/** Checks the name of a script or of a part of one. `what` is the word for it in the message. */
 function parseName(typed: string, what: string): string {
   const title = typed.replace(/\s+/g, ' ').trim();
   if (!title) throw new ValidationError(`Give the ${what} a name.`);

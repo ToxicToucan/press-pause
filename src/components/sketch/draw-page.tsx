@@ -51,6 +51,10 @@ type Props = {
 /** Around the ink when a drawing opens. */
 const margin = 28;
 
+/**
+ * The page to draw on. A drawing belongs to a note. When there is none, one is made with the first line, so
+ * just looking leaves nothing behind.
+ */
 export function DrawPage({ place, saved, noteName: nameAtStart, penCase, onClose }: Props) {
   const { sketches, entries, settings } = useJournal();
   const styles = useStyles(makeStyles);
@@ -62,6 +66,7 @@ export function DrawPage({ place, saved, noteName: nameAtStart, penCase, onClose
   const name = useRef('');
   /** What its note is called by now, when it had no name. */
   const named = useRef(unnamedSketch);
+  // Every line is saved as soon as it is drawn.
   const sketch = useSketch(saved?.sketch ?? { ...emptySketch, paper: penCase.paper }, async (next) => {
     if (its.current) return sketches.draw(its.current.id, next);
     // Looking at an empty sheet leaves nothing in the journal.
@@ -87,6 +92,7 @@ export function DrawPage({ place, saved, noteName: nameAtStart, penCase, onClose
   const { live, tip } = useTip(sketch, tool, hand.pen, view.zoom);
 
   const area = inkArea(sketch.sketch);
+  // True when some of the drawing is out of sight. Then a button offers to show all of it.
   const isOut =
     area !== null &&
     box !== null &&

@@ -20,6 +20,10 @@ const gap = { part: 0.12, least: 1.5, most: 3.5 };
 /** Less than this in squares is a line that went there and back. */
 const leastInside = 2;
 
+/**
+ * How much a drawn loop goes around, in squares. Adding up the corners this way works for any form, and is
+ * called the shoelace formula.
+ */
 function insideOf(loop: Point[]): number {
   const twice = loop.reduce((sum, [x, y], i) => {
     const [nextX, nextY] = loop[(i + 1) % loop.length];
@@ -116,6 +120,7 @@ const soft = 1.1;
 
 type Side = { low: number; high: number };
 
+/** A round room: every square whose middle lies inside the oval. */
 function roundRoom(x: Side, y: Side, { across, down }: Grid): Shape {
   const [left, top] = [clamp(Math.round(x.low), 0, across), clamp(Math.round(y.low), 0, down)];
   const [right, bottom] = [clamp(Math.round(x.high), 0, across), clamp(Math.round(y.high), 0, down)];
@@ -130,6 +135,8 @@ function roundRoom(x: Side, y: Side, { across, down }: Grid): Shape {
 
 /** A room from a loop: a rectangle or a round one, or the squares it covers when it is neither. */
 function roomFrom(loop: Point[], { across, down }: Grid): Shape {
+  // Nobody draws a straight wall. So a wall is where the points near the edge are on average, not where the
+  // farthest one is.
   const sides = ([0, 1] as const).map((axis) => {
     const all = loop.map((at) => at[axis]);
     const [low, high] = [Math.min(...all), Math.max(...all)];
@@ -149,9 +156,12 @@ function roomFrom(loop: Point[], { across, down }: Grid): Shape {
     [far, 1 - far].flatMap((right) =>
       [far, 1 - far].filter((below) => isInside(loop, [within(x, right), within(y, below)])),
     ).length;
+  // A room that fills its corners has four walls. One that misses all four of them is round.
   const isWhole = cornersIn(inset) === 4;
   const isLarge = Math.min(x.high - x.low, y.high - y.low) >= leastRound;
   if (isWhole && isLarge && cornersIn(roundInset) === 0) return roundRoom(x, y, { across, down });
+  // Anything else, such as an L, follows the line that was drawn. It is cut in two halves first, because
+  // corners are looked for between a beginning and an end.
   if (!isWhole) {
     const half = Math.floor(loop.length / 2);
     const corners = [
@@ -165,6 +175,7 @@ function roomFrom(loop: Point[], { across, down }: Grid): Shape {
         if (isInside(outline, [col + 0.5, row + 0.5])) cells.push([col, row]);
     if (cells.length >= 3) return { kind: 'area', cells };
   }
+  // A usual room: every wall goes to the nearest line of the grid, and it is at least two squares wide.
   const snap = ({ from, to }: typeof x, most: number) => {
     const start = clamp(Math.round(from), 0, most - 2);
     return [start, clamp(Math.round(to), start + 2, most) - 1];
@@ -264,6 +275,7 @@ function joinLines(lines: number[][], grid: Grid): number[][] {
 /** Every line on the map as rooms and hallways. Dots stay as they are. */
 export const tidyAll = (drawing: Drawing): Drawing => eachFloor(drawing, tidyFloor);
 
+/** Turns the pen lines of one floor into rooms and hallways. A line that fits neither stays a line. */
 function tidyFloor(drawing: Drawing): Drawing {
   const isPen = (shape: Shape) => shape.kind === 'pen';
   const pens = drawing.shapes.flatMap((shape) => (shape.kind === 'pen' ? [shape.points] : []));

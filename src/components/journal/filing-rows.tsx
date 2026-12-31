@@ -76,6 +76,7 @@ export function FilingPicks({
     filing,
     onChange,
   });
+  // Games that are played now come first. `Set` drops the second mention of a game that is in both lists.
   const inOrder = [...new Set([...playing, ...byLastPlayed(games)])];
   return (
     <WritingRow
@@ -125,6 +126,7 @@ export function FilingRows({ filing, onChange, mustPick }: Props) {
   const [startId] = useState(gameId);
   const pickedFirst = usePickedFirst([gameId ?? noGame]);
   const start = games.find(({ id }) => id === startId);
+  // A few games are chips that can be tapped at once. The others are behind a button that opens a list.
   const inRow = playing.slice(0, mostInRow);
   const away = [picked, start].flatMap((game) => (game && !inRow.includes(game) ? [game] : []));
   const near = [...new Set([...away, ...inRow])];

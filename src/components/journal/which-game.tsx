@@ -48,6 +48,7 @@ type Props = {
   onAdd?: () => void;
 };
 
+/** Asks which game something belongs to, when it came from outside the app. */
 export function WhichGame({ games, canSkip, onPick, onAdd }: Props) {
   return (
     <Panel main list={games.length} label="Which game?">

@@ -41,6 +41,10 @@ export type LibraryFilter = keyof typeof libraryFilters | `in:${string}`;
 /** The collection a filter stands for. */
 export const collectionOf = (filter: LibraryFilter) => (filter.startsWith('in:') ? filter.slice(3) : null);
 
+/**
+ * The games that belong under one filter of Home, which is one of the app's own or a collection. Archived
+ * games only show under Archived.
+ */
 export function filterGames(games: Game[], filter: LibraryFilter): Game[] {
   const id = collectionOf(filter);
   return games.filter(

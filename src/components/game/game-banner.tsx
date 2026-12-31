@@ -62,14 +62,17 @@ export function GameBanner({ game, onBack, onMore, onPad, isMoving, onMoving }: 
   // Large text can make it taller than planned, so it is measured too.
   const [measured, setMeasured] = useState<Size>();
   const size = measured ?? { width: page.width - insets.left - insets.right, height: minHeight };
+  // The player's own banner, or else the cover, or else a drawn one.
   const { id, cover, banner } = game;
   const code = banner ?? cover;
   const photo = usePhoto(code);
   const photoId = photo ? photoIdOf(code) : null;
+  // While the picture is moved, what the finger does wins over what is saved.
   const crop = moved ?? photo?.crop ?? centered;
   const moves = useCropMoves({ ...(photo ?? size), crop }, size, setMoved, (by) =>
     setMoved(moveCrop(photo ?? size, size, crop, { x: 0, y: 0, scale: 1, ...by })),
   );
+  // Saved in the background, with undo when it worked and another try when it didn't.
   const save = (next: Crop) => {
     if (!photoId) return;
     games.setPictures(id, { banner: photoCode(photoId, next) }).then(
@@ -91,6 +94,8 @@ export function GameBanner({ game, onBack, onMore, onPad, isMoving, onMoving }: 
       }}
       style={[{ marginLeft: insets.left, marginRight: insets.right }, held.style]}>
       <BannerPicture game={game} size={size} clock={clock} crop={isMoving ? crop : undefined} />
+      {/* One layer over the picture: it either takes the fingers that move it, or a hold that opens
+          the menu. */}
       {isMoving ? (
         <View {...moves} style={StyleSheet.absoluteFill} />
       ) : (
@@ -249,6 +254,7 @@ export function BannerPicture({ game, size: { width, height }, clock, crop }: Pi
   );
 }
 
+/** The pattern drawn over a banner. It is stretched to cover the whole of it, however wide the screen is. */
 function Cells({ overlay, children }: { overlay: BannerOverlay; children: ReactNode }) {
   return (
     <Svg

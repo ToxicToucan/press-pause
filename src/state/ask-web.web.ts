@@ -17,6 +17,10 @@ export async function askWeb(address: string, signal: AbortSignal): Promise<unkn
   return answer.json();
 }
 
+/**
+ * An address the page can show. Many websites refuse to give a picture to another page, so on the PC the
+ * program around the page fetches it.
+ */
 export async function reachPicture(address: string): Promise<string> {
   if (!desktop) return address;
   const bytes = await fetchOnPc(address);

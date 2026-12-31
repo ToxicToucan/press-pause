@@ -33,6 +33,7 @@ let playing: AudioPlayer | null = null;
 /** Changes with every start and stop, so a tap that was overtaken stays quiet. */
 let turn = 0;
 
+/** Stops the example that plays. Raising `turn` also stops one that is only just starting. */
 export function stopSample(): void {
   turn += 1;
   playing?.pause();
@@ -40,6 +41,7 @@ export function stopSample(): void {
   playing = null;
 }
 
+/** Plays the example of a voice, also when the phone is set to silent, since the player asked for it. */
 export async function playSample(id: SpeakerId): Promise<void> {
   stopSample();
   const mine = turn;

@@ -115,6 +115,7 @@ function GamePage({ gameId, page, ...props }: PageProps & { gameId: string; page
   return <EntryPage {...shared} saved={find(records.entries)} />;
 }
 
+/** Shown when what was open got deleted elsewhere. */
 function GonePage({ corner, onGone }: Pick<PageProps, 'corner' | 'onGone'>) {
   useEffect(() => onGone?.(), [onGone]);
   return (
@@ -155,6 +156,7 @@ function EntryPage(props: OneProps<Entry>) {
 function OneEntry({ saved, records, tabs, gameTitle, ...props }: OneProps<Entry> & { saved: Entry }) {
   const { entries: all } = records;
   const actions = useEntryActions(all, true);
+  // What is hidden stays so here too, until the player asks to see it.
   const revealed = useRevealed('entry', saved);
   const store = useRowStore({ kind: 'entry', id: saved.id }, () => actions.remove(saved));
   const entry = revealed.record ?? saved;
@@ -249,6 +251,7 @@ function NamedPage<K extends 'person' | 'place'>({
   );
 }
 
+/** The notes about a character. */
 const PersonPage = ({ saved, ...props }: OneProps<Records['people'][number]>) =>
   saved ? (
     <NamedPage
@@ -263,6 +266,7 @@ const PersonPage = ({ saved, ...props }: OneProps<Records['people'][number]>) =>
     <GonePage {...props} />
   );
 
+/** The notes about a place. */
 const PlacePage = ({ saved, ...props }: OneProps<Records['places'][number]>) =>
   saved ? (
     <NamedPage
@@ -360,6 +364,7 @@ function ThoughtPage({ id, ...props }: PageProps & { id: string }) {
   const [isMoving, setIsMoving] = useState(false);
   const thoughts = useInbox();
   const thought = thoughts?.find((one) => one.id === id);
+  // A note without a game. Once it is moved to one, the same page goes on with it there.
   const remove = async () => {
     await inbox.remove(id);
     offerUndo('Deleted', () => inbox.restore(id));

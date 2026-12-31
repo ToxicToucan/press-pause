@@ -55,8 +55,10 @@ function PlatformList({ picked, onClose, onPick }: ListProps) {
   const words = typed.trim();
   const found = findPlatforms(words, platformsOn(games, games.length));
   const isNew = words !== '' && !found.some((name) => isSamePlatform(name, words));
+  // The platforms of the player's own games come first, since the next game is most likely on one of them.
   const own = platformsOn(games, mostOwn);
   const groups = Object.entries({ ...(own.length > 0 && { 'On your games': own }), ...platformGroups });
+  // The same rows for what was found and for every group.
   const rows = (names: readonly string[]) =>
     names.map((name) => (
       <PlatformRow
@@ -102,6 +104,7 @@ function PlatformList({ picked, onClose, onPick }: ListProps) {
 
 type RowProps = { name: string; isPicked: boolean; onPress: () => void };
 
+/** One platform to pick. */
 function PlatformRow({ name, isPicked, onPress }: RowProps) {
   const themed = useStyles(makeStyles);
   return (

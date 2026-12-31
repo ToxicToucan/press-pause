@@ -59,6 +59,7 @@ const selectRuns = `
   FROM playthroughs JOIN library_entries ON library_entries.game_id = playthroughs.game_id
   WHERE playthroughs.deleted_at IS NULL`;
 
+/** From a row of the database to a playthrough. */
 const toRun = (row: RunRow): Run => ({
   id: row.id,
   gameId: row.game_id,

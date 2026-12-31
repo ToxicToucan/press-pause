@@ -7,6 +7,7 @@ export type Collection = { id: string; name: string; emoji: string | null; gameI
 
 const maxNameLength = 60;
 
+/** Checks the name of a collection and returns it without spaces around it. */
 export function parseCollectionName(typed: string): string {
   const name = typed.trim();
   if (!name) throw new ValidationError('Give it a name first.');

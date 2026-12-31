@@ -57,6 +57,9 @@ type Draft = {
   isMain: boolean;
 };
 
+/**
+ * The form for a link: a wiki, a guide, a video or a PDF. It can belong to the game or to one thing in it.
+ */
 export default function LinkScreen() {
   const { id, link: linkId, person, place, entry, kind } = useLocalSearchParams<LinkParams>();
   const journal = useJournal();
@@ -78,6 +81,7 @@ export default function LinkScreen() {
   }
   if (saved && !link) return <Screen />;
   const isAbout = Boolean(person || place || entry);
+  // The first wiki of a game becomes its main one, which the Wiki button opens.
   const start: Draft = {
     kind: link?.kind ?? kind ?? 'wiki',
     url: link?.url ?? '',
@@ -135,6 +139,7 @@ type Props = {
   onDelete?: () => Promise<void>;
 };
 
+/** The form itself. Which boxes it has depends on what kind of link it is. */
 function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, onSave, onDelete }: Props) {
   const [draft, setDraft] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();

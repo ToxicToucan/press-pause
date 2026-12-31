@@ -37,6 +37,7 @@ type Props = {
 export function HomeHeader({ games, shown, picking, view, isStacked, sides, end, onSelect }: Props) {
   const { twoPane } = useLayout();
   const styles = useStyles(makeStyles);
+  // While games are being selected, the same place says how many there are and ends it.
   const isPicking = picking.isOn;
   return (
     <>

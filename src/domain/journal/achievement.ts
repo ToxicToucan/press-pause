@@ -40,6 +40,7 @@ export const blankAchievement: AchievementDetails = {
 export const longestTitle = 100;
 const longestNotes = 10_000;
 
+/** Checks an achievement before it is saved. Without an icon it gets the usual one. */
 export function parseAchievement(input: AchievementDetails): AchievementDetails {
   const title = input.title.replace(/\s+/g, ' ').trim();
   const notes = input.notes?.trim() || null;

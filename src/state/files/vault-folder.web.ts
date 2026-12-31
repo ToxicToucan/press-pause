@@ -5,6 +5,10 @@ import type { VaultFile } from '@/storage/vault';
 
 const bytesOf = (base64: string) => Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
 
+/**
+ * The Obsidian vault on the PC. Every line hands the question to the program around the page, which is the
+ * only one that may touch files.
+ */
 const connect = ({ ask, give }: NonNullable<typeof desktop>) => ({
   pick: () => ask<'picked' | 'cancelled' | 'blocked'>('vault_pick'),
   open: (name: string, recordFile: string) =>

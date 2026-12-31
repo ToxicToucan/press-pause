@@ -43,6 +43,10 @@ type Options = {
   onPencil: () => void;
 };
 
+/**
+ * Tells drawing from moving the sheet. The Pencil always draws. A finger draws when that is turned on, and
+ * two fingers always move the sheet.
+ */
 export function useHand({ view, onView, fingersDraw, corner, tip, onPencil }: Options) {
   const hand = useRef<Hand | null>(null);
   const pencil = useRef({ isDown: false, last: -Infinity });
@@ -56,6 +60,8 @@ export function useHand({ view, onView, fingersDraw, corner, tip, onPencil }: Op
     hand.current = null;
   };
 
+  // Right after the Pencil, touches are ignored, because the side of a hand that rests on the screen is one
+  // too.
   function begin(event: GestureResponderEvent) {
     if (event.nativeEvent.touches.length === 0) return;
     const from = readFingers(event);
@@ -93,6 +99,8 @@ export function useHand({ view, onView, fingersDraw, corner, tip, onPencil }: Op
     );
   }
 
+  // The Pencil has a way of its own into the app, with more points each second than a finger, so its lines
+  // are smoother.
   function followPencil({ nativeEvent: { phase, points } }: NativeSyntheticEvent<PencilTouch>) {
     if (phase === 'down') {
       lift(false);

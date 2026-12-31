@@ -40,6 +40,7 @@ export default function YearScreen() {
     year,
   );
   const minutes = new Map(time.most.map((bar) => [bar.key, bar.minutes]));
+  // First what is on the picture, then its size, and the drawing follows that.
   const picture = yearPicture({
     list,
     year,

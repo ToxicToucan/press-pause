@@ -30,6 +30,7 @@ const nothingCame = {
     'iOS didn’t let the app have the folder, so nothing was changed. That happens with sideloaded apps, not with ones from TestFlight or the App Store.',
 };
 
+/** The switch that keeps the notes in a folder of Obsidian, and says how that is going. */
 function KeepNotes() {
   const journal = useJournal();
   const vault = useVault();
@@ -104,6 +105,7 @@ function KeepNotes() {
   );
 }
 
+/** The page for Obsidian: a folder that stays the same as the journal, or a copy to take along once. */
 export default function ObsidianScreen() {
   const journal = useJournal();
   const { message, isWorking, run } = useAsyncAction(

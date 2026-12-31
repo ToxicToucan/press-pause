@@ -28,8 +28,10 @@ export default function ConnectionsScreen() {
   const { problem, run } = useSave();
   if (!people || !connections || !board) return <Screen />;
 
+  // A hidden connection arrives here without its people, so that is how it is recognized.
   const shown = connections.filter(({ fromId }) => fromId);
   const hidden = connections.filter(({ fromId }) => !fromId);
+  // Puts someone on the board or takes them off, with a step for the board's own Undo.
   const toggle = (personId: string) =>
     run(async () => {
       const card = board.cards.find((other) => other.personId === personId);

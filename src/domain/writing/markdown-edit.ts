@@ -46,6 +46,7 @@ function editLines(text: string, { start, end }: Selection, change: (line: strin
 
 const listStart = /^([ \t]*)(?:[-*+][ \t]+(?:\[[ xX]\](?:[ \t]+|$))?|\d{1,9}[.)][ \t]+)?/;
 
+/** Makes a line a heading, or the next kind of one. */
 const setHeading = (line: string) => {
   const level = /^(#{1,6})[ \t]+/.exec(line);
   const words = level ? line.slice(level[0].length) : line;
@@ -98,6 +99,7 @@ export function startsSentence(before: string): boolean {
   return /(^|\n|[.!?]\s)\s*$/.test(before);
 }
 
+/** What a button above the keyboard does to the text, and where the cursor is afterwards. */
 export function applyAction(text: string, selection: Selection, action: EditAction): Edit {
   switch (action) {
     case 'heading':

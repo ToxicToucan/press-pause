@@ -61,6 +61,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** The name under which the counts and the hashes have the drafts. */
 const draftsName = 'drafts';
 
+/**
+ * Is this a row the database can take? A backup is a file from outside, so nothing in it is trusted unseen.
+ */
 const isRow = (value: unknown): value is Row =>
   isRecord(value) &&
   Object.values(value).every(
@@ -193,6 +196,7 @@ async function checkColumns(sql: Sql, backup: Backup): Promise<void> {
 const visible = (rows: Row[]) =>
   rows.filter((row) => row.deleted_at === null || row.deleted_at === undefined);
 
+/** What is in a backup, in a few numbers, for the page that asks before it is restored. */
 export const summarize = ({ createdAt, tables: rows }: Backup): BackupSummary => ({
   createdAt,
   games: visible(rows.games).length,

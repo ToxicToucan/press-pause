@@ -10,6 +10,7 @@ export async function shareSpreadsheet(name: string, bytes: Uint8Array): Promise
   await saveFile(`${name}.xlsx`, type, [new Uint8Array(bytes)]);
 }
 
+/** Lets the player pick a spreadsheet, and gives back what is in the file. */
 export async function pickSpreadsheet(): Promise<Uint8Array | null> {
   const picked = await getDocumentAsync({ type: '*/*' });
   if (picked.canceled) return null;

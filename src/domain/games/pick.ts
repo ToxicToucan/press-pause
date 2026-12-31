@@ -24,9 +24,15 @@ export const anyGame: PickRules = { source: null, genre: null, platform: null };
 /** A game on the shopping list, or one that is gone, can't be played tonight. */
 const isAtHand = (game: Game) => !game.wantsToBuy && game.ownership !== 'formerlyOwned';
 
+/**
+ * The games that "Pick a game" may choose from: at hand, and fitting what the player asked for. A rule that
+ * is null doesn't count.
+ */
 export function candidates(games: Game[], { source, genre, platform }: PickRules): Game[] {
   const sources = source ? [source] : (Object.keys(pickSources) as PickSource[]);
   const found = new Set(sources.flatMap((id) => filterGames(games, id)));
+  // Going through `games` and not through what was found keeps their order, and a game under two sources is
+  // in it once.
   return games.filter(
     (game) =>
       found.has(game) &&

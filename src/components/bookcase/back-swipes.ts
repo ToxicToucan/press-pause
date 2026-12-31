@@ -27,6 +27,11 @@ type Options = {
   onClose: () => void;
 };
 
+/**
+ * The swipes on the back of a box: down puts it back, and sideways goes to the next game. The page scrolls
+ * too, so the first bit of a movement decides which of the three it is, and it stays that one until the
+ * finger lifts.
+ */
 export function useBackSwipes({
   grip,
   isAtTop,
@@ -54,6 +59,7 @@ export function useBackSwipes({
     const { pull, slide } = grip.get();
     grip.set(atRest);
     if (!counts) return;
+    // Far enough counts, and so does a short quick flick.
     const isEnough = (far: number, enough: number, speed: number) =>
       far > enough || (far > meant.little && speed > meant.speed);
     if (was.does === 'pull') {
@@ -78,6 +84,7 @@ export function useBackSwipes({
       if (!from || from.does === 'scroll') return;
       const now = fingerAt(event);
       const [dx, dy] = [now.x - from.x, now.y - from.y];
+      // Not decided yet. Up and down wins a tie, because scrolling is what people do most.
       if (!from.does) {
         if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx))
           from.does = dy > 0 && isAtTop(from.y) ? 'pull' : 'scroll';
@@ -92,6 +99,7 @@ export function useBackSwipes({
       const at = isPull ? dy : dx;
       const time = Date.now();
       const ms = Math.max(1, time - from.last.time);
+      // The speed is evened out, since a finger often stops for an instant just before it lifts.
       from.speed = from.speed * 0.6 + (0.4 * (at - from.last.at)) / ms;
       from.last = { at, time };
       const isThere = isPull || (dx < 0 ? hasAfter : hasBefore);

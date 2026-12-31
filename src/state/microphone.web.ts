@@ -30,6 +30,10 @@ const listener = `registerProcessor('hand-over', class extends AudioWorkletProce
   }
 });`;
 
+/**
+ * A microphone for the PC that answers just like the one of the phone. So the boxes that listen don't have
+ * to know where they are. The words are worked out by the program on the PC, and no sound leaves it.
+ */
 function connect(program: NonNullable<typeof desktop>): Microphone {
   const handlers = new Map<string, Set<Handler>>();
   const tell = (name: string, what?: unknown) => [...(handlers.get(name) ?? [])].forEach((run) => run(what));
@@ -41,12 +45,15 @@ function connect(program: NonNullable<typeof desktop>): Microphone {
   let turn = 0;
   let resting: ReturnType<typeof setTimeout> | undefined;
 
+  // Lets go of the microphone, so Windows stops showing that it is in use.
   const close = () => {
     stream?.getTracks().forEach((track) => track.stop());
     stream = null;
     void context?.close();
     context = null;
   };
+  // The listening is over, with or without a problem. The program is put to rest after a while, because it
+  // takes a lot of memory.
   const end = (error?: string) => {
     turn += 1;
     id = null;
@@ -56,6 +63,7 @@ function connect(program: NonNullable<typeof desktop>): Microphone {
     clearTimeout(resting);
     resting = setTimeout(() => void program.ask('hearing_rest'), restAfterMs);
   };
+  // Words come back while the player is still talking. The last answer of a sentence is marked as final.
   program.hear<Heard>('heard', (news) => {
     if (news.id !== id) return;
     if (news.is === 'words') {
@@ -66,6 +74,7 @@ function connect(program: NonNullable<typeof desktop>): Microphone {
     end(news.problem ? 'unavailable' : undefined);
   });
 
+  // Starts the program, then hands it the sound in small pieces as it comes in.
   async function begin(names: string[]) {
     const mine = ++turn;
     clearTimeout(resting);

@@ -39,6 +39,7 @@ import { readableCopy } from '@/storage/readable-copy';
 type Place = 'save' | 'restore';
 type Message = { text: string; problem?: boolean };
 
+/** Today as 2026-12-31, for the name of the file. */
 const today = () => {
   const now = new Date();
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
@@ -108,6 +109,11 @@ const elsewhere = isDesktop
   ? 'OneDrive or a USB stick'
   : `${isAndroid ? 'Google Drive' : 'iCloud Drive'} or your PC`;
 
+/**
+ * The page for saving the journal to a file and putting one back. Restoring replaces everything, so it goes
+ * in steps: open the file, show what is in it, ask, keep a copy of the journal of now, and only then
+ * replace it.
+ */
 export default function BackupScreen() {
   const journal = useJournal();
   const { backup, settings } = journal;
@@ -126,6 +132,8 @@ export default function BackupScreen() {
   const [isDone, setIsDone] = useState(false);
   const busy = useRef(false);
 
+  // All work of this page goes through here. Only one thing runs at a time, and its message shows in the
+  // box where it was started.
   async function run(where: Place, action: () => Promise<Message | null>, failure: string) {
     if (busy.current) return;
     busy.current = true;
@@ -148,6 +156,8 @@ export default function BackupScreen() {
     run(
       'save',
       async () => {
+        // The time is saved first, so that it is in the backup too. If no file is made, the old time comes
+        // back.
         const before = await settings.get('lastBackup');
         try {
           await settings.set('lastBackup', new Date().toISOString());
@@ -200,6 +210,7 @@ export default function BackupScreen() {
       "The backup wasn't restored. Your journal hasn't changed.",
     );
 
+  // The same steps as for a file, for a copy the app made by itself.
   const chooseCopy = (read: () => Promise<string>) =>
     run(
       'restore',
@@ -212,6 +223,7 @@ export default function BackupScreen() {
       "That copy couldn't be opened. Your journal hasn't changed.",
     );
 
+  // A backup that was opened from Files or a share sheet ends up here.
   useOpenedFile(busy, (name) => {
     setCameIn(true);
     void run(
@@ -226,6 +238,7 @@ export default function BackupScreen() {
     );
   });
 
+  // After "Go back to it": the file that was picked before is opened again.
   const takeUp = useEffectEvent(async () => {
     const text = leftBehind;
     if (text === null) return;

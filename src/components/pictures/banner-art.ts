@@ -26,6 +26,7 @@ type BannerArt = CoverArt & BannerOverlay;
 
 const painted = new Map<string, Shade[][]>();
 
+/** The scene of a cover, painted wider for a banner. Painting takes a moment, so the last few are kept. */
 function wideScene(scene: SceneName) {
   let rows = painted.get(scene);
   if (!rows) {

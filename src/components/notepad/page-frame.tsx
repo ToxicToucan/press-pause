@@ -160,6 +160,8 @@ export function PageFrame({
   children,
 }: Props) {
   const bottom = usePageBottom();
+  // A page is either read or written in. Reading shows the Markdown as it is meant, and writing shows its
+  // signs.
   const { text, state, isWriting, setIsWriting, write, finish } = usePageText(saved, store, startsWriting);
   const [cursor, setCursor] = useState<Selection>({
     start: startsAt,
@@ -178,6 +180,7 @@ export function PageFrame({
     setCursor(next);
     onCursor?.(next);
   };
+  // A tap on a word begins to write right there, and not at the end.
   const startAt = (at: number) => {
     if (!canWrite) return;
     raiseKeys(isCode ? null : text.slice(0, at));
@@ -202,6 +205,7 @@ export function PageFrame({
   }, [onControls, canListen, isWriting, isOn]);
   useEffect(() => () => onControls(null), [onControls]);
 
+  // A link to something that isn't there yet starts it, with that name.
   const openLink = (name: string) => {
     const target = targets && findTarget(targets, name);
     if (target) onOpen({ gameId, page: { kind: target.kind, id: target.id } });
@@ -217,6 +221,7 @@ export function PageFrame({
     write(toggleTask(text, from));
     if (!isWriting) void finish();
   };
+  // The page itself is one of the passages. The others are what is said around it, such as the title.
   const main = words.passages.find(({ text: one }) => one === text);
   const others = words.passages.filter((passage) => passage !== main);
   const now = reader.isOn ? words.statements[reader.index]?.id : undefined;

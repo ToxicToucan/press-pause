@@ -16,6 +16,10 @@ export const noCounter: Counter = { count: null, target: null, step: 1, unit: nu
 
 const most = 1_000_000_000;
 
+/**
+ * A whole number from what was typed. `normalize` turns the wide digits of a Japanese keyboard into usual
+ * ones.
+ */
 function whole(typed: string, what: string): number {
   const text = typed.normalize('NFKC').trim();
   const value = Number(text);
@@ -42,6 +46,9 @@ export function parseStep(typed: string): number {
   return step;
 }
 
+/**
+ * The last check before a count is saved. Without a count there is no counter, whatever else is filled in.
+ */
 export function checkCounter(counter: Counter): Counter {
   const valid = (value: number, least: number) => Number.isInteger(value) && value >= least && value <= most;
   const { count, target, step } = counter;

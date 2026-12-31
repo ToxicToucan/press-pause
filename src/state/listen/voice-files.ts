@@ -30,6 +30,7 @@ function hasFile(id: PackId, file: VoiceFile): boolean {
   const place = fileIn(id, file);
   return place.exists && place.size === file.bytes;
 }
+/** Is every file of this voice on the phone? A download can stop halfway, and half a voice crashes. */
 function isWhole(id: PackId): boolean {
   if (!canRun(id)) return false;
   const { uri } = placeOf(id);
@@ -47,6 +48,10 @@ function setState(id: PackId, state: PackState) {
   listeners.tell();
 }
 
+/**
+ * How it stands with a voice. Looking at all of its files takes a moment, so that is only done the first
+ * time.
+ */
 function stateOf(id: PackId): PackState {
   const known = states.get(id);
   if (known) return known;

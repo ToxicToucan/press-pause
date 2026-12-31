@@ -55,6 +55,7 @@ export const showCards = (cards: BoardCard[], people: Person[]): ShownCard[] =>
     return person ? [{ ...card, person }] : [];
   });
 
+/** The colors a string can have, in this theme. */
 const inkOf = ({ colors, status }: Theme): Record<StringColor, string> => ({
   text: colors.onBackground,
   green: status.playing.fill,
@@ -70,6 +71,7 @@ const over = '26 6 6 6';
 
 type StringsProps = { strings: ShapedString<Connection>[]; view: Where; box: Size; selected?: string | null };
 
+/** The strings between the cards, as curves that hang a little. */
 function Strings({ strings, view, box, selected }: StringsProps) {
   const ink = inkOf(useTheme());
   const at = (spot: BoardSpot) => {
@@ -143,6 +145,7 @@ function CardFace({ person, isOn }: { person: Person; isOn: boolean }) {
   );
 }
 
+/** Where a card is on the screen, for how far the board is moved and zoomed. */
 const frameOf = (view: Where, box: Size, card: BoardSpot) => {
   const { x, y } = toScreen(view, box, card);
   return {
@@ -214,6 +217,8 @@ export function BoardView(props: Props) {
   const started = useRef<Fingers | null>(null);
   const gesture = useRef<Gesture | null>(null);
 
+  // Until the player moves it, the board shows all cards. A card in the hand follows the finger, and its
+  // strings with it.
   const now = box && (view ?? fitBoard(cards, box));
   const placed =
     held?.kind === 'card'
@@ -224,6 +229,8 @@ export function BoardView(props: Props) {
 
   const inBox = ({ x, y }: BoardSpot) => ({ x: x - corner.current.x, y: y - corner.current.y });
 
+  // What the finger is on decides what it does: the square under a card pulls a string, the card itself is
+  // moved, and anywhere else moves the board. Two fingers always move the board.
   function begin(event: GestureResponderEvent) {
     if (!box || !now || event.nativeEvent.touches.length === 0) return;
     // A card had this finger first, so it is already a little further.
@@ -240,6 +247,7 @@ export function BoardView(props: Props) {
     else gesture.current = card ? { ...base, kind: 'card', card } : { ...base, kind: 'pan' };
   }
 
+  // Nothing moves before the finger went a few points, so a tap that slips is still a tap.
   function move(event: GestureResponderEvent) {
     if (!box || !now || event.nativeEvent.touches.length === 0) return;
     const fingers = readFingers(event);
@@ -278,6 +286,7 @@ export function BoardView(props: Props) {
     });
   }
 
+  // A string that ends on another card connects the two, and one that ends nowhere is gone.
   function end() {
     const from = gesture.current;
     gesture.current = null;
@@ -484,6 +493,7 @@ export function SmallButton({
   );
 }
 
+/** The string that hangs on the finger. */
 function LooseString({ from, to, box }: { from: BoardSpot; to: BoardSpot; box: Size }) {
   const { colors } = useTheme();
   return (

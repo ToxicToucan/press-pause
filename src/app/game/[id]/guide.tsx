@@ -28,6 +28,7 @@ import { mediumOf, nameOfLink } from '@/domain/journal/link';
 import { useLinks, useRevealed } from '@/state/records';
 import { borderWidth, space, useTheme } from '@/theme';
 
+/** Opens a website, a PDF or a video inside the app, with a bar above it. */
 export default function GuideScreen() {
   const { id, link: linkId } = useLocalSearchParams<{ id: string; link: string }>();
   const { colors } = useTheme();
@@ -44,6 +45,7 @@ export default function GuideScreen() {
   const offerUndo = useUndo();
   const { problem, run } = useSave('That didn’t work. Try again.');
   const back = () => leavePage(() => openTab(id, 'journal'));
+  // A hidden guide first shows its harmless name, until the player asks to see it.
   const link = saved && saved.hidden.length > 0 ? revealed.record : saved;
   if (!links || (saved && !link)) return <Screen />;
   if (!saved || !link || (saved.hidden.length > 0 && !revealed.isOpen)) {

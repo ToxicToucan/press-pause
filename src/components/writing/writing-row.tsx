@@ -108,6 +108,7 @@ export function WritingRow({ title, picks, save }: Props) {
   );
 }
 
+/** The list over the keyboard to pick from, such as which game a note is for. */
 function PickList({
   value,
   options,
@@ -186,6 +187,7 @@ function PickList({
   );
 }
 
+/** The button that opens such a list, with what is picked now on it. */
 function PickButton({
   label,
   value,

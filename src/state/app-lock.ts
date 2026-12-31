@@ -12,6 +12,10 @@ declare class AppLock extends NativeModule<{
 }> {
   isOn(): boolean;
   isLocked(): boolean;
+  /**
+   * What this phone asks for, by its own name, so the switch in Options can say "Face ID" where that is
+   * what comes.
+   */
   asksFor():
     | 'Windows Hello'
     | 'Face ID'

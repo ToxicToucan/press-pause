@@ -188,6 +188,7 @@ export function ReadScript(props: Omit<ReadProps, 'record'>) {
   );
 }
 
+/** An achievement, opened to read. */
 export function ReadAchievement({ record: id, ...props }: ReadProps) {
   const { game } = props;
   const { achievements } = useJournal();
@@ -204,6 +205,7 @@ export function ReadAchievement({ record: id, ...props }: ReadProps) {
   // Read here and not in the function below: the React Compiler took it out of there without the "?", and the
   // page stopped working whenever the achievements weren't read yet.
   const title = saved?.title;
+  // Undo puts back the day it had before, not just "earned" or "not earned".
   const earn = (day: string | null, before: string | null) =>
     run(async () => {
       await achievements.setEarned(id, day);

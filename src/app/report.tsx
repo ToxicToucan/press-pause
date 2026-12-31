@@ -32,6 +32,7 @@ export default function ReportScreen() {
 
   const address = appInfo.reportEmail;
   const words = typed ?? saved ?? '';
+  // What a report says about the app and the phone. All of it is shown below before anything is sent.
   const facts = {
     app: appInfo.name,
     version: appInfo.version,

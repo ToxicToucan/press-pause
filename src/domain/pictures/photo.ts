@@ -22,6 +22,10 @@ export const wholeGame: PhotoOwner = { personId: null, placeId: null, entryId: n
 
 export const aboutControls: PhotoOwner = { ...wholeGame, isControls: true };
 
+/**
+ * The photos that belong to one owner: a person, a place, a note, the controls or the game itself.
+ * Everything has to fit, so a photo of a person isn't in the game's own album too.
+ */
 export const photosAbout = (photos: GamePhoto[], { personId, placeId, entryId, isControls }: PhotoOwner) =>
   photos.filter(
     (photo) =>

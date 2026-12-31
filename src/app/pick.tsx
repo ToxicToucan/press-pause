@@ -44,6 +44,7 @@ export default function PickScreen() {
   const about = useDescription(pickedId ?? '');
   if (!games) return <Screen />;
 
+  // Games that fit all of the choices. The choices offered below come from the games there are.
   const possible = candidates(games, rules);
   // Read from the list, so a change to the game shows here too.
   const picked = possible.find(({ id }) => id === pickedId) ?? null;

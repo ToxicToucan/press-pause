@@ -76,6 +76,8 @@ export function CurrentGame({
   const [menu, setMenu] = useState<'more' | 'switch' | null>(null);
   const game = playing.length > 0 ? playing[0] : null;
   const art = game && consoleOf(game, jokes);
+  // Where the console, the screen and the box go depends on how wide the page is, so it is worked out once
+  // for each width.
   const layout = useMemo(
     () => layStand(coverWidth, art, screenPixel(), width - sides.paddingLeft - sides.paddingRight - inset),
     [coverWidth, art, width, sides.paddingLeft, sides.paddingRight],
@@ -179,6 +181,8 @@ function OnStand({ ref, game, layout, width, console, onPlay, onMenu }: OnStandP
   const still = useAnimatedNumber(0);
   const [place, setPlace] = useState<ViewInstance | null>(null);
   const middle = { x: layout.boxX, up: layout.boxUp };
+  // The stand is a shelf like the others to the dragging, only with room for one game. These are the
+  // questions every shelf has to answer.
   useShelfPlanner('stand', {
     plan: (held) => ({
       spot: null,
@@ -198,6 +202,7 @@ function OnStand({ ref, game, layout, width, console, onPlay, onMenu }: OnStandP
     onLift: () => undefined,
     onLand: () => undefined,
   });
+  // What the little sign says: how it goes with the timer, or else the last day it was played.
   const plate =
     session && session.state !== 'none'
       ? session.state === 'paused'

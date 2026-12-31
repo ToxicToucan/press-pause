@@ -14,6 +14,10 @@ type Found = { sheet: number; spots: PdfSpot[] };
 const gap = space.sm;
 const zooms = { least: 0.5, most: 5, step: 1.25 };
 
+/**
+ * The words on a page and where they stand, as shares of its size. A PDF counts from the bottom left and a
+ * screen from the top left, so every place is turned around.
+ */
 async function piecesOf(page: PDFPageProxy): Promise<PdfPiece[]> {
   const view = page.getViewport({ scale: 1 });
   const { items } = await page.getTextContent();
@@ -36,6 +40,10 @@ async function piecesOf(page: PDFPageProxy): Promise<PdfPiece[]> {
 
 export const canFind = true;
 
+/**
+ * All pages of a PDF under each other. A manual can have hundreds, so only those near the player are really
+ * drawn, and the others are empty sheets of the right size.
+ */
 export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, onTouch, ref }: PagesProps) {
   const [sheets, setSheets] = useState<Sheet[] | null>(null);
   const [width, setWidth] = useState(0);
@@ -81,6 +89,8 @@ export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, o
     return () => watch.disconnect();
   }, []);
 
+  // Where every sheet begins, counted from the top. The whole of the scrolling below rests on these
+  // numbers.
   const wide = Math.max(0, width - gap * 2) * zoom;
   const tops: number[] = [];
   let whole = gap;
@@ -89,6 +99,7 @@ export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, o
     whole += wide * shape + gap;
   }
 
+  // Works out which page the player is on, which ones to draw, and tells the app so it can keep the place.
   function look() {
     if (!box.current || !sheets || wide === 0) return;
     const { scrollTop, clientHeight } = box.current;
@@ -101,6 +112,7 @@ export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, o
     place.current = { page: now + 1, within };
     onPlace({ page: now + 1, within, of: sheets.length });
   }
+  // The other way round: scrolls to a page, and to how far down it the player was.
   function goTo({ page, within }: { page: number; within: number }) {
     if (!box.current || !sheets || wide === 0) return;
     const index = Math.min(sheets.length, Math.max(1, page)) - 1;
@@ -126,6 +138,8 @@ export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, o
         Math.min(zooms.most, Math.max(zooms.least, isIn ? now * zooms.step : now / zooms.step)),
       ),
     find: async (words) => {
+      // Searching a long PDF takes a while. When the player types on, the older search notices it isn't the
+      // newest and stops.
       const turn = ++search.current;
       setFound([]);
       setAt(0);
@@ -194,6 +208,7 @@ export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, o
   );
 }
 
+/** One page, drawn as sharp as the screen is. */
 function Drawn({ page, wide }: { page: PDFPageProxy; wide: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {

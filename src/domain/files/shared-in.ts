@@ -56,6 +56,10 @@ export function toParcel(read: unknown): Parcel | null {
   };
 }
 
+/**
+ * Cuts text to a length and says so with "…". It counts with `Array.from`, because an emoji is two
+ * characters to JavaScript and must not be cut in half.
+ */
 const short = (words: string, most: number) => {
   const letters = Array.from(words);
   return letters.length > most

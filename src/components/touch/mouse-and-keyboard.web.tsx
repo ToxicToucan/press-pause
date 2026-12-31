@@ -35,6 +35,7 @@ function press(shortcut: Shortcut, hasPlayer: boolean): boolean {
   return !hasMenu() && runShortcut(shortcut.does);
 }
 
+/** The keys and side buttons for the whole window. What each key does is in `shortcuts.ts`. */
 function useKeys() {
   const hasPlayer = usePlayerOn();
   useEffect(() => {
@@ -96,6 +97,8 @@ function usePulling() {
     let pull: { row: Element; x: number; y: number; at: number; from: number; isOn: boolean } | null = null;
     let last = { x: 0, at: 0, speed: 0 };
     let gliding = 0;
+    // Lets the mouse pull a row sideways, as a finger would. It only starts after a few points, and not
+    // when the player waited, since that is how a box is picked up.
     const down = (event: MouseEvent) => {
       cancelAnimationFrame(gliding);
       const row = event.button === 0 && !isTyping(event.target) && rowOf(event.target);
@@ -132,6 +135,7 @@ function usePulling() {
       window.addEventListener('click', swallow, { capture: true, once: true });
       setTimeout(() => window.removeEventListener('click', swallow, { capture: true }));
       if (event.timeStamp - last.at > 60 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      // Let go while moving, the row glides on and gets slower.
       let speed = last.speed * 16;
       const glide = () => {
         speed *= slows;
@@ -167,6 +171,7 @@ const looksOf = ({ colors }: Theme) => `
   input:focus-visible, textarea:focus-visible { outline-offset: -2px; }
 `;
 
+/** Everything the PC and the browser need for a mouse and a keyboard, in one place at the top of the app. */
 export function MouseAndKeyboard() {
   useKeys();
   usePulling();

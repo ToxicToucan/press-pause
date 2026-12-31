@@ -33,6 +33,10 @@ type StartResult =
   /** Another game's timer was left on for hours, so the player has to say how long they played it. */
   { started: false; forgotten: RunningGame } | { started: true; paused: RunningGame | null };
 
+/**
+ * The stretch of play that goes on now, or null when the timer isn't running. It is a row without an end,
+ * so a closed app keeps counting.
+ */
 async function openSitting(sql: Sql, gameId: string): Promise<Sitting | null> {
   return sql.first<Sitting>(
     'SELECT id, started_at AS startedAt FROM sittings WHERE game_id = ? AND ended_at IS NULL',

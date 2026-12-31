@@ -142,11 +142,14 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
     journal.reviews.list(id),
     journal.goings.list(id),
   ]);
+  // As in every file that leaves the app, what is hidden is taken out before anything is written.
   const placeOf = (placeId: string | null) => visiblePlacePath(placeId, places);
   const known = people.filter(({ hidden }) => !hidden.includes('name'));
   const open = withoutHiddenText(entries);
   const parentOf = (entry: Entry) => entries.find((other) => other.id === entry.parentId);
 
+  // The sheet called Journal has everything written about the game, in the same columns, so it can be
+  // sorted and filtered as one list.
   if (page.trim()) for (const piece of inPieces(page.trim())) rows.Journal.push([game, 'Notes page', piece]);
   const going = goingOf(sessions, goings, open);
   if (going && !going.todo?.doneAt) rows.Journal.push([game, goingLabel, wordsOfGoing(going)]);
@@ -316,6 +319,7 @@ type Undo = {
   changes: (GameChange & { minutes: number })[];
 };
 
+/** Adds hours that weren't played with the timer. They count as extra and never change a session. */
 const addMinutes = (sql: Sql, gameId: string, minutes: number, at: string) =>
   sql.run(
     'UPDATE library_entries SET extra_minutes = extra_minutes + ?, updated_at = ? WHERE game_id = ?',

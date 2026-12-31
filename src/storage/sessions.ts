@@ -60,6 +60,10 @@ const selectSessions = `
   JOIN playthroughs ON playthroughs.id = sessions.playthrough_id AND playthroughs.is_current = 1
   WHERE sessions.deleted_at IS NULL`;
 
+/**
+ * Did nothing change in the words of a session? Then saving it again isn't a change, and the sync has
+ * nothing to send.
+ */
 const isSameText = (saved: SessionRow, words: Omit<SessionDetails, 'playedAt' | 'minutes'>) =>
   saved.place === words.place &&
   saved.doing === words.doing &&

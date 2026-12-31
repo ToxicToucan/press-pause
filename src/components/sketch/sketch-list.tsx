@@ -53,6 +53,7 @@ export function SketchList({ gameId, entryId }: { gameId: string; entryId: strin
       onPress={() => openDrawing({ id: gameId, entry: entryId })}
     />
   );
+  // The box only appears with the first drawing. Until then there is just the button.
   if (sketches.length === 0) return add;
   return (
     <Panel label="Drawings" note={sketches.length > 1 ? String(sketches.length) : undefined}>

@@ -35,6 +35,8 @@ export function PlaceField({
   const places = usePlaces(gameId) ?? [];
   const pickedFirst = usePickedFirst(placeId ? [placeId] : []);
   const [typing, setTyping] = useState(false);
+  // What was typed only narrows the list while the player types. After a pick, all places are offered
+  // again.
   const typed = (typing && !placeId ? (place ?? '') : '').trim().toLowerCase();
   const matches = pickedFirst(
     placeTree(places).map((item) => ({

@@ -29,6 +29,7 @@ const selectEvents = `
   WHERE events.deleted_at IS NULL`;
 const inOrder = 'ORDER BY events.position, events.created_at, events.id';
 
+/** From a row of the database to an event. */
 const toEvent = (row: EventRow): GameEvent => ({
   id: row.id,
   gameId: row.game_id,

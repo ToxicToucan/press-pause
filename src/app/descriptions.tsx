@@ -56,6 +56,7 @@ function Leftovers({ label, about, games }: { label: string; about: string; game
   );
 }
 
+/** Looks up a description for every game without one, one game after the other. It can be stopped halfway. */
 export default function DescriptionsScreen() {
   const journal = useJournal();
   const missing = useUndescribed();
@@ -67,6 +68,7 @@ export default function DescriptionsScreen() {
   useEffect(() => () => work.current?.abort(), []);
   if (!missing) return <Screen />;
 
+  // Games that were asked about already aren't asked about again, also when nothing was found.
   const waiting = missing.filter(({ id }) => !answers.has(id));
   const left = (answer: Description) => missing.filter(({ id }) => answers.get(id) === answer);
   const filled = [...answers.values()].filter((answer) => answer === 'saved').length;

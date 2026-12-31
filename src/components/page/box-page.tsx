@@ -65,6 +65,7 @@ export function BoxPage<T extends string>({
   const [full, setFull] = useState<T | null>(null);
   const { scroller, place, remember } = useKeptPlace();
   useScrollToTop(scroller);
+  // The saved order, with boxes that are new in this version put in. What has nothing to show isn't drawn.
   const parts = toParts(saved ?? null, Object.keys(boxes) as T[]);
   const visible = parts.map(({ id }) => id).filter((id) => children[id] !== null);
   const arrange = async (next: Part[]) => {
@@ -87,6 +88,7 @@ export function BoxPage<T extends string>({
   });
   if (saved === undefined || !closed) return <Screen />;
 
+  // Draws one box. The same function draws it in its place and filling the screen.
   const box = (part: T, isFull = false) => (
     <Box
       key={part}
@@ -104,6 +106,8 @@ export function BoxPage<T extends string>({
       {children[part]}
     </Box>
   );
+  // On a wide screen the boxes stand in two columns, taking turns, so the order still reads from left to
+  // right.
   const page = (
     <TapAwayView away={arranger.away} style={styles.fill}>
       <View style={styles.fill} {...coveredBy(full)}>

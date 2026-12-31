@@ -320,6 +320,7 @@ class Squares {
   /** Reads the colors and the lines. */
   *read(tones: Tones, palette: Palette): Steps<this> {
     yield* this.sort(tones, palette);
+    // Each square of the map gets the color that covers most of it, by counting its dots.
     for (let y = 0; y < this.down; y++) {
       yield;
       for (let x = 0; x < this.across; x++) {
@@ -365,6 +366,7 @@ class Squares {
           }
         }
         const all = counts.reduce((sum, count) => sum + count, 0);
+        // The color with the most dots, or -1 when none covers enough.
         const most = (isMark: boolean) =>
           counts.reduce(
             (best, count, k) =>
@@ -376,6 +378,8 @@ class Squares {
         this.marks.push(mark >= 0 && counts[mark] > 0.5 * all ? mark : -1);
       }
     }
+    // Squares without a color, such as those under a word, take the one of a neighbor. That goes in rounds,
+    // from the edge of the hole inward, until none is left or nothing more can be filled.
     let bare = this.kinds.flatMap((kind, i) => (kind < 0 ? [i] : []));
     while (bare.length > 0) {
       yield;
@@ -1021,6 +1025,8 @@ function leaveOutWords(
  */
 function toShapes(squares: Squares, { floor, walls }: Plan): Shape[] {
   const { across, down, at } = squares;
+  // The squares around one, with the line between them and whether it is open or a wall. A line belongs to
+  // the square left of it or above it, so both sides give it the same name.
   const stepsFrom = (x: number, y: number) =>
     around.flatMap(([dx, dy, side]) => {
       const [nx, ny] = [x + dx, y + dy];
@@ -1039,12 +1045,15 @@ function toShapes(squares: Squares, { floor, walls }: Plan): Shape[] {
   const shapes: Shape[] = [];
   /** One room or hallway: these squares and every open one that joins on. */
   const grow = (seeds: Cell[]) => {
+    // The list grows while it is gone through, so this goes on until no open square joins any more.
     const cells = [...seeds];
     const inside = new Set(cells.map(([x, y]) => at(x, y)));
     for (const [x, y] of cells) {
       for (const { to, isOpen } of stepsFrom(x, y)) {
         const i = at(...to);
         if (!isOpen || inside.has(i) || used.has(i)) continue;
+        // A wall between this square and one that is in already means it is another room, reached by a way
+        // around.
         if (stepsFrom(...to).some((step) => !step.isOpen && inside.has(at(...step.to)))) continue;
         inside.add(i);
         cells.push(to);
@@ -1056,9 +1065,12 @@ function toShapes(squares: Squares, { floor, walls }: Plan): Shape[] {
     }
     shapes.push(toShape(cells));
   };
+  // First every square of floor belongs to a room.
   for (let y = 0; y < down; y++) {
     for (let x = 0; x < across; x++) if (floor[at(x, y)] && !used.has(at(x, y))) grow([[x, y]]);
   }
+  // Then the open lines between two rooms that aren't joined: a small shape over both squares makes the
+  // opening.
   for (let y = 0; y < down; y++) {
     for (let x = 0; x < across; x++) {
       if (!floor[at(x, y)]) continue;
@@ -1070,6 +1082,7 @@ function toShapes(squares: Squares, { floor, walls }: Plan): Shape[] {
   return shapes;
 }
 
+/** A room when the squares fill a whole rectangle, and otherwise an area of any form. */
 function toShape(cells: Cell[]): Shape {
   let [x, y] = cells[0];
   let [right, bottom] = cells[0];

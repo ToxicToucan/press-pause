@@ -71,6 +71,7 @@ type Props = {
   onClose: () => void;
 };
 
+/** Words on the map, or what a door needs to open. */
 function MapTextForm({ map: { id, drawing }, spot, isDoor, draft, onDraft, onClose }: Props) {
   const { maps } = useJournal();
   const { saving, problem, run, clearProblem } = useSave();

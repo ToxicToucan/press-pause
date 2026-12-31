@@ -51,6 +51,10 @@ function useRecognized(draft: SessionDraft | null | undefined) {
   return found?.draft === draft ? found.is : undefined;
 }
 
+/**
+ * The page after a session, to write where the player stopped. It also changes one that was saved. Most of
+ * it works out what to start with: a draft, the time of the timer, or an empty form.
+ */
 export default function StopScreen() {
   // `ended` comes from End session, and says whether that stopped the timer.
   const {
@@ -72,6 +76,7 @@ export default function StopScreen() {
   const goings = useGoings(id);
   const draft = useDraft<SessionDraft>(['stop', id, sessionId].filter(Boolean).join('/'));
   // One that edits a saved note has that note's id on purpose.
+  // Says whether the draft was saved after all, such as when the app was closed right then.
   const recognized = useRecognized(sessionId ? null : draft.saved);
   const offerUndo = useUndo();
   const close = () => leaveToGame(id);

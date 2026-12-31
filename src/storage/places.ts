@@ -32,6 +32,7 @@ type PlaceRow = {
   updated_at: string;
 };
 
+/** From a row of the database to a place. */
 const toPlace = (row: PlaceRow): Place => ({
   id: row.id,
   gameId: row.game_id,

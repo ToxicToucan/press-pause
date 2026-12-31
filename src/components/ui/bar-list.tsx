@@ -13,6 +13,7 @@ type Props = { bars: Bar[]; onPress?: (bar: Bar) => void };
 /** Bars from one line on the left, all against the longest. Each has its time written beside it. */
 export function BarList({ bars, onPress }: Props) {
   const styles = useStyles(makeStyles);
+  // The longest bar fills the width, and the others are measured against it.
   const longest = Math.max(1, ...bars.map(({ minutes }) => minutes));
   return (
     <View>

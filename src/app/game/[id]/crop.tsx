@@ -54,8 +54,11 @@ export default function CropScreen() {
   const people = usePeople(id);
   const game = useGame(id);
   const { twoPane } = useLayout();
+  // A banner looks different on a narrow and an open phone, so both can be looked at here.
   const [shape, setShape] = useState<Shape>(twoPane ? 'open' : 'narrow');
   const isBanner = use === 'banner';
+  // The picture that is cropped, and its saved crop. The same page is for covers, banners, spines and
+  // portraits.
   const portrait = people?.find((person) => person.id === personId)?.portrait ?? null;
   const code =
     use === 'portrait' ? portrait : isBanner ? (game?.banner ?? game?.cover ?? null) : (game?.[use] ?? null);
@@ -75,6 +78,7 @@ export default function CropScreen() {
     );
   }
 
+  // The shape of the frame. Only the relation of width to height counts.
   const size = isBanner
     ? bannerShapes[shape]
     : use === 'portrait'
@@ -83,6 +87,7 @@ export default function CropScreen() {
         ? sideSize('spine', sizeOfBox(game, 100, jokes))
         : { width: coverWidth, height: coverHeight };
   const isWhole = use === 'cover' && showsWhole(saved, size, saved.crop, chosen ?? saved.fitting);
+  // What was changed here comes over what is saved, and is only kept with Save.
   const photo = { ...saved, crop: changed ?? saved.crop, fitting: isWhole ? ('fit' as const) : null };
   const move = (by: Partial<{ x: number; y: number; scale: number }>) =>
     setChanged(moveCrop(photo, size, photo.crop, { x: 0, y: 0, scale: 1, ...by }));

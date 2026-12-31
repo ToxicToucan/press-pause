@@ -29,6 +29,7 @@ export const typesInHand: (DiscoveryType | null)[] = ['code', 'item', 'power'];
 /** What a mystery needs, what is known or guessed about it, and how it turned out. */
 export function WhatYouKnow({ gameId, entry, draft, change }: LinkProps & { entry?: Entry }) {
   const entries = useEntries(gameId) ?? [];
+  // A mystery grows while it is played: how far it is, what it needs, and the clues so far.
   const { clues } = draft;
   // Things the player has come first.
   const items = entries

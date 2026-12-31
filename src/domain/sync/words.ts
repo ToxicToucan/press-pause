@@ -21,6 +21,7 @@ const problems: Record<SyncProblem | 'unknown', string> = {
 
 const safe = 'Everything you write is safe on this device.';
 
+/** What the Sync page says about how it stands, in a sentence or two. */
 export function saySync(
   state: State,
   sayTime: (at: string) => string,

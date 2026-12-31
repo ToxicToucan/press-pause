@@ -37,6 +37,7 @@ export const wholePicture = (picture: Size): Look => ({
   y: picture.height / 2,
 });
 
+/** Where a picture lies on the screen, for how far it is zoomed in and which spot the player looks at. */
 export function lyingIn(room: Size, picture: Size, { zoom, x, y }: Look): Lying {
   const fits = (space: number, length: number) => Math.max(1, space - edge * 2) / length;
   const scale = Math.min(fits(room.width, picture.width), fits(room.height, picture.height)) * zoom;
@@ -160,6 +161,10 @@ export function dragged(
   return box ? change(box) : parts;
 }
 
+/**
+ * Makes a part of the screen from shares, such as the right half. It is given in dots of the picture, which
+ * is what cutting needs.
+ */
 const half = (x: number, y: number, width: number, height: number) => (size: Size) => ({
   x: Math.round(size.width * x),
   y: Math.round(size.height * y),

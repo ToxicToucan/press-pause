@@ -65,6 +65,7 @@ export default function AchievementFormScreen() {
       </FormScreen>
     );
   }
+  // The parts of the achievement that the form can change. The draft is what was typed last time, if any.
   const { title, icon, notes, earnedOn, entryId } = achievement ?? blankAchievement;
   return (
     <AchievementForm
@@ -105,6 +106,7 @@ type Props = {
   onRemove: (old: Achievement) => Promise<void>;
 };
 
+/** The form itself. It only knows what it is given, and hands what was written back through `onSave`. */
 function AchievementForm({ heading, saved, start, entries, onDraft, onCancel, onSave, onRemove }: Props) {
   const [draft, setDraft] = useState(start);
   const [showMore, setShowMore] = useState(
@@ -117,6 +119,7 @@ function AchievementForm({ heading, saved, start, entries, onDraft, onCancel, on
     clearProblem();
     onDraft(next);
   }
+  // To-dos it can belong to: those that are open, and the one that was picked already.
   const todos = entries.filter(
     ({ id, kind, doneAt, parentId }) =>
       kind === 'todo' && !parentId && (!doneAt || id === start.entryId || id === draft.entryId),

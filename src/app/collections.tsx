@@ -38,6 +38,7 @@ export default function CollectionsScreen() {
   const [held, setHeld] = useState<Collection | null>(null);
   const { scroller, place, remember } = useKeptPlace();
   const order = (collections ?? []).map(({ id }) => id);
+  // Everything here saves at once, so a failure shows in one line above the list.
   const attempt = (action: Promise<unknown>) => {
     setFailed(false);
     return action.catch(() => setFailed(true));
@@ -51,6 +52,7 @@ export default function CollectionsScreen() {
         ),
     );
   const bin = useBin();
+  // Holding a line lifts it. It can be dropped elsewhere in the list or on the bin.
   const arranger = useArranging({
     scroller,
     place,

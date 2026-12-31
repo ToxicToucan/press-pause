@@ -51,6 +51,7 @@ type Block = { kind: LineKind; lines: MarkdownLine[] };
 
 const together: readonly LineKind[] = ['text', 'code'];
 
+/** Puts lines together that belong together, such as the lines of a paragraph. Each block is drawn as one. */
 function toBlocks(text: string): Block[] {
   const blocks: Block[] = [];
   for (const line of readMarkdown(text)) {
@@ -86,6 +87,7 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
   const styles = useStyles(makeStyles);
   const { colors, boldFont, italicFont } = useTheme();
 
+  // A piece of text can be several things at once, such as a bold link, so its looks are added up.
   const lookOf = (style: Style): TextStyle[] => [
     ...(style.bold ? [boldFont ? { fontFamily: boldFont } : styles.bold] : []),
     ...(style.italic ? [{ fontFamily: italicFont }] : []),
@@ -106,6 +108,8 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
     return lines
       .filter((line) => line.to > from && line.from < to)
       .map((line) => {
+        // A sentence and a piece of bold text can begin and end in different places. So every piece is cut
+        // where the sentence is.
         const inside = pieces
           .filter((piece) => piece.to > line.from && piece.from < line.to)
           .map((piece) => ({
@@ -153,6 +157,7 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
     );
   }
 
+  // Each kind of block has its own way to be drawn. What isn't named is a paragraph.
   return toBlocks(text).map(({ kind, lines: some }) => {
     const [{ from, to, level, done, words }] = some;
     const pieces = piecesOf(some);
@@ -237,6 +242,7 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
   });
 }
 
+/** The tick in a box, drawn in dots. */
 const Tick = ({ color }: { color: string }) => (
   <Svg width={13} height={12} viewBox="0 0 11 10">
     <Path

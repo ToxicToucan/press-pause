@@ -56,6 +56,7 @@ const parts: readonly Part[] = [
   { name: 'Hand', options: { key: 'held', list: heldParts } },
 ];
 
+/** Dresses the pixel player. This waits for the saved look, and the form does the rest. */
 export default function PlayerLookScreen() {
   const record = usePlayerRecord();
   const name = useProfileName();
@@ -65,6 +66,7 @@ export default function PlayerLookScreen() {
   );
 }
 
+/** The form itself, with the player above it. What a level doesn't allow yet shows which level does. */
 function LookForm({ saved, savedName, level }: { saved: Look; savedName: string; level: number }) {
   const styles = useStyles(makeStyles);
   const { settings } = useJournal();

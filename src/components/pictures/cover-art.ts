@@ -30,6 +30,10 @@ export type CoverArt = {
   layers: { shade: number; path: string }[];
 };
 
+/**
+ * Paints a scene and turns it into a few paths, one for each shade. First every dot gets a shade. Then dots
+ * of the same shade in a row become one piece, which is far less to draw than thousands of dots.
+ */
 function draw(scene: Scene, W: number, H: number): CoverArt {
   const rows: number[][] = [];
   const totals = [0, 0, 0, 0];
@@ -51,6 +55,7 @@ function draw(scene: Scene, W: number, H: number): CoverArt {
     rows.push(row);
   }
 
+  // The shade there is most of becomes the background and needs no path at all.
   const base = totals.indexOf(Math.max(...totals));
   const paths = ['', '', '', ''];
   rows.forEach((row, y) => {
@@ -70,6 +75,7 @@ function draw(scene: Scene, W: number, H: number): CoverArt {
 
 const finished = new Map<SceneName, CoverArt>();
 
+/** The painted scene of a cover. Each is painted once and shared by all games that have it. */
 export function coverArt(scene: SceneName): CoverArt {
   let art = finished.get(scene);
   if (!art) {
@@ -97,6 +103,10 @@ function picksFor(genre: Genre | null): CoverPick[] {
 const toCode = ({ scene, palette, mirrored }: CoverPick) =>
   [scene, palette, ...(mirrored ? ['m'] : [])].join('.');
 
+/**
+ * The scene, colors and direction from the short text that is kept with the game. Null when this version
+ * doesn't know them.
+ */
 function fromCode(code: string): CoverPick | null {
   const [scene, palette, flag] = code.split('.');
   const known = scene in scenes && (coverPalettes as readonly string[]).includes(palette);

@@ -117,6 +117,8 @@ export function OpeningCase({
     shift.x,
     shift.y,
   ];
+  // The measures are taken apart into numbers above, so this is only worked out again when one of them
+  // really changed.
   const shape = useMemo(
     () => caseShape({ width: nearWide, height: nearHigh }, { width: wide, height: high }, { x, y }, build),
     [build, nearWide, nearHigh, wide, high, x, y],
@@ -124,6 +126,7 @@ export function OpeningCase({
   const { under, over, lid } = useMemo(() => aroundBooklet(piecesOf(shape)), [shape]);
   const color = useMemo<Tint>(() => partsOf(tint), [tint]);
   const specks = useMemo(() => dustOf(dust, shape), [dust, shape]);
+  // How the box stands right now. `stepCase` moves it on, and everything that is drawn below reads it.
   const state = useSharedValue<CaseState>(goal === 'opens' ? startOpening(shutCase) : openCase);
   const placed = useDerivedValue(() => placeCase(shape, state.get()));
   const told = useSharedValue({ beat: 0, isOpen: false, isShut: false, heard: 'none' });
@@ -138,6 +141,7 @@ export function OpeningCase({
   };
   const { opens, shuts, clickIn } = caseSounds[useCaseSound() ?? 'soft'];
   useFrameCallback(({ timeSincePreviousFrame }) => {
+    // First the movement, in small steps.
     let now = state.get();
     const said = { ...told.get() };
     let left = Math.min(longestFrame, (timeSincePreviousFrame ?? 16) / 1000);
@@ -152,6 +156,7 @@ export function OpeningCase({
         scheduleOnRN(feel, now.felt);
       }
     }
+    // Then the sound. It is started a little early, since each file has some silence before its click.
     const until = untilClick(now);
     const isOpening = now.phase === 'opens';
     const sound = isOpening ? opens : shuts;
@@ -159,6 +164,7 @@ export function OpeningCase({
       said.heard = sound;
       scheduleOnRN(play, sound);
     }
+    // Then the page is told, once each, that the box is open enough or is shut.
     if (!said.isOpen && now.phase !== 'shuts' && now.grown > pageComes) {
       said.isOpen = true;
       scheduleOnRN(onOpened);
@@ -175,6 +181,8 @@ export function OpeningCase({
       back.set({ matrix: atOneDepth(matrix), opacity: facesPlayer(matrix) > 0 ? 1 : 0 });
     }
   });
+  // Drawn from the back to the front, because the phone doesn't work out by itself what is in front of
+  // what.
   const draw = (piece: Piece) => (
     <CasePiece key={piece.key} piece={piece} shape={shape} state={state} placed={placed} color={color}>
       {piece.look === 'thing' ? thing : null}
@@ -236,6 +244,8 @@ type PieceProps = {
 
 /** One flat piece of the case, which hides while its back faces the player. */
 function CasePiece({ piece, shape, state, placed, color, isOver, children }: PieceProps) {
+  // A piece belongs to a part that moves, such as the lid, and has its own place on that part. The two
+  // movements put together say where it is.
   const { part, look, place, facing, way, width, height } = piece;
   const { edge, round, deep } = shape;
   const style = useAnimatedStyle(() => {
@@ -250,6 +260,7 @@ function CasePiece({ piece, shape, state, placed, color, isOver, children }: Pie
       ...(facing && look !== 'notch' && { backgroundColor: plastic(lightOn(facing, part, now), color) }),
     };
   });
+  // The two halves are rounded on opposite sides, and square where they meet.
   const corners =
     part === 'booklet'
       ? { borderTopLeftRadius: round, borderBottomLeftRadius: round }
@@ -302,6 +313,7 @@ type SheetProps = {
 
 /** A side of the page. The booklet lies under four clips until it grows out of them. */
 function Sheet({ shape, state, placed, background, isSecond, children }: SheetProps) {
+  // On a wide screen the box opens over two pages, like a book.
   const width = shape.isTwo ? shape.page.width / 2 : shape.page.width;
   const { height } = shape.page;
   const style = useAnimatedStyle(() => {
@@ -321,6 +333,7 @@ function Sheet({ shape, state, placed, background, isSecond, children }: SheetPr
       transform: [{ scaleY: bookletStretch(shape, grown) }],
     };
   });
+  // The clips that hold the booklet fade as it grows, and the shade of the lid goes as the lid lifts.
   const clips = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - state.get().grown * 8) }));
   const shade = useAnimatedStyle(() => ({ opacity: 0.62 * (1 - Math.min(1, state.get().lid / 110)) }));
   return (

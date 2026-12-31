@@ -14,6 +14,7 @@ import { parseReleaseYear, type Copy } from '@/domain/games/game';
 import { useJournal } from '@/state/journal-context';
 import { useCopies, useGame } from '@/state/records';
 
+/** The page of one copy of a game, such as the one on disc. The game itself holds the first one. */
 export default function CopyScreen() {
   const { id, copy: copyId } = useLocalSearchParams<{ id: string; copy?: string }>();
   const game = useGame(id);
@@ -25,6 +26,7 @@ export default function CopyScreen() {
 
 type Props = { gameId: string; title: string; copy?: Copy; isOnly: boolean };
 
+/** The form itself. The only copy of a game can't be deleted, because that would be the game. */
 function CopyForm({ gameId, title, copy, isOnly }: Props) {
   const { games } = useJournal();
   const offerUndo = useUndo();

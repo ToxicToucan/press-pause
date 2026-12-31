@@ -44,6 +44,7 @@ export default function SectionsScreen() {
   if (!shared || game === undefined) return <Screen />;
   if (gameId && !game) return <MissingGame />;
 
+  // A game can have an order of its own. Without one it follows the order for every game.
   const own = game?.sections ?? null;
   const list = own === null ? shared : toSections(own);
   const view = viewOf(list);

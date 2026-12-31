@@ -31,6 +31,7 @@ export type EntryDraft = Omit<EntryDetails, 'counter' | 'reminders'> & {
 
 const numberText = (value: number | null) => (value === null ? '' : String(value));
 
+/** A counter as a form needs it. The numbers are text there, since a field can be empty or half typed. */
 const counterText = ({ count, target, step, unit, autoFinish }: Counter) => ({
   counts: count !== null,
   count: numberText(count),
@@ -43,7 +44,12 @@ const counterText = ({ count, target, step, unit, autoFinish }: Counter) => ({
 /** What a note can be saved as instead. */
 export type FiledAs = 'place' | 'character';
 
+/**
+ * An empty form for a new note or to-do. `start` is what is known already, such as the place it was started
+ * from.
+ */
 export function newDraft(kind: EntryKind, start: Partial<EntryDetails> = {}): EntryDraft {
+  // A form keeps text where the journal keeps numbers, and empty text where the journal keeps null.
   const { counter, reminders: _, ...details } = { ...blankEntry, ...start };
   return {
     ...details,

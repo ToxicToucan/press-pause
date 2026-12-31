@@ -37,7 +37,9 @@ export function QuickNote({ gameId, besides, isOver, onDone }: Props) {
   const { colors } = useTheme();
   const { saving, problem, run, clearProblem } = useSave();
   const [typed, setTyped] = useState<string>();
+  // What was typed now, or else what was left here last time.
   const text = typed ?? draft.saved ?? '';
+  // The two newest notes are above the field, so the player sees where they were.
   const newest = withoutHiddenText(all ?? [])
     .filter(({ id, kind, parentId }) => kind !== 'todo' && !parentId && id !== besides)
     .sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1))

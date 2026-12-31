@@ -53,6 +53,7 @@ export default function ConnectionScreen() {
   const saved = all?.find((item) => item.id === connectionId);
   const revealed = useRevealed('connection', saved);
   const { record: connection } = revealed;
+  // From the board there is no message with Undo, because the board has Undo buttons of its own.
   const showUndo = useUndo();
   const offerUndo: typeof showUndo = (...undo) => !board && showUndo(...undo);
   const draft = useDraft<ConnectionDetails>(['connection', id, connectionId ?? `${from}+${to}`].join('/'));
@@ -151,6 +152,7 @@ const toDetails = (all: ConnectionDetails): ConnectionDetails => ({
   entryIds: all.entryIds,
 });
 
+/** The form itself: who, how, how sure, and more details one tap further in. */
 function ConnectionForm(props: Props) {
   const { heading, saved, people, entries, others, onDraft, onCancel, onSave, onDelete } = props;
   const [draft, setDraft] = useState(() => toDetails(props.start));
@@ -168,6 +170,7 @@ function ConnectionForm(props: Props) {
 
   const nameOf = (id: string) => people.find((person) => person.id === id)?.name ?? '';
   const [from, to] = [nameOf(fromId), nameOf(toId)];
+  // The same two people can already be connected. Then the form says so.
   const hasBoth = Boolean(from && to);
   const twin = hasBoth ? twinOf(draft, others) : undefined;
   const save = () => run(() => onSave(draft));
@@ -313,6 +316,7 @@ type RadiosProps<T extends string> = {
   onChange: (value: T) => void;
 };
 
+/** A row of choices of which exactly one is picked. */
 function Radios<T extends string>({ label, options, value, onChange }: RadiosProps<T>) {
   return (
     <View style={{ gap: space.sm }}>
@@ -328,6 +332,7 @@ function Radios<T extends string>({ label, options, value, onChange }: RadiosPro
 
 const mostShown = 8;
 
+/** Picks a character. With only a few they are all in sight, and with many there is a box to search them. */
 function PersonPick({
   label,
   people,

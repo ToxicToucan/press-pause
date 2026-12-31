@@ -255,6 +255,8 @@ function BoxOverConsole({
   const art = consoleOf(game, jokes);
   if (!art) return null;
   return (
+    // It covers the whole window, also where this page doesn't reach. So it starts as far left and up as
+    // the page itself is from the corner.
     <View
       style={{
         position: 'absolute',

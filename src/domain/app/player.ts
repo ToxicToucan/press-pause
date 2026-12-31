@@ -188,6 +188,10 @@ export const countFinished = ({ played, before }: Finished) => played + Math.min
 /** Games it takes to get from one level to the next: 1, 2, 3, 4, and 5 from then on. */
 const stepOf = (level: number) => Math.min(level, 5);
 
+/**
+ * The level that so many finished things make, and how far into it the player is. Every level needs its own
+ * number of them, so this climbs one step at a time and takes the price of each off.
+ */
 export function levelFor(finished: number) {
   let level = 1;
   let into = finished;

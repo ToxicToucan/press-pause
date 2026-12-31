@@ -60,6 +60,10 @@ export async function readPdfs(): Promise<SharedPdf[]> {
     }));
 }
 
+/**
+ * Marks a shared PDF as filed by giving its file another ending, so nothing about it has to be kept
+ * elsewhere.
+ */
 export function setPdfDone(id: string, isDone: boolean): void {
   if (!id.startsWith('pdf-')) return;
   const name = id.slice('pdf-'.length);

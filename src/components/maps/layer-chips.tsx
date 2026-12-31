@@ -15,6 +15,8 @@ import { useUndo } from '@/components/ui/undo';
 export function LayerChips({ map }: { map: GameMap }) {
   const { maps } = useJournal();
   const offerUndo = useUndo();
+  // Only layers that have something on them are listed, and those that are off, or they could never be
+  // turned on again.
   const has: Record<MapLayer, boolean> = {
     picture: !readSheet(map.pictureId) && map.pictureId !== '',
     floors: false,

@@ -61,6 +61,8 @@ export function layOut(
   photo: ShownPhoto | null,
   { type, letterWidth }: Pick<Theme, 'type' | 'letterWidth'>,
 ) {
+  // An SVG has no layout of its own like a page does. So this works out where each line goes, from the top
+  // down, and `y` is how far it got.
   const frame = hasCover ? frameFor(photo) : null;
   const isBeside = frame !== null && !frame.isWide;
   const textX = isBeside ? left + frame.width + beside : left;
@@ -78,6 +80,7 @@ export function layOut(
   if (rating) y = starsY + starSize.height * starScale;
   y = Math.max(y, isBeside ? top + frame.height : 0) + 20;
 
+  // Three numbers beside each other. They get smaller when they wouldn't fit.
   const day = finishedOn && shortDay(finishedOn);
   const facts = [
     minutes !== null && [describeHours(minutes), 'played'],
@@ -127,6 +130,7 @@ type Props = {
 /** How far a game is, as a single drawing so that it can be sent to a friend. */
 export function FriendCard({ picture, game, photo, layout, ref }: Props) {
   const { colors, type } = useTheme();
+  // Only drawing. All places come from `layOut`.
   const { frame, textX, titled, about, starsY, facts, barY, words, height } = layout;
   const titleFont = type.label.fontFamily;
   const body = {

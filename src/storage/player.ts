@@ -5,6 +5,7 @@ import { badges, toLook, type BadgeFacts, type Finished, type PlayerRecord } fro
 import type { Database, Sql } from './database';
 import type { RecordTools } from './record-tools';
 
+/** How many finished things count for the level: those during play, and those brought in from before. */
 const readFinished = async (sql: Sql): Promise<Finished> => {
   const row = await sql.first<{ played: number; before: number }>(
     `SELECT count(*) FILTER (WHERE kind = 'played') AS played,

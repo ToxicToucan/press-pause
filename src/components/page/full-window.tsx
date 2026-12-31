@@ -65,6 +65,7 @@ export const coveredBy = (full: string | null) => ({
   'aria-hidden': full !== null,
 });
 
+/** A box on its way from its place on the page to filling the screen, and back again. */
 function Growing<T extends string>({
   id,
   isLeaving,
@@ -92,6 +93,8 @@ function Growing<T extends string>({
   const [isThere, setIsThere] = useState(false);
 
   useEffect(() => play(isLeaving ? 'away' : 'page'), [isLeaving]);
+  // Growing. It first draws the large one unseen to learn its size, and then moves there from the small
+  // one.
   useLayoutEffect(() => {
     const small = rectOf(viewOf(id));
     if (!small || isMotionReduced()) {
@@ -110,6 +113,7 @@ function Growing<T extends string>({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it grows once
   }, []);
+  // Leaving goes the same way back.
   useLayoutEffect(() => {
     if (!isLeaving || isMotionReduced()) return;
     const small = rectOf(viewOf(id));

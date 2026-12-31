@@ -58,6 +58,7 @@ export function LayoutPicture({ layout, shared }: { layout: Layout; shared: read
       ],
     ],
   };
+  // From the top down: the banner, and then every box that shows, until the little page is full.
   const shapes: Shape[] = [shape(0, 0, width, 9, mark)];
   let top = 13;
   for (const { id, shown } of layout.sections === null ? shared : toSections(layout.sections)) {

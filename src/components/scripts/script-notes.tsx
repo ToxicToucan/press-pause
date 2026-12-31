@@ -92,6 +92,7 @@ function NoteList({ gameId, page, partId }: ListProps) {
   const attempt = useAttempt();
   const [held, setHeld] = useState<ScriptNote | null>(null);
   const [isMoving, setIsMoving] = useState(false);
+  // The notes that wait for this part of the script. They can be used, moved to another part or taken out.
   const { shown, moreLabel, showMore } = useShowMore(shownAtFirst)(notesOf(page.notes, partId));
   const parts = (page.script?.parts ?? []).filter(({ id }) => id !== partId);
   const move = ({ id, partId: from }: ScriptNote, to: string | null, name: string) =>
@@ -179,6 +180,7 @@ type RowProps = {
   onHold: () => void;
 };
 
+/** One note for the script, with a box to tick once it is used. */
 function NoteRow({ note, isFirst, hasBox, onUse, onOpen, onHold }: RowProps) {
   const styles = useStyles(makeStyles);
   const { title, isUsed, pictureId } = note;

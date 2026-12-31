@@ -32,6 +32,7 @@ export function KeptVersions() {
   );
 }
 
+/** One thing that was changed on two devices, with both versions to choose from. */
 function OneKept({ kept }: { kept: KeptVersion }) {
   const { sync } = useJournal();
   const offerUndo = useUndo();
@@ -82,6 +83,7 @@ function OneKept({ kept }: { kept: KeptVersion }) {
   );
 }
 
+/** One of the two versions, with a small heading. */
 const Words = ({ label, text }: { label: string; text: string }) => (
   <View style={{ gap: space.xs }}>
     <AppText variant="small">{label}</AppText>

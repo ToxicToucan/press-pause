@@ -42,6 +42,7 @@ export default function PlayerScreen() {
       </Screen>
     );
   }
+  // Finished games decide the level. Badges that were earned come first, and the others show what is left.
   const count = record ? countFinished(record.finished) : 0;
   const { level } = levelFor(count);
   const earned = badges.filter(({ id }) => record?.earned.includes(id));
@@ -79,6 +80,7 @@ export default function PlayerScreen() {
 // A cloth patch with cut corners.
 const patch = 'M3 0h18v1h1v1h1v1h1v18h-1v1h-1v1h-1v1H3v-1H2v-1H1v-1H0V3h1V2h1V1h1z';
 
+/** One badge. One that isn't earned yet is drawn faint, with what it takes to get it. */
 function BadgeRow({ badge, isEarned }: { badge: (typeof badges)[number]; isEarned: boolean }) {
   const { colors, status } = useTheme();
   const { fill, ink } = status[badge.color];

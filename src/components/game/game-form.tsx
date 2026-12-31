@@ -57,6 +57,7 @@ type Props = {
 export function GameForm({ heading, game, description, onCancel, onSave }: Props) {
   const styles = useStyles(makeStyles);
   const games = useGames();
+  // Every field has its own state, filled with the game when it is changed and empty for a new one.
   const [title, setTitle] = useState(game?.title ?? '');
   const [officialTitle, setOfficialTitle] = useState(game?.officialTitle ?? '');
   const [copy, setCopy] = useState(typedCopy(game));
@@ -80,8 +81,10 @@ export function GameForm({ heading, game, description, onCancel, onSave }: Props
   // State updates too late to stop a fast double tap, so a ref guards the save.
   const busy = useRef(false);
 
+  // Games that might be the same one. The player is told and can still save it.
   const twins = likelyDuplicates(games ?? [], [title, officialTitle]).filter(({ id }) => id !== game?.id);
 
+  // Typing anything clears the message of the last try.
   const change = (set: (text: string) => void) => (text: string) => {
     set(text);
     setProblem(null);
@@ -89,6 +92,7 @@ export function GameForm({ heading, game, description, onCancel, onSave }: Props
 
   const write = (key: keyof About) => change((text) => setAbout((now) => ({ ...now, [key]: text })));
 
+  // A game was picked from the lookup. It fills in what is empty and keeps what the player typed.
   function pick(match: FoundGame) {
     const filled = fillIn(match, game);
     setFound(match);
@@ -109,6 +113,7 @@ export function GameForm({ heading, game, description, onCancel, onSave }: Props
     setSaving(true);
     setProblem(null);
     try {
+      // Checking happens here, on Save. While someone is still typing, a warning would only be in the way.
       const releaseYear = parseReleaseYear(copy.releaseYear);
       await onSave(
         { ...copy, title, officialTitle, releaseYear, genre, ...about },
@@ -125,6 +130,7 @@ export function GameForm({ heading, game, description, onCancel, onSave }: Props
           ? error.message
           : "That didn't save. What you typed is still here, so you can try again.",
       );
+      // Only after a mistake. When it worked the page is closing, and Save must not work twice.
       busy.current = false;
       setSaving(false);
     }

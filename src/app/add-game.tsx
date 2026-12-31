@@ -7,6 +7,7 @@ import { GameForm } from '@/components/game/game-form';
 import { useJournal } from '@/state/journal-context';
 import { keepFound } from '@/state/lookup';
 
+/** The form for a new game. What comes after saving is here: the cover, the layout, and where to go. */
 export default function AddGameScreen() {
   const journal = useJournal();
   /** Set when something from another app waits for this game. */

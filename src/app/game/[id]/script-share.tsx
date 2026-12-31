@@ -44,6 +44,7 @@ export default function ScriptShareScreen() {
 
   const { script, notes } = page;
   const { speed, leavesOut } = choices;
+  // Notes that were saved for the script but have no part yet.
   const waiting = notesOf(notes, null).length;
   const inParts = notes.length - waiting;
   const about: Record<SharePart, string> = {

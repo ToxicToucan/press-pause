@@ -39,6 +39,7 @@ type Fingers = ReturnType<typeof readFingers>;
 
 type Props = { photo: ShownPhoto; words: string | null; onClose: () => void };
 
+/** A photo filling the screen, to pinch, drag and double tap. */
 export function ZoomPhoto({ photo, words, onClose }: Props) {
   const { colors } = useTheme();
   const insets = useScreenInsets();

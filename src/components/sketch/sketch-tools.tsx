@@ -29,6 +29,7 @@ type Props = {
   problem: string | null;
 };
 
+/** The tools under the sheet: pens and eraser, colors and widths. */
 export function SketchTools({ tool, onTool, pen, onPen, onEraseAll, onOptions, problem }: Props) {
   const styles = useStyles(makeStyles);
   const insets = useScreenInsets();

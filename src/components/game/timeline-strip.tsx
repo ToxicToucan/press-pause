@@ -77,6 +77,7 @@ export function TimelineStrip({ days, shown, current, isHeld, onHold, onDay }: P
   const inner = Math.max(0, width - 2 * edge - 2 * borderWidth);
   const places = strip(days);
   const most = Math.max(1, ...days.map(({ minutes }) => minutes));
+  // All bars are one single path. One drawing for each day would be hundreds of them for an old game.
   const pathOf = (list: TimelineDay[]) =>
     list
       .map(({ day, minutes }) => {
@@ -89,6 +90,7 @@ export function TimelineStrip({ days, shown, current, isHeld, onHold, onDay }: P
   const now = days.find(({ day }) => day === current);
   const at = finger ?? (current ? (places.get(current) ?? 0) : 0);
 
+  // Sliding goes to the nearest day that is shown, so the finger never has to hit a thin bar.
   const slide = ({ nativeEvent }: GestureResponderEvent) => {
     if (inner <= 0) return;
     const spot = Math.min(1, Math.max(0, (nativeEvent.pageX - left.current - borderWidth - edge) / inner));
@@ -100,6 +102,7 @@ export function TimelineStrip({ days, shown, current, isHeld, onHold, onDay }: P
     setFinger(null);
     onHold(false);
   };
+  // One day on or back, for VoiceOver.
   const step = (by: number) => {
     const index = shown.findIndex(({ day }) => day === current);
     const next = shown[Math.min(shown.length - 1, Math.max(0, index + by))];
@@ -195,6 +198,7 @@ export function TimelineStrip({ days, shown, current, isHeld, onHold, onDay }: P
 const describeDayShort = ({ day, minutes }: TimelineDay) =>
   [nameDay(day), minutes > 0 && describePlayTime(minutes)].filter(Boolean).join(' · ');
 
+/** A small sign on the strip, such as the day the game was beaten. */
 function SmallMark({ mark }: StripMark) {
   const styles = useStyles(makeStyles);
   const { fill, ink } = useMarkColors(mark);

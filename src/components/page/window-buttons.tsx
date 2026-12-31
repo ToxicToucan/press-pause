@@ -50,6 +50,7 @@ export function CloseMark({ color }: { color: string }) {
   );
 }
 
+/** The sign on a window button. Each theme draws it in its own way. */
 function Drawing({ glyph, ink, fill }: Look & { glyph: Glyph }) {
   const theme = useTheme();
   const { colors, bevel, windowButtons } = theme;

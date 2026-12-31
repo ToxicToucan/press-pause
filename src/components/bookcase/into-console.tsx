@@ -62,8 +62,12 @@ export function IntoConsole({
   onIn,
 }: Props) {
   const wood = useWood();
+  // Worked out once at the start. The page may still move a little while it plays, and the box shouldn't
+  // jump.
   const [plan] = useState(() => planInto(art, { start, size, console: machine, caseWidth, top, isOpen }));
   const [calm] = useState(isMotionReduced);
+  // Everything follows from this one clock, in milliseconds. A shared value lives where the drawing is
+  // done, so it stays smooth while the rest of the app is busy.
   const clock = useSharedValue(0);
   const now = useDerivedValue(() => intoAt(plan, clock.get()));
   const told = useSharedValue({ lid: false, latch: false, isDone: false });
@@ -72,6 +76,7 @@ export function IntoConsole({
   const { opens, shuts, clickIn } = caseSounds[useCaseSound() ?? 'soft'];
   const latchAt = intoMs - clickIn.shuts;
 
+  // It can be over in two ways, at the end or by a double tap, and may only be told once.
   const finish = (isSkipped: boolean) => {
     if (isDone.current) return;
     isDone.current = true;
@@ -89,6 +94,8 @@ export function IntoConsole({
     else if (!isOpen) play(opens);
   });
   useEffect(() => begin.current(), []);
+  // This runs for every picture the screen shows. What has to happen at one moment, such as a sound, is
+  // remembered in `said`, or it would happen again with the next picture.
   useFrameCallback(({ timeSincePreviousFrame }) => {
     const said = { ...told.get() };
     if (calm || said.isDone) return;
@@ -109,6 +116,7 @@ export function IntoConsole({
     told.set(said);
   });
 
+  // Four things move: the shade behind it, the box, its lid, and the disc or cartridge.
   const { box, thing, cut } = plan;
   const dim = useAnimatedStyle(() => ({ opacity: now.get().dim }));
   const shell = useAnimatedStyle(() => {
@@ -140,6 +148,7 @@ export function IntoConsole({
   if (calm) return null;
   const plastic = { borderColor: looks.rim, backgroundColor: frontOf(looks.joke)?.shell ?? looks.colors[0] };
   return (
+    // A double tap skips it, for a player who has seen it often.
     <Pressable
       testID="into-console"
       accessibilityElementsHidden

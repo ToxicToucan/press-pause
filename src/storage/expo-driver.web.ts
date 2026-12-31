@@ -10,6 +10,7 @@ import { openDesktopFile } from './desktop-driver';
 /** The same name as on the phone. Changing it would start an empty journal. */
 export const journalFile = 'journal.db';
 
+/** The same for the browser, and for the PC app, which keeps the journal in a file of its own. */
 export async function openExpoDriver(): Promise<SqlDriver> {
   if (isDesktop) return openDesktopFile(journalFile);
   const db = await openDatabaseAsync(journalFile);

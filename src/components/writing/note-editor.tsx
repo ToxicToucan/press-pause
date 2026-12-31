@@ -151,6 +151,10 @@ export function NoteEditor(props: Props) {
   return Native ? <LiveEditor {...props} View={Native} /> : <PlainEditor {...props} />;
 }
 
+/**
+ * The editor of the phone, which is the app's own part in Swift. The text lives there while the player
+ * types. This side only hears what changed and says which words are bold.
+ */
 function LiveEditor({
   ref,
   View,
@@ -248,6 +252,8 @@ function PlainEditor({
   const [selection, setSelection] = useState<Selection>({ start: startAt, end: startAt });
   /** Set for one drawing, to put the cursor somewhere. After that it is the player's. */
   const [moved, setMoved] = useState<Selection | undefined>(selection);
+  // The usual text box of the phone, for where the app's own isn't there, such as Expo Go. It has no undo
+  // that knows Markdown, so this keeps the last steps.
   const before = useRef<{ text: string; selection: Selection }[]>([]);
   useEffect(() => {
     if (!moved) return;

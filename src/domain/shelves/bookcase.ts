@@ -21,6 +21,10 @@ export type Matrix = number[];
 
 const rad = Math.PI / 180;
 
+/**
+ * Puts two movements after each other into one. A movement is 16 numbers, four columns of four, which is
+ * how the phone wants them. The one on the right happens first.
+ */
 export function times(a: Matrix, b: Matrix): Matrix {
   'worklet';
   const made: number[] = [];
@@ -285,6 +289,7 @@ export function toSlots(items: readonly Shelved[], size: BoxSize): { slots: Slot
   return { slots, end: at };
 }
 
+/** Where every game stands: how far along the shelf, and at which height in its pile. */
 export function seatsOf(slots: readonly Slot[]): Map<string, Seat> {
   const seats = new Map<string, Seat>();
   for (const { ids, ups, at, wide } of slots)
@@ -316,6 +321,10 @@ type Planning = {
 const arranged = (items: readonly Shelved[], { size, divided }: Planning) =>
   seatsOf(toSlots(divided ? groupInSections(items) : withoutSections(items), size).slots);
 
+/**
+ * How far each game moved between two orders. What stayed where it was isn't in the answer, so only what
+ * moved is animated.
+ */
 const between = (before: Map<string, Seat>, after: Map<string, Seat>) => {
   const shifts: Record<string, Shift> = {};
   for (const [id, from] of before) {

@@ -34,6 +34,7 @@ function SessionBar({ gameId, title }: { gameId: string; title: string }) {
   const { pause, resume } = usePauseSession();
   if (!session || session.state === 'none' || session.state === 'untimed') return null;
 
+  // A timer that has run very long was probably forgotten. Then the bar asks instead of counting on.
   const { state, clock } = session;
   const forgotten = state === 'forgotten';
   const page = `/game/${gameId}`;

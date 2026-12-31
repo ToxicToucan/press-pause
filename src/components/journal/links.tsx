@@ -65,6 +65,7 @@ function LinkLine({ link, onOpen }: { link: Link; onOpen: (address: string) => v
   const edit = () => writeLink({ id: link.gameId, link: link.id });
   const isHidden = link.hidden.includes('url');
   const hold = useHold();
+  // A hidden address isn't shown anywhere, not even the name of its website.
   const about = [
     link.isMain ? 'Main wiki' : linkKinds[link.kind],
     isHidden ? 'hidden' : link.label && siteOf(link.url),
@@ -137,6 +138,7 @@ export function WikiButton({ gameId }: { gameId: string }) {
   const links = useLinks(gameId);
   const browser = useBrowser();
   if (!links) return null;
+  // Looking up a name searches the main wiki of the game when there is one, and otherwise the web.
   const wiki = links.find(({ isMain, hidden }) => isMain && !hidden.includes('url'));
   return (
     <>

@@ -41,6 +41,7 @@ export default function TabsScreen() {
   const [failed, setFailed] = useState(false);
   if (!game || !shown) return <Screen />;
 
+  // Returns true when it was saved, so that `start` knows if it can open the tab.
   async function save(next: TabChoices) {
     setFailed(false);
     try {

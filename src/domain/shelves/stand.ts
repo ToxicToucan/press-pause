@@ -125,6 +125,8 @@ export function monitorOf(isOn: boolean) {
   const dots: Dots = Array.from({ length: monitor.high }, () =>
     Array.from({ length: monitor.wide }, () => null),
   );
+  // Everything is painted as rectangles over each other, the way one paints: large ones first, small ones
+  // on top.
   const box = (color: string, x: number, y: number, w: number, h: number) => {
     for (let row = y; row < y + h; row++) dots[row].fill(color, x, x + w);
   };
@@ -145,7 +147,9 @@ export function monitorOf(isOn: boolean) {
     box('#ded2b3', inset, row, monitor.wide - inset * 2, 1);
   }
   box(deep, 10, 2, 28, 1);
+  // From here on it is the front, which begins four dots further down.
   const front = (color: string, x: number, y: number, w: number, h: number) => box(color, x, y + 4, w, h);
+  // The case: a dark line around it, then light on the top and left and shade on the bottom and right.
   front(line, 1, 0, 46, 43);
   front(line, 0, 1, 48, 41);
   front(beige, 1, 1, 46, 41);
@@ -153,6 +157,7 @@ export function monitorOf(isOn: boolean) {
   front(lit, 1, 2, 1, 39);
   front(shade, 46, 2, 1, 39);
   front(shade, 2, 41, 44, 1);
+  // The frame of the glass and the glass itself. Its corners are left out, so it looks round.
   front(line, 4, 3, 40, 30);
   front(line, 3, 4, 42, 28);
   front(dark, 4, 4, 40, 28);
@@ -161,6 +166,7 @@ export function monitorOf(isOn: boolean) {
   front('#29241f', 5, 31, 38, 1);
   front(black, 7, 6, 34, 24);
   front(black, 6, 7, 36, 22);
+  // The strip below, with the plugs, three knobs, the power button and its lamp.
   front(shade, 3, 34, 42, 1);
   front(deep, 3, 35, 42, 1);
   front(dark, 4, 36, 17, 5);
@@ -173,6 +179,7 @@ export function monitorOf(isOn: boolean) {
   front(line, 37, 36, 6, 5);
   front(isOn ? shade : lit, 38, 37, 4, 3);
   front(isOn ? '#7ae08d' : '#6b2a24', 35, 38, 1, 1);
+  // The feet.
   front(line, 5, 43, 7, 2);
   front(line, 36, 43, 7, 2);
   const paths = pathsOf(dots);

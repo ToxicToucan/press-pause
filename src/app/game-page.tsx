@@ -31,6 +31,7 @@ import { space, useStyles, type Theme } from '@/theme';
 /** Stands in until there is a game to show. */
 const example = { id: 'example', genre: null, cover: 'castle.light', banner: null };
 
+/** Options for the page of a game: its picture, the tab it opens on, and which boxes it has. */
 export default function GamePageScreen() {
   const { settings } = useJournal();
   const games = useGames();

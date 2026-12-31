@@ -32,6 +32,10 @@ const longestNotes = 10_000;
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
+/**
+ * Checks an event before it is saved. It has a real day or a date from the story, never both, and the real
+ * day wins.
+ */
 export function parseEvent(input: EventDetails): EventDetails {
   const title = oneLine(input.title);
   const notes = input.notes?.trim() || null;
@@ -66,6 +70,10 @@ function readStoryDate(date: string | null): { words: string; numbers: number[] 
 /** Years before some great event count down. */
 const countsDown = (date: string) => /\b(bc|bce|before)\b/i.test(date);
 
+/**
+ * Compares two dates of a story number by number, such as year, month and day. A missing one counts as 0,
+ * so "1998" comes before "1998, July".
+ */
 function compare(one: number[], other: number[]): number {
   for (let index = 0; index < Math.max(one.length, other.length); index++) {
     const difference = (one[index] ?? 0) - (other[index] ?? 0);

@@ -103,6 +103,7 @@ export function NewPhotos({
 }: Pick<PhotosToAdd, 'photos' | 'change'> & { hasWays?: boolean }) {
   const styles = useStyles(makeStyles);
   const { saving, problem, run } = useSave();
+  // Photos of a note that isn't saved yet. They wait here and are kept when the note is.
   const add = (get: () => Promise<Photo | null>) =>
     run(async () => {
       const photo = await get();

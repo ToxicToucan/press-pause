@@ -23,6 +23,7 @@ export function Unfiled(props: TreeControls & { games: Game[] }) {
   return thoughts ? <Thoughts {...props} thoughts={thoughts} /> : null;
 }
 
+/** The notes without a game. They can be dragged onto a game, or moved there through the menu. */
 function Thoughts({
   games,
   thoughts,
@@ -58,6 +59,8 @@ function Thoughts({
       ],
       file: textDocument(thought.text),
     });
+  // The rules of this folder for the dragging: what happens on a drop, when it is held on, and over the
+  // bin.
   useTreeSource(
     null,
     {

@@ -19,6 +19,7 @@ import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useGame, usePlaces, useRevealed } from '@/state/records';
 
+/** The form for a place, new or saved. A place can be inside another one. */
 export default function PlaceFormScreen() {
   const params = useLocalSearchParams<{ id: string; place?: string; parent?: string }>();
   const { id, place: placeId, parent } = params;
@@ -78,6 +79,7 @@ type Props = {
   onSave: (details: PlaceDetails) => Promise<void>;
 };
 
+/** The form itself. */
 function PlaceForm({ heading, page, isNew, start, parents, onDraft, onCancel, onSave }: Props) {
   const [details, setDetails] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();

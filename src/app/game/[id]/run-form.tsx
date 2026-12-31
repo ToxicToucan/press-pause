@@ -20,6 +20,7 @@ import { useJournal } from '@/state/journal-context';
 import { useGame, useLinks, useRuns } from '@/state/records';
 import { space } from '@/theme';
 
+/** The form to begin another playthrough, or to rename one. */
 export default function RunFormScreen() {
   const { id, run: runId } = useLocalSearchParams<{ id: string; run?: string }>();
   const game = useGame(id);
@@ -33,6 +34,7 @@ export default function RunFormScreen() {
 
 type Props = { gameId: string; title: string; run?: Run; hasLinks: boolean };
 
+/** The form itself. Starting one puts the journal of now aside, and nothing in it is lost. */
 function RunForm({ gameId, title, run, hasLinks }: Props) {
   const { playthroughs } = useJournal();
   const offerUndo = useUndo();
@@ -42,6 +44,7 @@ function RunForm({ gameId, title, run, hasLinks }: Props) {
   const [keepLinks, setKeepLinks] = useState(false);
   const gamePage = { pathname: '/game/[id]', params: { id: gameId } } as const;
   const close = () => leavePage(gamePage);
+  // There is only one first playthrough, so a new one is never offered that kind.
   const kinds = (Object.keys(runKinds) as RunKind[]).filter((one) => run || one !== 'first');
 
   const submit = () =>

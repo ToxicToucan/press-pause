@@ -82,6 +82,7 @@ export const setDoor = (drawing: Drawing, door: Stamp, state: DoorState): Drawin
   shapes: drawing.shapes.map((shape) => (isSame(shape, door) ? { ...door, state } : shape)),
 });
 
+/** From squares to a share of the map. Stamps are kept in squares and pins in shares. */
 export const spotOf = (
   { x, y, floor }: { x: number; y: number; floor?: number },
   { across, down }: Drawing,

@@ -10,6 +10,7 @@ import { privacyFor } from '@/domain/app/privacy';
 import { hasLookup } from '@/state/lookup';
 import { canSync } from '@/state/sync/sync';
 
+/** What happens with the player's data. The words come from one place that knows what this build can do. */
 export default function PrivacyScreen() {
   return (
     <Screen>

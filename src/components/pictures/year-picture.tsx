@@ -47,6 +47,8 @@ function DrawnCover({ game, x, y, size }: { game: Game; x: number; y: number; si
   const { colors } = useTheme();
   const photo = usePhoto(game.cover, 'small');
   const id = `cover-${game.id}`;
+  // A cover with another shape than its place is shown whole, over a faint larger copy that fills the
+  // edges.
   const isWhole = photo && showsWhole(photo, size, photo.crop, photo.fitting);
   const fill = photo && placePhoto(photo, size, photo.crop);
   const scale = photo ? Math.min(size.width / photo.width, size.height / photo.height) : 1;
@@ -98,6 +100,7 @@ export function YearCard({ picture, ref }: { picture: YearPicture; ref: Ref<Svg>
   const { colors, type } = useTheme();
   const { year, minutes, beaten, busiest, games } = picture;
   const { cover, shown, more, moreY, placeOf, size } = yearLayout(games.length);
+  // Only what there is something to say about.
   const facts = [
     [String(games.length), games.length === 1 ? 'game' : 'games'],
     beaten > 0 && [String(beaten), 'beaten'],

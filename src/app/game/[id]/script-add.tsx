@@ -169,6 +169,7 @@ export default function ScriptAddScreen() {
   // What is there already has nothing to pick.
   const there = new Set(page.notes.filter((note) => !part || note.partId === part.id).map(keyOf));
   const choices = every.filter((choice) => !there.has(keyOf(choice)));
+  // Only groups with something in them get a button.
   const has = (one: Group) => choices.some((choice) => choice.group === one);
   const found = choices.filter(
     (choice) =>

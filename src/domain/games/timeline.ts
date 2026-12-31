@@ -106,6 +106,7 @@ export type TimelineFilter = keyof typeof timelineFilters;
 const dayOf = (at: string) => (at.includes('T') ? today(new Date(at)) : at);
 const timeOf = (at: string) => (at.includes('T') ? new Date(at).getTime() : Infinity);
 
+/** Puts what happened under the day it happened on. The order of the list stays, for the days too. */
 function groupByDay<T>(list: T[], at: (one: T) => string): [day: string, list: T[]][] {
   const days = new Map<string, T[]>();
   for (const one of list) {
@@ -120,6 +121,11 @@ function groupByDay<T>(list: T[], at: (one: T) => string): [day: string, list: T
 /** Two taps on the way to the right play state are one change. */
 const soon = 10 * 60_000;
 
+/**
+ * Leaves out changes that were taken back within moments, so trying out a play state doesn't fill the
+ * timeline. Quick changes in a row become one, from the first state to the last, and nothing when they end
+ * where they began.
+ */
 function settled(changes: TimelineChange[]): TimelineChange[] {
   const list: TimelineChange[] = [];
   for (const change of changes) {
@@ -414,6 +420,7 @@ export function toTimeline(records: TimelineRecords): TimelineDay[] {
 const isIn = ({ kind }: Moment, filter: TimelineFilter) =>
   filter === 'all' || kind === filter || (filter === 'note' && kind === 'photos');
 
+/** The timeline with only one kind of moment. Days with nothing left go too. */
 export const filterTimeline = (days: TimelineDay[], filter: TimelineFilter): TimelineDay[] =>
   filter === 'all'
     ? days

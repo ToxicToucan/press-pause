@@ -143,6 +143,7 @@ function Section({
   onHold,
 }: SectionProps) {
   const styles = useStyles(makeStyles);
+  // Long lists start short, and grow when the player asks for more.
   const { shown, moreLabel, showMore } = useShowMore(shownAtFirst)(entries);
   return (
     <View>
@@ -251,6 +252,7 @@ export function EntryRow({
   ].filter((fact) => typeof fact === 'string' && fact !== '');
   // Its page has the buttons that change it, so a long list of items stays short.
   const amount = entry.kind === 'todo' ? null : entry.counter.count;
+  // What can be done right here, without opening the note. Each part only shows when the note has it.
   const isCode = entry.discoveryType === 'code';
   const open = () => openRead({ id: entry.gameId, entry: entry.id });
   const held = useShakeThenHold(onHold);

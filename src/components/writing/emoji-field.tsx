@@ -23,6 +23,7 @@ export function EmojiField({ label, value, suggestions, onChange }: Props) {
   const { colors, dark } = useTheme();
   const styles = useStyles(makeStyles);
   const [unknown, setUnknown] = useState(false);
+  // A color that is easy to see on this theme.
   const tint = dark ? colors.mainTitle : colors.accent;
   const pick = (emoji: string) => {
     setUnknown(false);

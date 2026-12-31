@@ -63,6 +63,7 @@ function saysPlayed({ was, state, source, at }: ChangeMark, { createdAt }: Game)
   return source !== 'before' && ended.includes(state) && was !== null && was !== 'notStarted';
 }
 
+/** Puts a list in piles, one for each game. */
 const groupByGame = <T extends { gameId: string }>(list: T[]) => {
   const groups = new Map<string, T[]>();
   for (const item of list) {

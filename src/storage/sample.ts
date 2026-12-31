@@ -73,9 +73,11 @@ export async function addSampleBasics({
     // It has something of everything, whatever new games start with.
     plainLook,
   );
+  // Remembered, so the app can offer to remove it and doesn't count it as the player's own.
   await settings.set('sampleGame', gameId);
   await games.setStatus(gameId, { playState: 'playing', favorite: true, story: 40, overall: 27.5 });
 
+  // The order matters: people, places and items come first, and then the notes that are linked to them.
   const watch = await people.add(gameId, { ...blankPerson, kind: 'group', name: 'Night Watch' });
   const spiderFaces = await people.add(gameId, {
     ...blankPerson,
@@ -97,6 +99,7 @@ export async function addSampleBasics({
     discoveryType: 'item',
     place: 'Docks',
   });
+  // A mystery with everything one can have: a place, clues, and what is needed to solve it.
   const door = await add({
     kind: 'discovery',
     text: 'Door behind the waterfall with no handle',
@@ -155,6 +158,7 @@ export async function addSampleBasics({
   });
   await add({
     kind: 'todo',
+    // A to-do that counts, and says something once the count gets there.
     text: 'Bring gold spiders to Spider Faces',
     personIds: [spiderFaces],
     counter: { count: 17, target: null, step: 1, unit: 'gold spiders', autoFinish: true },
@@ -162,6 +166,7 @@ export async function addSampleBasics({
   });
   await add({
     kind: 'todo',
+    // A to-do with steps, which is finished when they all are.
     text: 'Light the three lanterns',
     counter: { ...blankEntry.counter, autoFinish: true },
     steps: ['Mill', 'Docks', 'East Hall'].map((text) => ({ id: null, text, optional: false })),

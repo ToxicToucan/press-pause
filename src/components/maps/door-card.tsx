@@ -26,6 +26,7 @@ export function DoorCard({ door, problem, onState, onNeeds, onClose }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const now = stateOf(door);
+  // Only a door that is shut can need something.
   const isShut = now === 'locked' || now === 'blocked';
   return (
     <Panel main label="Door">

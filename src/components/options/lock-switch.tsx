@@ -38,6 +38,8 @@ export function LockSwitch() {
   const [problem, setProblem] = useState<string | null>(null);
   if (!appLock || !name) return null;
 
+  // The phone asks for a face or code first, both to turn it on and off. So the switch waits for the
+  // answer.
   async function change(on: boolean) {
     setProblem(null);
     try {

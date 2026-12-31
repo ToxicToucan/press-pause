@@ -85,6 +85,7 @@ type ReminderRow = {
   todo_id: string | null;
 };
 
+/** From a row of the database to a reminder. */
 const toReminder = (row: ReminderRow): Reminder => ({
   id: row.id,
   at: row.at_count,
@@ -96,6 +97,8 @@ const toReminder = (row: ReminderRow): Reminder => ({
  * A row as the rest of the app knows it. The empty lists come from other tables and are filled in
  * after.
  */
+// Rows only know numbers and text. So 1 becomes true, and a word that this version doesn't know becomes the
+// usual one, which keeps a journal from a newer version readable.
 const toEntry = (row: EntryRow): Entry => ({
   id: row.id,
   gameId: row.game_id,
@@ -207,6 +210,7 @@ async function withLinks(sql: Sql, rows: EntryRow[]): Promise<Entry[]> {
   const these = JSON.stringify(games);
   const hider = await readHider(sql, games.length === 1 ? games[0] : undefined);
   const places = (await readPlacesOf(sql, games)).map((place) => hider('place', place));
+  // Each read gets the list of games as one JSON text, because SQLite allows only so many question marks.
   const links = await sql.all<{ entry_id: string; person_id: string }>(
     `SELECT entry_people.* FROM entry_people
      JOIN people ON people.id = entry_people.person_id AND people.deleted_at IS NULL
@@ -239,6 +243,8 @@ async function withLinks(sql: Sql, rows: EntryRow[]): Promise<Entry[]> {
      WHERE entries.game_id IN (SELECT value FROM json_each(?)) AND reminders.deleted_at IS NULL ORDER BY at_count, reminders.id`,
     these,
   );
+  // Everything is put in piles by its note first. Searching the whole list again for every note would get
+  // slow in a long journal.
   const placesOf = groupBy(places, (place) => place.gameId);
   const tabIds = new Set(tabs.map(({ id }) => id));
   const linksOf = groupBy(links, (link) => link.entry_id);

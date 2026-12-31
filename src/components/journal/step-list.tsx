@@ -30,6 +30,7 @@ export function StepList({ steps, onStep, onOrder, onRemove, onOpen }: Props) {
   const { colors } = useTheme();
   const [held, setHeld] = useState<Step | null>(null);
   const order = steps.map(({ id }) => id);
+  // Dragging, the menu and VoiceOver all end here.
   const save = (step: Step, next: string[]) => {
     if (next.join() === order.join()) return false;
     onOrder(next, step);

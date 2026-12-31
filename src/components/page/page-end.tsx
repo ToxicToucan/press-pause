@@ -33,6 +33,10 @@ const comesAfter = (first: ViewInstance, second: ViewInstance) =>
   // Tests have no places to compare, and there the later one is the one that was added later.
   first.compareDocumentPosition ? (first.compareDocumentPosition(second) & following) !== 0 : true;
 
+/**
+ * Which box is the last on the page and so gets the rest of the room. A text box wins over a list, because
+ * empty room is of more use for writing.
+ */
 function endOf(places: Iterable<Place>): string | null {
   let end: Place | null = null;
   for (const place of places) {

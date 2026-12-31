@@ -181,6 +181,10 @@ const slotWords = new Set(
   ).split('|'),
 );
 
+/**
+ * Text without capitals and signs, to compare names. "ー" stays, because it makes a sound long in Japanese
+ * and is not a sign there.
+ */
 const plain = (text: string) =>
   text
     .normalize('NFKC')
@@ -341,6 +345,10 @@ function withoutIcons(lines: Line[]): Line[] {
 }
 
 const inRow = (a: Line, b: Line) => Math.abs(a.y - b.y) < Math.max(a.height, b.height) * 0.6;
+/**
+ * Do two lines belong under each other? Either their left sides or their middles line up, give or take most
+ * of the height of a letter.
+ */
 const inColumn = (a: Line, b: Line) => {
   const room = Math.max(a.height, b.height);
   return (
@@ -680,6 +688,7 @@ export type Known = { id: string; names: string[] };
 /** Whether the journal has it already. `like` has to be asked, because two names can be that close. */
 type Match<T> = { is: 'new' } | { is: 'same' | 'like'; known: T };
 
+/** Is this name in the journal already? "Like" is close enough to ask about, such as one misread letter. */
 export function findKnown<T extends Known>(name: string, known: T[]): Match<T> {
   const same = known.find(({ names }) => names.some((other) => isSameName(other, name)));
   if (same) return { is: 'same', known: same };

@@ -23,6 +23,8 @@ type CollectionsProps = {
 
 /** A tick means that all of them are in it. Only what was tapped is saved, so the rest stays as it is. */
 export function CollectionsMenu({ games, collections, onSave, onNew, onClose }: CollectionsProps) {
+  // Only what was ticked or unticked. With several games selected, a collection that only some are in stays
+  // that way unless it is touched.
   const [changes, setChanges] = useState<ReadonlyMap<string, boolean>>(new Map());
   return (
     <Menu title="Collections" onClose={onClose}>

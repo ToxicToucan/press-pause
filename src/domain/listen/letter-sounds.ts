@@ -62,6 +62,7 @@ function remember(from: Float32Array, before: Float32Array, step: Step): Float32
  * first it reads all letters, then it says one sound after another.
  */
 export function letterSounds(bytes: Uint8Array): (word: string) => string[] {
+  // How many numbers each table has. They lie one after the other in the file, in this order.
   const gru = [size * 3 * size, size * 3 * size, size * 3, size * 3];
   const [letters, eIn, eMem, eAddIn, eAddMem, answers, dIn, dMem, dAddIn, dAddMem, choose, chooseAdd] =
     unpackNumbers(
@@ -69,11 +70,13 @@ export function letterSounds(bytes: Uint8Array): (word: string) => string[] {
       [29 * size, ...gru, phones.length * size, ...gru, phones.length * size, phones.length],
       Int8Array,
     );
+  // There are two halves: one reads the letters, and one says the sounds.
   const reading: Step = { input: eIn, memory: eMem, addInput: eAddIn, addMemory: eAddMem };
   const saying: Step = { input: dIn, memory: dMem, addInput: dAddIn, addMemory: dAddMem };
   const pick = (table: Float32Array, at: number) => table.subarray(at * size, (at + 1) * size);
 
   return (word) => {
+    // Reading: every letter changes the memory a little. At the end it holds the whole word.
     let memory: Float32Array = new Float32Array(size);
     // 0 is empty, 1 is unknown, 2 is the end, and a starts at 3.
     for (const letter of [...word.toLowerCase()].map((char) => char.charCodeAt(0) - 94).concat(2)) {
@@ -83,12 +86,14 @@ export function letterSounds(bytes: Uint8Array): (word: string) => string[] {
         reading,
       );
     }
+    // Saying: the memory gives the next sound, and that sound is what the next step starts from.
     const said: string[] = [];
     let last = start;
     while (said.length < longestAnswer) {
       memory = remember(pick(answers, last), memory, saying);
       let best = 0;
       let top = -Infinity;
+      // Every sound gets a score, and the highest one is said.
       for (let at = 0; at < phones.length; at++) {
         let score = chooseAdd[at];
         for (let i = 0; i < size; i++) score += choose[at * size + i] * memory[i];

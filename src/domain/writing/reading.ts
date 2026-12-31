@@ -140,6 +140,7 @@ export function readPerson(person: Person): Reading {
   };
 }
 
+/** What Listen says about a place. Its name is only said when there is something about it to say. */
 export function readPlace(place: Place): Reading {
   const { passages, statements } = readTexts([['notes', null, place.notes]]);
   return {

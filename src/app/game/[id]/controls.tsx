@@ -45,6 +45,7 @@ export default function ControlsScreen() {
 
 type Props = { start: string; onDraft: (text: string) => void; onSave: (text: string) => Promise<void> };
 
+/** One large box to write which button does what. */
 function ControlsForm({ start, onDraft, onSave }: Props) {
   const [text, setText] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();

@@ -69,6 +69,7 @@ export function PhotoList({ gameId, owner, label = 'Photos' }: PhotoListProps) {
       offerUndo(await alsoInAlbum(whole, [photo], 'Added the photo'), () => journal.remove(id));
     });
   const picked = photos.filter(({ id }) => ticked?.includes(id));
+  // The first tick turns selecting on, and "Done" turns it off again.
   const toggle = ({ id }: GamePhoto) =>
     setTicked((now) => (now?.includes(id) ? now.filter((other) => other !== id) : [...(now ?? []), id]));
   const remove = () =>
@@ -80,6 +81,7 @@ export function PhotoList({ gameId, owner, label = 'Photos' }: PhotoListProps) {
         game?.spine,
         ...(people ?? []).map(({ portrait }) => portrait),
       ];
+      // A cover made from a photo keeps its picture when the photo is deleted. The message says so.
       const stays = picked.some(
         ({ pictureId }) => pictureId && codes.some((code) => code?.includes(pictureId)),
       );

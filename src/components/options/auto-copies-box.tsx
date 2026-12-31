@@ -53,6 +53,7 @@ export function AutoCopiesBox({
     void load();
   }, [load]);
 
+  // Everything that changes the copies goes through here, and the list is read again after it.
   async function run(work: () => Promise<unknown> | undefined, failure: string) {
     setProblem('');
     setWorking(true);

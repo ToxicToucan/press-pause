@@ -92,6 +92,11 @@ export function markOf(text: string): string {
 
 type Line = { key: string; lines: string[]; /** What stands on the line of the key. */ first: string };
 
+/**
+ * The properties on top of an Obsidian page, one entry for each name. Lines that don't start with a name
+ * belong to the one before, such as the items of a list. They are kept as written, so what this app doesn't
+ * know goes back unchanged.
+ */
 function linesOfProperties(properties: string): Line[] {
   const found: Line[] = [];
   for (const line of properties.split('\n').slice(1, -1)) {
@@ -104,6 +109,7 @@ function linesOfProperties(properties: string): Line[] {
   return found;
 }
 
+/** A value without the quotes that YAML puts around it. Double quotes use the same escapes as JSON. */
 function plain(value: string): string {
   const text = value.trim();
   if (/^".*"$/s.test(text)) {
@@ -138,6 +144,10 @@ export function aliasesOf(properties: string): string[] {
   return line ? valuesOf(line) : [];
 }
 
+/**
+ * Do two sets of properties mean the same? Obsidian writes them again in its own order and with other
+ * quotes, which is no change by the player.
+ */
 const saysTheSame = (a: Line[], b: Line[]) => {
   const say = (lines: Line[]) =>
     JSON.stringify(

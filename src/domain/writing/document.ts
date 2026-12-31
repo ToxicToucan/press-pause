@@ -187,6 +187,10 @@ function plainText(text: string): string {
     .trimEnd();
 }
 
+/**
+ * The document as a plain text file, without the signs of Markdown. Code keeps every sign, because there
+ * they mean something.
+ */
 export const toTextFile = ({ title, sections }: SharedDocument): string =>
   joined([
     title && oneLine(title),

@@ -226,6 +226,10 @@ const runningGame = (journal: Journal) => journal.playTime.running();
 /** The one game whose timer is on. */
 export const useRunningGame = () => useKept(runningGame);
 
+/**
+ * The games and the order they are in, as one answer. Read apart, a game could jump to its place a moment
+ * later.
+ */
 const readShelved = async (journal: Journal) => {
   const [games, sort, order] = await Promise.all([
     ask(journal, listGames, listGames),
@@ -256,6 +260,7 @@ const lastGame = async (journal: Journal) => {
 /** The game whose page was open last, while it is in the library. */
 export const useLastGame = () => useKept(lastGame);
 
+/** The game that stands beside the console on Home: the one that runs, or else what is played now. */
 const gameOnStand = async (journal: Journal) => {
   const [all, running, open, picked] = await Promise.all([
     journal.games.list(),
@@ -269,6 +274,7 @@ const gameOnStand = async (journal: Journal) => {
 /** The game that is being played, as it is on the stand of Home. */
 export const useGameOnStand = () => useKept(gameOnStand);
 
+/** The sample game, if it is still here, and whether a newer one can be offered. */
 const sampleGame = async (journal: Journal) => {
   const id = await journal.settings.get('sampleGame');
   const game = id && (await journal.games.find(id));

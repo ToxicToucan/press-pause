@@ -20,6 +20,10 @@ const answers: Record<Description | 'failed', string | null> = {
   failed: "The lookup isn't working right now. You can still write your own.",
 };
 
+/**
+ * What the game is about, in its box on the page. Without a description it offers to look one up. Nothing
+ * is sent before the player taps.
+ */
 export function AboutGame({ game }: { game: Game }) {
   const journal = useJournal();
   const description = useDescription(game.id);

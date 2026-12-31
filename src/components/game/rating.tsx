@@ -36,6 +36,7 @@ export function Rating({ game, onChange, onAchievements }: Props) {
     ['Story', story],
     ['Overall', overall],
   ] as const;
+  // With nothing filled in, the button says what it would add instead of "Edit".
   const isBlank =
     story === null &&
     overall === null &&

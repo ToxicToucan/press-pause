@@ -28,6 +28,9 @@ const selectAchievements = `
   JOIN playthroughs ON playthroughs.id = achievements.playthrough_id AND playthroughs.is_current = 1
   WHERE achievements.deleted_at IS NULL`;
 
+/**
+ * From a row of the database to what the app works with. What is hidden is filled in later by `readHider`.
+ */
 const toAchievement = (row: AchievementRow): Achievement => ({
   id: row.id,
   gameId: row.game_id,

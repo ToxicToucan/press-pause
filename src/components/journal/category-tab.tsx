@@ -34,6 +34,7 @@ export function CategoryTab({ gameId: id, group }: { gameId: string; group: Find
   if (!entries || !people) return null;
 
   const { label, plural } = group ? findGroups[group] : { label: 'Note', plural: general };
+  // Steps show with their to-do, and notes on a tab of the player's own show there.
   const mine = entries.filter(
     (entry) =>
       !entry.tabId &&

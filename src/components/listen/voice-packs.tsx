@@ -45,6 +45,7 @@ const topSpeed = (perSecond: number) =>
 function SpeedTest({ id }: { id: PackId }) {
   const [result, setResult] = useState<VoiceSpeedResult | 'running' | { problem: string }>();
   const fits = result && result !== 'running' && 'first' in result ? topSpeed(result.perSecond) : undefined;
+  // The test takes a while, and stops when the player leaves the page.
   const isShown = useRef(true);
   useEffect(() => {
     isShown.current = true;
@@ -130,6 +131,7 @@ function Pack({ id, isSuggested, voiceId, onPick }: Props & { id: PackId; isSugg
   const state = usePackState(id);
   const [failed, setFailed] = useState(false);
 
+  // A voice that is in use is let go of first, or Listen would look for files that are gone.
   const remove = async () => {
     setFailed(false);
     stopTalking();

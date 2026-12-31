@@ -22,6 +22,7 @@ export const artHeight = 56;
 export type Pose = 'stand' | 'wave' | 'cheer';
 type Cells = (string | null)[][];
 
+/** The same color, darker below 1 and lighter above it. Each part stays between 0 and 255. */
 const shade = (hex: string, by: number) =>
   '#' +
   [1, 3, 5]
@@ -49,10 +50,15 @@ const over = 14;
 // How far in from the side the round head starts, row by row, as in the picture.
 const headIn = [12, 9, 7, 5, 4, 3, 3, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 5, 6, 8, 11];
 const inHead = (x: number, y: number) => headIn[y] !== undefined && x >= headIn[y] && x <= 30 - headIn[y];
+/**
+ * Is this dot part of the body? The body is the same on both sides of column 15, so only the distance to
+ * the middle counts. An arm can be left out, for a player who holds something up.
+ */
 const inBody = (x: number, y: number, arms = [true, true]) => {
   const d = Math.abs(x - 15);
   if (y < 29 || y > 41) return false;
   if (d > 5 && !arms[x < 15 ? 0 : 1]) return false;
+  // From the bottom up: feet and legs, hips, then the shoulders, which are rounded off at the top.
   if (y >= 38) return d <= 5 && (y === 38 || d >= 1) && !(y === 41 && (d === 5 || d === 1));
   if (y >= 36) return d <= 5;
   return d <= (y === 29 ? 6 : y === 30 || y === 35 ? 7 : 8);
@@ -155,6 +161,10 @@ const wizardHat = (c: string): Shape[] => [
   },
   (x, y) => oval(x, y, 15, 5.5, 19.5, 2.6) && (y > 6 ? shade(c, 0.76) : c),
 ];
+/**
+ * A crown with a jewel in the middle. The list is how high its edge reaches, from the middle outward: the
+ * tall numbers are the points.
+ */
 const crown =
   (jewel: string): Shape =>
   (x, y) =>

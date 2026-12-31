@@ -195,6 +195,10 @@ const tooBig = () =>
 
 const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
+/**
+ * Turns codes such as `&amp;` and `&#233;` back into the letters they stand for. A code this doesn't know
+ * stays as it is.
+ */
 const unescapeXml = (text: string) =>
   text.replace(/&(?:#(\d+)|#x([0-9a-fA-F]+)|(\w+));/g, (all, decimal, hex, name) => {
     if (name) return entities[name] ?? all;
@@ -354,6 +358,8 @@ function readZip(bytes: Uint8Array): ReadSheet[] {
   } catch (error) {
     throw error instanceof ValidationError ? error : notExcel();
   }
+  // An Excel file is a ZIP of small XML files. `workbook.xml` lists the sheets, and a file beside it says
+  // where each one is kept.
   const read = (path: string) => (files[path] ? strFromU8(files[path]) : '');
   const book = read('xl/workbook.xml');
   if (!book) throw notExcel();
@@ -367,10 +373,12 @@ function readZip(bytes: Uint8Array): ReadSheet[] {
     found.push({ type: Type.slice(Type.lastIndexOf('/') + 1), path });
   });
   const pathOf = (type: string) => found.find((one) => one.type === type)?.path ?? '';
+  // Cells don't hold their text. They hold its number in one shared list, which has to be read first.
   const texts = readTexts(read(pathOf('sharedStrings')));
   const percents = readPercentStyles(read(pathOf('styles')));
 
   const sheets: { name: string; hidden: boolean; path: string }[] = [];
+  // Excel counts days from 1900, and files from old Macs from 1904. That is 1,462 days apart.
   let dayShift = 0;
   walk(book, ({ name, attributes, opens }) => {
     if (name === 'workbookPr' && /^(1|true)$/.test(attributes.date1904 ?? '')) dayShift = 1_462;

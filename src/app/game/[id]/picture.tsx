@@ -25,6 +25,7 @@ import { space } from '@/theme';
 
 const searchWords = { cover: 'cover', banner: 'wallpaper', spine: 'game spine' };
 
+/** Picks the pictures of a game: its cover, its banner, the side of its box, and the colors of its page. */
 export default function PictureScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const journal = useJournal();
@@ -37,6 +38,7 @@ export default function PictureScreen() {
   if (!game) return <Screen />;
 
   const { cover, banner, spine } = game;
+  // The pictures of now, for Undo.
   const before = picturesOf(game);
   const coverPhoto = photoIdOf(cover);
   const finish = () => {
@@ -49,6 +51,7 @@ export default function PictureScreen() {
   // Simple shelves have no boxes to show it on.
   const hasSpines = shelves && (shelves.look !== 'simple' || spine !== null);
 
+  // The same row of buttons for the cover, the banner and the side of the box.
   const photoButtons = (use: keyof GamePictures) => {
     const save = (get: () => Promise<Photo | null>) =>
       run(async () => {

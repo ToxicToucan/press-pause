@@ -67,6 +67,7 @@ export function Dropdown<T extends string>({
       }),
     );
 
+  // The list is at least 200 wide and never reaches past the edge of the screen.
   const listWidth = place ? Math.min(Math.max(place.width, 200), window.width - space.sm * 2) : 0;
   const most = window.width - insets.right - space.sm - listWidth;
   return (

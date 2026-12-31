@@ -17,6 +17,10 @@ const nameOf = ({ id, url }: Pick<Link, 'id' | 'url'>) => `${id}/${url}`;
 /** The place to open a guide at. */
 export const newestPlace = (link: Link): ReadingPlace | null => justNow.get(nameOf(link)) ?? link.place;
 
+/**
+ * Keeps the place in one guide. It hears about every bit of scrolling, so it only saves now and then, and
+ * once more at the end. A quiet save doesn't make the other pages read anything again.
+ */
 function keeperFor(links: Journal['links'], linkId: string, url: string) {
   const name = nameOf({ id: linkId, url });
   let last: ReadingPlace | null = null;

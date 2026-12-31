@@ -102,6 +102,10 @@ const before = [
   'details',
   'controls',
 ] as const;
+/**
+ * Writes an order of boxes the way settings keep it. Boxes that came before the player could move them and
+ * aren't named go last, so none is lost, and a minus in front means hidden.
+ */
 const withOlderBoxes = (first: readonly SectionId[], hidden: readonly SectionId[] = []) =>
   [
     ...first,

@@ -55,6 +55,7 @@ type Props = {
   onSave: (text: string) => Promise<void>;
 };
 
+/** The box to change a note without a game. */
 function WordsForm({ id, start, onDraft, onSave }: Props) {
   const [text, setText] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();

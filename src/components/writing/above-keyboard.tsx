@@ -62,6 +62,7 @@ export function useAboveKeyboard(under = 0) {
     if (!isTyping || !page) return;
     const waits: ReturnType<typeof setTimeout>[] = [];
     const wait = (then: () => void, ms = settleMs) => waits.push(setTimeout(then, ms));
+    // Scrolls until the field and what is under it are above the keys.
     const see = (keysTop: number) => {
       const [field, view] = [rectOf(box.current), rectOf(page.scroller.current as ViewInstance | null)];
       if (!field || !view) return;
@@ -75,6 +76,8 @@ export function useAboveKeyboard(under = 0) {
       if (distance > 0)
         page.scroller.current?.scrollTo({ y: page.place() + distance, animated: !isMotionReduced() });
     };
+    // The keys are there. The page still moves for a moment, so this waits a little and looks a second
+    // time.
     const come = (keysTop: number) =>
       wait(() => {
         const view = rectOf(page.scroller.current as ViewInstance | null);

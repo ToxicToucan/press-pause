@@ -38,6 +38,7 @@ async function readPeople(sql: Sql, gameId: string): Promise<Person[]> {
      WHERE people.deleted_at IS NULL AND people.game_id = ? ORDER BY people.name COLLATE NOCASE, people.id`,
     gameId,
   );
+  // Who is in which group, also who left. Reading them all at once is quicker than asking for each person.
   const memberships = await sql.all<{ group_id: string; person_id: string; left_at: string | null }>(
     `SELECT memberships.group_id, memberships.person_id, memberships.left_at FROM memberships
      JOIN people ON people.id = memberships.group_id AND people.deleted_at IS NULL
@@ -47,6 +48,7 @@ async function readPeople(sql: Sql, gameId: string): Promise<Person[]> {
   return rows.map((row) => {
     const mine = memberships.filter(({ person_id: id }) => id === row.id);
     const groupIds = mine.filter(({ left_at: left }) => !left).map(({ group_id: id }) => id);
+    // Someone can leave a group and join it again. Then they are a member, and not a former one as well.
     const former = mine.filter(({ left_at: left }) => left).map(({ group_id: id }) => id);
     return {
       id: row.id,

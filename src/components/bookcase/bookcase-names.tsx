@@ -49,12 +49,15 @@ export function BookcaseNames<Id extends string>({ bookcases, here, onVisit, sid
   const long = useRef(0);
   const [room, setRoom] = useState(0);
   const [places, setPlaces] = useState<ReadonlyMap<string, { x: number; width: number }>>(new Map());
+  // Each name tells where it is once it is drawn, because only then is it known how wide its words are.
   const place = places.get(here);
   // The one that is open is in sight, with a part of the next one beside it.
   useEffect(() => {
     if (place && room)
       row.current?.scrollTo({ x: Math.max(0, place.x - (room - place.width) / 2), animated: true });
   }, [place, room]);
+  // While a game is dragged against the edge, the row slides along to show the bookcases that are out of
+  // sight. It says false when there is nothing further that way.
   useNamesSlide(
     () => frame.current,
     (distance) => {

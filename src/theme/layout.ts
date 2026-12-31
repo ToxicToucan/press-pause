@@ -107,12 +107,16 @@ export function usePageSize() {
   return { width: width - (use(BesideList)?.width ?? 0), height };
 }
 
+/**
+ * The layout for the room there is right now. It answers again when the phone turns or an iPhone Duo opens.
+ */
 export function useLayout(): Layout {
   const page = usePageSize();
   const insets = useSafeAreaInsets();
   const clockStrip = useClockStrip();
   const beside = use(BesideList);
   if (!beside) return layoutFor(page, insets, clockStrip);
+  // The list beside this page already keeps clear of the camera on its side.
   const layout = layoutFor(page, { ...insets, [beside.side]: 0 }, clockStrip);
   // Three columns need more room than two before they read well.
   return { ...layout, twoPane: layout.contentWidth >= 680 };

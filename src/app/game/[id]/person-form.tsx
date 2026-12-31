@@ -29,6 +29,7 @@ import { useGame, usePeople, usePlaces, useRevealed } from '@/state/records';
 /** Other names are one line each while typing. */
 type PersonDraft = Omit<PersonDetails, 'aliases'> & { aliases: string; place: string | null };
 
+/** The form for a character or a group, new or saved. */
 export default function PersonFormScreen() {
   const { id, person: personId } = useLocalSearchParams<{ id: string; person?: string }>();
   const { people: journal } = useJournal();
@@ -83,6 +84,7 @@ type Props = {
 
 type TextPart = 'officialName' | 'description' | 'affiliation' | 'status' | 'firstMet' | 'lastSeen' | 'notes';
 
+/** The form itself. A new one only asks for the name, and the rest is one tap further in. */
 function PersonForm({ gameId, heading, isNew, start, groups, onDraft, onCancel, onSave }: Props) {
   const [draft, setDraft] = useState(start);
   const [showMore, setShowMore] = useState(!isNew);
@@ -94,6 +96,7 @@ function PersonForm({ gameId, heading, isNew, start, groups, onDraft, onCancel, 
     onDraft(next);
   }
 
+  // The boxes for words are all alike, so they are made here.
   const text = (name: TextPart, label: string, placeholder: string, lines?: number) => (
     <Field
       label={label}

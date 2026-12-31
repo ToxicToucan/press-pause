@@ -45,6 +45,7 @@ type Props = {
   onClose: () => void;
 };
 
+/** Picks what to hide of something, and which name it has meanwhile. Few parts are in sight at once. */
 function HideForm({ gameId, kind, record, saved, onClose }: Props) {
   const { hidden } = useJournal();
   const names: [string, string][] = Object.entries(hideableParts[kind]);

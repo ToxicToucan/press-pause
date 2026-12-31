@@ -8,6 +8,10 @@ import { journalFile } from '@/storage/expo-driver';
 
 let keeper: Promise<CopyKeeper> | null = null;
 
+/**
+ * The daily copies on the PC. The rules are the shared ones in `CopyKeeper`, and only how files are reached
+ * is different here.
+ */
 async function makeKeeper(): Promise<CopyKeeper> {
   const { ask } = desktop!;
   // Windows takes forward slashes too.

@@ -91,6 +91,7 @@ type Reading = {
 /** Build 103 kept one part, and showed the list at once. */
 type Kept = Omit<Reading, 'areas' | 'isPicked'> &
   Partial<Reading> & { part?: Reading['areas'][number] | null };
+/** Turns a saved draft into what the page works with. Older drafts had one part instead of several. */
 const asReading = ({ part, ...kept }: Kept): Reading => ({
   ...kept,
   areas: kept.areas ?? (part ? [part] : []),
@@ -98,6 +99,10 @@ const asReading = ({ part, ...kept }: Kept): Reading => ({
   isPicked: kept.address === null || (kept.isPicked ?? true),
 });
 
+/**
+ * Reads a list from a picture of the game's screen, such as items. This part waits for what is needed
+ * first.
+ */
 export default function FromPictureScreen() {
   const params = useLocalSearchParams<{ id: string; kind?: string }>();
   const { id } = params;
@@ -145,6 +150,10 @@ type FormProps = {
   draft: ReturnType<typeof useDraft<Kept>>;
 };
 
+/**
+ * The steps, one after the other: pick a picture, draw boxes around what to read, check the names, and
+ * save.
+ */
 function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
   const journal = useJournal();
   const { screenNames } = journal;
@@ -158,6 +167,7 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
   const [showOthers, setShowOthers] = useState(false);
   const { saving, problem, run, clearProblem } = useSave();
 
+  // Changes what was read, and writes it down so that closing the app loses nothing.
   function keep(next: Reading) {
     setReading(next);
     clearProblem();
@@ -165,6 +175,7 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
     void draft.keep({ ...next, address: next.address?.startsWith('data:') ? null : next.address });
   }
 
+  // Reading takes a while and can fail, so it goes one at a time, with a message when it didn't work.
   async function attempt(read: () => Promise<void>) {
     if (isBusy) return;
     setIsBusy(true);
@@ -224,6 +235,7 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
     leave();
   }
 
+  // Step one: nothing was read yet.
   if (!reading) {
     return (
       <FormScreen title={title} onCancel={cancel}>
@@ -267,6 +279,7 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
     );
   }
 
+  // Step two: the picture is there, and the player says which parts of it count.
   const { address, size, areas, choices } = reading;
   if (address && (isPicking || !reading.isPicked)) {
     const back = () => {
@@ -306,6 +319,7 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
     );
   }
 
+  // Step three: the names that were found, next to those the game has already.
   const isInBox = (line: ScreenLine) => areas.some(({ box }) => linesIn([line], box).length > 0);
   const names =
     areas.length > 0
@@ -322,6 +336,7 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
     keep({ ...reading, choices: { ...choices, [key]: { ...choices[key], ...choice } } });
   const save = () =>
     run(async () => {
+      // The names and the end of the draft are saved in one go, so neither can happen without the other.
       const done = await draft.save((key) => screenNames.save(id, kind, { ...saves, draft: key }));
       if (address) dropRead(address);
       const added = saves.names.length;
@@ -462,6 +477,7 @@ function AreasPage(
   );
 }
 
+/** Asks whether a name is one the player has already, spelled a little differently. */
 function SameOrNot({ row, onAnswer }: { row: ListRow; onAnswer: (answer: 'same' | 'new') => void }) {
   const { name, amount, had, change, answer } = row;
   return (

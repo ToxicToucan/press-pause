@@ -39,6 +39,11 @@ const toLinear = (value: number) => (value <= 0.04045 ? value / 12.92 : ((value 
 const fromLinear = (value: number) =>
   value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055;
 
+/**
+ * From the red, green and blue of a screen to how light, how strong and which color, in the "OKLab" way of
+ * measuring. There, equal steps look equal to the eye, which red, green and blue don't have. The numbers
+ * are the fixed ones of that system, not ours to tune.
+ */
 function toLch(red: number, green: number, blue: number): Lch {
   const [r, g, b] = [toLinear(red), toLinear(green), toLinear(blue)];
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
@@ -53,6 +58,10 @@ function toLch(red: number, green: number, blue: number): Lch {
   };
 }
 
+/**
+ * The way back from `toLch`, still in light and not yet in the numbers of a screen. A result outside 0 to 1
+ * is a color that no screen can show.
+ */
 function toRgb({ light, chroma, hue }: Lch) {
   const a = chroma * Math.cos((hue * Math.PI) / 180);
   const y = chroma * Math.sin((hue * Math.PI) / 180);

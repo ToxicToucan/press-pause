@@ -79,6 +79,7 @@ export function TourSpot({
   );
 }
 
+/** The blinking line around what the tour is about. */
 function Outline({ inside }: { inside?: boolean }) {
   const { colors } = useTheme();
   const [isOn, setIsOn] = useState(true);

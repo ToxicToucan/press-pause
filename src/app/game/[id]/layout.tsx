@@ -48,6 +48,7 @@ export default function LayoutScreen() {
   const current = layoutOf(game, choices, shared);
   const goBack = () => leaveToGame(id);
 
+  // What a layout means for this game. Its own tabs stay, whichever layout is picked.
   const lookOf = (layout: Parameters<typeof applyLayout>[0]) =>
     applyLayout(layout, {
       shared,

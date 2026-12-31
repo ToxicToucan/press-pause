@@ -25,6 +25,8 @@ export default function TimerScreen() {
   const { playTime } = useJournal();
   const offer = useUndo();
   const turn = useSwitchSetting();
+  // Turning the timer off stops a clock that still runs. If that one was left on for hours, nothing changes
+  // yet, and its page opens to ask how long they really played.
   const time = async (on: boolean) => {
     const forgotten = await playTime.setTimed(on);
     if (forgotten) openTime(forgotten.gameId);

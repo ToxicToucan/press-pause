@@ -29,6 +29,7 @@ export function NewGames({ games, picked, onPick }: Props) {
   const found = words ? games.filter(({ values }) => foldName(values.title).includes(words)) : games;
   const { shown, moreLabel, showMore } = more(found);
   const played = games.filter(wasPlayed);
+  // Quick ways to pick many. A group that would be the same as "All" or empty isn't offered.
   const groups = [
     { label: 'All', some: games },
     ...(played.length > 0 && played.length < games.length

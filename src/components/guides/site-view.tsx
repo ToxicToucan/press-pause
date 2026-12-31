@@ -29,6 +29,10 @@ export const canReadSites = true;
 
 const noAnswer = 'The website didn’t answer. Wait until it has loaded, and try again.';
 
+/**
+ * A website inside the app. A small script in the page tells where the player is in it. That is all the app
+ * hears, unless the player asks to save or read the page.
+ */
 export function SiteView({ link, onPlace, onOutside, tools }: GuideViewProps) {
   const { colors } = useTheme();
   const [start, setStart] = useState(() => (link.place?.in === 'site' ? link.place : null));
@@ -40,6 +44,8 @@ export function SiteView({ link, onPlace, onOutside, tools }: GuideViewProps) {
   const asked = useRef<Asked | null>(null);
   const [wants, setWants] = useState<PageWish | null>(null);
   useImperativeHandle(tools, () => ({
+    // Asks the page for its words. The answer comes later as a message, so a promise waits for it, for as
+    // long as `setTimeout` allows.
     ready: async (wish) => {
       if (asked.current || !page.current) throw new ValidationError(noAnswer);
       setWants(wish);
@@ -60,6 +66,8 @@ export function SiteView({ link, onPlace, onOutside, tools }: GuideViewProps) {
   }));
   if (failed) return <NoGuide words="That page didn’t open." onOutside={onOutside} />;
 
+  // Everything the page says comes in here. A website is a stranger, so nothing it says is trusted before
+  // it is checked.
   function hear({ nativeEvent }: WebViewMessageEvent) {
     let said: unknown;
     try {
@@ -89,6 +97,7 @@ export function SiteView({ link, onPlace, onOutside, tools }: GuideViewProps) {
     setIsLooking(false);
     onPlace(last.current);
   }
+  // A new `turn` makes a new page, which starts where the player was.
   const openAgain = () => {
     asked.current?.stop();
     setStart(last.current ?? start);

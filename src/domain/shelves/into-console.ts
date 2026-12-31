@@ -61,16 +61,20 @@ export function planInto(
     isOpen: boolean;
   },
 ): IntoPlan {
+  // Everything in the picture of a console is counted in its own large dots. `dot` is how wide one is here.
   const { goes } = art;
   const dot = machine.width / art.picture[0].length;
   const piece = pieceOf(art, dot, caseWidth);
   const [width, height] = [size.width * 1.12, size.height * 1.12];
   const x = machine.x + (goes.x + goes.w / 2) * dot;
   const y = Math.max(top + height / 2 + 8, machine.y - 12 * dot - height * 0.62);
+  // Where the picture is cut off, so the thing seems to go in behind it.
   const edge = machine.y + (goes.how === 'slot' ? goes.y : goes.y + goes.h) * dot;
   const middle = machine.y + (goes.y + goes.h / 2) * dot;
   // A disc under a lid or in a slot that stands lies in the picture. On a tray only its edge is left.
   const lies = { how: 'lies' as const, aside: 0 };
+  // How it ends depends on the console: it stays in sight, bounces off because it doesn't fit, slides into
+  // a slot, stands in one, lies under a lid or goes in on a tray.
   const ends = art.shown
     ? { how: 'stays' as const, y: 0, scaleX: 1, scaleY: 1, aside: 0 }
     : goes.how === 'none'

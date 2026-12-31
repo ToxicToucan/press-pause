@@ -52,6 +52,8 @@ function GuideWindow({ link }: { link: Link }) {
   const name = nameOfLink(link);
   const place = describePlace(link.place);
   const isHidden = link.hidden.includes('url');
+  // A guide shows its cover first and only loads when it is tapped. A website in every open box would make
+  // the page slow.
   const isVideo = !isHidden && mediumOf(link.url) === 'video';
   return (
     <View style={styles.window}>
@@ -119,6 +121,7 @@ export function GuidesBox({ gameId }: { gameId: string }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [showsMore, setShowsMore] = useState(false);
   if (!links) return null;
+  // Only the kinds the player has can be picked.
   const guides = guidesOf(links);
   const count = (one: GuideType) => guides.filter((link) => typeOfGuide(link) === one).length;
   const types = (Object.keys(guideTypes) as GuideType[]).filter(count);

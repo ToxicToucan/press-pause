@@ -9,6 +9,10 @@ import { PlatformField } from './platform-field';
 /** A copy as typed. The year becomes a number on Save. */
 type TypedCopy = Omit<CopyDetails, 'releaseYear'> & { releaseYear: string };
 
+/**
+ * The details of a copy as a form needs them. The year is text there, because it is only half a year while
+ * it is being typed.
+ */
 export const typedCopy = (copy?: CopyDetails): TypedCopy => ({
   platform: copy?.platform ?? null,
   region: copy?.region ?? null,

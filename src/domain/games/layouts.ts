@@ -236,6 +236,10 @@ export function readOwnLayouts(saved: string | null): Layout[] {
   );
 }
 
+/**
+ * The player's own layouts as text for the settings. Only what is needed is written, so a field added to
+ * the code later doesn't end up in old settings.
+ */
 export const writeOwnLayouts = (layouts: readonly Layout[]): string =>
   JSON.stringify(
     layouts.map(({ name, ...layout }) => ({

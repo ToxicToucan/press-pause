@@ -28,6 +28,7 @@ import { useJournal } from '@/state/journal-context';
 import { useGame, usePlayTime } from '@/state/records';
 import { space } from '@/theme';
 
+/** Corrects how long a game was played. */
 export default function TimeScreen() {
   // `ending` comes from End session, which goes on to the note after this.
   const { id, ending } = useLocalSearchParams<{ id: string; ending?: string }>();
@@ -47,6 +48,7 @@ type Typed = { hours: string; minutes: string };
 
 type FormProps = { id: string; title: string; time: PlayTime; ending: boolean };
 
+/** The form itself, for the session of now and for the game as a whole. */
 function TimeForm({ id, title, time, ending }: FormProps) {
   const { playTime } = useJournal();
   const offer = useUndo();
@@ -71,6 +73,7 @@ function TimeForm({ id, title, time, ending }: FormProps) {
   const [moved, setMoved] = useState(0);
   const close = () => leaveToGame(id);
 
+  // The buttons with minutes. While the boxes are untouched they move the clock, and after that the boxes.
   const move = (by: number) => {
     buzz('pick');
     clearProblem();
@@ -86,6 +89,7 @@ function TimeForm({ id, title, time, ending }: FormProps) {
     setTotal(toTimeFields((Number.isFinite(typed) ? typed : 0) + by));
   };
 
+  // Only what was changed is saved, because the timer may have gone on counting meanwhile.
   const save = () =>
     run(async () => {
       const minutes = sitting && (parsePlayTime(sitting.hours, sitting.minutes) ?? 0);

@@ -40,6 +40,10 @@ export function changeDownloadedSpeed(times: number): boolean {
 /** Seconds into the line that is being said. */
 export const downloadedPlace = (): number => (playing ? playing.from + (playing.player.currentTime || 0) : 0);
 
+/**
+ * Keeps a line that was made, so going back a line is quick. The oldest go when there are too many seconds
+ * of sound.
+ */
 function keep(key: string, sound: Sound) {
   kept.delete(key);
   kept.set(key, sound);
@@ -53,6 +57,7 @@ function keep(key: string, sound: Sound) {
   }
 }
 
+/** Stops making lines that aren't needed any more, such as after a jump to another page. */
 function callOff(isNeeded: (key: string) => boolean = () => false) {
   for (const [key, job] of jobs) {
     if (isNeeded(key)) continue;
@@ -61,6 +66,7 @@ function callOff(isNeeded: (key: string) => boolean = () => false) {
   }
 }
 
+/** Stops a line and gives back everything it held. */
 function end(old: typeof playing) {
   if (!old) return;
   old.player.pause();
