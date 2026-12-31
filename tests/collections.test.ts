@@ -67,6 +67,20 @@ it('remembers the order of Up Next after a restart', async () => {
   expect(moveBy(ids, ids[0], -1)).toEqual(ids);
 });
 
+it('keeps the place of a deleted game in Up Next while the others are moved', async () => {
+  const { journal, ids } = await withGames('A', 'B', 'C', 'D');
+  const { games } = journal;
+  await games.saveQueue(ids);
+  await games.remove(ids[1]);
+  await games.saveQueue([ids[2], ids[0], ids[3]]);
+  const titles = async () => upNext(await games.list()).map(({ title }) => title);
+  expect(await titles()).toEqual(['C', 'A', 'D']);
+  await games.restore(ids[1]);
+  expect(await titles()).toEqual(['C', 'B', 'A', 'D']);
+  await games.saveQueue([ids[0]]);
+  expect(await titles()).toEqual(['A']);
+});
+
 it('keeps several copies of one game apart', async () => {
   const { journal, ids } = await withGames('Tidewatch');
   const [id] = ids;

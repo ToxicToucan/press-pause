@@ -155,6 +155,7 @@ export function GameSpot({
     dragger.addBox(key, { game, from: shelf, box });
     return () => dragger.addBox(key, null);
   }, [dragger, shelf, id, game, box]);
+  useEffect(() => () => dragger.leftPage(shelf, id), [dragger, shelf, id]);
   /** Another finger can come down on another game while one is carried. Only the first one counts. */
   const isMine = () => {
     const { held } = dragger.get();
@@ -173,7 +174,7 @@ export function GameSpot({
   const touches = useHandling({
     onTouchStart: (event) => {
       if (!isMine()) return;
-      dragger.touch(event);
+      dragger.touch(event, { shelf, id });
       if (selected) dragger.still(shelf, true);
       if (onSwipe) dragger.stillShelf(shelf, true);
     },

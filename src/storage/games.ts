@@ -658,12 +658,29 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         ),
       ),
 
-    /** Puts Up Next in this order. Games that aren't listed leave it. */
+    /**
+     * Puts Up Next in this order. Games that aren't listed leave it. Deleted and archived ones can't be
+     * seen in it, so they keep their place for when they come back.
+     */
     saveQueue: (gameIds: string[]): Promise<void> =>
       db.transaction(async (sql) => {
-        await sql.run('UPDATE library_entries SET queue_position = NULL WHERE queue_position IS NOT NULL');
-        for (const [index, id] of gameIds.entries()) {
-          await sql.run('UPDATE library_entries SET queue_position = ? WHERE game_id = ?', index + 1, id);
+        const unseen = await sql.all<{ id: string; position: number }>(
+          `SELECT game_id AS id, queue_position AS position FROM library_entries
+           JOIN games ON games.id = game_id
+           WHERE queue_position IS NOT NULL AND (games.deleted_at IS NOT NULL OR archived_at IS NOT NULL)`,
+        );
+        const kept = unseen.filter(({ id }) => !gameIds.includes(id));
+        await sql.run(
+          `UPDATE library_entries SET queue_position = NULL
+           WHERE queue_position IS NOT NULL AND game_id NOT IN (SELECT value FROM json_each(?))`,
+          JSON.stringify(kept.map(({ id }) => id)),
+        );
+        const taken = new Set(kept.map(({ position }) => position));
+        let position = 0;
+        for (const id of gameIds) {
+          do position++;
+          while (taken.has(position));
+          await sql.run('UPDATE library_entries SET queue_position = ? WHERE game_id = ?', position, id);
         }
       }),
 

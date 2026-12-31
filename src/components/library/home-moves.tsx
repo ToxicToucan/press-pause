@@ -17,6 +17,7 @@ import {
   type LibrarySort,
   type NowPicked,
 } from '@/domain/games/library';
+import type { Pose } from '@/domain/shelves/shelf';
 import { countGames } from '@/domain/games/year';
 import type { useShelfPoses } from '@/state/shelf-poses';
 import type { Journal } from '@/storage/journal';
@@ -131,12 +132,21 @@ function homeMoves(home: Home): Host {
     await settings.setQuietly('librarySort', sort);
     await settings[isLast ? 'set' : 'setQuietly']('libraryOrder', order.join());
   };
-  /** Lays a game beside a stack, or on it again. Gives how to take that back, or null when it lies so already. */
-  const lay = (shelf: ShelfId, id: string, isApart = false) => {
-    if (!isBookcase || shelf === 'all' || shelf === 'stand' || poses.apartOn(shelf)(id) === isApart)
-      return null;
-    poses.setApart(shelf, id, isApart);
-    return async () => poses.setApart(shelf, id, !isApart);
+  /**
+   * Turns a game on its shelf, and lays it beside a stack or on it again. Gives how to take that back, or
+   * null when it stands so already.
+   */
+  const setDown = (shelf: ShelfId, id: string, pose?: Pose, isApart = false) => {
+    if (!isBookcase || shelf === 'all' || shelf === 'stand') return null;
+    const [wasPose, wasApart] = [poses.of(shelf)(id), poses.apartOn(shelf)(id)];
+    const turns = pose !== undefined && pose !== wasPose;
+    if (turns) poses.stand(shelf, [id], pose);
+    if (wasApart !== isApart) poses.setApart(shelf, id, isApart);
+    if (!turns && wasApart === isApart) return null;
+    return () => {
+      if (turns) poses.stand(shelf, [id], wasPose);
+      if (wasApart !== isApart) poses.setApart(shelf, id, wasApart);
+    };
   };
   /** On the stand or on the little console, a game is being played from then on. */
   const dropOnStand = (game: Game) => {
@@ -163,46 +173,48 @@ function homeMoves(home: Home): Host {
     if (from === 'stand') {
       // Off the stand, so another one that is being played gets there.
       letGoOfStand();
-      if (picked?.id === id) attempt(() => settings.set('nowPicked', ''));
+      if (picked?.id === id)
+        attempt(
+          () => settings.set('nowPicked', ''),
+          () => {
+            if (to === game.playState)
+              offer(`${title} is off the stand`, () => standAgain(true), { quiet: true });
+          },
+        );
       if (to === game.playState) return;
     }
     // Still in sight after it landed, it can be turned right away.
     if (isBookcase && to !== 'all' && !isPicking) home.choose({ shelf: to, id });
-    if (isBookcase && to !== 'all' && from !== 'all' && (to !== from || turnedTo)) {
-      // It stands on the new shelf the way it was carried there.
-      const pose = turnedTo ?? (from === 'stand' ? poses.of(game.playState)(id) : poses.of(from)(id));
-      if (pose !== poses.of(to)(id)) poses.stand(to, [id], pose);
-    }
-    const raise = lay(to, id, apart);
-    const undoLay = async () => void (await raise?.());
+    // It stands on a new shelf the way it was carried there.
+    const carried =
+      from === 'all' || to === from ? undefined : poses.of(from === 'stand' ? game.playState : from)(id);
+    const standBack = setDown(to, id, turnedTo ?? carried, apart);
+    const offerStandBack = () => {
+      if (standBack) offer(`${turnedTo ? 'Turned' : 'Moved'} ${title}`, async () => standBack());
+    };
     if (to === 'upNext') {
       const line = queue.map((one) => one.id);
       const next = spot ? placeId(line, id, spot) : [...line.filter((one) => one !== id), id];
-      if (next.join() === line.join()) {
-        if (raise) offer(`Moved ${title}`, raise);
-        return;
-      }
+      if (next.join() === line.join()) return offerStandBack();
       attempt(
         () => journal.saveQueue(next),
         () =>
           offer(line.includes(id) ? `Moved ${title}` : `Added ${title} to Up next`, async () => {
-            await undoLay();
+            standBack?.();
             await journal.saveQueue(line);
           }),
       );
       return;
     }
     const move = spot && reorder(id, spot);
-    if (to === from) {
-      if (!move || move.isSame) {
-        if (raise) offer(`Moved ${title}`, raise);
-        return;
-      }
+    // Out of Up next onto the shelf it is on anyway, only its place there can change.
+    if (to === from || to === game.playState) {
+      if (!move || move.isSame) return offerStandBack();
       attempt(
         () => saveOrder(move.next, 'custom', true),
         () =>
           offer(sort === 'custom' ? `Moved ${title}` : `Moved ${title}. Sort is Custom now`, async () => {
-            await undoLay();
+            standBack?.();
             await undoOrder();
           }),
       );
@@ -214,6 +226,7 @@ function homeMoves(home: Home): Host {
       // It stays where it was put, so the games aren't sorted by themselves any more.
       const words = sort === 'custom' ? undefined : 'Sort is Custom now';
       const undo = async () => {
+        standBack?.();
         if (move) await undoOrder(false);
         if (from === 'stand') await standAgain(false);
       };
@@ -225,15 +238,15 @@ function homeMoves(home: Home): Host {
     const ids = some.map(({ id }) => id);
     const count = countGames(some.length);
     if (to === 'all' || to === 'stand') return;
-    for (const { id, playState, queuePosition } of some) {
+    const standBacks = some.map(({ id, playState, queuePosition }) => {
       // They stand on the new shelf the way they did on the old one.
       const pose = poses.of(
         to !== 'upNext' && queuePosition !== null && playState === to ? 'upNext' : playState,
       )(id);
       const isNew = to === 'upNext' ? queuePosition === null : playState !== to;
-      if (isNew && pose !== poses.of(to)(id)) poses.stand(to, [id], pose);
-      lay(to, id);
-    }
+      return setDown(to, id, isNew ? pose : undefined);
+    });
+    const standBack = () => standBacks.forEach((back) => back?.());
     clearPicked();
     if (to === 'upNext') {
       const line = queue.map(({ id }) => id);
@@ -241,7 +254,11 @@ function homeMoves(home: Home): Host {
       const isIn = ids.every((id) => line.includes(id));
       attempt(
         () => journal.saveQueue(next),
-        () => offer(isIn ? `Moved ${count}` : `Added ${count} to Up next`, () => journal.saveQueue(line)),
+        () =>
+          offer(isIn ? `Moved ${count}` : `Added ${count} to Up next`, async () => {
+            standBack();
+            await journal.saveQueue(line);
+          }),
       );
       return;
     }
@@ -249,12 +266,16 @@ function homeMoves(home: Home): Host {
     const next = spot && placeIds(before, ids, spot);
     const changes = some.some(({ playState }) => playState !== to);
     // Put back where they were.
-    if (!changes && (!next || next.join() === before.join())) return;
+    if (!changes && (!next || next.join() === before.join())) {
+      if (standBacks.some(Boolean)) offer(`Moved ${count}`, async () => standBack());
+      return;
+    }
     attempt(async () => {
       if (next) await saveOrder(next, 'custom', !changes);
       const takeBack = changes ? await many.change(ids, { playState: to }) : null;
       const words = changes ? `${count}: ${playStates[to]}` : `Moved ${count}`;
       offer(next && sort !== 'custom' ? `${words}. Sort is Custom now` : words, async () => {
+        standBack();
         if (next) await undoOrder(!takeBack);
         await takeBack?.();
       });

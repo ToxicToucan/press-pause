@@ -159,6 +159,18 @@ it('leaves progress with the playthrough it was made in', async () => {
   expect((await phone.games.find(id))?.review).toBe('First time, and finished');
 });
 
+it('switches back to a playthrough that another device changed before it was started', async () => {
+  const { phone, pc, sync } = await setUp();
+  const { id } = await phone.games.add({ title: 'A game' });
+  await phone.entries.add(todo(id, 'Start'));
+  await sync(phone, pc);
+  const { before } = await pc.playthroughs.start(id, { kind: 'newGamePlus', name: null, keepLinks: false });
+  await phone.games.setStatus(id, { review: 'Not begun yet' });
+  await sync(phone, pc);
+  await pc.playthroughs.switchTo(before);
+  expect(await pc.games.find(id)).toMatchObject({ playState: 'notStarted', review: 'Not begun yet' });
+});
+
 it('lets the timer that was started last go on, and counts no minute twice', async () => {
   const { phone, pc, sync } = await setUp();
   const one = await phone.games.add({ title: 'One' });

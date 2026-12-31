@@ -332,6 +332,7 @@ export class GameDragger {
   tapped = (): Point => this.down;
   /** A finger is on a game. */
   isTouched = false;
+  private touchedAt: { shelf: ShelfId; id: string } | null = null;
   /** The ones beside a game rock when it is taken off its shelf or put back. */
   rock(shelf: ShelfId, x: number, id: string | null) {
     const planner = this.planners.get(shelf);
@@ -429,9 +430,10 @@ export class GameDragger {
     this.stop();
     if (held) this.host?.onStay(held.game);
   }
-  touch = (event: GestureResponderEvent) => {
+  touch = (event: GestureResponderEvent, at: { shelf: ShelfId; id: string } | null = null) => {
     // Another finger, on the place that the held one left.
     if (this.state.held) return;
+    this.touchedAt = at;
     this.first = changed(event)[0]?.identifier;
     this.finger = whereIs(event, this.first) ?? where(event);
     this.down = this.finger;
@@ -440,6 +442,17 @@ export class GameDragger {
     this.isTouched = true;
     this.forget();
   };
+  /**
+   * A game that is drawn anew under the finger, such as one that a swipe laid on a stack, never hears that
+   * the finger left. Its shelf would stay still for good.
+   */
+  leftPage(shelf: ShelfId, id: string) {
+    const { touchedAt } = this;
+    if (!this.isTouched || this.state.held || touchedAt?.shelf !== shelf || touchedAt.id !== id) return;
+    this.isTouched = false;
+    this.forget();
+    this.still(shelf, false);
+  }
   private forget() {
     clearTimeout(this.waiting?.timer);
     this.waiting = null;
