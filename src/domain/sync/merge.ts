@@ -70,6 +70,20 @@ function wordsSince(base: Body | null, side: Body, words: readonly string[]): Lo
 
 const savedAt = (body: Body) => String(body.updated_at ?? '');
 
+/** One device has the record and the other hasn't: `left` is the version that is left. */
+function mergeWithGone(
+  base: Body | null,
+  left: Body,
+  words: readonly string[],
+  twins: readonly string[],
+): Merged {
+  // Nobody deleted it: one side has just never seen it.
+  if (!base) return { body: left, lost: [], twin: null };
+  // A drawing can't be kept as words, so the record stays.
+  if (wordsSince(base, left, twins).length > 0) return { body: left, lost: [], twin: null };
+  return { body: null, lost: wordsSince(base, left, words), twin: null };
+}
+
 /**
  * What only one device changed is taken from there. Where both changed the same thing, the one that
  * was saved last wins, and words that lose are given back so they can be kept. Someone who deletes a
@@ -83,14 +97,7 @@ export function mergeRecord(
   const merged = (body: Body | null): Merged => ({ body, lost: [], twin: null });
   if (isSameBody(mine, theirs) || isSameBody(mine, base)) return merged(theirs);
   if (isSameBody(theirs, base)) return merged(mine);
-  if (!mine || !theirs) {
-    const left = (mine ?? theirs)!;
-    // Nobody deleted it: one side has just never seen it.
-    if (!base) return merged(left);
-    // A drawing can't be kept as words, so the record stays.
-    if (wordsSince(base, left, twins).length > 0) return merged(left);
-    return { body: null, lost: wordsSince(base, left, words), twin: null };
-  }
+  if (!mine || !theirs) return mergeWithGone(base, (mine ?? theirs)!, words, twins);
 
   const was = base ?? {};
   const mineIsNewer = !theirsFirst && savedAt(mine) > savedAt(theirs);
@@ -124,8 +131,9 @@ export function mergeRecord(
 
   const wrote = (side: Body) => wordsSince(base, side, words).length > 0;
   const isNewlyDeleted = (side: Body) => side.deleted_at !== undefined && was.deleted_at === undefined;
-  if ((isNewlyDeleted(mine) && wrote(theirs)) || (isNewlyDeleted(theirs) && wrote(mine))) {
-    if (!isNewlyDeleted(mine) || !isNewlyDeleted(theirs)) delete body.deleted_at;
-  }
+  /** `one` was moved to Deleted while the player went on writing in `other`. */
+  const isStillWanted = (one: Body, other: Body) =>
+    isNewlyDeleted(one) && !isNewlyDeleted(other) && wrote(other);
+  if (isStillWanted(mine, theirs) || isStillWanted(theirs, mine)) delete body.deleted_at;
   return { body, lost, twin };
 }

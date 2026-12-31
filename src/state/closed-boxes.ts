@@ -3,6 +3,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 import { Listeners } from '@/domain/basics/listeners';
+import { onceFor } from '@/domain/basics/once';
 import type { Journal } from '@/storage/journal';
 
 import { useJournal } from './journal-context';
@@ -83,14 +84,8 @@ function createClosedBoxes(journal: Journal): ClosedBoxes {
  * The one keeper of this journal's shut boxes. There may only be one, or two pages would each believe
  * something else.
  */
-function closedBoxesOf(journal: Journal): ClosedBoxes {
-  let boxes = boxesOf.get(journal);
-  if (!boxes) {
-    boxes = createClosedBoxes(journal);
-    boxesOf.set(journal, boxes);
-  }
-  return boxes;
-}
+const closedBoxesOf = (journal: Journal): ClosedBoxes =>
+  onceFor(boxesOf, journal, () => createClosedBoxes(journal));
 
 /** The boxes that were left closed, such as "game.photos". */
 export function useClosedBoxes(): Names | undefined {

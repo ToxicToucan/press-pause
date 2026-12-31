@@ -170,8 +170,10 @@ async function syncOnce(
   const waits = new Set(waiting.map(lower));
   const texts = new Map<string, string>();
   const read = async (path: string): Promise<string> => {
-    let text = texts.get(path);
-    if (text === undefined) texts.set(path, (text = (await disk.read(path)) ?? ''));
+    const known = texts.get(path);
+    if (known !== undefined) return known;
+    const text = (await disk.read(path)) ?? '';
+    texts.set(path, text);
     return text;
   };
   /** Not a text at all. Writing it back would break it for good. */

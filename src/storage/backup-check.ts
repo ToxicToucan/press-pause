@@ -3,6 +3,7 @@
  * backup.ts uses both before a file is trusted.
  */
 
+import { onceFor } from '@/domain/basics/once';
 import { readSheet } from '@/domain/maps/map';
 import { photoIdOf } from '@/domain/pictures/picture';
 
@@ -166,11 +167,8 @@ export function flawsIn(rows: Rows): { missing: string[]; mixed: string[] } {
   const missing: string[] = [];
   const mixed: string[] = [];
   const found = new Map<Table, Map<SqlValue, Row>>();
-  const find = (table: Table, id: SqlValue) => {
-    let known = found.get(table);
-    if (!known) found.set(table, (known = new Map(rows[table].map((row) => [row.id, row]))));
-    return known.get(id);
-  };
+  const find = (table: Table, id: SqlValue) =>
+    onceFor(found, table, () => new Map(rows[table].map((row) => [row.id, row]))).get(id);
 
   const needsPicture = (table: Table, row: Row, id: string | null) => {
     // An early version dropped the picture of a deleted photo and kept the rest.

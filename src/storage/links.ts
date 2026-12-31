@@ -51,7 +51,10 @@ const toColumns = (kind: LinkKind) => ({
 
 /** Everything the app can do with links. */
 export function createLinkRepository(db: Database, { now, newId }: RecordTools) {
-  /** One main wiki per playthrough, so the one before steps down. */
+  /**
+   * One main wiki per playthrough. A new one takes the mark off whichever had it. Taking the mark off this
+   * link leaves the others alone.
+   */
   async function setMain(sql: Sql, gameId: string, id: string, isMain: boolean) {
     const at = now().toISOString();
     await sql.run(

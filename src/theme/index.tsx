@@ -6,6 +6,8 @@
 import { createContext, use } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { onceFor } from '@/domain/basics/once';
+
 import { pixelText } from './style';
 import type { Theme } from './theme';
 import { defaultChoice, resolveTheme } from './themes';
@@ -42,8 +44,6 @@ const made = new WeakMap<Theme, Map<unknown, unknown>>();
 /** Builds styles from the current theme, once for all that use them. Define `make` outside the component. */
 export function useStyles<T>(make: (theme: Theme) => T): T {
   const theme = useTheme();
-  let ofTheme = made.get(theme);
-  if (!ofTheme) made.set(theme, (ofTheme = new Map()));
-  if (!ofTheme.has(make)) ofTheme.set(make, make(theme));
-  return ofTheme.get(make) as T;
+  const ofTheme = onceFor(made, theme, () => new Map());
+  return onceFor(ofTheme, make, () => make(theme)) as T;
 }
