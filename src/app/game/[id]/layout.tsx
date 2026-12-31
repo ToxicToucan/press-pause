@@ -15,7 +15,7 @@ import { MissingGame } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import {
   applyLayout,
   isLayoutNameTaken,

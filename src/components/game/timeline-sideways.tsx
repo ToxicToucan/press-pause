@@ -18,10 +18,10 @@ import {
 import { signOfStory, type GameEvent } from '@/domain/journal/event';
 import { describePlayTime } from '@/domain/sessions/session';
 import { titleOf } from '@/domain/writing/markdown';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
-import { openRead } from '@/components/journal/world-links';
+import { openRead } from '@/components/journal/game-routes';
 import { Glyph } from '@/components/journal/write-choice';
 import { AppText, InsideWindow } from '@/components/ui/app-text';
 import { PixelEmoji } from '@/components/ui/pixel-emoji';

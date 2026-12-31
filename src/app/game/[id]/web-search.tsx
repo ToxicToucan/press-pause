@@ -7,10 +7,10 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
 import { FormScreen, Problem } from '@/components/page/form-screen';
-import { Gone } from '@/components/ui/missing-game';
+import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { webSearch } from '@/domain/journal/link';
 import { wordsToSearch } from '@/domain/writing/note-search';
 import { useEntries, useGame } from '@/state/records';
@@ -29,7 +29,7 @@ export default function WebSearchScreen() {
   const words = entry && wordsToSearch(game.title, entry);
   return (
     <FormScreen title={game.title} onCancel={close}>
-      {words ? <SearchForm words={words} /> : <Gone text="This is hidden or no longer here." />}
+      {words ? <SearchForm words={words} /> : <GoneNotice text="This is hidden or no longer here." />}
     </FormScreen>
   );
 }

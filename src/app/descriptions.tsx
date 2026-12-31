@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
-import { useMore } from '@/components/ui/use-more';
+import { useShowMore } from '@/components/ui/use-show-more';
 import type { Game } from '@/domain/games/game';
 import { useJournal } from '@/state/journal-context';
 import { describeWait, getDescriptions, hasLookup, type Description } from '@/state/lookup';
@@ -35,7 +35,7 @@ function StayAwake() {
 
 /** Games that the player has to finish by hand. Each opens the page to do it on. */
 function Leftovers({ label, about, games }: { label: string; about: string; games: Game[] }) {
-  const { shown, moreLabel, showMore } = useMore(shownAtFirst)(games);
+  const { shown, moreLabel, showMore } = useShowMore(shownAtFirst)(games);
   if (games.length === 0) return null;
   return (
     <Panel label={label} note={String(games.length)} list={shown.length}>

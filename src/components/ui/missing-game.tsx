@@ -12,7 +12,7 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 
 /** What a page about something says once that is gone, such as after Undo. */
-export const Gone = ({ text }: { text: string }) => (
+export const GoneNotice = ({ text }: { text: string }) => (
   <Panel main label="Not here">
     <AppText tone="textMuted">{text}</AppText>
   </Panel>

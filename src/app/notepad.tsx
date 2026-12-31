@@ -6,13 +6,13 @@ import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View }
 
 import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
-import { useRaiseKeys } from '@/components/writing/note-editor';
-import { Bars } from '@/components/notepad/bars';
+import { useShowKeyboard } from '@/components/writing/note-editor';
+import { Bars } from '@/components/notepad/notepad-bars';
 import { Drawer, useFolderSwipe } from '@/components/notepad/drawer';
-import { PageTop, type PageControls, type PageProps } from '@/components/notepad/frame';
-import { boxFolder, lentBox, type LentBox } from '@/components/notepad/lent';
-import { noGame, type Opened, type Unfolded } from '@/components/notepad/opened';
-import { OpenPage } from '@/components/notepad/pages';
+import { PageTop, type PageControls, type PageProps } from '@/components/notepad/page-frame';
+import { boxFolder, getLentBox, type LentBox } from '@/components/notepad/lent-text-box';
+import { noGame, type Opened, type Unfolded } from '@/components/notepad/open-state';
+import { OpenPage } from '@/components/notepad/open-page';
 import { Tree } from '@/components/notepad/tree';
 import { TreeDragArea, TreeDragger } from '@/components/notepad/tree-drag';
 import type { Game } from '@/domain/games/game';
@@ -107,7 +107,7 @@ const unfoldFor = ({ game, tab }: Params): string[] => {
 
 function Notepad({ params, games, last }: { params: Params; games: Game[]; last: Opened | null }) {
   const { settings } = useJournal();
-  const raiseKeys = useRaiseKeys();
+  const raiseKeys = useShowKeyboard();
   const navigation = useNavigation();
   const styles = useStyles(makeStyles);
   const { inClockStrip, rail } = useLayout();
@@ -117,7 +117,7 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
   const isWide = width >= roomForBoth;
   const treeWidth = treeWidthIn(width);
 
-  const [box] = useState(() => lentBox(params.box));
+  const [box] = useState(() => getLentBox(params.box));
   useEffect(() => () => box?.onBack(), [box]);
   const [start] = useState(() => startAt(params, last, box));
   const [opened, setOpened] = useState(start.opened);

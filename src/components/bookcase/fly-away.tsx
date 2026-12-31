@@ -2,13 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
-import Moving, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withTiming,
-} from 'react-native-reanimated';
+import Moving, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { flyerPaths, type ConsoleArt } from '@/domain/shelves/console-art';
 

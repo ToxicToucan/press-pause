@@ -33,7 +33,7 @@ import { describeGame, openGame } from '@/components/library/game-card';
 import { GameLookup } from './game-lookup';
 import { LayoutChoices } from './layout-choices';
 import { Panel } from '@/components/page/panel';
-import { Rate, type Typing } from '@/components/library/rate';
+import { RatingInput, type Typing } from '@/components/library/rating-input';
 import { StatusChoices } from '@/components/library/status-menu';
 
 type Props = {
@@ -187,7 +187,7 @@ export function GameForm({ heading, game, description, onCancel, onSave }: Props
               setProblem(null);
             }}
           />
-          <Rate
+          <RatingInput
             value={rating}
             onChange={setRating}
             onTyping={(next) => {

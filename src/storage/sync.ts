@@ -15,7 +15,7 @@ import type {
 import { tableOfHidden, type Table } from './backup-check';
 import type { Database, Sql, SqlValue } from './database';
 import { unusedPicture, type RecordTools } from './games';
-import { dropGuards, mend, packRuns, unpackRuns } from './sync-repair';
+import { dropGuards, repairJournal, packRuns, unpackRuns } from './sync-repair';
 import { createKeptVersions } from './sync-kept';
 import { currentRun, keyValues, parseBody, readShapes, syncTables, type Shape } from './sync-tables';
 
@@ -408,7 +408,7 @@ export function createSyncRepository(db: Database, tools: RecordTools) {
               );
             }
             await packRuns(sql, current, before);
-            await mend(sql, async (table, rowid) => {
+            await repairJournal(sql, async (table, rowid) => {
               const shape = shapes.get(table);
               const row = shape && (await sql.first<Found>(`${shape.select} AND ${table}.rowid = ?`, rowid));
               if (!row) return;

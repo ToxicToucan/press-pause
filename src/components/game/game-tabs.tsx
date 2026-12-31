@@ -24,7 +24,7 @@ import {
   tabIds,
   tabs,
   toTabChoices,
-  turnTab,
+  setTabOn,
   toTabOrder,
   type TabCounts,
   type TabId,
@@ -45,8 +45,8 @@ import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
 import { AppText } from '@/components/ui/app-text';
-import { Slot, useArranging, type TapAway } from '@/components/touch/arrange';
-import { useHeld } from '@/components/touch/feel';
+import { ArrangeSlot, useArranging, type TapAway } from '@/components/touch/arrange';
+import { useShakeThenHold } from '@/components/touch/motion';
 import { PixelEmoji } from '@/components/ui/pixel-emoji';
 import { StripBack, StripEnd } from '@/components/tabs/strip-back';
 import { ActionBox, TabBox, tabGap, useTabLine } from '@/components/tabs/tab-box';
@@ -187,7 +187,7 @@ function useTabMoves(
       return;
     }
     attempt(
-      () => games.setTabs(gameId, fromTabChoices(turnTab(toTabChoices(game.tabs), id, false))),
+      () => games.setTabs(gameId, fromTabChoices(setTabOn(toTabChoices(game.tabs), id, false))),
       `${label} is off. What was in it is kept`,
       () => games.setTabs(gameId, game.tabs),
     );
@@ -376,7 +376,7 @@ function Tab({
   const own = useStyles(makeStyles);
   const { id, label, count, emoji } = tab;
   const { isOn } = arranger;
-  const held = useHeld(() => arranger.start(id, true));
+  const held = useShakeThenHold(() => arranger.start(id, true));
   const actions = actionsFor(tab);
   const box = (
     <TabBox
@@ -400,7 +400,7 @@ function Tab({
   );
   const step = tabSteps[id];
   return (
-    <Slot id={id} arranger={arranger} tab>
+    <ArrangeSlot id={id} arranger={arranger} tab>
       <Animated.View style={[styles.stretch, held.style]}>
         {step ? (
           <TourSpot step={step} gameId={gameId} inside>
@@ -422,7 +422,7 @@ function Tab({
           </AppText>
         </Pressable>
       )}
-    </Slot>
+    </ArrangeSlot>
   );
 }
 

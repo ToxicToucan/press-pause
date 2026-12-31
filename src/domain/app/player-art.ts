@@ -17,8 +17,8 @@ import {
  * across, 0 to 41 down, with the head in rows 0 to 29 and hats above 0. A shape gives a color for the
  * squares it covers, and its edge gets the dark line by itself.
  */
-export const across = 41;
-export const down = 56;
+export const artWidth = 41;
+export const artHeight = 56;
 export type Pose = 'stand' | 'wave' | 'cheer';
 type Cells = (string | null)[][];
 
@@ -428,7 +428,7 @@ const open: readonly HatId[] = ['none', 'headset', 'leaf', 'crown'];
  * outline.
  */
 export function paint(look: Look, pose: Pose = 'stand'): Cells {
-  const grid: Cells = Array.from({ length: down }, () => Array<string | null>(across).fill(null));
+  const grid: Cells = Array.from({ length: artHeight }, () => Array<string | null>(artWidth).fill(null));
   const set = (x: number, y: number, c: string) => {
     if (grid[y + over]?.[x + left] !== undefined) grid[y + over][x + left] = c;
   };
@@ -500,9 +500,9 @@ export function paint(look: Look, pose: Pose = 'stand'): Cells {
 /** A line around the outside, so the dark one stays visible on a dark page. */
 export function withRim(cells: Cells, rim: string): Cells {
   const at = (x: number, y: number) => cells[y]?.[x] ?? null;
-  return Array.from({ length: down + 2 }, (_, y) =>
+  return Array.from({ length: artHeight + 2 }, (_, y) =>
     Array.from(
-      { length: across + 2 },
+      { length: artWidth + 2 },
       (_, x) =>
         at(x - 1, y - 1) ??
         (at(x, y - 1) || at(x - 2, y - 1) || at(x - 1, y) || at(x - 1, y - 2) ? rim : null),

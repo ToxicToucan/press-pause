@@ -10,7 +10,7 @@ import { voicePacks, type PackId, type SpeakerId } from '@/domain/listen/voice-p
 import { toVoiceNumbers, type SoundStyle } from '@/domain/listen/voice-sounds';
 import { toWav } from '@/domain/basics/wav';
 
-import { moreVoices } from './more-voices';
+import { moreVoices } from './kokoro-and-pocket';
 import { phonon } from './phonon';
 
 /** Runs a downloaded voice on the phone. Nothing it reads leaves the phone. */

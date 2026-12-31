@@ -5,8 +5,8 @@ import { useMemo, useState } from 'react';
 
 import { BackLink } from '@/components/tabs/back-link';
 import { GuideParts, type GuideNotesDraft } from '@/components/guides/notes-from-guide';
-import { notesDraft } from '@/components/guides/ways';
-import { backTo, openTab } from '@/components/journal/world-links';
+import { notesDraft } from '@/components/guides/guide-routes';
+import { backTo, openTab } from '@/components/journal/game-routes';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';

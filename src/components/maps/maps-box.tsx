@@ -12,14 +12,14 @@ import { AppText } from '@/components/ui/app-text';
 import { useHold } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
 import { Chip, SideChips } from '@/components/ui/chip';
-import { useHeld } from '@/components/touch/feel';
+import { useShakeThenHold } from '@/components/touch/motion';
 import { LinkRow } from '@/components/ui/link-row';
 import { MapMenu, useMapActions } from './map-menu';
 import { usePinFacts } from './map-pin';
 import { MapPeek } from './map-view';
 import { Panel } from '@/components/page/panel';
 import { PretendArt } from './pretend-map';
-import { markOnMap, openMap, writeMap } from '@/components/journal/world-links';
+import { markOnMap, openMap, writeMap } from '@/components/journal/game-routes';
 
 const countPins = (count: number) => (count > 0 ? `${count} ${count === 1 ? 'pin' : 'pins'}` : undefined);
 
@@ -94,7 +94,7 @@ function MapsPanel({ map, others, onPick, children }: PanelProps) {
   const actions = useMapActions(map);
   // In a box that can be moved, holding lifts the box, and holding on opens its menu.
   const lift = useHold();
-  const held = useHeld(() => setShowsMenu(true));
+  const held = useShakeThenHold(() => setShowsMenu(true));
   if (!find) return null;
   const pins = find(map.pins);
   const floor = map.here ? floorOf(map.here) : (lastFloor(map.id) ?? null);

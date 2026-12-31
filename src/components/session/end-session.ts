@@ -3,7 +3,7 @@
 import { router } from 'expo-router';
 
 import { isForgotten, runningPlay } from '@/domain/sessions/play-time';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 
 /**

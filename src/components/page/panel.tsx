@@ -10,7 +10,7 @@ import {
   type ViewInstance,
 } from 'react-native';
 
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import {
   borderWidth,
   edges,
@@ -26,7 +26,7 @@ import { useLargeText } from '@/theme/layout';
 
 import { AppText, InsideWindow } from '@/components/ui/app-text';
 import { BoxContext, HoldContext, useBox } from './box-context';
-import { holdMs, Snap, useGrown } from '@/components/touch/feel';
+import { holdMs, Collapsible, useGrowThenHold } from '@/components/touch/motion';
 import { Menu, type MenuItem } from '@/components/ui/menu';
 import { ContentContext, PageEnd, useContent, usePageEnd } from './page-end';
 import { SlideOver, useSlide } from './slide-over';
@@ -75,7 +75,7 @@ export function Panel({ label, note, main, lined, menu, list = 0, fills, childre
   const isArranging = box?.isArranging ?? false;
   const [menuIsOpen, setMenuIsOpen] = useState(false);
   const openMenu = () => setMenuIsOpen(true);
-  const grown = useGrown(openMenu);
+  const grown = useGrowThenHold(openMenu);
   const lift = box?.lift;
   const hold = lift
     ? () => {
@@ -261,9 +261,9 @@ export function Panel({ label, note, main, lined, menu, list = 0, fills, childre
           )}
         </View>
         {box ? (
-          <Snap open={!box.isClosed && !isArranging} keeps={box.isHeld} fills={grows}>
+          <Collapsible open={!box.isClosed && !isArranging} keeps={box.isHeld} fills={grows}>
             {body}
-          </Snap>
+          </Collapsible>
         ) : (
           body
         )}

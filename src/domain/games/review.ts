@@ -1,7 +1,7 @@
 /** The rules for reviews, thoughts and ratings for parts. */
 
 import { ValidationError } from '@/domain/basics/errors';
-import { rate, readRating, type Rating } from './score';
+import { makeRating, readRating, type Rating } from './score';
 
 /** Saved values. Labels can change, these can't. The review itself is on the game, apart from these. */
 export const thoughtKinds = {
@@ -74,7 +74,7 @@ export function parseParts(typed: { name: string; rating: Rating | null }[]): Pa
 export function readPart(item: unknown): PartRating | null {
   const { name, score, as, stars } = (item ?? {}) as Record<string, unknown>;
   if (typeof name !== 'string' || name.trim() === '') return null;
-  const rating = typeof stars === 'number' && stars <= 5 ? rate(stars, 'stars') : readRating(score, as);
+  const rating = typeof stars === 'number' && stars <= 5 ? makeRating(stars, 'stars') : readRating(score, as);
   return rating && { name, ...rating };
 }
 

@@ -7,7 +7,7 @@ import { search } from '@/domain/journal/search';
 import type { SessionDetails } from '@/domain/sessions/session';
 import { openJournal, type Journal } from '@/storage/journal';
 import { migrations } from '@/storage/migrations';
-import { readableCopy } from '@/storage/readable';
+import { readableCopy } from '@/storage/readable-copy';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';

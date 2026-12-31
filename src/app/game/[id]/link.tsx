@@ -13,13 +13,13 @@ import { Choices } from '@/components/ui/choices';
 import { Field } from '@/components/writing/field';
 import { Row } from '@/components/ui/row';
 import { FormScreen, Problem, SaveBelow, useSave } from '@/components/page/form-screen';
-import { HiddenGate, HideButton } from '@/components/journal/hidden';
+import { HiddenGate, HideButton } from '@/components/journal/spoilers';
 import type { LinkParams } from '@/components/journal/links';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import {
   describeStart,
   isGuide,

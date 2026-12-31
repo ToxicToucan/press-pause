@@ -26,7 +26,7 @@ import {
   writeStop,
 } from './session-list';
 import { TabGlyph } from '@/components/tabs/tab-box';
-import { openRead, openTimeline, updateGoing } from '@/components/journal/world-links';
+import { openRead, openTimeline, updateGoing } from '@/components/journal/game-routes';
 
 /**
  * The last note in one line, which opens in place to all of it and every

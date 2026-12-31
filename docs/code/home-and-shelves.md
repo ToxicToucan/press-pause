@@ -14,7 +14,7 @@ Collections, Up next (`queue_position`) and priority are three separate things. 
 
 ## Dragging games
 
-Games on Home are dragged with the files in `src/components/library/drag`: `game-dragger.ts` decides, `drag-area.tsx` is what a page puts around its parts, and `in-hand.tsx` draws. What a drop does on Home is in `home-moves.tsx`. A picture of the game follows the finger, because taking the game off its shelf would lose the touch. Dropping it on its own shelf saves `libraryOrder` in settings and sorts by Custom, Mitch's name for it. On another shelf it changes the play state, or lines it up in Up next. VoiceOver has the moves as actions.
+Games on Home are dragged with the files in `src/components/library/drag`: `game-dragger.ts` decides, `drag-area.tsx` is what a page puts around its parts, and `held-games.tsx` draws. What a drop does on Home is in `home-drops.tsx`. A picture of the game follows the finger, because taking the game off its shelf would lose the touch. Dropping it on its own shelf saves `libraryOrder` in settings and sorts by Custom, Mitch's name for it. On another shelf it changes the play state, or lines it up in Up next. VoiceOver has the moves as actions.
 
 ## The top of Home
 
@@ -26,7 +26,7 @@ Select games, in the View menu of Home, picks many games, in `selecting.tsx`. Sh
 
 In the bookcase everything stays where it is and gets a box to tick, and a ticked game takes all of them along as soon as the finger moves, which Mitch asked for: `selected` on `GameSpot`, `among` in `lift` and `onDropMany` and `manyToBin` on Home. They land one after another, one Undo takes all of it back, and the ticks are cleared. In the list and with Simple nothing is held or dragged then.
 
-`src/storage/many.ts` changes all of them in one transaction and returns its own Undo, which only touches what it changed. It notes changes of play state as `file`, and leaves Finished on empty, because tidying up isn't playing. Only one picked game counts as changed by hand. `ManyMenu` mirrors the menu of a held game, so what is added there that makes sense for many goes in both.
+`src/storage/many-games.ts` changes all of them in one transaction and returns its own Undo, which only touches what it changed. It notes changes of play state as `file`, and leaves Finished on empty, because tidying up isn't playing. Only one picked game counts as changed by hand. `ManyMenu` mirrors the menu of a held game, so what is added there that makes sense for many goes in both.
 
 ## The bookcase
 
@@ -36,9 +36,9 @@ Only a turning or held one moves, on the UI thread, in `moving-box.tsx`. A funct
 
 Each sign covers the board's dark lower line, which the heading draws (`SignHeading`), so all of them touch the wood. How a game stands is its `pose` in `placements`. `games.spine` is the player's own picture for the spine, a picture code like the cover, and one cut from the cover follows a new cover.
 
-A tap holds the box up in front of the shelves (`up-close.tsx`, `held-up.tsx`, `up-close-box.tsx`): a finger turns it and it stays that way, a tap opens it and another shuts it, also a tap on the game inside, because Mitch opened games by accident when that one played them, and two quick taps play at once. Under it are Play and Flip it (Mitch chose that name over Summary). Turning never counts as a tap, because Mitch ran into that.
+A tap holds the box up in front of the shelves (`up-close.tsx`, `held-box-controls.tsx`, `up-close-box.tsx`): a finger turns it and it stays that way, a tap opens it and another shuts it, also a tap on the game inside, because Mitch opened games by accident when that one played them, and two quick taps play at once. Under it are Play and Flip it (Mitch chose that name over Summary). Turning never counts as a tap, because Mitch ran into that.
 
-Flip it, or two taps on the shelf, turns it until its back fills the page (`bookcase/back.tsx`), and Mitch wants that to feel like holding the back of a game up to your face, never like a menu. What is on the back is drawn a frame later, so the box moves at once. Once it is at rest it is laid flat (`laidFlat`), inside views with a size, because VoiceOver found nothing on it before.
+Flip it, or two taps on the shelf, turns it until its back fills the page (`bookcase/box-back.tsx`), and Mitch wants that to feel like holding the back of a game up to your face, never like a menu. What is on the back is drawn a frame later, so the box moves at once. Once it is at rest it is laid flat (`laidFlat`), inside views with a size, because VoiceOver found nothing on it before.
 
 Everything on it lines up, because Mitch wants its boxes even: the cover is always as high as the facts beside it, and the play state, the lists and the buttons are one row of equal squares. It has to look printed, not like a form: headings are plain blocks (`PrintedHeading`), square because Mitch wanted that, the facts are a table, and photos stand straight with a white edge. Under what scrolls only a thin black strip stays (`bottom-strip.tsx`), with the logo, a made-up age rating, a catalog number, warnings, a seal and the bar code in one row. Its words come from `small-print.ts`, are the same for a game every time, and never need anything to be known about the game, because Mitch found the strip blank. What has no room there is left out whole. Mitch asked for that, because the facts took a third of the box. They are in a box right beside the cover (`art` and `facts`), as launchers have it, so nobody has to scroll for them. What the game is about comes before the goals, which Mitch asked for: on a narrow back it is a box as wide as the cover, with the goals beside it as wide as the facts, and a tap opens it across the page. With large text it always takes the whole width. The cover is always there, the player's own photos come after all of that, and + Photo is beside + Goal. How much is done is only in the box at 100%, because a bar says it before that. The scroll ends in black (`Dither` breaks the color up into it), with the joke of the console as the last line. Kept black under that too, so nothing shows when it is pulled further up. Its large button is a raised square with a play sign that goes to the game's page and starts no timer. The goals and Start session are on it too. Everything on it takes the colors of the cover, through `boxTheme` in `box-colors.ts`. From 640 points on it has a quick note, the stars and two settings, and below that a button for the note.
 
@@ -72,7 +72,7 @@ A platform is picked in `PlatformField`, from `platformGroups` in `platform.ts`,
 
 Each game stands in the box its console had. `src/domain/shelves/box-kinds.ts` has 14 kinds in millimeters, and which system gets which. Ask `sizeOfBox` (`bookcase/packaging.ts`) for a size, never `boxSize`, which is only the everyday case. In `bookcase.ts` a box brings its own `size`, and `up` on a seat says how high it lies. The made-up names, slogans and gags are Mitch's idea and list, in `src/domain/shelves/console-names.ts`.
 
-How each front is laid out is a line in `bookcase/fronts.ts`, and the logos are in `assets/console-logos.json`, baked by `scripts/console-logos`: `logos.mjs` is the source, `bake.py` turns its letters into shapes. Rules: draw everything from scratch, never trace or alter a real logo, lettering or box, nothing lies on the cover but the stars, and the real system stays readable on the front and the back.
+How each front is laid out is a line in `bookcase/front-layouts.ts`, and the logos are in `assets/console-logos.json`, baked by `scripts/console-logos`: `logos.mjs` is the source, `bake.py` turns its letters into shapes. Rules: draw everything from scratch, never trace or alter a real logo, lettering or box, nothing lies on the cover but the stars, and the real system stays readable on the front and the back.
 
 `hasConsoleJokes` in `src/config/console-names.ts` takes all of it out at once, because the names still need a trademark check before the app is sold, and `consoleJokes` in settings is the player's switch. Without a joke a box has the colors of its cover. A game without a system says PP, never PC.
 
@@ -82,7 +82,7 @@ The parody consoles for the game being played are Mitch's idea too: one file eac
 
 `into-console.ts` has the one clock by which the box opens over the console and the game goes in, about 0.6 s, and `bookcase/into-console.tsx` runs it. With Reduce Motion it is there at once. `GameAhead` reads what the page shows while the box is still moving, and keeps the answers, so the page opens filled in: a new query on a game's page belongs there too.
 
-`useConsolePlay` in `console-play.tsx` is the one way in: the page scrolls to the stand, the game goes in, the console's switch goes on, and the game's page grows out of the monitor (`FromGlass`). Back is the same in reverse and ends on the stand, and the shelves glide back to where they were. A tap skips it. Where there is no stand, such as in Favorites or a collection, the box opens as a case instead.
+`useConsolePlay` in `console-play.tsx` is the one way in: the page scrolls to the stand, the game goes in, the console's switch goes on, and the game's page grows out of the monitor (`PageFromMonitor`). Back is the same in reverse and ends on the stand, and the shelves glide back to where they were. A tap skips it. Where there is no stand, such as in Favorites or a collection, the box opens as a case instead.
 
 ## Shelves and play states
 

@@ -11,11 +11,11 @@ import { useBoxOrder, type BoxOrder } from '@/state/preferences';
 import { space, useTheme } from '@/theme';
 import { useLayout } from '@/theme/layout';
 
-import { AboveKeys } from '@/components/writing/above-keys';
+import { AboveKeyboard } from '@/components/writing/above-keyboard';
 import { ArrangeBar, TapAwayView, useArranging } from '@/components/touch/arrange';
 import { Box } from './box';
 import { coveredBy, FullWindow } from './full-window';
-import { useKeptPlace } from './kept-place';
+import { useKeptPlace } from './keep-scroll-place';
 import { Screen } from './screen';
 import { useUndo } from '@/components/ui/undo';
 
@@ -135,10 +135,10 @@ export function BoxPage<T extends string>({
   );
   if (!footer) return page;
   return (
-    <AboveKeys style={{ backgroundColor: colors.background }}>
+    <AboveKeyboard style={{ backgroundColor: colors.background }}>
       {page}
       {footer}
-    </AboveKeys>
+    </AboveKeyboard>
   );
 }
 

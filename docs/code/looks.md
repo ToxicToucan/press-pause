@@ -36,7 +36,7 @@ A cover whose shape is far from the frame shows whole on a blurred copy. `showsW
 
 ## Text that may not fit
 
-Text on one line that may not fit is a `SlidingText`, not an `AppText` with `numberOfLines`, because Mitch prefers that to "...". It slides by once when it comes into sight, or when `touched`, and rests again. `one-at-a-time.ts` lets one slide after another, and the same words only once while the app is open. A list calls `look` while it scrolls. With Reduce Motion nothing slides. Outside a page, use `SlidingTextOverPages`.
+Text on one line that may not fit is a `SlidingText`, not an `AppText` with `numberOfLines`, because Mitch prefers that to "...". It slides by once when it comes into sight, or when `touched`, and rests again. `title-queue.ts` lets one slide after another, and the same words only once while the app is open. A list calls `showNextSoon` while it scrolls. With Reduce Motion nothing slides. Outside a page, use `SlidingTextOverPages`.
 
 ## Colors from the cover
 

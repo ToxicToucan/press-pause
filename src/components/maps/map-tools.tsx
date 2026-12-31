@@ -19,7 +19,7 @@ import { rubAlong, rubFog, type Fog } from '@/domain/maps/fog';
 import { onFloor, putFloor, withFloor } from '@/domain/maps/floors';
 import { growDrawing, growPoints, growSpot, roomNeeded, type Growth } from '@/domain/maps/canvas';
 import type { Spot } from '@/domain/maps/map';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 
 import type { FingerTool } from './map-view';
 

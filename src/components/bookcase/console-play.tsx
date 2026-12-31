@@ -9,17 +9,17 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Moving, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import type { Game } from '@/domain/games/game';
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 import { useConsoleJokes } from '@/state/preferences';
 import { useTheme } from '@/theme';
 
 import { useLooks } from '@/components/library/game-bookshelf';
-import { GameAhead } from '@/components/game/game-ahead';
+import { GameAhead } from '@/components/game/preload-game';
 import { openGame } from '@/components/library/game-card';
 import type { Rect } from '@/components/ui/rect';
-import { twiceMs } from '@/components/touch/two-taps';
-import { consoleOf } from './console-of';
-import { Art } from './front';
+import { twiceMs } from '@/components/touch/double-tap';
+import { consoleOf } from './console-of-game';
+import { Art } from './box-front';
 import { IntoConsole } from './into-console';
 import { sizeOfBox } from './packaging';
 import type { StandHandle, StandSpots } from './stand';
@@ -100,7 +100,7 @@ export function useConsolePlay({
     const { game, from, isStraight, onTaken } = step;
     const spots = await stand.current?.find();
     if (!spots) return false;
-    if (isStraight || isStill()) {
+    if (isStraight || isMotionReduced()) {
       setLoaded(game.id);
       enter(game, spots.glass);
     } else {
@@ -168,7 +168,8 @@ export function useConsolePlay({
   };
   // An iPhone Duo that was opened or closed meanwhile has its monitor somewhere else.
   const isOther = began.width !== window.width || began.height !== window.height;
-  const isShut = kind === 'shuts' && (isStill() || isOther || !(step && 'glass' in step && step.glass));
+  const isShut =
+    kind === 'shuts' && (isMotionReduced() || isOther || !(step && 'glass' in step && step.glass));
   useEffect(() => {
     if (!isShut) return;
     const timer = setTimeout(endNow, 0);
@@ -201,7 +202,7 @@ export function useConsolePlay({
       <>
         {step.kind !== 'away' && step.kind !== 'shuts' && <GameAhead id={step.game.id} />}
         {step.kind === 'into' && step.spots.console && (
-          <Into
+          <BoxOverConsole
             step={step}
             machine={step.spots.console}
             page={page}
@@ -211,12 +212,12 @@ export function useConsolePlay({
             onIn={(isSkipped) => light(step.game, step.spots.glass, isSkipped)}
           />
         )}
-        {step.kind === 'lit' && <Skips onTwice={() => setStep({ ...step, kind: 'opens' })} />}
+        {step.kind === 'lit' && <TapBlocker onTwice={() => setStep({ ...step, kind: 'opens' })} />}
         {(step.kind === 'opens' || step.kind === 'away' || step.kind === 'shuts') &&
           step.glass &&
-          !isStill() &&
+          !isMotionReduced() &&
           !(isOther && step.kind !== 'opens') && (
-            <FromGlass
+            <PageFromMonitor
               game={step.game}
               glass={step.glass}
               page={page}
@@ -230,7 +231,7 @@ export function useConsolePlay({
 }
 
 /** The box over the console, drawn from the corner of the window. */
-function Into({
+function BoxOverConsole({
   step,
   machine,
   page,
@@ -279,7 +280,7 @@ function Into({
 }
 
 /** Nothing under it can be tapped meanwhile. */
-function Skips({ onTwice }: { onTwice: () => void }) {
+function TapBlocker({ onTwice }: { onTwice: () => void }) {
   const last = useRef(0);
   return (
     <Pressable
@@ -295,7 +296,7 @@ function Skips({ onTwice }: { onTwice: () => void }) {
 }
 
 /** The page grows out of the glass of the monitor, or goes back in. Behind the real one it waits at its full size. */
-function FromGlass({
+function PageFromMonitor({
   game,
   glass,
   page,

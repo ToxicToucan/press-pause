@@ -8,8 +8,8 @@ import { doneWord, useEntryActions, writeEntry } from '@/components/journal/entr
 import { Problem } from '@/components/page/form-screen';
 import type { ShownPin } from './map-pin';
 import { Panel } from '@/components/page/panel';
-import { openPerson, openPlace, openRead, writePerson, writePlace } from '@/components/journal/world-links';
-import { canSolve } from '@/domain/journal/finds';
+import { openPerson, openPlace, openRead, writePerson, writePlace } from '@/components/journal/game-routes';
+import { canSolve } from '@/domain/journal/note-categories';
 import { useEntries } from '@/state/records';
 import { space, useStyles, type Theme } from '@/theme';
 

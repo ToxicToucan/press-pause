@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { nameFloor, sayFloor } from '@/domain/maps/floors';
 import type { ColorTag } from '@/domain/maps/map-colors';
 import type { ReadColor } from '@/domain/maps/map-reader';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { borderWidth, keyDown, keyUp, smallKeyDepth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

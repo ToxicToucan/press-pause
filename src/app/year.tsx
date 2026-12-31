@@ -12,7 +12,7 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { useDrawing } from '@/components/pictures/use-drawing';
-import { useMore } from '@/components/ui/use-more';
+import { useShowMore } from '@/components/ui/use-show-more';
 import { PlayedCovers, YearFact } from '@/components/library/year-games';
 import { YearCard, yearLayout } from '@/components/pictures/year-picture';
 import { addUp } from '@/domain/games/numbers';
@@ -48,7 +48,7 @@ export default function YearScreen() {
   });
   const { size } = yearLayout(picture.games.length);
   const { ref, onLayout, share } = useDrawing(size);
-  const cut = useMore(8);
+  const cut = useShowMore(8);
   const { saving, problem, run } = useSave();
   if (!played || !days || !choices) return <Screen />;
 

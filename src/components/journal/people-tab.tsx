@@ -11,7 +11,7 @@ import { FromPicture } from '@/components/pictures/from-picture';
 import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
 import { Thumbnail } from '@/components/pictures/photo-list';
-import { openBoard, openPerson, writePerson } from './world-links';
+import { openBoard, openPerson, writePerson } from './game-routes';
 import { namesOf, searchPeople } from '@/domain/world/person';
 import { placePath } from '@/domain/world/place';
 import { useBoard, useEntries, usePeople, usePlaces } from '@/state/records';

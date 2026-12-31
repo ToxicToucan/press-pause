@@ -8,7 +8,7 @@
 import type { Cell, Drawing, Shape } from './drawing';
 import type { Spot } from './map';
 import {
-  apart,
+  colorDistance,
   colorName,
   paletteOf,
   toHex,
@@ -18,7 +18,7 @@ import {
   type Tones,
 } from './map-colors';
 import type { Size } from '@/domain/pictures/picture';
-import type { Steps } from '@/domain/basics/steps';
+import type { Steps } from '@/domain/basics/work-in-steps';
 
 /** A picture as rows of red, green, blue and alpha. */
 export type Pixels = {
@@ -425,7 +425,7 @@ class Squares {
         if (px < 0 || py < 0 || px >= width || py >= height) continue;
         const i = py * width + px;
         const color: Color = [planes[0][i], planes[1][i], planes[2][i]];
-        ink += Math.max(0, Math.min(40, apart(color, a), apart(color, b)) - 4);
+        ink += Math.max(0, Math.min(40, colorDistance(color, a), colorDistance(color, b)) - 4);
       }
       samples.push(ink);
     }
@@ -475,7 +475,7 @@ function pourAt(tones: Tones, squares: Squares, spot: Spot): { wet: Uint8Array; 
     const i = queue.pop()!;
     const x = i % width;
     for (const next of [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, i - width, i + width]) {
-      if (next < 0 || next >= wet.length || wet[next] || apart(colorAt(next), color) > 9) continue;
+      if (next < 0 || next >= wet.length || wet[next] || colorDistance(colorAt(next), color) > 9) continue;
       wet[next] = 1;
       queue.push(next);
     }
@@ -488,7 +488,7 @@ function pourAt(tones: Tones, squares: Squares, spot: Spot): { wet: Uint8Array; 
       if (part >= 0.4)
         filled.push({
           i,
-          isMostly: part >= 0.6 || apart(squares.colors[i], color) < 12,
+          isMostly: part >= 0.6 || colorDistance(squares.colors[i], color) < 12,
         });
     }
   }
@@ -609,7 +609,7 @@ function seaColor({ colors }: Squares, rim: number[], outside: boolean[]): Color
     // Words at the edge can cover a few squares of it.
     for (let step = 0, missed = 0; step < rim.length && missed < 4; step++) {
       const i = rim[(start + step) % rim.length];
-      const isSea = !outside[i] && apart(colors[i], color) < 8;
+      const isSea = !outside[i] && colorDistance(colors[i], color) < 8;
       missed = isSea ? 0 : missed + 1;
       if (isSea) run++;
     }
@@ -618,7 +618,7 @@ function seaColor({ colors }: Squares, rim: number[], outside: boolean[]): Color
   if (!best || best.run < 0.2 * rim.length) return null;
   const { color } = best;
   const inland = colors.filter((_, i) => !outside[i]);
-  const sea = inland.filter((other) => apart(other, color) < 10).length;
+  const sea = inland.filter((other) => colorDistance(other, color) < 10).length;
   const isLarge = sea > 0.1 * colors.length && inland.length - sea > 0.1 * colors.length;
   return isLarge ? color : null;
 }
@@ -661,7 +661,7 @@ function planOf(
   // The rim color that most of the rim is close to.
   let ground = rimColors.reduce(
     (best, color) => {
-      const count = rimColors.filter((other) => apart(color, other) < 10).length;
+      const count = rimColors.filter((other) => colorDistance(color, other) < 10).length;
       return count > best.count ? { color, count } : best;
     },
     { color: rimColors[0], count: 0 },
@@ -679,7 +679,7 @@ function planOf(
       for (const [dx, dy, side] of around) {
         const [nx, ny] = [x + dx, y + dy];
         if (nx < 0 || ny < 0 || nx >= across || ny >= down || outside[at(nx, ny)]) continue;
-        if (wallTo(x, y, dx, dy, side) || apart(colors[at(x, y)], colors[at(nx, ny)]) > 8) continue;
+        if (wallTo(x, y, dx, dy, side) || colorDistance(colors[at(x, y)], colors[at(nx, ny)]) > 8) continue;
         outside[at(nx, ny)] = true;
         queue.push([nx, ny]);
         reached.push([nx, ny]);
@@ -687,7 +687,7 @@ function planOf(
     }
     return reached;
   };
-  reach(rim.filter(([x, y]) => apart(colors[at(x, y)], ground) < 18));
+  reach(rim.filter(([x, y]) => colorDistance(colors[at(x, y)], ground) < 18));
 
   // A photo can show the table around the paper. The paper is then one large area with rooms in it.
   const inTable = outside.filter(Boolean).length;
@@ -712,7 +712,7 @@ function planOf(
     (one) => one !== null,
   );
   // A path can cut the sea in two, so all of that color goes.
-  colors.forEach((color, i) => (outside[i] ||= others.some((other) => apart(color, other) < 10)));
+  colors.forEach((color, i) => (outside[i] ||= others.some((other) => colorDistance(color, other) < 10)));
 
   const steps: number[] = [];
   for (let y = 0; y < down; y++) {
@@ -720,14 +720,14 @@ function planOf(
       for (const side of sides) {
         const other = squares.next(x, y, side);
         if (other && outside[at(x, y)] !== outside[at(...other)]) {
-          steps.push(apart(colors[at(x, y)], colors[at(...other)]));
+          steps.push(colorDistance(colors[at(x, y)], colors[at(...other)]));
         }
       }
     }
   }
   const step = median(steps);
   const isDrawn = (color: Color) =>
-    [ground, ...others].every((other) => apart(color, other) > Math.min(12, step / 2));
+    [ground, ...others].every((other) => colorDistance(color, other) > Math.min(12, step / 2));
   const floor = outside.map((isOutside, i) => {
     // Paper inside and out: only the lines tell what is a room.
     if (step < 8) return !isOutside;
@@ -838,7 +838,7 @@ function leaveOutThickWalls({ across, down, colors, at }: Squares, floor: boolea
   }
   if (edge.length === 0) return;
   const wall = middle(edge.map((i) => colors[i]));
-  const isWall = (i: number) => apart(colors[i], wall) < 9;
+  const isWall = (i: number) => colorDistance(colors[i], wall) < 9;
   const rest = inside.filter((i) => !isWall(i));
   if (edge.filter(isWall).length < 0.85 * edge.length || rest.length < 0.25 * inside.length) return;
   for (const i of inside) if (isWall(i)) floor[i] = false;
@@ -873,7 +873,8 @@ function areaAt(squares: Squares, floor: boolean[], walls: Plan['walls'], start:
       const [nx, ny] = [x + dx, y + dy];
       if (nx < 0 || ny < 0 || nx >= across || ny >= down) continue;
       const i = at(nx, ny);
-      if (inside.has(i) || floor[i] !== floor[first] || apart(colors[i], colors[first]) > 12) continue;
+      if (inside.has(i) || floor[i] !== floor[first] || colorDistance(colors[i], colors[first]) > 12)
+        continue;
       if (walls[side][at(dx < 0 ? nx : x, dy < 0 ? ny : y)]) continue;
       inside.add(i);
       area.push([nx, ny]);

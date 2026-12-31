@@ -15,7 +15,7 @@ import {
   unlockedAt,
   type Look,
 } from '@/domain/app/player';
-import { across, down, inInks, paint, withRim } from '@/domain/app/player-art';
+import { artWidth, artHeight, inInks, paint, withRim } from '@/domain/app/player-art';
 import { sayFinished } from '@/components/library/finished-game';
 import { openJournal, type Journal } from '@/storage/journal';
 import { migrations, migrate } from '@/storage/migrations';
@@ -222,7 +222,7 @@ describe('the look', () => {
     for (const look of all) {
       for (const pose of ['stand', 'wave', 'cheer'] as const) {
         const cells = withRim(paint(look, pose), '#ffffff');
-        expect([cells.length, cells[0].length]).toEqual([down + 2, across + 2]);
+        expect([cells.length, cells[0].length]).toEqual([artHeight + 2, artWidth + 2]);
         const colors = new Set(cells.flat().filter(Boolean));
         for (const color of colors) expect(color).toMatch(/^#[0-9a-f]{6}$/);
         expect(new Set(inInks(paint(look, pose), ['#000000', '#ffffff'], 'two').flat()).size).toBe(3);

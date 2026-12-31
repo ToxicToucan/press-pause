@@ -7,7 +7,7 @@ import type { Genre } from '@/domain/games/game';
 import type { LayoutChoice } from '@/domain/games/layouts';
 import type { Section } from '@/domain/games/sections';
 import { startsWith, tabs } from '@/domain/games/tabs';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { borderWidth, keyDepth, keyDown, keyUp, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

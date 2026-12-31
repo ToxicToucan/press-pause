@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Animated, PanResponder, StyleSheet, View } from 'react-native';
 
-import { buzz, isStill } from '@/state/feel';
+import { buzz, isMotionReduced } from '@/state/haptics';
 import { space } from '@/theme';
 
 import type { BoxControls } from './box-context';
 import { Button } from '@/components/ui/button';
-import { useMovement } from '@/components/touch/feel';
+import { useAnimatedNumber } from '@/components/touch/motion';
 import type { MenuItem } from '@/components/ui/menu';
 
 const optionsWidth = 172;
@@ -23,7 +23,7 @@ type Slide = {
 
 /** Lets a box be pulled to the left by its title bar. Null when it isn't a box on a page. */
 export function useSlide(box: BoxControls | null): Slide {
-  const x = useMovement(0);
+  const x = useAnimatedNumber(0);
   const isOpen = box?.slide === 'open';
   const canSlide = box !== null && !box.isArranging;
   const setSlide = box?.setSlide;
@@ -58,7 +58,7 @@ export function useSlide(box: BoxControls | null): Slide {
 }
 
 const glide = (x: Animated.Value, toValue: number) =>
-  Animated.timing(x, { toValue, duration: isStill() ? 0 : 140, useNativeDriver: false }).start();
+  Animated.timing(x, { toValue, duration: isMotionReduced() ? 0 : 140, useNativeDriver: false }).start();
 
 type Props = PropsWithChildren<{
   box: BoxControls;

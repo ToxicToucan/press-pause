@@ -16,7 +16,7 @@ import { useGameMenu } from '@/components/library/game-menu';
 import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
-import { useMore } from '@/components/ui/use-more';
+import { useShowMore } from '@/components/ui/use-show-more';
 import { PlayedCovers, YearRow } from '@/components/library/year-games';
 import { filterGames } from '@/domain/games/library';
 import { addUp } from '@/domain/games/numbers';
@@ -127,7 +127,7 @@ function useTime(year: number | null) {
   const games = useGames();
   const days = usePlayedDays();
   const sample = useSampleGame();
-  const cut = useMore(8);
+  const cut = useShowMore(8);
   if (!games || !days || sample === undefined) return undefined;
   const real = games.filter(({ id }) => id !== sample?.id);
   const own = real.length > 0 ? real : games;
@@ -168,7 +168,7 @@ type YearProps = { top: React.ReactNode; year: number; years: PlayedYears; isLis
 function OneYear({ top, year, years, isList }: YearProps) {
   const menu = useGameMenu({ year });
   const time = useTime(year);
-  const cut = useMore(30);
+  const cut = useShowMore(30);
   const list = years.get(year) ?? [];
   if (!time) return <Screen />;
   const stars = averageStars(list);

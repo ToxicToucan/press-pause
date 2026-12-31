@@ -4,7 +4,7 @@ import { linesOf } from '@/domain/journal/controls';
 import { describeBreak, describeDay } from '@/domain/basics/dates';
 import { blankPerson } from '@/domain/world/person';
 import { openJournal } from '@/storage/journal';
-import { readableCopy } from '@/storage/readable';
+import { readableCopy } from '@/storage/readable-copy';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';

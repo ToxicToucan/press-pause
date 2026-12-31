@@ -7,7 +7,7 @@ import { packIds, voicePacks, type PackId, type VoiceFile } from '@/domain/liste
 
 import type { PackState } from '@/state/pack-state';
 
-import { moreVoices, type CoreVoice } from './more-voices';
+import { moreVoices, type CoreVoice } from './kokoro-and-pocket';
 import { phonon } from './phonon';
 import { openWords } from './voice-engine';
 

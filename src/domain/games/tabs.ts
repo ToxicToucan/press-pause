@@ -2,7 +2,7 @@
 
 import { toParts, type Part } from '@/domain/basics/boxes';
 import type { Entry } from '@/domain/journal/entry';
-import { findGroupIds, groupOf } from '@/domain/journal/finds';
+import { findGroupIds, groupOf } from '@/domain/journal/note-categories';
 import type { Genre } from './game';
 
 /** The tabs on a game's page, in the owner's order. The ones named like a find group hold those finds. */
@@ -70,7 +70,7 @@ export const fromTabChoices = (choices: TabChoices): string | null =>
     .join(',') || null;
 
 /** Turns a tab on or off. Turning Notes off is about General as well. */
-export const turnTab = (choices: TabChoices, id: TabId, on: boolean): TabChoices => ({
+export const setTabOn = (choices: TabChoices, id: TabId, on: boolean): TabChoices => ({
   ...choices,
   [id]: on,
   ...(id === 'notes' && { misc: on }),

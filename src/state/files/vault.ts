@@ -17,7 +17,7 @@ import { pictureFinder } from '@/storage/pictures-out';
 
 import { autoCopies } from './auto-copies';
 import { draftKeeperOf } from '@/state/drafts';
-import { isHeld, isTyping, noteArrivals } from '@/state/open-pages';
+import { isHeld, isTyping, noteArrivals } from '@/state/pages-being-written';
 import { vaultFolder } from './vault-folder';
 
 /** How the switch "Keep notes in Obsidian" is doing. */

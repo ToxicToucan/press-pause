@@ -14,10 +14,10 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Check } from '@/components/ui/check-row';
 import { Cover } from '@/components/pictures/cover';
-import { useHeld } from '@/components/touch/feel';
+import { useShakeThenHold } from '@/components/touch/motion';
 import { openGame } from '@/components/library/game-card';
 import { SwipeRow, type SwipeButton } from '@/components/touch/swipe-row';
-import { openRead } from './world-links';
+import { openRead } from './game-routes';
 
 /** What can be done to any of them, by whoever shows the page. */
 type TodoActions = {
@@ -45,7 +45,7 @@ function aboutOf({ goalAt, pinned, place, steps, hidden }: Entry): string {
 /** One to-do in the list. */
 function TodoRow({ todo, isFirst, ...on }: TodoActions & { todo: Entry; isFirst: boolean }) {
   const styles = useStyles(makeStyles);
-  const held = useHeld(() => on.onHold(todo));
+  const held = useShakeThenHold(() => on.onHold(todo));
   const words = wordsOf(todo).replace(/\n\s*\n/g, '\n');
   const about = aboutOf(todo);
   const { counter } = todo;

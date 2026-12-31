@@ -4,11 +4,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 
 import { describeNorth } from '@/domain/maps/map';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { borderWidth, keyDepth, keyDown, keyUp, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
-import { holdMs } from '@/components/touch/feel';
+import { holdMs } from '@/components/touch/motion';
 import { Menu } from '@/components/ui/menu';
 
 /** On a grid of 11 by 13: an N, and a needle under it with its dark half to the south. */

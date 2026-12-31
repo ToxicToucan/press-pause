@@ -4,7 +4,7 @@ import { inOrder } from '@/domain/basics/order';
 import type { Clue, Stage } from './clues';
 import { noCounter, type Counter, type Reminder, type ReminderDetails } from './counter';
 import { ValidationError } from '@/domain/basics/errors';
-import { canSolve, isFact } from './finds';
+import { canSolve, isFact } from './note-categories';
 import { parseAliases } from '@/domain/world/person';
 import { toWords } from '@/domain/writing/markdown';
 import type { EntryKind, DiscoveryType } from './entry-kinds';
@@ -248,7 +248,7 @@ export const placeIdsOf = ({ placeId, otherPlaceIds }: Pick<Entry, 'placeId' | '
  * Entries that share a lead with this one and are still open. Finishing one
  * never finishes these by itself, the player decides.
  */
-export function openRelatives(entry: Entry, entries: Entry[]): Entry[] {
+export function relatedOpenEntries(entry: Entry, entries: Entry[]): Entry[] {
   // An item a door needs isn't something left to do.
   const isItem = (other: Entry) => entry.kind === 'discovery' && other.kind === 'discovery';
   // Neither is what the player wrote about it.

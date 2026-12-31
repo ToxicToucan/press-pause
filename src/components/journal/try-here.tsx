@@ -4,12 +4,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { whatItNeeds } from '@/domain/journal/clues';
 import type { Entry } from '@/domain/journal/entry';
-import { groupOf } from '@/domain/journal/finds';
+import { groupOf } from '@/domain/journal/note-categories';
 import { toWords } from '@/domain/writing/markdown';
 import { doors, stateOf } from '@/domain/maps/stamps';
 import { doorSpot, noteSpot, triesFor, type TrySpot } from '@/domain/journal/try-here';
 import { useJournal } from '@/state/journal-context';
-import { useMaps, useNotHere } from '@/state/records';
+import { useMaps, useRuledOutUses } from '@/state/records';
 import { space, useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
@@ -20,16 +20,16 @@ import { Panel } from '@/components/page/panel';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { useUndo } from '@/components/ui/undo';
 import { CloseMark } from '@/components/page/window-buttons';
-import { openMapNear, openPlaces, openRead } from './world-links';
+import { openMapNear, openPlaces, openRead } from './game-routes';
 
 /** What this may be good for, without what the player said it isn't. */
-export function useTries(entry: Entry, all: Entry[]) {
+export function useTrySuggestions(entry: Entry, all: Entry[]) {
   const maps = useMaps(entry.gameId);
-  const notHere = useNotHere(entry.gameId);
+  const notHere = useRuledOutUses(entry.gameId);
   return maps && notHere ? triesFor(entry, all, maps, notHere) : { doors: [], notes: [] };
 }
 
-type Props = { entry: Entry; all: Entry[]; tries: ReturnType<typeof useTries> };
+type Props = { entry: Entry; all: Entry[]; tries: ReturnType<typeof useTrySuggestions> };
 
 /** What the player wrote down that this may be good for. It only suggests: nothing is opened or solved here. */
 export function TryHere({ entry, all, tries }: Props) {

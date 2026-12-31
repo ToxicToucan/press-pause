@@ -17,10 +17,10 @@ import {
 import { cardSpot, makeCardRoom, type DropSpot, type Frame, type Shift } from '@/domain/basics/boxes';
 import type { Game, PlayState } from '@/domain/games/game';
 import type { Pose } from '@/domain/shelves/shelf';
-import { buzz, isStill } from '@/state/feel';
+import { buzz, isMotionReduced } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import type { BoxLooks } from '@/components/bookcase/box';
-import { stayTime } from '@/components/touch/feel';
+import { stayTime } from '@/components/touch/motion';
 import { rectOf, type Rect } from '@/components/ui/rect';
 import { Bin, type Binning } from '@/components/touch/trash-bin';
 import { OtherFinger } from './other-finger';
@@ -602,7 +602,7 @@ export class GameDragger {
       return this.brief();
     }
     const falls = this.bin.get().isOver ? this.bin.middle() : null;
-    if (falls && held.box && !isStill()) {
+    if (falls && held.box && !isMotionReduced()) {
       clearInterval(this.ticking);
       this.set({ ...this.state, isLanding: true, falls });
       this.landing = setTimeout(this.stop, fallMs);
@@ -686,7 +686,7 @@ export class GameDragger {
       if (place) to[id] = place;
     }
     // On a shut shelf there is no place to land on, so it fades there.
-    if (!held || !to[held.game.id] || (isStill() && !waits)) {
+    if (!held || !to[held.game.id] || (isMotionReduced() && !waits)) {
       if (!waits) return this.stop();
       buzz('tick');
       play('drop');
@@ -745,7 +745,7 @@ export class GameDragger {
   /** Before Undo. Games that are on another shelf after it travel there. */
   remember = () => {
     this.before = null;
-    if (isStill() || this.state.held) return;
+    if (isMotionReduced() || this.state.held) return;
     const places = new Map<string, { id: string; at: Rect; box: HeldLooks }>();
     for (const [key, { game, from, box }] of this.boxes) {
       const at = box && this.placeOf(from, game.id);

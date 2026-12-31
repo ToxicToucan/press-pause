@@ -21,7 +21,7 @@ import {
 import type { Journal } from '@/storage/journal';
 
 import { useJournal } from '@/state/journal-context';
-import { reachPicture } from '@/state/web-answer';
+import { reachPicture } from '@/state/ask-web';
 import { setOrigin } from './photo-album';
 
 /** Wide enough for the banner on an open phone, small enough for a library full of them. */

@@ -11,7 +11,7 @@ import { BoardPeek, showCards } from './board-view';
 import { Button } from '@/components/ui/button';
 import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
-import { openBoard, openConnections, openRead, writeConnection } from '@/components/journal/world-links';
+import { openBoard, openConnections, openRead, writeConnection } from '@/components/journal/game-routes';
 
 /** Who it is between, such as "Mira → Oren". */
 export function endsOf({ fromId, toId, points }: Connection, people: Person[]): string {

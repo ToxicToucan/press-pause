@@ -1,4 +1,4 @@
-import { pickUp } from '@/components/session/goals-form';
+import { mergeGoalChanges } from '@/components/session/goals-form';
 import { goalsOf } from '@/domain/journal/entry';
 import { picturesOf } from '@/domain/games/game';
 import {
@@ -158,9 +158,9 @@ it('keeps a goal that became a note out of the goals, until Undo brings it back'
 
 it('picks goals up where they were left, with what changed since', () => {
   const saved = { picked: ['old', 'mine'], added: [], typed: 'Ring', known: ['old', 'gone'] };
-  expect(pickUp(saved, ['old', 'new']).picked).toEqual(['old', 'mine', 'new']);
+  expect(mergeGoalChanges(saved, ['old', 'new']).picked).toEqual(['old', 'mine', 'new']);
   // One that was unticked stays so, and one that is no goal any more isn't made one again.
-  expect(pickUp({ ...saved, picked: ['gone'] }, ['old']).picked).toEqual([]);
+  expect(mergeGoalChanges({ ...saved, picked: ['gone'] }, ['old']).picked).toEqual([]);
 });
 
 it('keeps an open session and its goals through a backup', async () => {

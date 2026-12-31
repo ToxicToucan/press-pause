@@ -6,11 +6,11 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
-import { Gone } from '@/components/ui/missing-game';
+import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { mainTabs } from '@/config/main-tabs';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
@@ -42,7 +42,7 @@ export default function UnfiledFormScreen() {
           }}
         />
       ) : (
-        <Gone text="This is no longer here. It may have a game now." />
+        <GoneNotice text="This is no longer here. It may have a game now." />
       )}
     </FormScreen>
   );

@@ -14,14 +14,14 @@ import Svg from 'react-native-svg';
 
 import {
   boxSize,
-  inParts,
+  groupInSections,
   leanDegrees,
   planDrop,
   planLeave,
   roomOf,
   stepPose,
   toSlots,
-  unparted,
+  withoutSections,
   type BoxSize,
   type Slot,
 } from '@/domain/shelves/bookcase';
@@ -30,7 +30,7 @@ import { photoIdOf } from '@/domain/pictures/picture';
 import { boxKinds, highestBox } from '@/domain/shelves/box-kinds';
 import { shortPlatform } from '@/domain/games/platform';
 import type { Pose } from '@/domain/shelves/shelf';
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 import { isRightClick } from '@/state/mouse';
 import { useConsoleJokes, useShelfGlow } from '@/state/preferences';
 import { usePhoto } from '@/state/pictures/photos';
@@ -38,26 +38,26 @@ import { useTheme } from '@/theme';
 import { boxColors } from '@/theme/box-colors';
 
 import { AppText } from '@/components/ui/app-text';
-import { Board, boardFront, Divider, underBox, useWood } from '@/components/bookcase/board';
+import { Board, boardFront, Divider, underBox, useWood } from '@/components/bookcase/shelf-boards';
 import { RestingBox, type BoxLooks } from '@/components/bookcase/box';
-import { frontOf } from '@/components/bookcase/fronts';
+import { frontOf } from '@/components/bookcase/front-layouts';
 import { packagingOf, sizeOfBox } from '@/components/bookcase/packaging';
 import { boxGrowsBy, PeekingBox, TurningBox } from '@/components/bookcase/moving-box';
 import { Streak, useTurnHint } from '@/components/bookcase/turn-hint';
 import { useBoxZoom } from '@/components/bookcase/zoom';
-import { Dust, Leans, Slides, type Leaning } from '@/components/bookcase/slot-moves';
+import { Dust, LeaningBox, SlidingSpot, type Leaning } from '@/components/bookcase/slot-moves';
 import { CoverScene } from '@/components/pictures/cover';
 import { coverFor } from '@/components/pictures/cover-art';
 import { coverHeight, coverWidth } from '@/components/pictures/cover-scenes';
 import { CroppedPhoto } from '@/components/pictures/cropped-photo';
-import { boxHoldMs, useGrowing, useMovement } from '@/components/touch/feel';
+import { boxHoldMs, useGrowWhilePressed, useAnimatedNumber } from '@/components/touch/motion';
 import { actionsFor, describeGame, openGame } from './game-card';
 import { GameSpot, useShelfPlanner, useShelfScroll } from '@/components/library/drag/drag-area';
 import type { HeldLooks, ShelfId } from '@/components/library/drag/game-dragger';
 import { rectOf } from '@/components/ui/rect';
 import { CornerCheck, useChosen, useSelecting } from './selecting';
 import { SlidingText } from '@/components/ui/sliding-text';
-import { useSteadyScroll } from '@/components/page/steady-scroll';
+import { useSteadyScroll } from '@/components/page/scroll-position';
 import { CoverRating, useSayRating } from './stars';
 
 const headroom = 12;
@@ -199,7 +199,7 @@ export const ShelvedGame = memo(function ShelvedGame({
   const say = useSayRating();
   /** The last pose it came to rest in. While that isn't `pose`, it turns. */
   const [rest, setRest] = useState(before);
-  const { size: grown, grow, shrink } = useGrowing(boxGrowsBy);
+  const { size: grown, grow, shrink } = useGrowWhilePressed(boxGrowsBy);
   const selecting = useSelecting(game.id);
   const { chosen, choose, hint } = useChosen();
   const isChosen = chosen?.id === game.id && chosen.shelf === shelf;
@@ -272,7 +272,7 @@ export const ShelvedGame = memo(function ShelvedGame({
                     style={[styles.shadow, { width: wide - 2, backgroundColor: wood.edge }]}
                   />
                 )}
-                <Leans {...leaning} width={wide} height={tall}>
+                <LeaningBox {...leaning} width={wide} height={tall}>
                   <Animated.View
                     accessibilityElementsHidden
                     importantForAccessibility="no-hide-descendants"
@@ -284,7 +284,7 @@ export const ShelvedGame = memo(function ShelvedGame({
                     ]}>
                     {isPeeking ? (
                       <PeekingBox looks={shown} size={size} pose={pose} />
-                    ) : rest === pose || isStill() ? (
+                    ) : rest === pose || isMotionReduced() ? (
                       <RestingBox looks={shown} size={size} pose={pose} covered={covered} />
                     ) : (
                       <TurningBox
@@ -297,7 +297,7 @@ export const ShelvedGame = memo(function ShelvedGame({
                       />
                     )}
                   </Animated.View>
-                </Leans>
+                </LeaningBox>
                 {selecting && <CornerCheck checked={selecting.isPicked} />}
                 {pose === 'cover' && hasName && (
                   <View
@@ -389,7 +389,7 @@ export function GameBookshelf({
     [games, poseOf, isApart, width, jokes],
   );
   const { slots, end } = useMemo(
-    () => toSlots(divided ? inParts(shelved) : unparted(shelved), size),
+    () => toSlots(divided ? groupInSections(shelved) : withoutSections(shelved), size),
     [shelved, divided, size],
   );
   const byId = useMemo(() => new Map(games.map((game) => [game.id, game])), [games]);
@@ -401,8 +401,8 @@ export function GameBookshelf({
 
   // As high for every shelf, whatever stands on it.
   const height = headroom + highestBox(width) + underBox;
-  const rock = useMovement(0);
-  const squash = useMovement(0);
+  const rock = useAnimatedNumber(0);
+  const squash = useAnimatedNumber(0);
   /** Where something landed or was taken, so that the others lean away from it or after it. */
   const [knock, setKnock] = useState<{
     x: number;
@@ -414,7 +414,7 @@ export function GameBookshelf({
     force: number;
   }>({ x: 0, left: 0, id: null, count: 0, force: 1 });
   const rockAt = (x: number, id: string | null, velocity: number, force = 1) => {
-    if (isStill()) return;
+    if (isMotionReduced()) return;
     const along = x - (rectOf(row.current)?.x ?? 0) - sides.paddingLeft + scrolled.current;
     setKnock(({ count }) => ({
       x: along,
@@ -484,7 +484,7 @@ export function GameBookshelf({
     onLift: (x) => rockAt(x, null, -60),
     onLand: (x, id, force) => {
       rockAt(x, id, 90, force);
-      if (isStill()) return;
+      if (isMotionReduced()) return;
       squash.setValue(0.07 * force);
       Animated.spring(squash, {
         toValue: 0,
@@ -555,7 +555,7 @@ export function GameBookshelf({
             };
             return (
               <View style={{ width: next - at, height }}>
-                <Slides at={at} isLanding={isLanding}>
+                <SlidingSpot at={at} isLanding={isLanding}>
                   {divider ? (
                     <Divider name={divider} height={height - boardFront} />
                   ) : (
@@ -596,7 +596,7 @@ export function GameBookshelf({
                       })}
                     </View>
                   )}
-                </Slides>
+                </SlidingSpot>
               </View>
             );
           }}

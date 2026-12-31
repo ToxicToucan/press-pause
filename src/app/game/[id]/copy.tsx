@@ -9,7 +9,7 @@ import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { parseReleaseYear, type Copy } from '@/domain/games/game';
 import { useJournal } from '@/state/journal-context';
 import { useCopies, useGame } from '@/state/records';

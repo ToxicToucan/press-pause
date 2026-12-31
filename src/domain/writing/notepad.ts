@@ -3,7 +3,7 @@
 import { inOrder, inTitleOrder } from '@/domain/basics/order';
 import { placeId, type DropSpot } from '@/domain/basics/boxes';
 import type { Entry } from '@/domain/journal/entry';
-import { filingsFor, findGroupIds, findGroups, groupOf, type Filing } from '@/domain/journal/finds';
+import { filingsFor, findGroupIds, findGroups, groupOf, type Filing } from '@/domain/journal/note-categories';
 import type { Game, PlayState } from '@/domain/games/game';
 import { moveBy } from '@/domain/games/library';
 import type { GameMap } from '@/domain/maps/map';

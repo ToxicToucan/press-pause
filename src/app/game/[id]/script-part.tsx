@@ -8,11 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
 import { Field } from '@/components/writing/field';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
-import { Gone } from '@/components/ui/missing-game';
+import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo, openTab } from '@/components/journal/world-links';
+import { backTo, openTab } from '@/components/journal/game-routes';
 import { partIdeas, type Script, type ScriptPart } from '@/domain/writing/script';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
@@ -39,7 +39,7 @@ export default function ScriptPartScreen() {
   if (!page.script || (which && !part) || (named && !script)) {
     return (
       <FormScreen title={game.title} onCancel={close}>
-        <Gone text={named ? 'This script is no longer here.' : 'This part is no longer here.'} />
+        <GoneNotice text={named ? 'This script is no longer here.' : 'This part is no longer here.'} />
       </FormScreen>
     );
   }

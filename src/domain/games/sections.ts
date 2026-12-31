@@ -102,7 +102,7 @@ const before = [
   'details',
   'controls',
 ] as const;
-const were = (first: readonly SectionId[], hidden: readonly SectionId[] = []) =>
+const withOlderBoxes = (first: readonly SectionId[], hidden: readonly SectionId[] = []) =>
   [
     ...first,
     ...before.filter((id) => !first.includes(id) && !hidden.includes(id)),
@@ -118,13 +118,19 @@ export const fronts = {
   collector: ['status', 'rating', 'details', 'stops', 'journal'],
 } satisfies Record<string, SectionId[]>;
 const replaced: Record<string, string> = {
-  [were([])]: arrange(fronts.full),
-  [were(['goals', 'stops', 'journal', 'maps'], extras)]: arrange(fronts.simple),
+  [withOlderBoxes([])]: arrange(fronts.full),
+  [withOlderBoxes(['goals', 'stops', 'journal', 'maps'], extras)]: arrange(fronts.simple),
   [before.map((id) => (extras.includes(id) ? `-${id}` : id)).join()]: arrange(fronts.simple),
-  [were(['goals', 'stops', 'journal', 'photos', 'maps', 'rating', 'status', 'links'])]: arrange(fronts.story),
-  [were(['goals', 'maps', 'journal', 'stops', 'photos', 'links', 'status'])]: arrange(fronts.detective),
-  [were(['goals', 'rating', 'journal', 'maps', 'links'])]: arrange(fronts.completionist),
-  [were(['status', 'rating', 'details', 'stops', 'journal'], ['goals', 'maps'])]: arrange(fronts.collector),
+  [withOlderBoxes(['goals', 'stops', 'journal', 'photos', 'maps', 'rating', 'status', 'links'])]: arrange(
+    fronts.story,
+  ),
+  [withOlderBoxes(['goals', 'maps', 'journal', 'stops', 'photos', 'links', 'status'])]: arrange(
+    fronts.detective,
+  ),
+  [withOlderBoxes(['goals', 'rating', 'journal', 'maps', 'links'])]: arrange(fronts.completionist),
+  [withOlderBoxes(['status', 'rating', 'details', 'stops', 'journal'], ['goals', 'maps'])]: arrange(
+    fronts.collector,
+  ),
 };
 
 export const toSections = (saved: string | null): Section[] =>

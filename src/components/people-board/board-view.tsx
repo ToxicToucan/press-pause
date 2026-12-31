@@ -26,7 +26,7 @@ import {
 } from '@/domain/world/connection';
 import type { Person } from '@/domain/world/person';
 import type { Size } from '@/domain/pictures/picture';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import {
   borderWidth,

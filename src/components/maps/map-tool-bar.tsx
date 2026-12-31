@@ -11,7 +11,7 @@ import type { FogTool } from './map-tools';
 import { stampPaths } from './stamp-icons';
 import type { DrawTool, Shape } from '@/domain/maps/drawing';
 import { stampIcons, stamps, type StampIcon } from '@/domain/maps/stamps';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 

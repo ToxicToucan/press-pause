@@ -9,14 +9,14 @@ import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
 import { Field } from '@/components/writing/field';
 import { FormScreen, Problem, SaveBelow, useSave } from '@/components/page/form-screen';
-import { HiddenGate, HideButton } from '@/components/journal/hidden';
+import { HiddenGate, HideButton } from '@/components/journal/spoilers';
 import { Panel } from '@/components/page/panel';
 import { PickField } from '@/components/writing/pick-field';
 import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { useUndo } from '@/components/ui/undo';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo, openConnections } from '@/components/journal/world-links';
+import { backTo, openConnections } from '@/components/journal/game-routes';
 import {
   blankConnection,
   certainties,

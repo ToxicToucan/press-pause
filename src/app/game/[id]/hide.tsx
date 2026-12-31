@@ -12,7 +12,7 @@ import { Field } from '@/components/writing/field';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { hideableParts, type HideableKind } from '@/domain/journal/hidden';
 import { useJournal } from '@/state/journal-context';
 import { useGame, useHidden } from '@/state/records';

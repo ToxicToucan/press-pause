@@ -11,7 +11,7 @@ import { buildRecap } from '@/domain/sessions/recap';
 import type { SessionDetails } from '@/domain/sessions/session';
 import { doorSpot, maySolve, noteSpot, triesFor } from '@/domain/journal/try-here';
 import { openJournal, type Journal } from '@/storage/journal';
-import { readableCopy } from '@/storage/readable';
+import { readableCopy } from '@/storage/readable-copy';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';

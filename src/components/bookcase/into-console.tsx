@@ -17,15 +17,15 @@ import type { BoxSize } from '@/domain/shelves/bookcase';
 import type { ConsoleArt } from '@/domain/shelves/console-art';
 import { consoleOpens, intoAt, intoMs, lidMatrix, planInto, type Rect } from '@/domain/shelves/into-console';
 import { caseSounds } from '@/domain/app/sounds';
-import { buzz, isStill } from '@/state/feel';
+import { buzz, isMotionReduced } from '@/state/haptics';
 import { useCaseSound } from '@/state/preferences';
 import { play } from '@/state/sounds';
 
-import { twiceMs } from '@/components/touch/two-taps';
-import { useWood } from './board';
+import { twiceMs } from '@/components/touch/double-tap';
+import { useWood } from './shelf-boards';
 import { isWeb, SideArt, type BoxLooks } from './box';
-import { frontOf } from './fronts';
-import { Cartridge, Disc } from './insides';
+import { frontOf } from './front-layouts';
+import { Cartridge, Disc } from './disc-and-cartridge';
 
 type Props = {
   art: ConsoleArt;
@@ -63,7 +63,7 @@ export function IntoConsole({
 }: Props) {
   const wood = useWood();
   const [plan] = useState(() => planInto(art, { start, size, console: machine, caseWidth, top, isOpen }));
-  const [calm] = useState(isStill);
+  const [calm] = useState(isMotionReduced);
   const clock = useSharedValue(0);
   const now = useDerivedValue(() => intoAt(plan, clock.get()));
   const told = useSharedValue({ lid: false, latch: false, isDone: false });

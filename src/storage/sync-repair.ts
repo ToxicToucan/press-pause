@@ -122,7 +122,10 @@ async function mendLinks(sql: Sql, lose: (table: Table, rowid: number) => Promis
 }
 
 /** A link into another game could show something there that was hidden here. */
-async function unmix(sql: Sql, lose: (table: Table, rowid: number) => Promise<void>): Promise<void> {
+async function dropLinksBetweenGames(
+  sql: Sql,
+  lose: (table: Table, rowid: number) => Promise<void>,
+): Promise<void> {
   for (const [table, column, target] of pointers) {
     const info = await sql.all<{ name: string; notnull: number }>(`PRAGMA table_info(${table})`);
     const its = info.find(({ name }) => name === column);
@@ -225,10 +228,13 @@ const lostCopies = `
     WHERE edition_id NOT IN (SELECT id FROM editions) AND game_id IN (SELECT id FROM games);
 `;
 
-export async function mend(sql: Sql, lose: (table: Table, rowid: number) => Promise<void>): Promise<void> {
+export async function repairJournal(
+  sql: Sql,
+  lose: (table: Table, rowid: number) => Promise<void>,
+): Promise<void> {
   await sql.exec(lostCopies);
   await mendLinks(sql, lose);
-  await unmix(sql, lose);
+  await dropLinksBetweenGames(sql, lose);
   await cutCircles(sql, 'places', 'parent_id');
   await cutCircles(sql, 'entries', 'source_id');
   await cutCircles(sql, 'entries', 'parent_id');

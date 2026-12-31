@@ -13,7 +13,7 @@ import { LinkRow } from '@/components/ui/link-row';
 import { MissingGame } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
-import { openLayout } from '@/components/journal/world-links';
+import { openLayout } from '@/components/journal/game-routes';
 import { layoutOf } from '@/domain/games/layouts';
 import { moveBy } from '@/domain/games/library';
 import {

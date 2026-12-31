@@ -14,7 +14,7 @@ import { FormScreen, Problem, SaveBelow, useSave } from '@/components/page/form-
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import type { Collection } from '@/domain/games/collection';
 import type { Game } from '@/domain/games/game';
 import { sortGames } from '@/domain/games/library';

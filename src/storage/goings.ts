@@ -32,7 +32,7 @@ const inPlay = (table: string) => `
   WHERE ${table}.deleted_at IS NULL AND ${table}.game_id = ?`;
 
 /** Going to something of another game or playthrough would show it here. `record` is a session or a playthrough. */
-export async function mustBeTodo(sql: Sql, record: string, todo: string): Promise<void> {
+export async function checkIsTodo(sql: Sql, record: string, todo: string): Promise<void> {
   const found = await sql.first(
     `SELECT 1 FROM entries WHERE id = ?1 AND kind = 'todo' AND deleted_at IS NULL AND playthrough_id IN (
        SELECT playthrough_id FROM sessions WHERE id = ?2 UNION SELECT id FROM playthroughs WHERE id = ?2
@@ -86,7 +86,7 @@ export function createGoingRepository(db: Database, tools: RecordTools) {
         if (draft) await retireDraft(sql, draft);
         const { text, todoId } = parseGoing(input);
         const playthrough = await ensurePlaythrough(sql, gameId, tools);
-        if (todoId) await mustBeTodo(sql, playthrough.id, todoId);
+        if (todoId) await checkIsTodo(sql, playthrough.id, todoId);
         const id = newId();
         const at = now().toISOString();
         await sql.run(

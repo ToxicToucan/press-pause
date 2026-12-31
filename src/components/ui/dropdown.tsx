@@ -5,7 +5,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import {
   borderWidth,
   edges,

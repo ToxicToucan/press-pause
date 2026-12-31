@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Entries } from './entries';
 import { writeEntry, type WriteParams } from './entry-actions';
 import { Panel } from '@/components/page/panel';
-import { openDrawing } from './world-links';
+import { openDrawing } from './game-routes';
 import { WriteChoice } from './write-choice';
 
 /** The ways to write something down or to draw it, already linked to a person, place or tab. */

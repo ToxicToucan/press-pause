@@ -11,7 +11,7 @@ import { Panel } from '@/components/page/panel';
 import { PhotoList } from '@/components/pictures/photo-list';
 import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { aboutControls } from '@/domain/pictures/photo';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';

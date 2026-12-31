@@ -9,14 +9,14 @@ import { DayField } from '@/components/writing/day-field';
 import { EmojiField } from '@/components/writing/emoji-field';
 import { Field } from '@/components/writing/field';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
-import { HiddenGate, HideButton } from '@/components/journal/hidden';
-import { Gone } from '@/components/ui/missing-game';
+import { HiddenGate, HideButton } from '@/components/journal/spoilers';
+import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { PickField } from '@/components/writing/pick-field';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import {
   blankAchievement,
   longestTitle,
@@ -61,7 +61,7 @@ export default function AchievementFormScreen() {
   if (which && !saved) {
     return (
       <FormScreen title={game.title} onCancel={close}>
-        <Gone text="This achievement is no longer here." />
+        <GoneNotice text="This achievement is no longer here." />
       </FormScreen>
     );
   }

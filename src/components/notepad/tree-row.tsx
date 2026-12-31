@@ -7,7 +7,7 @@ import type { TreeLine } from '@/domain/writing/notepad';
 import { borderWidth, heavyBorder, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
-import { holdMs, useHeld } from '@/components/touch/feel';
+import { holdMs, useShakeThenHold } from '@/components/touch/motion';
 import type { MenuItem } from '@/components/ui/menu';
 import { TreeSpot } from './tree-drag';
 
@@ -72,7 +72,7 @@ function RowFace({
 }: RowProps & { lift?: () => void; isInto: boolean }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
-  const held = useHeld(onHold);
+  const held = useShakeThenHold(onHold);
   const menu = onMenu ?? onHold;
   const isFolder = fold !== undefined;
   const words = [

@@ -27,8 +27,8 @@ export const PageScroll = createContext<PageScrollControls | null>(null);
 
 const nowhere: PageScrollControls = { scroller: { current: null }, place: () => 0, lock: () => undefined };
 
-/** Moving the lines of a list by holding and dragging, on any page. Each line goes in a `Slot`. */
-export function useLines(
+/** Moving the lines of a list by holding and dragging, on any page. Each line goes in an `ArrangeSlot`. */
+export function useReorderLines(
   order: string,
   onDrop: (id: string, spot: DropSpot) => boolean,
   toBin?: (id: string) => Binning | null,

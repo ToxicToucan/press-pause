@@ -24,7 +24,7 @@ export type LinkProps = {
 };
 
 /** The player already has these, so there is nothing to work out. */
-export const hasIt: (DiscoveryType | null)[] = ['code', 'item', 'power'];
+export const typesInHand: (DiscoveryType | null)[] = ['code', 'item', 'power'];
 
 /** What a mystery needs, what is known or guessed about it, and how it turned out. */
 export function WhatYouKnow({ gameId, entry, draft, change }: LinkProps & { entry?: Entry }) {
@@ -33,7 +33,9 @@ export function WhatYouKnow({ gameId, entry, draft, change }: LinkProps & { entr
   // Things the player has come first.
   const items = entries
     .filter(({ id, kind }) => kind !== 'todo' && id !== entry?.id)
-    .sort((a, b) => Number(hasIt.includes(b.discoveryType)) - Number(hasIt.includes(a.discoveryType)));
+    .sort(
+      (a, b) => Number(typesInHand.includes(b.discoveryType)) - Number(typesInHand.includes(a.discoveryType)),
+    );
   return (
     <Panel label="What you know">
       <Choices

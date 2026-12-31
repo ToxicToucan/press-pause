@@ -4,7 +4,7 @@ import {
   canStartOver,
   checklistOf,
   describeChecklist,
-  openRelatives,
+  relatedOpenEntries,
   placeIdsOf,
   sortEntries,
 } from '@/domain/journal/entry';
@@ -202,11 +202,11 @@ describe('a goal about several places and discoveries', () => {
     expect(placeIdsOf(goal)).toEqual([mill, docks, tower]);
     const all = await entries.list(goal.gameId);
     expect(
-      openRelatives(goal, all)
+      relatedOpenEntries(goal, all)
         .map(({ id }) => id)
         .sort(),
     ).toEqual([red.id, blue.id].sort());
-    expect(openRelatives(blue, all).map(({ id }) => id)).toEqual([goal.id]);
+    expect(relatedOpenEntries(blue, all).map(({ id }) => id)).toEqual([goal.id]);
 
     await journal.places.remove(docks);
     await entries.remove(blue.id);

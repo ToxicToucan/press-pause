@@ -19,7 +19,7 @@ import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { AppText, InsideWindow } from '@/components/ui/app-text';
 import { Thumbnail } from '@/components/pictures/photo-list';
 import { MarkIcon, useMarkColors } from './timeline-strip';
-import { useMore } from '@/components/ui/use-more';
+import { useShowMore } from '@/components/ui/use-show-more';
 import {
   openMap,
   openPerson,
@@ -27,7 +27,7 @@ import {
   openPlaces,
   openRating,
   openRead,
-} from '@/components/journal/world-links';
+} from '@/components/journal/game-routes';
 import { Glyph } from '@/components/journal/write-choice';
 
 /** Opens the page of what a line is about. */
@@ -146,7 +146,7 @@ function MomentRow({ gameId, moment }: { gameId: string; moment: Moment }) {
       return <PhotoRow gameId={gameId} photos={moment.photos} />;
     case 'milestone':
       return (
-        <Plate
+        <MilestoneCard
           title={moment.title}
           about={moment.about}
           mark={moment.mark}
@@ -230,7 +230,7 @@ type PlateProps = {
 };
 
 /** Something large, such as beating the game or an event of the player's own. */
-export function Plate({ title, about, mark, label, onPress, onHold, actions = [] }: PlateProps) {
+export function MilestoneCard({ title, about, mark, label, onPress, onHold, actions = [] }: PlateProps) {
   const styles = useStyles(makeStyles);
   const { fill, ink } = useMarkColors(mark);
   return (
@@ -283,7 +283,7 @@ function PhotoRow({
   photos: Extract<Moment, { kind: 'photos' }>['photos'];
 }) {
   const styles = useStyles(makeStyles);
-  const { shown, moreLabel, showMore } = useMore(fewPhotos)(photos);
+  const { shown, moreLabel, showMore } = useShowMore(fewPhotos)(photos);
   return (
     <View style={styles.row}>
       <View style={styles.photos}>

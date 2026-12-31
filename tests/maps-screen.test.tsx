@@ -1,6 +1,6 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankEntry, openRelatives } from '@/domain/journal/entry';
+import { blankEntry, relatedOpenEntries } from '@/domain/journal/entry';
 import { isExplored } from '@/domain/maps/fog';
 import { emptyDrawing } from '@/domain/maps/drawing';
 import { sheet, sheetSize } from '@/domain/maps/map';
@@ -576,7 +576,7 @@ it('offers a note on a new pin, keeps it with what the pin stands for, and never
   const note = entries.find(({ text }) => text === 'The ferryman has them')!;
   expect(note).toMatchObject({ kind: 'note', sourceId: boat.id });
   // It is something the player knows, not something left to do.
-  expect(openRelatives({ ...boat, kind: 'todo' }, entries)).toEqual([]);
+  expect(relatedOpenEntries({ ...boat, kind: 'todo' }, entries)).toEqual([]);
   // Changing the note keeps what it is about.
   await after.entries.edit(note.id, { ...note, text: 'The ferryman lost them' });
   expect((await after.entries.find(note.id))?.sourceId).toBe(boat.id);

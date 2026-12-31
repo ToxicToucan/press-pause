@@ -14,14 +14,14 @@ import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { mainPages } from '@/config/main-tabs';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useShortcut } from '@/state/shortcuts';
 import { useRunningGame } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxReadingWidth, useLayout, useScreenInsets } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
-import { Arrive, SwipeAway } from '@/components/touch/feel';
+import { SpringIn, SwipeAway } from '@/components/touch/motion';
 import { useSessionOnTabs } from '@/components/session/shown-session';
 import { CloseMark } from '@/components/page/window-buttons';
 
@@ -50,7 +50,7 @@ export const HearsOffers = UndoContext.Provider;
 
 /** How much of the page's end the message covers. The page gets that much longer, so it can scroll clear. */
 const CoveredContext = createContext(0);
-export const useCovered = () => use(CoveredContext);
+export const useMessageHeight = () => use(CoveredContext);
 
 /**
  * The room under the last thing on a page: as much as at its sides. The line iOS draws at the bottom of the
@@ -58,7 +58,7 @@ export const useCovered = () => use(CoveredContext);
  */
 export function usePageBottom() {
   const { bottom } = useScreenInsets();
-  const covered = useCovered();
+  const covered = useMessageHeight();
   return space.lg + (covered > 0 ? bottom + covered : 0);
 }
 
@@ -96,7 +96,7 @@ export function useRaisedUndo(height: number) {
 const AsideContext = createContext<(isAside: boolean) => void>(() => undefined);
 
 /** Takes the message out of sight for a moment, such as while the bin is where it would be. It isn't lost. */
-export function useNoMessage(isOn: boolean) {
+export function useHideMessage(isOn: boolean) {
   const set = use(AsideContext);
   useEffect(() => {
     if (!isOn) return;
@@ -201,7 +201,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
               onGone={() => setOffer(null)}
               style={[styles.swipe, isAside && styles.aside]}>
               <View style={styles.swipe} onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>
-                <Arrive from="below" style={[styles.bar, offer.body ? styles.under : null]}>
+                <SpringIn from="below" style={[styles.bar, offer.body ? styles.under : null]}>
                   {offer.body ? (
                     <View accessible accessibilityLabel={offer.message} style={styles.body}>
                       {offer.body}
@@ -246,7 +246,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
                     style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
                     <CloseMark color={colors.onSelected} />
                   </Pressable>
-                </Arrive>
+                </SpringIn>
               </View>
             </SwipeAway>
           </InsideWindow>

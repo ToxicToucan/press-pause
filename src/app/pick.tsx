@@ -24,7 +24,7 @@ import {
   type PickRules,
   type PickSource,
 } from '@/domain/games/pick';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useDescription, useGames } from '@/state/records';
 import { space } from '@/theme';

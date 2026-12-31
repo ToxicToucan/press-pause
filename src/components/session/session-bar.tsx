@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { canDictate } from '@/state/dictation';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useRunningGame } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { TabbedScreen, useScreenInsets } from '@/theme/layout';

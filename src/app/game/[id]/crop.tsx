@@ -10,11 +10,11 @@ import { Chip, Chips } from '@/components/ui/chip';
 import { coverHeight, coverWidth } from '@/components/pictures/cover-scenes';
 import { CropBox } from '@/components/pictures/crop-box';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
-import { Gone } from '@/components/ui/missing-game';
+import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Screen } from '@/components/page/screen';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { sizeOfBox } from '@/components/bookcase/packaging';
 import { sideSize } from '@/domain/shelves/bookcase';
 import type { GamePictures } from '@/domain/games/game';
@@ -70,7 +70,7 @@ export default function CropScreen() {
     // Undo can take the photo away while this page is open.
     return (
       <FormScreen title={game.title} onCancel={close}>
-        <Gone text="There is no photo here any more." />
+        <GoneNotice text="There is no photo here any more." />
       </FormScreen>
     );
   }

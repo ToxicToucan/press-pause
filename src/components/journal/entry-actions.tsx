@@ -3,22 +3,22 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { canStartOver, openRelatives, wordsOf, type Entry, type Step } from '@/domain/journal/entry';
+import { canStartOver, relatedOpenEntries, wordsOf, type Entry, type Step } from '@/domain/journal/entry';
 import { entryKinds, type EntryKind } from '@/domain/journal/entry-kinds';
-import { filingsFor, type Filing, type FindGroup } from '@/domain/journal/finds';
+import { filingsFor, type Filing, type FindGroup } from '@/domain/journal/note-categories';
 import { toWords } from '@/domain/writing/markdown';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useOwnTabs } from '@/state/records';
 import { AppText } from '@/components/ui/app-text';
-import { chooseHidden } from './hidden';
+import { chooseHidden } from './spoilers';
 import { Menu, type MenuItem } from '@/components/ui/menu';
 import type { SwipeButton } from '@/components/touch/swipe-row';
 import { useScriptUse } from '@/components/scripts/script-notes';
 import { ShareEntry } from '@/components/sketch/share-entry';
 import { useUndo } from '@/components/ui/undo';
 import { countSpots, inSpots, withSpots } from './may-help';
-import { openRead } from './world-links';
+import { openRead } from './game-routes';
 
 export type WriteParams = {
   id: string;
@@ -94,7 +94,7 @@ export function useEntryActions(
       await journal.setDone(entry.id, done);
       const verb = done ? doneWord(entry) : 'Opened again';
       // Finishing one never finishes the other, so say what is still open.
-      const [related] = done ? openRelatives(entry, all) : [];
+      const [related] = done ? relatedOpenEntries(entry, all) : [];
       const helps = done ? await countSpots(everything, entry.gameId, [entry.id]) : 0;
       // Two names have to fit in the bar.
       const said = `${verb} “${shorten(entry.text, related || helps > 0 ? 24 : 40)}”`;

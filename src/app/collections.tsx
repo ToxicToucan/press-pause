@@ -5,12 +5,12 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { Slot, useArranging } from '@/components/touch/arrange';
+import { ArrangeSlot, useArranging } from '@/components/touch/arrange';
 import { BackLink } from '@/components/tabs/back-link';
 import { HoldContext } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
 import { CollectionMark } from '@/components/library/collection-mark';
-import { useKeptPlace } from '@/components/page/kept-place';
+import { useKeptPlace } from '@/components/page/keep-scroll-place';
 import { LinkRow } from '@/components/ui/link-row';
 import { Menu } from '@/components/ui/menu';
 import { Panel } from '@/components/page/panel';
@@ -20,7 +20,7 @@ import { useUndo } from '@/components/ui/undo';
 import { placeId } from '@/domain/basics/boxes';
 import type { Collection } from '@/domain/games/collection';
 import { moveBy } from '@/domain/games/library';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useCollections } from '@/state/records';
 import { space, useTheme } from '@/theme';
@@ -91,7 +91,7 @@ export default function CollectionsScreen() {
         {collections?.map((collection, index) => {
           const { id, name, emoji, gameIds } = collection;
           return (
-            <Slot key={id} id={id} arranger={arranger}>
+            <ArrangeSlot key={id} id={id} arranger={arranger}>
               <HoldContext value={() => lift(collection)}>
                 <View style={[styles.row, arranger.heldId === id && { backgroundColor: colors.surface }]}>
                   <View style={styles.name}>
@@ -124,7 +124,7 @@ export default function CollectionsScreen() {
                   )}
                 </View>
               </HoldContext>
-            </Slot>
+            </ArrangeSlot>
           );
         })}
         <Button label="New collection" kind="quiet" onPress={() => router.push('/collection')} />

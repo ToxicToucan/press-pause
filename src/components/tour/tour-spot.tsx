@@ -12,7 +12,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 
 import { tourTabs, type TourStep } from '@/domain/app/tour';
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 import { useTheme } from '@/theme';
 
 export type Tour = {
@@ -83,7 +83,7 @@ function Outline({ inside }: { inside?: boolean }) {
   const { colors } = useTheme();
   const [isOn, setIsOn] = useState(true);
   useEffect(() => {
-    if (isStill()) return;
+    if (isMotionReduced()) return;
     const timer = setInterval(() => setIsOn((on) => !on), 600);
     return () => clearInterval(timer);
   }, []);

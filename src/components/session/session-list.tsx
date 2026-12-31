@@ -14,8 +14,8 @@ import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { useHold } from '@/components/page/box-context';
 import { TabGlyph } from '@/components/tabs/tab-box';
-import { useMore } from '@/components/ui/use-more';
-import { openRead } from '@/components/journal/world-links';
+import { useShowMore } from '@/components/ui/use-show-more';
+import { openRead } from '@/components/journal/game-routes';
 
 /** Opens the form for a new stopping point, or for an old one when `session` is set. */
 export const writeStop = (id: string, session?: string) =>
@@ -38,7 +38,7 @@ type ListProps = { gameId: string; sessions: Session[] };
 export function SessionRows({ gameId, sessions }: ListProps) {
   const styles = useStyles(makeStyles);
   const entries = useEntries(gameId);
-  const { shown, moreLabel, showMore } = useMore(shownAtFirst)(sessions);
+  const { shown, moreLabel, showMore } = useShowMore(shownAtFirst)(sessions);
   return (
     <View>
       {shown.map((session, index) => (

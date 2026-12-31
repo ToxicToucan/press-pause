@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
 import { Problem, useSave } from '@/components/page/form-screen';
 import { useUndo } from '@/components/ui/undo';
-import { openRead } from '@/components/journal/world-links';
+import { openRead } from '@/components/journal/game-routes';
 
 type Props = {
   gameId: string;

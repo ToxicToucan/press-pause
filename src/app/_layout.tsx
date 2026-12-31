@@ -25,7 +25,7 @@ import FusionPixel12_Regular from '@/assets/fonts/fusion-pixel/fusion-pixel-12px
 import SlantPixel12_Regular from '@/assets/fonts/slant-pixel/slant-pixel-12px.ttf';
 
 import { ClockStripProvider } from '@/components/tabs/clock-strip';
-import { SheetContext } from '@/components/writing/above-keys';
+import { SheetContext } from '@/components/writing/above-keyboard';
 import { ErrorScreen } from '@/components/ui/error-screen';
 import { NeedsGame } from '@/components/ui/missing-game';
 import { InPageColors } from '@/components/game/page-colors';
@@ -37,12 +37,12 @@ import { ShownSessionProvider } from '@/components/session/shown-session';
 import { StripBackPage } from '@/components/tabs/strip-back';
 import { TourCard } from '@/components/tour/tour';
 import { TourProvider } from '@/components/tour/tour-spot';
-import { DeskWays } from '@/components/touch/desk-ways';
+import { MouseAndKeyboard } from '@/components/touch/mouse-and-keyboard';
 import { useBinSwitch } from '@/components/touch/trash-bin';
 import { UndoProvider } from '@/components/ui/undo';
 import { NewerJournalError } from '@/domain/basics/errors';
 import { useLockColors } from '@/state/app-lock';
-import { useFeel } from '@/state/feel';
+import { useFeedbackSettings } from '@/state/haptics';
 import { useAwakeWhilePlaying } from '@/state/keep-awake';
 import { JournalProvider } from '@/state/journal-provider';
 import { useBuzz, useEasyText, useSavedTheme, useSoundsOn, useTrashBinOn } from '@/state/preferences';
@@ -90,7 +90,7 @@ function Navigation() {
   const choice = useSavedTheme();
   const phoneIsDark = useColorScheme() === 'dark';
   const easy = useEasyText();
-  useFeel(useBuzz());
+  useFeedbackSettings(useBuzz());
   useSounds(useSoundsOn());
   useBinSwitch(useTrashBinOn());
   useAwakeWhilePlaying();
@@ -285,7 +285,7 @@ function Navigation() {
             <ShareOpener />
             {canSync && <SyncNews />}
             <PlayWatcher />
-            <DeskWays />
+            <MouseAndKeyboard />
             <TourCard at="top" />
           </UndoProvider>
         </ShownSessionProvider>

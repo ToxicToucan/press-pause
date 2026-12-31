@@ -45,7 +45,7 @@ The journal on all of the player's devices. Read this before touching the sync, 
 
 **Settings.** `settings.ts` says for each whether it goes `everywhere` or stays `here`. What depends on a screen, a voice or a folder of one device stays.
 
-**Open pages.** Nothing comes in under a page that is being written on (`src/state/open-pages.ts` and drafts). It waits until that is closed.
+**Open pages.** Nothing comes in under a page that is being written on (`src/state/pages-being-written.ts` and drafts). It waits until that is closed.
 
 **A restored backup** stops the sync until the player says which journal counts. Otherwise an old backup would take new notes away on every device.
 
@@ -81,7 +81,7 @@ Sending login emails needs an outside service, and R2 needs a payment card. Ask 
 - A column with a usual value has to be `NOT NULL`, or empty and usual look the same.
 - **Migrations run on each device by itself.** Two devices have to come out with the same rows, so a new row gets an ID made from what it belongs to, such as `first-<game>`, never a random one.
 - Each box says which journal format it came from. An older app stops and asks for an update when it meets a newer one. A newer app reads older boxes as they are, so a migration that renames or changes a column also has to change those in `server.ts` when they come in. Nothing does that yet, because there was no need.
-- Something that may only be there once, across records, goes in `mend` in `sync-repair.ts`.
+- Something that may only be there once, across records, goes in `repairJournal` in `sync-repair.ts`.
 - After a change run `SEEDS=30 npx jest tests/random-sync`, a few times with another `FIRST_SEED` beside each other. It uses two devices in random order and checks that both end up the same, with nothing written lost.
 
 ## Limits, checked 29 December 2026

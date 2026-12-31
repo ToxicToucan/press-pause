@@ -4,14 +4,14 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View, type ViewInstance } from 'react-native';
 
 import type { Holds } from '@/domain/shelves/box-kinds';
-import { buzz, isStill } from '@/state/feel';
+import { buzz, isMotionReduced } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
 import { rectOf } from '@/components/ui/rect';
-import { useMovement } from '@/components/touch/feel';
-import { Inside } from './insides';
+import { useAnimatedNumber } from '@/components/touch/motion';
+import { Inside } from './disc-and-cartridge';
 import type { Point } from './moving-box';
 
 /** It is seen above the finger, and not under it. */
@@ -39,7 +39,7 @@ export function usePulledGame({ holds, picture, disc, onIn }: Options) {
   const slot = useRef<ViewInstance>(null);
   const layer = useRef<ViewInstance>(null);
   const [offset] = useState(() => new Animated.ValueXY());
-  const size = useMovement(1);
+  const size = useAnimatedNumber(1);
   const isGoing = useRef(false);
   const end = () => {
     isGoing.current = false;
@@ -97,7 +97,7 @@ export function usePulledGame({ holds, picture, disc, onIn }: Options) {
     letGo: (counts: boolean) => {
       if (!out || isGoing.current) return;
       const rect = slotRect();
-      if (isStill()) {
+      if (isMotionReduced()) {
         end();
         if (counts && isNear) onIn();
         return;

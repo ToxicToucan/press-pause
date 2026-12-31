@@ -1,14 +1,14 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { Animated, StyleSheet, Text } from 'react-native';
 
-import { MakesRoom } from '@/components/touch/feel';
+import { SlideAside } from '@/components/touch/motion';
 
 // iOS ignores a style that drops a transform it has animated, so a dropped tab stayed in its old gap.
 it('puts things back by moving them, and never by dropping the transform', async () => {
   const room = (isOn: boolean) => (
-    <MakesRoom isOn={isOn} by={isOn ? { x: 0, y: -51 } : undefined}>
+    <SlideAside isOn={isOn} by={isOn ? { x: 0, y: -51 } : undefined}>
       <Text>Items</Text>
-    </MakesRoom>
+    </SlideAside>
   );
   const place = () => StyleSheet.flatten(screen.root?.props.style).transform;
   await render(room(false));
@@ -25,9 +25,9 @@ it('moves the held one with the finger, and puts it back the same way', async ()
   const finger = new Animated.ValueXY({ x: 0, y: 12 });
   const listeners = jest.spyOn(finger, 'removeListener');
   const room = (isHeld: boolean) => (
-    <MakesRoom isOn={isHeld} follows={isHeld ? finger : undefined}>
+    <SlideAside isOn={isHeld} follows={isHeld ? finger : undefined}>
       <Text>Mysteries</Text>
-    </MakesRoom>
+    </SlideAside>
   );
   const place = () => StyleSheet.flatten(screen.root?.props.style).transform;
   await render(room(false));

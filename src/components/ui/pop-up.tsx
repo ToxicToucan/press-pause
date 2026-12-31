@@ -7,7 +7,7 @@ import { useShortcut } from '@/state/shortcuts';
 import { space } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 
-import { Arrive } from '@/components/touch/feel';
+import { SpringIn } from '@/components/touch/motion';
 import { PageEnd } from '@/components/page/page-end';
 import { Panel } from '@/components/page/panel';
 import { useBackKey } from '@/components/tabs/back-key';
@@ -49,7 +49,7 @@ export function PopUp({ title, children, buttons, onCancel }: Props) {
           paddingRight: insets.right + space.lg,
         },
       ]}>
-      <Arrive from="small" style={styles.window}>
+      <SpringIn from="small" style={styles.window}>
         <PageEnd off>
           <Panel main label={title}>
             <ScrollView
@@ -63,7 +63,7 @@ export function PopUp({ title, children, buttons, onCancel }: Props) {
             </View>
           </Panel>
         </PageEnd>
-      </Arrive>
+      </SpringIn>
     </View>
   );
 }

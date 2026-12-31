@@ -1,6 +1,6 @@
 import { floorPlan, type Cell } from '@/domain/maps/drawing';
 import { layGrid, readMap, survey, type Pixels, type ReadMap } from '@/domain/maps/map-reader';
-import { allSteps } from '@/domain/basics/steps';
+import { allSteps } from '@/domain/basics/work-in-steps';
 
 type Rgb = [number, number, number];
 const side = 24;

@@ -16,7 +16,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { HearsOffers, lookBeforeUndo, useUndo, type OfferUndo } from '@/components/ui/undo';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useShortcut } from '@/state/shortcuts';
 import { borderWidth, useTheme } from '@/theme';
 

@@ -9,7 +9,7 @@ import { PdfView } from './pdf-view';
 import { newestPlace, usePlaceKeeper } from './place-keeper';
 import { ReadingFrame } from './reading-frame';
 import { SiteView, type SiteTools } from './site-view';
-import { useOutside } from './outside';
+import { useOpenOutside } from './open-outside';
 import { VideoView } from './video-view';
 
 export type GuideViewProps = {
@@ -31,7 +31,7 @@ export function GuideView({ link: saved, startsOver, header, tools }: Props) {
   const keep = usePlaceKeeper(saved);
   const [start] = useState(() => (startsOver ? null : newestPlace(saved)));
   const link = { ...saved, place: start };
-  const { open } = useOutside();
+  const { open } = useOpenOutside();
   const props = { link, header, onPlace: keep, onOutside: () => open(link) };
   const medium = mediumOf(link.url);
   if (medium === 'pdf') return <PdfView {...props} />;

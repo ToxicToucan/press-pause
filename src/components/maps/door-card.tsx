@@ -3,7 +3,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { doors, doorStates, stateOf, type DoorState, type Stamp } from '@/domain/maps/stamps';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
