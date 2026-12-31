@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Chip, Chips } from '@/components/ui/chip';
@@ -53,7 +54,7 @@ export default function GamePageScreen() {
 
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Game page</AppText>
       <Panel main label="Picture">
         {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}

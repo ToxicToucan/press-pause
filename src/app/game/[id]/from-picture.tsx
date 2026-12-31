@@ -5,6 +5,7 @@ import { useState, type ComponentProps, type PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { CanvasBar } from '@/components/maps/canvas-bar';
@@ -19,7 +20,7 @@ import { ScreenPicture } from '@/components/pictures/screen-picture';
 import { useUndo } from '@/components/ui/undo';
 import { icons, WayButton } from '@/components/ui/way-button';
 import { withSpots } from '@/components/journal/may-help';
-import { backTo, openTab } from '@/components/journal/game-routes';
+import { openTab } from '@/components/journal/game-routes';
 import { ValidationError } from '@/domain/basics/errors';
 import { groupOf } from '@/domain/journal/note-categories';
 import { namesOf } from '@/domain/world/person';
@@ -216,7 +217,7 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
     void draft.clear();
   }
 
-  const leave = () => backTo(() => openTab(id, kind));
+  const leave = () => leavePage(() => openTab(id, kind));
   function cancel() {
     if (reading?.address) dropRead(reading.address);
     void draft.clear();

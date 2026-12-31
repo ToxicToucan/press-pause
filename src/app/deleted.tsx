@@ -1,10 +1,10 @@
 /** Everything deleted. */
 
-import { thisDevice } from '@/config/desktop';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
+import { thisDevice } from '@/config/desktop';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -52,7 +52,7 @@ export default function DeletedScreen() {
 
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Deleted</AppText>
       <Panel
         list={shown.length}

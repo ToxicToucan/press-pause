@@ -2,6 +2,7 @@
 
 import { use, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
+import { Listeners } from '@/domain/basics/listeners';
 import type { DraftRepository } from '@/storage/drafts';
 
 import { JournalContext, useJournal } from './journal-context';
@@ -26,7 +27,7 @@ export function createDraftKeeper(drafts: DraftRepository) {
   const readers = new Set<() => void>();
   /** Forms on the screen, by the key of their draft. */
   const opened: string[] = [];
-  const listeners = new Set<() => void>();
+  const listeners = new Listeners();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let wait = firstWait;
   let edition = 0;
@@ -35,7 +36,7 @@ export function createDraftKeeper(drafts: DraftRepository) {
   function tell() {
     // Text that couldn't be taken away is no loss, and is tried again without a word.
     isFailing = readers.size > 0 || [...failed].some((key) => waiting.get(key) !== 'clear');
-    listeners.forEach((listener) => listener());
+    listeners.tell();
   }
 
   function retry(): Promise<unknown> {
@@ -163,10 +164,7 @@ export function createDraftKeeper(drafts: DraftRepository) {
     isOpen: (id: string) => opened.some((key) => key.includes(id)),
 
     retry,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
+    subscribe: listeners.add,
     edition: () => edition,
     isFailing: () => isFailing,
   };

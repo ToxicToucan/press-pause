@@ -1,10 +1,12 @@
 /** What a map and a pin are, and the math from a finger on the screen to a spot on the map. */
 
+import { clamp } from '@/domain/basics/clamp';
+import { ValidationError } from '@/domain/basics/errors';
+import type { Size } from '@/domain/pictures/picture';
+
 import type { Canvas } from './canvas';
 import type { Drawing, Layer } from './drawing';
-import { ValidationError } from '@/domain/basics/errors';
 import type { Fog } from './fog';
-import type { Size } from '@/domain/pictures/picture';
 
 /** A point on a picture, from 0 to 1 across and down. No sizes in it, so a pin stays put at any zoom. */
 export type Spot = {
@@ -134,8 +136,6 @@ export function mapSearch(game: string, name: string): string {
 /** Below this the writing on a map can't be read once it is zoomed in. */
 const readableSide = 700;
 export const isSmallMap = ({ width, height }: Size) => Math.max(width, height) < readableSide;
-
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 export function parseSpot({ x, y, floor }: Spot): Spot {
   if (!Number.isFinite(x) || !Number.isFinite(y)) throw new ValidationError('Pick a spot on the map.');

@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { progressOf, type Achievement } from '@/domain/journal/achievement';
 import type { GameEvent } from '@/domain/journal/event';
 import { describeConnection, type Connection } from '@/domain/world/connection';
@@ -30,7 +31,6 @@ import {
   useThoughts,
 } from '@/state/records';
 import { space, useTheme } from '@/theme';
-
 import { writeAchievement } from '@/components/journal/achievements';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -40,11 +40,9 @@ import { HideButton } from '@/components/journal/spoilers';
 import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
 import { PixelEmoji } from '@/components/ui/pixel-emoji';
-import { Passages } from './reading';
 import { describeWhen, writeStop } from '@/components/session/session-list';
 import { useUndo } from '@/components/ui/undo';
 import {
-  backTo,
   openPerson,
   openRating,
   openRead,
@@ -53,6 +51,8 @@ import {
   writeEvent,
   writeThought,
 } from '@/components/journal/game-routes';
+
+import { Passages } from './reading';
 import { DeleteButton, gameDocument, ReadRecord, ReadText, type ReadProps } from './read-record';
 
 const byId = <T extends { id: string }>(list: T[] | undefined, id: string) =>
@@ -166,7 +166,7 @@ export function ReadNotepad(props: Omit<ReadProps, 'record'>) {
       fileLabel={gameNotes}
       saved={saved}
       // It is written on the page it was opened from.
-      onEdit={() => backTo(() => openTab(id, 'notes'))}
+      onEdit={() => leavePage(() => openTab(id, 'notes'))}
     />
   );
 }
@@ -183,7 +183,7 @@ export function ReadScript(props: Omit<ReadProps, 'record'>) {
       fileLabel="script"
       saved={saved}
       // Each part is written on a page of its own, which the tab leads to.
-      onEdit={() => backTo(() => openTab(id, 'script'))}
+      onEdit={() => leavePage(() => openTab(id, 'script'))}
     />
   );
 }

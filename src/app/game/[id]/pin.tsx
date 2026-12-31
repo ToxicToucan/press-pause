@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips, SideChips } from '@/components/ui/chip';
@@ -16,7 +17,7 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { withSpots } from '@/components/journal/may-help';
-import { backTo, openMap, openRead } from '@/components/journal/game-routes';
+import { openMap, openRead } from '@/components/journal/game-routes';
 import { blankEntry } from '@/domain/journal/entry';
 import { findGroups, groupOf, type FindGroup } from '@/domain/journal/note-categories';
 import { parseSpot, type GameMap, type PinTarget, type Spot } from '@/domain/maps/map';
@@ -81,7 +82,7 @@ export default function PinScreen() {
   // The map can be open while it is hidden, and it was just on the screen.
   const map = useRevealed('map', saved).record;
   const draft = useDraft<Draft>(`pin/${mapId}`);
-  const close = () => backTo(() => openMap(id, mapId));
+  const close = () => leavePage(() => openMap(id, mapId));
   if (!game || !maps || draft.saved === undefined) return <Screen />;
   return (
     <FormScreen

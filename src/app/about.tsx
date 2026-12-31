@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Line } from '@/components/ui/line';
@@ -18,7 +19,7 @@ import { latestSchemaVersion } from '@/storage/migrations';
 export default function AboutScreen() {
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">About</AppText>
       <Panel main label={appInfo.name}>
         <View>

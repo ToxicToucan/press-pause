@@ -11,15 +11,15 @@ import { useJournal } from '@/state/journal-context';
 import { useBoxOrder } from '@/state/preferences';
 import { useRuns } from '@/state/records';
 import { noteLetter, useArrivals } from '@/state/pages-being-written';
-
 import { AppText } from '@/components/ui/app-text';
 import { useArranging } from '@/components/touch/arrange';
 import { Box } from '@/components/page/box';
 import { Field } from '@/components/writing/field';
-import { CategoryTab } from './category-tab';
 import { Panel } from '@/components/page/panel';
 import { ListenButton } from '@/components/listen/read-aloud';
 import { useUndo } from '@/components/ui/undo';
+
+import { CategoryTab } from './category-tab';
 import { openRead } from './game-routes';
 
 /** The boxes of the Notes tab, in the order they start in. */

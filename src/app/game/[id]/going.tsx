@@ -1,8 +1,9 @@
 /** Update: what you did and where you're going, without a session. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
@@ -69,8 +70,7 @@ function GoingForm({ game, session, start, draft, ...props }: Props) {
   // Saving changes this, and the page is still there for a moment.
   const [now] = useState(props.now);
   const next = typed.going ?? now;
-  const close = () =>
-    router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id: gameId } });
+  const close = () => leaveToGame(gameId);
   const cancel = useCancel(draft, close);
 
   function change(part: Partial<Draft>) {

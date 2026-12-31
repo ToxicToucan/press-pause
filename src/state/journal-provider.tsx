@@ -3,18 +3,20 @@
  * beside them: the daily copy, the widget, Obsidian and the sync.
  */
 
-import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
+import { randomUUID } from 'expo-crypto';
 import { AppState } from 'react-native';
 import { useEffect, useState, type PropsWithChildren, type ReactNode } from 'react';
 
+import { fingerprint } from '@/state/files/fingerprint';
 import { autoCopies } from '@/state/files/auto-copies';
 import { safetyCopies } from '@/state/files/backup-files';
-import { followJournal } from './glance';
 import { followVault } from '@/state/files/vault';
 import { followSync } from '@/state/sync/sync';
 import { dropOldVoices } from '@/state/listen/voice-files';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { openJournal, type Journal } from '@/storage/journal';
+
+import { followJournal } from './glance';
 import { JournalContext } from './journal-context';
 
 /** What happens once, each time the app starts. */
@@ -24,7 +26,7 @@ const openOnDevice = async () => {
     {
       now: () => new Date(),
       newId: randomUUID,
-      digest: (text) => digestStringAsync(CryptoDigestAlgorithm.SHA256, text),
+      digest: fingerprint,
     },
     async () => autoCopies()?.make('update'),
   );

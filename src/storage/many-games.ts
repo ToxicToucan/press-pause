@@ -3,7 +3,8 @@
 import type { Game, PlayState } from '@/domain/games/game';
 
 import type { Database, Sql } from './database';
-import { gameWriter, readGames, type RecordTools } from './games';
+import { gameWriter, readGames } from './games';
+import type { RecordTools } from './record-tools';
 import { dropChange, noteChange, putBackStateTime } from './state-changes';
 
 /** One change for every game that was picked. */

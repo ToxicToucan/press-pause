@@ -20,7 +20,8 @@ import {
 import { ValidationError } from '@/domain/basics/errors';
 
 import type { Database, Sql } from './database';
-import { ensurePlaythrough, type RecordTools } from './games';
+import { ensurePlaythrough } from './games';
+import type { RecordTools } from './record-tools';
 import { readHider, type Hider } from './hidden';
 import { checkPeople } from './people';
 

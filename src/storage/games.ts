@@ -39,6 +39,8 @@ import { fromParts, toParts } from '@/domain/games/review';
 import { readRating } from '@/domain/games/score';
 import { toSections } from '@/domain/games/sections';
 
+import type { RecordTools } from './record-tools';
+import { notInDeletedRun, otherExtraMinutes } from './run-sql';
 import type { Database, Sql } from './database';
 import { photosAndLinksToRuns } from './migrations';
 import {
@@ -49,13 +51,6 @@ import {
   putBackStateTime,
   type StateChange,
 } from './state-changes';
-
-export type RecordTools = {
-  now: () => Date;
-  newId: () => string;
-  /** A SHA-256 of the text, for telling a damaged backup from a whole one. */
-  digest: (text: string) => Promise<string>;
-};
 
 type CopyRow = {
   platform: string | null;
@@ -167,25 +162,6 @@ const toGame = (row: GameRow): Game => ({
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
-
-/** Leaves out what belongs to a playthrough that was deleted. */
-export const notInDeletedRun = (table: string) =>
-  `${table}.playthrough_id NOT IN (SELECT id FROM playthroughs WHERE deleted_at IS NOT NULL)`;
-
-/** Only what a page may show of a photo or a link: nothing from another playthrough. */
-export const inCurrentRun = (table: string) => `(${table}.playthrough_id IS NULL OR EXISTS (
-  SELECT 1 FROM playthroughs WHERE id = ${table}.playthrough_id AND is_current = 1
-))`;
-
-/** The playthrough a new photo or link goes to. Null while the game has none. */
-export const currentRunOf = (gameId: string) =>
-  `(SELECT id FROM playthroughs WHERE game_id = ${gameId} AND is_current = 1 AND deleted_at IS NULL)`;
-
-/** Minutes the player added by hand in every playthrough but the current one. */
-export const otherExtraMinutes = (gameId: string) => `coalesce((
-  SELECT sum(extra_minutes) FROM playthroughs
-  WHERE game_id = ${gameId} AND is_current = 0 AND deleted_at IS NULL
-), 0)`;
 
 /** A game shows the details of its first edition until several can be managed. */
 const firstEdition = `(

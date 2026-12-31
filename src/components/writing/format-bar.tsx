@@ -1,9 +1,9 @@
 /** The bar over the keyboard, with bold, lists, links and the speaker. */
 
-import { thisDevice } from '@/config/desktop';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { thisDevice } from '@/config/desktop';
 import { keyWidth } from '@/domain/basics/key-width';
 import {
   applyAction,
@@ -21,16 +21,16 @@ import { voiceSpeeds } from '@/domain/listen/voice';
 import { canDictate } from '@/state/dictation';
 import { lockScreenTitles } from '@/state/listen/lock-screen';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
-import { DownIcon, MicIcon } from './mic-icon';
-import type { Editor } from './note-editor';
 import { ReadingSpeed, ReadingTrouble, useReadAloud } from '@/components/listen/read-aloud';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import type { TabIcon } from '@/components/tabs/tab-icons';
+import { VoiceOffer } from '@/components/listen/voice-offer';
+
+import { DownIcon, MicIcon } from './mic-icon';
+import type { Editor } from './note-editor';
 import { HearingDownload } from './hearing-pack';
 import { useDictation } from './use-dictation';
-import { VoiceOffer } from '@/components/listen/voice-offer';
 
 /** What is written in a box: Markdown, a code whose every sign counts, or plain words for somewhere else. */
 export type Writes = 'page' | 'code' | 'plain';

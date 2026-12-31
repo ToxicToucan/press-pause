@@ -19,11 +19,11 @@ import { useShortcut } from '@/state/shortcuts';
 import { useRunningGame } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxReadingWidth, useLayout, useScreenInsets } from '@/theme/layout';
-
-import { AppText, InsideWindow } from './app-text';
 import { SpringIn, SwipeAway } from '@/components/touch/motion';
 import { useSessionOnTabs } from '@/components/session/shown-session';
 import { CloseMark } from '@/components/page/window-buttons';
+
+import { AppText, InsideWindow } from './app-text';
 
 type Undo = () => Promise<unknown>;
 type Offer = { message: string; undo: Undo; label: string; open?: () => void; body?: ReactNode };

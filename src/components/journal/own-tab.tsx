@@ -8,13 +8,13 @@ import { toWords } from '@/domain/writing/markdown';
 import { fold } from '@/domain/world/person';
 import type { OwnTab } from '@/domain/games/own-tab';
 import { useEntries, usePeople } from '@/state/records';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { Entries } from './entries';
-import { WriteButtons } from './entry-list';
 import { Field } from '@/components/writing/field';
 import { Panel } from '@/components/page/panel';
+
+import { Entries } from './entries';
+import { WriteButtons } from './entry-list';
 
 const searchFrom = 8;
 

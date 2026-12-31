@@ -3,12 +3,13 @@
 import { useRef, useState, type PropsWithChildren } from 'react';
 import { StyleSheet, View, type GestureResponderEvent, type ViewProps } from 'react-native';
 
+import { readFingers } from '@/components/touch/fingers';
 import { moveCrop, type Crop, type Size } from '@/domain/pictures/picture';
 import type { ShownPhoto } from '@/state/pictures/photos';
 import { borderWidth, useStyles, type Theme } from '@/theme';
+import { StillSheet } from '@/components/page/still-sheet';
 
 import { CroppedPhoto } from './cropped-photo';
-import { StillSheet } from '@/components/page/still-sheet';
 
 type Props = PropsWithChildren<{
   photo: ShownPhoto;
@@ -30,17 +31,6 @@ const moves = {
   out: { label: 'Zoom out', by: { scale: 1 / 1.2 } },
 };
 
-/** Where the fingers are: their middle, and how far apart two of them are. */
-function read({ nativeEvent: { touches } }: GestureResponderEvent) {
-  const [a, b = a] = touches;
-  return {
-    count: touches.length,
-    x: (a.pageX + b.pageX) / 2,
-    y: (a.pageY + b.pageY) / 2,
-    apart: Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY),
-  };
-}
-
 /** Lets a view drag its photo with one finger and zoom it with two. */
 export function useCropMoves(
   photo: Size & { crop: Crop },
@@ -48,11 +38,11 @@ export function useCropMoves(
   onChange: (crop: Crop) => void,
   onMove: Props['onMove'],
 ): ViewProps {
-  const start = useRef<{ fingers: ReturnType<typeof read>; crop: Crop } | null>(null);
+  const start = useRef<{ fingers: ReturnType<typeof readFingers>; crop: Crop } | null>(null);
 
   function move(event: GestureResponderEvent) {
     if (event.nativeEvent.touches.length === 0) return;
-    const fingers = read(event);
+    const fingers = readFingers(event);
     // A finger more or less starts over from here, so nothing jumps.
     if (start.current?.fingers.count !== fingers.count) {
       start.current = { fingers, crop: photo.crop };

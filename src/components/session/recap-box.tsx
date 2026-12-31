@@ -10,11 +10,13 @@ import { useJournal } from '@/state/journal-context';
 import { useRecapOpen } from '@/state/preferences';
 import { useEntries, useGoings, useSessions } from '@/state/records';
 import { space, useTheme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { useHold } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/page/panel';
+import { TabGlyph } from '@/components/tabs/tab-box';
+import { openRead, openTimeline, updateGoing } from '@/components/journal/game-routes';
+
 import { RecapLines } from './recap';
 import {
   describeGoals,
@@ -25,8 +27,6 @@ import {
   SessionRows,
   writeStop,
 } from './session-list';
-import { TabGlyph } from '@/components/tabs/tab-box';
-import { openRead, openTimeline, updateGoing } from '@/components/journal/game-routes';
 
 /**
  * The last note in one line, which opens in place to all of it and every

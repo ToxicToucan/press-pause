@@ -1,9 +1,10 @@
 /** Look and feel. */
 
-import { isDesktop } from '@/config/desktop';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
+import { isDesktop } from '@/config/desktop';
 import { phoneName } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
@@ -48,7 +49,7 @@ export default function LookScreen() {
   const turn = useSwitchSetting();
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Look and feel</AppText>
       <Panel main label="Look">
         <View>

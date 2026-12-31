@@ -47,7 +47,6 @@ import {
 import { holdPage } from '@/state/pages-being-written';
 import type { WrittenPage } from '@/storage/notepad-pages';
 import { space } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Check } from '@/components/ui/check-row';
 import { doneWord, useEntryActions } from '@/components/journal/entry-actions';
@@ -57,11 +56,12 @@ import { LinkRow } from '@/components/ui/link-row';
 import { GoneNotice } from '@/components/ui/missing-game';
 import { MoveMenu } from '@/components/journal/move-menu';
 import { Panel } from '@/components/page/panel';
-import { gameDocument } from '../read/read-record';
 import { NotesToUse } from '@/components/scripts/script-notes';
 import { usePartMoves } from '@/components/scripts/script-tab';
 import { useUndo } from '@/components/ui/undo';
 import { namePart } from '@/components/journal/game-routes';
+
+import { gameDocument } from '../read/read-record';
 import { PageFrame, PageTop, type PageProps } from './page-frame';
 import { boxFolder, type LentBox } from './lent-text-box';
 import type { Opened } from './open-state';

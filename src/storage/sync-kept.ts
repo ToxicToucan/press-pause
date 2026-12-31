@@ -9,7 +9,7 @@ import { keptWords } from '@/domain/sync/kept';
 
 import { tableOfHidden, type Table } from './backup-check';
 import type { Database, Sql } from './database';
-import type { RecordTools } from './games';
+import type { RecordTools } from './record-tools';
 import { readHider } from './hidden';
 import { runColumns } from './playthroughs';
 

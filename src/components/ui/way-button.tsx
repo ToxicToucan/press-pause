@@ -4,9 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { borderWidth, keyDepth, keyDown, keyUp, space, useStyles, useTheme, type Theme } from '@/theme';
+import { tabIcons } from '@/components/tabs/tab-icons';
 
 import { AppText } from './app-text';
-import { tabIcons } from '@/components/tabs/tab-icons';
 
 /** On the same 11 by 10 grid as the icons of the tabs. */
 export const icons = {

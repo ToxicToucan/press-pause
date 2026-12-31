@@ -3,6 +3,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { leavePage } from '@/components/page/leave-page';
 import { Button } from '@/components/ui/button';
 import { Choices } from '@/components/ui/choices';
 import { Field } from '@/components/writing/field';
@@ -11,7 +12,7 @@ import { HiddenGate } from '@/components/journal/spoilers';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo, openPlaces } from '@/components/journal/game-routes';
+import { openPlaces } from '@/components/journal/game-routes';
 import type { PageRef } from '@/domain/writing/notepad';
 import { isInside, placePath, placeTree, type PlaceDetails } from '@/domain/world/place';
 import { useDraft } from '@/state/drafts';
@@ -32,7 +33,7 @@ export default function PlaceFormScreen() {
   const draft = useDraft<PlaceDetails>(
     ['place', id, placeId ?? (parent && `new/inside/${parent}`)].filter(Boolean).join('/'),
   );
-  const close = () => backTo(() => openPlaces(id));
+  const close = () => leavePage(() => openPlaces(id));
   const cancel = useCancel(draft, close);
   if (!game || !places || draft.saved === undefined) return <Screen />;
 

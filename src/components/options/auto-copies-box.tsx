@@ -1,13 +1,12 @@
 /** The copies the app keeps by itself, to go back to. */
 
-import { thisDevice } from '@/config/desktop';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { thisDevice } from '@/config/desktop';
 import { describeDay } from '@/domain/basics/dates';
 import { autoCopies } from '@/state/files/auto-copies';
 import { copiesKept, type CopyReason, type JournalCopy } from '@/storage/copies';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { LinkRow } from '@/components/ui/link-row';

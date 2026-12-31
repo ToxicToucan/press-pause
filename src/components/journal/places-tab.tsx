@@ -5,19 +5,20 @@ import { View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { ComeBackTo } from './come-back-to';
-import { Entries } from './entries';
 import { Field } from '@/components/writing/field';
 import { FromPicture } from '@/components/pictures/from-picture';
 import { LinkRow } from '@/components/ui/link-row';
 import { MapsBox, PretendMap } from '@/components/maps/maps-box';
 import { Panel } from '@/components/page/panel';
-import { openPlace, writePlace } from './game-routes';
 import { placeIdsOf } from '@/domain/journal/entry';
 import { canSolve } from '@/domain/journal/note-categories';
 import { fold } from '@/domain/world/person';
 import { isInside, placePath, placeTree } from '@/domain/world/place';
 import { useEntries, useMaps, usePeople, usePlaces } from '@/state/records';
+
+import { ComeBackTo } from './come-back-to';
+import { Entries } from './entries';
+import { openPlace, writePlace } from './game-routes';
 
 /** With fewer, all of them are in sight. */
 const searchFrom = 8;

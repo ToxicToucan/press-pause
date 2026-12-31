@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { EmojiField } from '@/components/writing/emoji-field';
@@ -13,7 +14,6 @@ import { Panel } from '@/components/page/panel';
 import { PixelEmoji } from '@/components/ui/pixel-emoji';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/game-routes';
 import { longestTabName, type OwnTab, type OwnTabDetails } from '@/domain/games/own-tab';
 import { useJournal } from '@/state/journal-context';
 import { useGame, useOwnTabs, useTabIdeas } from '@/state/records';
@@ -51,7 +51,7 @@ function TabForm({ gameId, gameTitle, tab, ideas, isFolder }: Props) {
   const { saving, problem, run, clearProblem } = useSave();
   const [name, setName] = useState(tab?.name ?? '');
   const [emoji, setEmoji] = useState(tab?.emoji ?? suggestions[0]);
-  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id: gameId } }));
+  const close = () => leaveToGame(gameId);
 
   const pick = (next: string) => {
     setEmoji(next);

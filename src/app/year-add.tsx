@@ -1,10 +1,11 @@
 /** Adds a game to a year. */
 
-import { inTitleOrder } from '@/domain/basics/order';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
+import { inTitleOrder } from '@/domain/basics/order';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
@@ -13,7 +14,6 @@ import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useShowMore } from '@/components/ui/use-show-more';
-import { backTo } from '@/components/journal/game-routes';
 import { fold } from '@/domain/world/person';
 import { describeGameYear } from '@/domain/games/year';
 import { useJournal } from '@/state/journal-context';
@@ -41,7 +41,7 @@ export default function YearAddScreen() {
   const pick = (id: string) =>
     router.replace({ pathname: '/game/[id]/months', params: { id, year: String(year) } });
   return (
-    <FormScreen title={String(year)} onCancel={() => backTo(() => router.replace('/numbers'))}>
+    <FormScreen title={String(year)} onCancel={() => leavePage('/numbers')}>
       <Panel main label={`Played in ${year}`}>
         <Field
           label="Game"

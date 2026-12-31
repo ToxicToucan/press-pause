@@ -1,10 +1,11 @@
 /** The rules for achievements the player makes up. */
 
 import { inOrder } from '@/domain/basics/order';
-import { describeCount, fraction } from './counter';
-import { checklistOf, describeChecklist, type Entry } from './entry';
 import { ValidationError } from '@/domain/basics/errors';
 import { titleOf } from '@/domain/writing/markdown';
+
+import { describeCount, fraction } from './counter';
+import { checklistOf, describeChecklist, type Entry } from './entry';
 
 /** What the player can write about an achievement of their own. Only the title is needed. */
 export type AchievementDetails = {

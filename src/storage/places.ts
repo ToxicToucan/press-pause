@@ -16,7 +16,8 @@ import {
 import { parseAliases, readList } from '@/domain/world/person';
 
 import type { Database, Sql } from './database';
-import { ensurePlaythrough, type RecordTools } from './games';
+import { ensurePlaythrough } from './games';
+import type { RecordTools } from './record-tools';
 import { readHider } from './hidden';
 import { followRename } from './text-links';
 

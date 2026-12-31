@@ -9,7 +9,8 @@ import type { NotHere, TrySpot } from '@/domain/journal/try-here';
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
-import { ensurePlaythrough, type RecordTools } from './games';
+import { ensurePlaythrough } from './games';
+import type { RecordTools } from './record-tools';
 
 type GoingRow = {
   id: string;

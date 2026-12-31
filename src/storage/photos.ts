@@ -7,7 +7,9 @@ import type { GamePhoto, PhotoOwner, StoredPicture } from '@/domain/pictures/pho
 import type { Photo } from '@/domain/pictures/picture';
 
 import type { Database, Sql } from './database';
-import { currentRunOf, inCurrentRun, notInDeletedRun, unusedPicture, type RecordTools } from './games';
+import { unusedPicture } from './games';
+import type { RecordTools } from './record-tools';
+import { currentRunOf, inCurrentRun, notInDeletedRun } from './run-sql';
 import { readHider } from './hidden';
 
 const longestDescription = 1_000;

@@ -3,6 +3,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Chip, Chips } from '@/components/ui/chip';
@@ -51,7 +52,7 @@ export default function ShelvesScreen() {
   };
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/look'))} />
+      <BackLink onPress={() => leavePage('/look')} />
       <AppText variant="screenTitle">Shelves</AppText>
       <Panel main label="Games on Home">
         {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}

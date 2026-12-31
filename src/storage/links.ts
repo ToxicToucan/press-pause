@@ -5,7 +5,8 @@ import { pdfIn } from '@/domain/journal/link-address';
 import { parsePlace, writePlace, type ReadingPlace } from '@/domain/journal/reading-place';
 
 import type { Database, Sql } from './database';
-import { currentRunOf, inCurrentRun, type RecordTools } from './games';
+import type { RecordTools } from './record-tools';
+import { currentRunOf, inCurrentRun } from './run-sql';
 import { readHider } from './hidden';
 
 type LinkRow = {

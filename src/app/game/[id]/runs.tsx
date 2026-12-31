@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -61,7 +62,7 @@ export default function RunsScreen() {
 
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : openGamePage())} />
+      <BackLink onPress={() => leavePage(openGamePage)} />
       <View>
         <AppText variant="screenTitle">Playthroughs</AppText>
         <AppText variant="small">{game.title}</AppText>

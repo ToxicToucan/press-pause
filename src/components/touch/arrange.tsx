@@ -3,7 +3,6 @@
  * until the finger lets go. Until then the others only slide aside.
  */
 
-import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import { useFocusEffect } from 'expo-router';
 import {
   useCallback,
@@ -27,16 +26,18 @@ import {
 } from 'react-native';
 import Moving from 'react-native-reanimated';
 
+import { fingerAt } from '@/components/touch/fingers';
+import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import { dropSpot, makeRoom, type DropSpot, type Frame, type Shift } from '@/domain/basics/boxes';
 import { buzz, isMotionReduced } from '@/state/haptics';
 import { useBackKey } from '@/components/tabs/back-key';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
-
 import { AppText } from '@/components/ui/app-text';
 import type { Slide } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
+
 import { SlideAside, stayTime, useAnimatedNumber, useFillRoom } from './motion';
 import { useBin, type Bin, type Binning } from './trash-bin';
 
@@ -67,12 +68,6 @@ type Drag = {
   grip: Point | null;
   /** Set until the finger moves: what happens when it stays where it is, and where that was. */
   waiting?: { from: Point; onStay: () => void };
-};
-
-/** The browser preview has the place only in the list of fingers. */
-const where = ({ nativeEvent }: GestureResponderEvent): Point => {
-  const { pageX, pageY } = nativeEvent.touches[0] ?? nativeEvent;
-  return { x: pageX, y: pageY };
 };
 
 /** What the page needs to end the moving when something else is tapped. */
@@ -367,10 +362,10 @@ export function useArranging({
       }, stayTime());
     },
     touch: (event) => {
-      finger.current = where(event);
+      finger.current = fingerAt(event);
     },
     move: (event) => {
-      finger.current = where(event);
+      finger.current = fingerAt(event);
       const now = drag.current;
       if (!now) return;
       now.finger = finger.current;
@@ -434,7 +429,7 @@ export function TapAwayView({
       style={style}
       onStartShouldSetResponderCapture={(event) => {
         if (!away || away.holds(event.target)) return false;
-        start.current = where(event);
+        start.current = fingerAt(event);
         return true;
       }}
       onResponderRelease={({ nativeEvent: { pageX, pageY } }) => {

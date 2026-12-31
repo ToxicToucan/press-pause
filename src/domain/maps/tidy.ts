@@ -1,5 +1,6 @@
 /** Turns the wobbly line of a finger into a straight room or hallway. */
 
+import { clamp } from '@/domain/basics/clamp';
 import { eachFloor } from './floors';
 import { cellAt, floorCells, roomBetween, type Cell, type Drawing, type Grid, type Shape } from './drawing';
 
@@ -7,7 +8,6 @@ import { cellAt, floorCells, roomBetween, type Cell, type Drawing, type Grid, ty
 type Point = [x: number, y: number];
 
 const apart = ([ax, ay]: Point, [bx, by]: Point) => Math.hypot(ax - bx, ay - by);
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 function inSquares(points: number[], { across, down }: Grid): Point[] {
   const all: Point[] = [];

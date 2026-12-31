@@ -1,10 +1,10 @@
 /** Hearing a page read, with its buttons. */
 
-import { thisDevice } from '@/config/desktop';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { thisDevice } from '@/config/desktop';
 import type { Statement } from '@/domain/listen/narration';
 import { skipSeconds } from '@/domain/listen/skip';
 import { voiceSpeeds } from '@/domain/listen/voice';
@@ -15,11 +15,11 @@ import type { LockScreenTitle } from '@/state/listen/lock-screen';
 import { useNarrator } from '@/state/listen/narrator';
 import { canDownloadVoices } from '@/state/listen/voice-files';
 import { space } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { PauseMark, StartMark } from '@/components/session/pause-mark';
+
 import { SpeedPicker } from './speed-picker';
 
 /**

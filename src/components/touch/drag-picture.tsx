@@ -5,10 +5,10 @@ import { Animated, StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { isMotionReduced } from '@/state/haptics';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
-import { useAnimatedNumber } from './motion';
 import { rectOf, type Rect } from '@/components/ui/rect';
+
+import { useAnimatedNumber } from './motion';
 
 const leaveMs = 140;
 

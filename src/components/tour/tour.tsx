@@ -10,14 +10,14 @@ import { useJournal } from '@/state/journal-context';
 import { useSampleGame } from '@/state/records';
 import { addSampleGame } from '@/storage/sample';
 import { space } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/page/panel';
 import { buttonRow } from '@/components/session/session-button';
 import { useSessionClock } from '@/components/session/timer';
-import { TourContext, type Tour } from './tour-spot';
 import { useUndo } from '@/components/ui/undo';
+
+import { TourContext, type Tour } from './tour-spot';
 
 /** Starts on the made-up game: from the Library, or from the game's own page when that is where the player is. */
 export function useStartTour() {

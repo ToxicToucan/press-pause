@@ -12,7 +12,7 @@ import type { PageKind, PageRef } from '@/domain/writing/notepad';
 import type { Database } from './database';
 import { retireDraft } from './drafts';
 import type { EntryRepository } from './entries';
-import type { RecordTools } from './games';
+import type { RecordTools } from './record-tools';
 import type { InboxRepository } from './inbox';
 import { shownPart } from './scripts';
 import { followRename } from './text-links';

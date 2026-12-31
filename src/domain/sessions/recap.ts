@@ -3,9 +3,10 @@
 import { lastTheory, stages, whatItNeeds } from '@/domain/journal/clues';
 import { describeCount, nextReminder } from '@/domain/journal/counter';
 import { checklistOf, describeChecklist, sortEntries, type Entry } from '@/domain/journal/entry';
-import { doneSince, goingLabel, goingOf, withWords, type Going, type SavedGoing } from './going';
 import { toWords } from '@/domain/writing/markdown';
 import { pathSeparator, placePath, sameName, type Place } from '@/domain/world/place';
+
+import { doneSince, goingLabel, goingOf, withWords, type Going, type SavedGoing } from './going';
 import { isUneventful, type Session } from './session';
 
 /**

@@ -1,16 +1,16 @@
 /** Shows the words before they go to a search engine. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
 import { FormScreen, Problem } from '@/components/page/form-screen';
 import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
-import { backTo } from '@/components/journal/game-routes';
 import { webSearch } from '@/domain/journal/link';
 import { wordsToSearch } from '@/domain/writing/note-search';
 import { useEntries, useGame } from '@/state/records';
@@ -23,7 +23,7 @@ export default function WebSearchScreen() {
   const { id, entry: entryId } = useLocalSearchParams<{ id: string; entry: string }>();
   const game = useGame(id);
   const entries = useEntries(id);
-  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const close = () => leaveToGame(id);
   if (!game || !entries) return <Screen />;
   const entry = entries.find((one) => one.id === entryId);
   const words = entry && wordsToSearch(game.title, entry);

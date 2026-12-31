@@ -10,14 +10,14 @@ import { useJournal } from '@/state/journal-context';
 import { useBoxOrder, type BoxOrder } from '@/state/preferences';
 import { space, useTheme } from '@/theme';
 import { useLayout } from '@/theme/layout';
-
 import { AboveKeyboard } from '@/components/writing/above-keyboard';
 import { ArrangeBar, TapAwayView, useArranging } from '@/components/touch/arrange';
+import { useUndo } from '@/components/ui/undo';
+
 import { Box } from './box';
 import { coveredBy, FullWindow } from './full-window';
 import { useKeptPlace } from './keep-scroll-place';
 import { Screen } from './screen';
-import { useUndo } from '@/components/ui/undo';
 
 type Props<T extends string> = {
   /** What comes above the boxes, such as the title. */

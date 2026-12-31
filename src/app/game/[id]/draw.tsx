@@ -1,10 +1,11 @@
 /** Opens a drawing to go on with, or an empty sheet for a new one. The page is in components/sketch. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 
+import { leavePage } from '@/components/page/leave-page';
 import { HiddenGate } from '@/components/journal/spoilers';
-import { backTo, openTab, type DrawParams } from '@/components/journal/game-routes';
+import { openTab, type DrawParams } from '@/components/journal/game-routes';
 import { Screen } from '@/components/page/screen';
 import { DrawPage } from '@/components/sketch/draw-page';
 import { GoneNotice } from '@/components/ui/missing-game';
@@ -26,7 +27,7 @@ export default function DrawScreen() {
   const saved = useEntry(entryId ?? '');
   const revealed = useRevealed('entry', saved);
   const { record: entry } = revealed;
-  const close = () => backTo(() => openTab(id, 'journal'));
+  const close = () => leavePage(() => openTab(id, 'journal'));
 
   if (!game || !penCase || sketch === undefined || entry === undefined) return <Screen />;
   if ((sketchId && !sketch) || (entryId && !entry)) {
@@ -50,7 +51,7 @@ export default function DrawScreen() {
       saved={sketch ?? undefined}
       noteName={entry && entry.text !== unnamedSketch ? titleOf(entry.text) : null}
       penCase={penCase}
-      onClose={() => (router.canGoBack() ? router.back() : close())}
+      onClose={() => leavePage(close)}
     />
   );
 }

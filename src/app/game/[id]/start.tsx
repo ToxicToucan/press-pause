@@ -1,9 +1,10 @@
 /** Welcome back. */
 
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BoxPage } from '@/components/page/box-page';
 import { Button } from '@/components/ui/button';
@@ -65,8 +66,7 @@ export default function StartScreen() {
   const start = useStartSession();
   const { entries: journal } = useJournal();
   const draft = useDraft<GoalPlan>(`back/${id}`);
-  const close = () =>
-    router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
+  const close = () => leaveToGame(id);
   const cancel = useCancel(draft, close);
   if (!time || !game || !sessions || !entries || !places || !goings || !people || draft.saved === undefined)
     return <Screen />;

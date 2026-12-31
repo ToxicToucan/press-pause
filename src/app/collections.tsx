@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { ArrangeSlot, useArranging } from '@/components/touch/arrange';
 import { BackLink } from '@/components/tabs/back-link';
@@ -81,7 +82,7 @@ export default function CollectionsScreen() {
       locked={arranger.isLocked}
       bin={bin}
       onScroll={({ nativeEvent }) => remember(nativeEvent.contentOffset.y)}>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Collections</AppText>
       <Panel main list={collections?.length} label="Your collections">
         <AppText variant="small">

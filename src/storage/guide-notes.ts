@@ -5,7 +5,7 @@ import type { FromGuide } from '@/domain/journal/guide-parts';
 import type { Database } from './database';
 import { retireDraft } from './drafts';
 import type { EntryRepository } from './entries';
-import type { RecordTools } from './games';
+import type { RecordTools } from './record-tools';
 
 type NewOnes = { made: FromGuide[]; areGoals: boolean; draft?: string };
 

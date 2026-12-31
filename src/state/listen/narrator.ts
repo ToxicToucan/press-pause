@@ -3,11 +3,11 @@
  * line it is on, and of pausing and jumping.
  */
 
-import { isDesktop } from '@/config/desktop';
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { isDesktop } from '@/config/desktop';
 import { isAndroid } from '@/config/phone';
 import type { Statement } from '@/domain/listen/narration';
 import { jump, letterSeconds, skipSeconds, usualLetterSeconds, wordStart } from '@/domain/listen/skip';
@@ -20,6 +20,9 @@ import {
   type VoiceChoice,
   type VoiceSpeed,
 } from '@/domain/listen/voice';
+import { whenPutAway } from '@/state/when-put-away';
+import { hushSounds } from '@/state/sounds';
+import { withTimeout } from '@/state/with-timeout';
 
 import { listenControls, lockScreenTitles, type ListenCommand, type LockScreenTitle } from './lock-screen';
 import {
@@ -31,9 +34,6 @@ import {
   putVoiceAway,
   stopDownloadedVoice,
 } from './voice-player';
-import { whenPutAway } from '@/state/when-put-away';
-import { hushSounds } from '@/state/sounds';
-import { withTimeout } from '@/state/with-timeout';
 
 type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
 

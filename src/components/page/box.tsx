@@ -6,13 +6,13 @@ import type { ViewInstance } from 'react-native';
 import type { BoxMove } from '@/domain/basics/boxes';
 import { useSetClosed } from '@/state/closed-boxes';
 import { play } from '@/state/sounds';
-
 import { ArrangeSlot, type Arranger } from '@/components/touch/arrange';
-import { BoxContext, type Slide } from './box-context';
-import { ContentContext, usePageEnd } from './page-end';
 import type { MenuItem } from '@/components/ui/menu';
 import { TourSpot, useTourHold } from '@/components/tour/tour-spot';
 import { useUndo } from '@/components/ui/undo';
+
+import { BoxContext, type Slide } from './box-context';
+import { ContentContext, usePageEnd } from './page-end';
 
 type Props = PropsWithChildren<{
   /** The name it is saved under when closed, such as "game.photos". */

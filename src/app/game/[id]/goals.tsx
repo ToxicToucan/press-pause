@@ -1,7 +1,8 @@
 /** Picks goals. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { FormScreen } from '@/components/page/form-screen';
 import { GoalsForm, type GoalPlan } from '@/components/session/goals-form';
 import { Screen } from '@/components/page/screen';
@@ -20,8 +21,7 @@ export default function GoalsScreen() {
   const sessions = useSessions(id);
   const goings = useGoings(id);
   const draft = useDraft<GoalPlan>(`goals/${id}`);
-  const close = () =>
-    router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
+  const close = () => leaveToGame(id);
   const cancel = useCancel(draft, close);
   if (!game || !entries || !sessions || !goings || draft.saved === undefined) return <Screen />;
   return (

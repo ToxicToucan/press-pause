@@ -3,6 +3,7 @@
  * in desktop/app/src/packs.rs. This keeps track of how far they are.
  */
 
+import { Listeners } from '@/domain/basics/listeners';
 import { desktop } from '@/config/desktop';
 
 import type { PackState } from './pack-state';
@@ -14,13 +15,13 @@ export type PcPack = ReturnType<typeof pcPack>;
 
 export function pcPack(name: string, files: PackFile[]) {
   const bytes = files.reduce((sum, file) => sum + file.bytes, 0);
-  const listeners = new Set<() => void>();
+  const listeners = new Listeners();
   let state: PackState = { kind: 'absent' };
   /** Changes with each start and stop, so a late answer of an old download doesn't count. */
   let turn = 0;
   const set = (next: PackState) => {
     state = next;
-    listeners.forEach((listener) => listener());
+    listeners.tell();
   };
   desktop?.ask<boolean>('pack_has', { name, files }).then(
     (isThere) => isThere && turn === 0 && set({ kind: 'ready' }),
@@ -30,10 +31,7 @@ export function pcPack(name: string, files: PackFile[]) {
     name,
     bytes,
     state: () => state,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
+    subscribe: listeners.add,
     /** True once it is there. False when it was stopped or something went wrong. */
     async get(): Promise<boolean> {
       if (state.kind === 'ready') return true;

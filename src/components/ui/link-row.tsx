@@ -4,9 +4,9 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { space } from '@/theme';
+import { useHold } from '@/components/page/box-context';
 
 import { AppText } from './app-text';
-import { useHold } from '@/components/page/box-context';
 
 type Props = {
   label: string;

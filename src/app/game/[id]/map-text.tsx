@@ -3,6 +3,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
@@ -11,7 +12,7 @@ import { HiddenGate } from '@/components/journal/spoilers';
 import { useGround } from '@/components/maps/map-view';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
-import { backTo, openMap } from '@/components/journal/game-routes';
+import { openMap } from '@/components/journal/game-routes';
 import { gridOn } from '@/domain/maps/canvas';
 import { readSpot, type GameMap, type Spot } from '@/domain/maps/map';
 import { doorAt, labelAt, longestLabel, withLabel, withNeeds } from '@/domain/maps/map-words';
@@ -34,7 +35,7 @@ export default function MapTextScreen() {
   const spot = readSpot(at);
   const close = () => {
     void draft.clear();
-    backTo(() => (map ? openMap(id, mapId) : router.replace({ pathname: '/game/[id]', params: { id } })));
+    leavePage(() => (map ? openMap(id, mapId) : router.replace({ pathname: '/game/[id]', params: { id } })));
   };
   if (!game || !maps || draft.saved === undefined || (saved && !map)) return <Screen />;
   if (saved && saved.hidden.length > 0 && !revealed.isOpen) {

@@ -3,6 +3,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { BackLink } from '@/components/tabs/back-link';
@@ -22,7 +23,7 @@ export default function WritingScreen() {
   const album = usePhotoAlbum();
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Writing and listening</AppText>
       <Panel main label="Settings">
         <View>

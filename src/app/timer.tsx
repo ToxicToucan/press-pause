@@ -1,8 +1,8 @@
 /** The settings for the timer and the widget. */
 
-import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
@@ -31,7 +31,7 @@ export default function TimerScreen() {
   };
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">{glance ? 'Timer and widget' : 'Timer'}</AppText>
       <Panel main label="Sessions">
         <SwitchRow

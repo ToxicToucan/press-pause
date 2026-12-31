@@ -4,7 +4,7 @@ import { toTimeline, type LooseTime, type TimelineChange, type TimelineDay } fro
 import { today } from '@/domain/basics/dates';
 
 import type { Database, Sql } from './database';
-import { currentRunOf } from './games';
+import { currentRunOf } from './run-sql';
 import type { Journal } from './journal';
 
 type Stretch = { sittingId: string; at: string; minutes: number; isNoted: number };

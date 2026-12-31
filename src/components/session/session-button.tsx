@@ -11,19 +11,19 @@ import { useJournal } from '@/state/journal-context';
 import { usePcGame } from '@/state/pc-games';
 import type { Goals } from '@/storage/entries';
 import { space } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { useEndSession } from './end-session';
 import { openGame } from '@/components/library/game-card';
 import { MemoButton } from '@/components/writing/memo-button';
+import { TourSpot } from '@/components/tour/tour-spot';
+import { useUndo } from '@/components/ui/undo';
+
+import { useEndSession } from './end-session';
 import { StartMark } from './pause-mark';
 import { openWelcomeBack } from './session-list';
 import { sessionWords } from './session-words';
 import { openTime, useSessionClock } from './timer';
 import { badgeOverhang, TimerBadge } from './timer-badge';
-import { TourSpot } from '@/components/tour/tour-spot';
-import { useUndo } from '@/components/ui/undo';
 
 /** Where to-dos are picked as goals and new ones are written. */
 export const openGoals = (id: string) => router.push({ pathname: '/game/[id]/goals', params: { id } });

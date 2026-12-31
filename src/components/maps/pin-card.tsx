@@ -6,12 +6,13 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { doneWord, useEntryActions, writeEntry } from '@/components/journal/entry-actions';
 import { Problem } from '@/components/page/form-screen';
-import type { ShownPin } from './map-pin';
 import { Panel } from '@/components/page/panel';
 import { openPerson, openPlace, openRead, writePerson, writePlace } from '@/components/journal/game-routes';
 import { canSolve } from '@/domain/journal/note-categories';
 import { useEntries } from '@/state/records';
 import { space, useStyles, type Theme } from '@/theme';
+
+import type { ShownPin } from './map-pin';
 
 type CardProps = {
   pin: ShownPin;

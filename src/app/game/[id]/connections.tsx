@@ -3,6 +3,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -12,13 +13,7 @@ import { Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Panes } from '@/components/page/panes';
 import { Screen } from '@/components/page/screen';
-import {
-  backTo,
-  openBoard,
-  openPeople,
-  writeConnection,
-  writePerson,
-} from '@/components/journal/game-routes';
+import { openBoard, openPeople, writeConnection, writePerson } from '@/components/journal/game-routes';
 import { recordStep } from '@/state/board-history';
 import { useJournal } from '@/state/journal-context';
 import { useBoard, useConnections, usePeople } from '@/state/records';
@@ -50,7 +45,7 @@ export default function ConnectionsScreen() {
 
   return (
     <Screen wide>
-      <BackLink onPress={() => backTo(() => openPeople(id))} />
+      <BackLink onPress={() => leavePage(() => openPeople(id))} />
       <AppText variant="screenTitle">Connections</AppText>
       <Panes
         first={

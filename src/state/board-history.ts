@@ -2,6 +2,8 @@
 
 import { useSyncExternalStore } from 'react';
 
+import { Listeners } from '@/domain/basics/listeners';
+
 /** One change, and how to go back and forth over it. */
 type Step = { undo: () => Promise<unknown>; redo: () => Promise<unknown> };
 
@@ -12,7 +14,7 @@ const most = 50;
 
 /** Kept while the app is open, so a string made on its own page can be undone on the board. */
 const histories = new Map<string, History>();
-const listeners = new Set<() => void>();
+const listeners = new Listeners();
 /** One at a time, so quick taps can't run in the wrong order. */
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -20,7 +22,7 @@ const of = (gameId: string) => histories.get(gameId) ?? none;
 
 function set(gameId: string, history: History) {
   histories.set(gameId, history);
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 /** Call it after a change to a game's board or connections. The answer takes back just that one. */
@@ -54,13 +56,7 @@ function go(gameId: string, way: 'undo' | 'redo'): Promise<void> {
 
 /** For the buttons Undo and Redo. */
 export function useBoardHistory(gameId: string) {
-  const { done, undone } = useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => of(gameId),
-  );
+  const { done, undone } = useSyncExternalStore(listeners.add, () => of(gameId));
   return {
     canUndo: done.length > 0,
     canRedo: undone.length > 0,

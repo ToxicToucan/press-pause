@@ -4,15 +4,16 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Animated, StyleSheet, View, type ViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { Listeners } from '@/domain/basics/listeners';
 import { buzz, isMotionReduced } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
-
 import { AppText } from '@/components/ui/app-text';
-import { useAnimatedNumber } from './motion';
 import { rectOf } from '@/components/ui/rect';
 import { useHideMessage } from '@/components/ui/undo';
+
+import { useAnimatedNumber } from './motion';
 
 type Point = { x: number; y: number };
 
@@ -53,16 +54,13 @@ export class Bin {
   /** Something went in last time, so it swallows as it goes. */
   swallows = false;
   private target: ViewInstance | null = null;
-  private listeners = new Set<() => void>();
+  private listeners = new Listeners();
   /** Something picked up right beside the bin has to leave it first, or a small move would throw it away. */
   private isReady = false;
   /** Where the finger was first, because the bin is only drawn after that. */
   private from: Point = { x: 0, y: 0 };
 
-  subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => void this.listeners.delete(listener);
-  };
+  subscribe = this.listeners.add;
   get = () => this.state;
   /** The room in the corner that counts as the bin. */
   setTarget = (view: ViewInstance | null) => {
@@ -75,7 +73,7 @@ export class Bin {
   }
   private set(next: State) {
     this.state = next;
-    for (const listener of this.listeners) listener();
+    this.listeners.tell();
   }
 
   /** Shows the bin for as long as `what` isn't null. With the switch off it never shows and takes nothing. */

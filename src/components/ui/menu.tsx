@@ -5,14 +5,14 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { space } from '@/theme';
-
 import { BoxContext } from '@/components/page/box-context';
-import { Button } from './button';
 import { SpringIn } from '@/components/touch/motion';
 import { PageEnd } from '@/components/page/page-end';
 import { PageScroll } from '@/components/page/page-scroll';
 import { Panel } from '@/components/page/panel';
 import { useKeyboardHeight } from '@/components/writing/use-keyboard-height';
+
+import { Button } from './button';
 
 export type MenuItem = {
   label: string;

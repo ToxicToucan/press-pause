@@ -7,7 +7,7 @@ import type { ScreenKind } from '@/domain/pictures/screen-text';
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
 import type { EntryRepository } from './entries';
-import type { RecordTools } from './games';
+import type { RecordTools } from './record-tools';
 import type { PersonRepository } from './people';
 import type { PlaceRepository } from './places';
 

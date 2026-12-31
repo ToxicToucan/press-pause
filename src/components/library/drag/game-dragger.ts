@@ -5,6 +5,8 @@
 
 import { Animated, Dimensions, type GestureResponderEvent, type ViewInstance } from 'react-native';
 
+import { Listeners } from '@/domain/basics/listeners';
+import { fingerAt } from '@/components/touch/fingers';
 import {
   edgePull,
   landingForce,
@@ -202,11 +204,6 @@ const looksAgainMs = 80;
 
 export const middleOf = ({ x, y, width, height }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 });
 
-/** Where the finger is. */
-export const where = ({ nativeEvent }: GestureResponderEvent): Point => {
-  const { pageX, pageY } = nativeEvent.touches[0] ?? nativeEvent;
-  return { x: pageX, y: pageY };
-};
 type Finger = { identifier?: string | number; pageX: number; pageY: number };
 /** The one that just came down, moved or left. A mouse has no number. */
 const changed = ({ nativeEvent }: GestureResponderEvent): readonly Finger[] =>
@@ -231,7 +228,7 @@ export class GameDragger {
   readonly passing = new Animated.ValueXY();
   readonly bin = new Bin();
   private host: Host | null = null;
-  private listeners = new Set<() => void>();
+  private listeners = new Listeners();
   private cards = new Map<string, { shelf: ShelfId; id: string; view: ViewInstance }>();
   /** How the boxes on the shelves look, for the ones that come along with another. */
   private boxes = new Map<string, Omit<Lifted, 'rect'>>();
@@ -291,14 +288,11 @@ export class GameDragger {
   private landing: ReturnType<typeof setTimeout> | undefined;
   private ticking: ReturnType<typeof setInterval> | undefined;
 
-  subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => void this.listeners.delete(listener);
-  };
+  subscribe = this.listeners.add;
   get = () => this.state;
   private set(next: State) {
     this.state = next;
-    for (const listener of this.listeners) listener();
+    this.listeners.tell();
   }
 
   serve(host: Host) {
@@ -433,7 +427,7 @@ export class GameDragger {
     // Another finger, on the place that the held one left.
     if (this.state.held) return;
     this.first = changed(event)[0]?.identifier;
-    this.finger = whereIs(event, this.first) ?? where(event);
+    this.finger = whereIs(event, this.first) ?? fingerAt(event);
     this.down = this.finger;
     this.touched = Date.now();
     this.wasDrag = false;
@@ -464,7 +458,7 @@ export class GameDragger {
   /** Whether a finger just swiped over the chosen game: a step on to the right, a step back to the left. Once for each touch. */
   swiped = (event: GestureResponderEvent): 1 | -1 | 0 => {
     if (this.state.held || this.isSwiped) return 0;
-    const at = whereIs(event, this.first) ?? where(event);
+    const at = whereIs(event, this.first) ?? fingerAt(event);
     const by = { x: at.x - this.down.x, y: at.y - this.down.y };
     if (Math.abs(by.x) < swipedAt || Math.abs(by.x) < Math.abs(by.y) * 1.2) return 0;
     this.isSwiped = true;
@@ -475,13 +469,13 @@ export class GameDragger {
   /** Whether a finger on a selected game has begun to drag it. */
   begins = (event: GestureResponderEvent) => {
     if (this.state.held) return false;
-    this.finger = whereIs(event, this.first) ?? where(event);
+    this.finger = whereIs(event, this.first) ?? fingerAt(event);
     return Math.hypot(this.finger.x - this.down.x, this.finger.y - this.down.y) > dragsAt;
   };
   /** The finger moved. A few points don't count yet, and from then on the game is being dragged. */
   move = (event: GestureResponderEvent) => {
     const was = this.finger;
-    const at = this.first === undefined ? where(event) : whereIs(event, this.first);
+    const at = this.first === undefined ? fingerAt(event) : whereIs(event, this.first);
     if (!at) return;
     this.finger = at;
     const now = Date.now();

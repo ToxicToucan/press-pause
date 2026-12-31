@@ -31,7 +31,9 @@ import type { Photo } from '@/domain/pictures/picture';
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
-import { currentRunOf, ensurePlaythrough, type RecordTools } from './games';
+import { ensurePlaythrough } from './games';
+import type { RecordTools } from './record-tools';
+import { currentRunOf } from './run-sql';
 import type { TakeBack } from './many-games';
 import { readHider, saveHidden } from './hidden';
 import { checkOwnTab } from './own-tabs';

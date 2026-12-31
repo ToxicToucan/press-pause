@@ -13,7 +13,6 @@ import { useJournal } from '@/state/journal-context';
 import { useEntries, useGoings, useLinks, useSessions } from '@/state/records';
 import { borderWidth, space, useTheme } from '@/theme';
 import { useLargeText, useLayout } from '@/theme/layout';
-
 import { AppText } from '@/components/ui/app-text';
 import { BoxContext, type BoxControls } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
@@ -25,11 +24,12 @@ import { menuActions, openGame } from '@/components/library/game-card';
 import { MemoButton } from '@/components/writing/memo-button';
 import { Menu, type MenuItem } from '@/components/ui/menu';
 import { Panel } from '@/components/page/panel';
+import { TabGlyph } from '@/components/tabs/tab-box';
+import { useUndo } from '@/components/ui/undo';
+
 import { buttonRow, SessionButtons } from './session-button';
 import { openRecap } from './session-list';
-import { TabGlyph } from '@/components/tabs/tab-box';
 import { useSessionClock } from './timer';
-import { useUndo } from '@/components/ui/undo';
 
 /** What the player did last in a game, and where they were going. */
 function useLeftOff(gameId: string) {

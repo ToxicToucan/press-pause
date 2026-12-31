@@ -3,10 +3,11 @@
  * src/storage/vault.ts.
  */
 
-import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
+import { Listeners } from '@/domain/basics/listeners';
+import { fingerprint } from '@/state/files/fingerprint';
 import { appInfo } from '@/config/app-info';
 import { pageKey } from '@/domain/writing/notepad';
 import { toFileName } from '@/domain/files/obsidian';
@@ -14,10 +15,10 @@ import { recordFile } from '@/storage/folder-sync';
 import type { Journal } from '@/storage/journal';
 import { keepInVault, type VaultDisk, type VaultNews } from '@/storage/vault';
 import { pictureFinder } from '@/storage/pictures-out';
-
-import { autoCopies } from './auto-copies';
 import { draftKeeperOf } from '@/state/drafts';
 import { isHeld, isTyping, noteArrivals } from '@/state/pages-being-written';
+
+import { autoCopies } from './auto-copies';
 import { vaultFolder } from './vault-folder';
 
 /** How the switch "Keep notes in Obsidian" is doing. */
@@ -44,17 +45,13 @@ const settles = 3000;
 const triesAgain = 10_000;
 
 let state: VaultState = { is: 'off' };
-const listeners = new Set<() => void>();
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-};
+const listeners = new Listeners();
 const show = (next: VaultState) => {
   state = next;
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 };
 
-export const useVault = () => useSyncExternalStore(subscribe, () => state);
+export const useVault = () => useSyncExternalStore(listeners.add, () => state);
 
 /** The last thing that was asked of the folder. The next one waits for it. */
 let queue: Promise<unknown> = Promise.resolve();
@@ -84,7 +81,7 @@ async function look(journal: Journal, startsOver: boolean): Promise<void> {
       journal,
       diskOf(vaultFolder),
       {
-        digest: (text) => digestStringAsync(CryptoDigestAlgorithm.SHA256, text),
+        digest: fingerprint,
         findPicture: pictureFinder(journal),
         // Every form of a game has the game in its name, and none of them writes its free page.
         isOpen: (page) =>

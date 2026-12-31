@@ -1,9 +1,10 @@
 /** Turns a loose note into a character or a place. */
 
-import { openPerson, openPlace } from './game-routes';
 import { ValidationError } from '@/domain/basics/errors';
 import { blankPerson, findPerson } from '@/domain/world/person';
 import type { Journal } from '@/storage/journal';
+
+import { openPerson, openPlace } from './game-routes';
 
 type Named = { name: string; about: string | null; place?: string | null; placeId?: string | null };
 /** What happened, how to take it back, and how to look at it. */

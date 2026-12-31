@@ -1,12 +1,13 @@
 /** What a note or a to-do is, and the rules for what can be saved. */
 
 import { inOrder } from '@/domain/basics/order';
-import type { Clue, Stage } from './clues';
-import { noCounter, type Counter, type Reminder, type ReminderDetails } from './counter';
 import { ValidationError } from '@/domain/basics/errors';
-import { canSolve, isFact } from './note-categories';
 import { parseAliases } from '@/domain/world/person';
 import { toWords } from '@/domain/writing/markdown';
+
+import type { Clue, Stage } from './clues';
+import { noCounter, type Counter, type Reminder, type ReminderDetails } from './counter';
+import { canSolve, isFact } from './note-categories';
 import type { EntryKind, DiscoveryType } from './entry-kinds';
 
 /** What a player can change about an entry. Only the text is needed. */

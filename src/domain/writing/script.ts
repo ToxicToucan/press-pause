@@ -1,9 +1,10 @@
 /** Outlines for scripts, and how long one takes to say. A new outline is an entry in the list. */
 
-import type { SharedDocument, DocumentSection } from './document';
 import { formatDate, today } from '@/domain/basics/dates';
 import { ValidationError } from '@/domain/basics/errors';
 import { fileName } from '@/domain/games/game';
+
+import type { SharedDocument, DocumentSection } from './document';
 import { toWords } from './markdown';
 import { readTexts, type Reading } from './reading';
 

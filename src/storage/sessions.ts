@@ -4,7 +4,8 @@ import { parseSessionDetails, type Session, type SessionDetails } from '@/domain
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
-import { ensurePlaythrough, type RecordTools } from './games';
+import { ensurePlaythrough } from './games';
+import type { RecordTools } from './record-tools';
 import { readHider } from './hidden';
 import { checkIsTodo } from './goings';
 import { endSitting } from './play-time';

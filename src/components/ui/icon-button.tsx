@@ -3,10 +3,10 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { borderWidth, keyDepth, keyDown, keyUp, space, useStyles, useTheme, type Theme } from '@/theme';
-
-import { AppText } from './app-text';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import type { TabIcon } from '@/components/tabs/tab-icons';
+
+import { AppText } from './app-text';
 
 type Props = {
   icon: TabIcon;

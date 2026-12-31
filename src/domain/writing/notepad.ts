@@ -7,12 +7,13 @@ import { filingsFor, findGroupIds, findGroups, groupOf, type Filing } from '@/do
 import type { Game, PlayState } from '@/domain/games/game';
 import { moveBy } from '@/domain/games/library';
 import type { GameMap } from '@/domain/maps/map';
-import { linksIn, sameName, titleOf } from './markdown';
 import type { OwnTab } from '@/domain/games/own-tab';
 import type { Person } from '@/domain/world/person';
 import { isInside, pathSeparator, placePath, placeTree, type Place } from '@/domain/world/place';
-import type { ScriptPart } from './script';
 import { isTab, tabs, type TabId } from '@/domain/games/tabs';
+
+import { linksIn, sameName, titleOf } from './markdown';
+import type { ScriptPart } from './script';
 
 /**
  * Notepad mode shows the same journal as folders and pages. A game is a folder, its tabs are the folders

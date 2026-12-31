@@ -1,10 +1,11 @@
 /** Excel: writing a file and bringing one in. */
 
-import { isDesktop } from '@/config/desktop';
-import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { countGames } from '@/domain/games/year';
+import { leavePage } from '@/components/page/leave-page';
+import { isDesktop } from '@/config/desktop';
 import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
@@ -30,7 +31,6 @@ type Message = { text: string; problem?: boolean };
 /** How to get a list out of Steam or Playnite, and the files that make one. */
 const guide = 'https://github.com/ToxicToucan/press-pause/blob/main/docs/IMPORT.md';
 const mostShown = 20;
-const gamesOf = (count: number) => `${count} ${count === 1 ? 'game' : 'games'}`;
 
 /** Long lists stop somewhere, and say how much is left. */
 function Lines({ lines }: { lines: string[] }) {
@@ -79,13 +79,13 @@ function Preview({
             </View>
           ))}
           {changed.length > mostShown && (
-            <AppText variant="small">{`And ${gamesOf(changed.length - mostShown)} more.`}</AppText>
+            <AppText variant="small">{`And ${countGames(changed.length - mostShown)} more.`}</AppText>
           )}
         </>
       )}
       {kept > 0 && (
         <AppText variant="small">
-          {`${gamesOf(kept)} ${kept === 1 ? 'has' : 'have'} something different in your journal. Yours stays.`}
+          {`${countGames(kept)} ${kept === 1 ? 'has' : 'have'} something different in your journal. Yours stays.`}
         </AppText>
       )}
       {problems.length > 0 && (
@@ -180,9 +180,9 @@ export default function SpreadsheetScreen() {
         const undo = await spreadsheet.apply(chosen);
         setPlan(null);
         const done = [
-          chosen.added.length > 0 && `Added ${gamesOf(chosen.added.length)}`,
+          chosen.added.length > 0 && `Added ${countGames(chosen.added.length)}`,
           chosen.changed.length > 0 &&
-            `${chosen.added.length > 0 ? 'c' : 'C'}hanged ${gamesOf(chosen.changed.length)}`,
+            `${chosen.added.length > 0 ? 'c' : 'C'}hanged ${countGames(chosen.changed.length)}`,
         ]
           .filter(Boolean)
           .join(' and ');
@@ -259,7 +259,7 @@ export default function SpreadsheetScreen() {
 
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Excel</AppText>
 
       {/* A file that was opened with the app is what the player came for. */}

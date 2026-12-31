@@ -2,6 +2,7 @@
 
 import { router, useLocalSearchParams } from 'expo-router';
 
+import { leavePage } from '@/components/page/leave-page';
 import { GameForm } from '@/components/game/game-form';
 import { useJournal } from '@/state/journal-context';
 import { keepFound } from '@/state/lookup';
@@ -13,7 +14,7 @@ export default function AddGameScreen() {
   return (
     <GameForm
       heading="Add a game"
-      onCancel={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      onCancel={() => leavePage('/')}
       onSave={async (details, found, status, look) => {
         const game = await journal.games.add(details, status, look);
         // The game is saved by now, so its cover can arrive later or not at all.

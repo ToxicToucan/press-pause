@@ -1,9 +1,9 @@
 /** Fingers on the back of a box that is up close: pulled down it goes back, swiped to a side the next one comes. */
 
 import { useRef } from 'react';
-import type { GestureResponderEvent } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
+import { fingerAt } from '@/components/touch/fingers';
 import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import { buzz } from '@/state/haptics';
 import { atRest, type Grip } from './up-close-box';
@@ -25,11 +25,6 @@ type Options = {
   hasAfter: boolean;
   onBeside: (way: 1 | -1) => void;
   onClose: () => void;
-};
-
-const where = ({ nativeEvent }: GestureResponderEvent) => {
-  const { pageX, pageY } = nativeEvent.touches[0] ?? nativeEvent;
-  return { x: pageX, y: pageY };
 };
 
 export function useBackSwipes({
@@ -76,12 +71,12 @@ export function useBackSwipes({
       // A second finger ends it.
       if (finger.current) return end(false);
       if (isOff) return;
-      finger.current = { ...where(event), does: null, last: { at: 0, time: Date.now() }, speed: 0 };
+      finger.current = { ...fingerAt(event), does: null, last: { at: 0, time: Date.now() }, speed: 0 };
     },
     onTouchMove: (event) => {
       const from = finger.current;
       if (!from || from.does === 'scroll') return;
-      const now = where(event);
+      const now = fingerAt(event);
       const [dx, dy] = [now.x - from.x, now.y - from.y];
       if (!from.does) {
         if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx))

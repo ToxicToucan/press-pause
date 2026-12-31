@@ -5,13 +5,13 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import type { Game } from '@/domain/games/game';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
-import { GameCard } from './game-card';
 import { GameSpot, useShelfScroll } from '@/components/library/drag/drag-area';
 import type { ShelfId } from '@/components/library/drag/game-dragger';
 import { useSteadyScroll } from '@/components/page/scroll-position';
 import { MinimizeButton } from '@/components/page/window-buttons';
+
+import { GameCard } from './game-card';
 
 /** Scroll views cut off shadows, so each shelf has room around it for the glow. */
 export const glowRoom = 20;

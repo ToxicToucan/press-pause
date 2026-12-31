@@ -6,7 +6,7 @@ import type { EntryKind } from '@/domain/journal/entry-kinds';
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
 import type { EntryRepository } from './entries';
-import type { RecordTools } from './games';
+import type { RecordTools } from './record-tools';
 
 /** Something written down before saying which game it belongs to. */
 export type Thought = { id: string; text: string; createdAt: string };

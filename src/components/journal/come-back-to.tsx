@@ -10,12 +10,12 @@ import type { Person } from '@/domain/world/person';
 import { doors, stateOf } from '@/domain/maps/stamps';
 import { mayOpen, maySolve } from '@/domain/journal/try-here';
 import { useRuledOutUses } from '@/state/records';
-
 import { AppText } from '@/components/ui/app-text';
 import { DoorIcon } from '@/components/maps/door-icon';
-import { Entries } from './entries';
 import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
+
+import { Entries } from './entries';
 import { openMapNear } from './game-routes';
 
 export const comeBackTo = 'Come back to';

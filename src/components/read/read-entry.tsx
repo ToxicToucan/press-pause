@@ -17,7 +17,6 @@ import { placePath, type Place } from '@/domain/world/place';
 import { readEntry } from '@/domain/writing/reading';
 import { useEntries, useNoteSketches, useOwnTabs, usePeople, usePlaces } from '@/state/records';
 import { printColors } from '@/theme/sketch-ink';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Check } from '@/components/ui/check-row';
@@ -32,8 +31,9 @@ import { Panel } from '@/components/page/panel';
 import { TryHere, useTrySuggestions } from '@/components/journal/try-here';
 import { PhotoList } from '@/components/pictures/photo-list';
 import { SketchList } from '@/components/sketch/sketch-list';
-import { Passages } from './reading';
 import { openPerson, openPlace, openRead } from '@/components/journal/game-routes';
+
+import { Passages } from './reading';
 import { ReadRecord, type ReadProps } from './read-record';
 
 /** A note or a to-do, with everything it is linked to. */

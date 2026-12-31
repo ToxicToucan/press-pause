@@ -10,7 +10,7 @@ import { tidy } from '@/domain/files/vault-page';
 
 import type { Database, Sql } from './database';
 import type { EntryRepository } from './entries';
-import type { RecordTools } from './games';
+import type { RecordTools } from './record-tools';
 import type { InboxRepository } from './inbox';
 import { columns, type WrittenPage } from './notepad-pages';
 import type { PersonRepository } from './people';

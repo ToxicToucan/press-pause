@@ -10,7 +10,7 @@ import { placePath, type Place } from '@/domain/world/place';
 import type { SearchRecord } from '@/domain/journal/search';
 
 import type { Database, Sql } from './database';
-import { inCurrentRun } from './games';
+import { inCurrentRun } from './run-sql';
 import { readHider } from './hidden';
 import { shownPart } from './scripts';
 

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Choices } from '@/components/ui/choices';
@@ -165,7 +166,7 @@ export default function SharedScreen() {
   const navigation = useNavigation();
   const offerUndo = useUndo();
   const [isDone, setDone] = useState(false);
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const close = () => leavePage('/');
 
   // Closing the page, or swiping it away, says no to the one that shows. The others come back later.
   const leave = useRef(() => {});

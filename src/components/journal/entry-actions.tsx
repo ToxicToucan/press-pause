@@ -11,12 +11,13 @@ import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useOwnTabs } from '@/state/records';
 import { AppText } from '@/components/ui/app-text';
-import { chooseHidden } from './spoilers';
 import { Menu, type MenuItem } from '@/components/ui/menu';
 import type { SwipeButton } from '@/components/touch/swipe-row';
 import { useScriptUse } from '@/components/scripts/script-notes';
 import { ShareEntry } from '@/components/sketch/share-entry';
 import { useUndo } from '@/components/ui/undo';
+
+import { chooseHidden } from './spoilers';
 import { countSpots, inSpots, withSpots } from './may-help';
 import { openRead } from './game-routes';
 

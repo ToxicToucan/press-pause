@@ -3,10 +3,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 
+import { leavePage } from '@/components/page/leave-page';
 import { BackLink } from '@/components/tabs/back-link';
 import { GuideParts, type GuideNotesDraft } from '@/components/guides/notes-from-guide';
 import { notesDraft } from '@/components/guides/guide-routes';
-import { backTo, openTab } from '@/components/journal/game-routes';
+import { openTab } from '@/components/journal/game-routes';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
@@ -30,7 +31,7 @@ export default function GuideNotesScreen() {
   if (!draft.saved || !link) {
     return (
       <Screen>
-        <BackLink onPress={() => backTo(() => openTab(id, 'journal'))} />
+        <BackLink onPress={() => leavePage(() => openTab(id, 'journal'))} />
         <AppText variant="screenTitle">Nothing read yet</AppText>
         <AppText>Open a website in Guides, tap the three dots and pick Make notes and to-dos.</AppText>
       </Screen>
@@ -62,7 +63,7 @@ function GuideNotesForm({ id, link, title, start, draft }: FormProps) {
   const made = makeOf(parts, read.choices, from);
   const label = describeMade(made);
   const hasTodos = made.some(({ kind }) => kind === 'todo');
-  const leave = () => backTo(() => openTab(id, 'journal'));
+  const leave = () => leavePage(() => openTab(id, 'journal'));
   const cancel = useCancel(draft, leave);
   function keep(next: GuideNotesDraft) {
     setRead(next);

@@ -12,13 +12,13 @@ import { describePlayTime } from '@/domain/sessions/session';
 import { useCoverGlow } from '@/state/preferences';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useLargeText } from '@/theme/layout';
-
 import { AppText, InsideWindow } from '@/components/ui/app-text';
 import { Cover } from '@/components/pictures/cover';
 import { CheckBox } from '@/components/ui/check-row';
 import { holdMs } from '@/components/touch/motion';
-import { CornerCheck, useSelecting } from './selecting';
 import { SlidingText } from '@/components/ui/sliding-text';
+
+import { CornerCheck, useSelecting } from './selecting';
 import { CoverRating, SmallStars, starStripHeight, useSayRating } from './stars';
 import { StatusTag } from './status-tag';
 

@@ -6,13 +6,13 @@ import { View } from 'react-native';
 import type { Game } from '@/domain/games/game';
 import { findGames, isLargeLibrary } from '@/domain/games/library';
 import { space } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
-import { describeGame } from './game-card';
 import { LinkRow } from '@/components/ui/link-row';
 import { useShowMore } from '@/components/ui/use-show-more';
+
+import { describeGame } from './game-card';
 
 export const findGameLabel = 'Find a game';
 export const noGameFound = 'No game has that in its name.';

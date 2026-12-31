@@ -1,7 +1,6 @@
 /** The settings for scripts. */
 
-import { router } from 'expo-router';
-
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Chip, Chips } from '@/components/ui/chip';
@@ -29,7 +28,7 @@ export default function ScriptsScreen() {
   const { speed, length } = choices;
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Scripts</AppText>
       <Panel main label="Scripts">
         <SwitchRow label="Write scripts" on={isOn} onChange={(on) => turn('scripts', on)} />

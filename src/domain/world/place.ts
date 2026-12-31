@@ -52,6 +52,10 @@ export const placePath = (id: string | null, places: Place[]): string | null =>
     .map(({ name }) => name)
     .join(pathSeparator) || null;
 
+/** The same, or null when the name of one of them is hidden, because the path would tell it. */
+export const visiblePlacePath = (id: string | null, places: Place[]): string | null =>
+  placeChain(id, places).some(({ hidden }) => hidden.includes('name')) ? null : placePath(id, places);
+
 export const isInside = (id: string | null, parentId: string, places: Place[]) =>
   placeChain(id, places).some((place) => place.id === parentId);
 

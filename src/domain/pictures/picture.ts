@@ -1,4 +1,6 @@
 /** A saved photo: a JPEG in base64. */
+import { clamp } from '@/domain/basics/clamp';
+
 export type Photo = { data: string; width: number; height: number };
 
 /**
@@ -12,8 +14,6 @@ export type Size = { width: number; height: number };
 export const centered: Crop = { x: 0.5, y: 0.5, zoom: 1 };
 export const isCentered = ({ x, y, zoom }: Crop) => x === 0.5 && y === 0.5 && zoom === 1;
 export const mostZoom = 3;
-
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 const checkCrop = ({ x, y, zoom }: Crop): Crop => ({
   x: clamp(Number.isFinite(x) ? x : 0.5, 0, 1),

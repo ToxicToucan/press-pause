@@ -14,18 +14,18 @@ import { pageKey, type PageRef } from '@/domain/writing/notepad';
 import { canDictate } from '@/state/dictation';
 import { holdPage } from '@/state/pages-being-written';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
-
-import { useAboveKeyboard } from './above-keyboard';
 import { AppText } from '@/components/ui/app-text';
 import { RiseWithKeyboard } from '@/components/touch/motion';
-import type { Writes } from './format-bar';
-import { DownIcon, MicIcon } from './mic-icon';
-import { useShowKeyboard } from './note-editor';
 import { lendTextBox, returnTextBox, type LentBox } from '@/components/notepad/lent-text-box';
 import { openNotepad } from '@/components/notepad/open-state';
 import { ContentContext, useContent } from '@/components/page/page-end';
 import { rectOf } from '@/components/ui/rect';
 import { TabGlyph } from '@/components/tabs/tab-box';
+
+import { useAboveKeyboard } from './above-keyboard';
+import type { Writes } from './format-bar';
+import { DownIcon, MicIcon } from './mic-icon';
+import { useShowKeyboard } from './note-editor';
 import { HearingDownload } from './hearing-pack';
 import { useDictation } from './use-dictation';
 import { WritingSheet } from './writing-sheet';

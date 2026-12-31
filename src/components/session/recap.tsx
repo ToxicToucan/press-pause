@@ -11,14 +11,14 @@ import { didSections, type RecapLine, type RecapSection } from '@/domain/session
 import { useJournal } from '@/state/journal-context';
 import { useEntries } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { CheckRow } from '@/components/ui/check-row';
 import { useEntryActions } from '@/components/journal/entry-actions';
-import { GoingPicker, openTodosOf } from './going-field';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { useUndo } from '@/components/ui/undo';
 import { openRead, updateGoing } from '@/components/journal/game-routes';
+
+import { GoingPicker, openTodosOf } from './going-field';
 
 /** Where a line was written. What was said on the page for updating is changed there too. */
 export const openSource = (gameId: string, { kind, id }: RecapLine['source']) =>

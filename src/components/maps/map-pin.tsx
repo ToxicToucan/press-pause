@@ -1,10 +1,11 @@
 /** A pin, and what it stands for. */
 
-import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { Animated, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { fingerAt } from '@/components/touch/fingers';
+import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import { discoveryTypes } from '@/domain/journal/entry-kinds';
 import { isAbout, placeIdsOf, type Entry } from '@/domain/journal/entry';
 import { canSolve, groupOf } from '@/domain/journal/note-categories';
@@ -16,7 +17,6 @@ import { useEntries, usePeople, usePlaces } from '@/state/records';
 import { buzz, isMotionReduced } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import { useTheme } from '@/theme';
-
 import { holdMs, useAnimatedNumber } from '@/components/touch/motion';
 import { tabIcons } from '@/components/tabs/tab-icons';
 import type { Bin } from '@/components/touch/trash-bin';
@@ -235,10 +235,6 @@ export function PinButton(props: ButtonProps) {
   useLayoutEffect(settle, [settle, spot.x, spot.y]);
   useEffect(() => () => clearTimeout(landing.current), []);
 
-  const where = ({ nativeEvent }: GestureResponderEvent) => {
-    const { pageX, pageY } = nativeEvent.touches[0] ?? nativeEvent;
-    return { x: pageX, y: pageY };
-  };
   const letGo = () => {
     drag.current.isLifted = false;
     setLifted(false);
@@ -247,11 +243,11 @@ export function PinButton(props: ButtonProps) {
   const extra = Math.max(0, (touch - size) / 2);
   const touches = useTouchOrMouse({
     onTouchStart: (event: GestureResponderEvent) => {
-      drag.current = { isLifted: false, from: where(event), by: { x: 0, y: 0 } };
+      drag.current = { isLifted: false, from: fingerAt(event), by: { x: 0, y: 0 } };
     },
     onTouchMove: (event: GestureResponderEvent) => {
       const { isLifted: isHeld, from } = drag.current;
-      const to = where(event);
+      const to = fingerAt(event);
       // Before it is lifted, the drag starts from wherever the finger is.
       if (!isHeld) return void (drag.current.from = to);
       drag.current.by = { x: to.x - from.x, y: to.y - from.y };

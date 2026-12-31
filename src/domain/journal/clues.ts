@@ -1,7 +1,8 @@
 /** What a note about a mystery can say: how far along it is, what it needs, clues and a theory. */
 
-import type { Entry } from './entry';
 import { titleOf, toWords } from '@/domain/writing/markdown';
+
+import type { Entry } from './entry';
 
 /** How far along a discovery is. Without one it is just open. */
 export const stages = {

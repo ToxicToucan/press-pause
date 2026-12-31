@@ -4,7 +4,8 @@ import { parseAchievement, type Achievement, type AchievementDetails } from '@/d
 import { ValidationError } from '@/domain/basics/errors';
 
 import type { Database, Sql } from './database';
-import { ensurePlaythrough, type RecordTools } from './games';
+import { ensurePlaythrough } from './games';
+import type { RecordTools } from './record-tools';
 import { readHider } from './hidden';
 
 type AchievementRow = {

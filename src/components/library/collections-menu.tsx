@@ -6,12 +6,12 @@ import { View } from 'react-native';
 import type { Collection } from '@/domain/games/collection';
 import type { Game } from '@/domain/games/game';
 import { countGames } from '@/domain/games/year';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { CheckRow } from '@/components/ui/check-row';
-import { CollectionMark } from './collection-mark';
 import { Menu } from '@/components/ui/menu';
+
+import { CollectionMark } from './collection-mark';
 
 type CollectionsProps = {
   games: Game[];

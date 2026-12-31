@@ -4,7 +4,7 @@ import { parseCollectionName, type Collection } from '@/domain/games/collection'
 import { ValidationError } from '@/domain/basics/errors';
 
 import type { Database, Sql } from './database';
-import type { RecordTools } from './games';
+import type { RecordTools } from './record-tools';
 
 /** Everything the app can do with collections. */
 export function createCollectionRepository(db: Database, { now, newId }: RecordTools) {

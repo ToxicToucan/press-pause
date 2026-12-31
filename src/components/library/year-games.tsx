@@ -8,12 +8,12 @@ import { describePlayTime, describeShortTime } from '@/domain/sessions/session';
 import { describeGameYear, type GameYear } from '@/domain/games/year';
 import { space, useTheme } from '@/theme';
 import { maxReadingWidth, useLayout } from '@/theme/layout';
-
 import { AppText } from '@/components/ui/app-text';
 import { Cover } from '@/components/pictures/cover';
 import { holdMs } from '@/components/touch/motion';
-import { menuActions, openGame } from './game-card';
 import { SlidingText } from '@/components/ui/sliding-text';
+
+import { menuActions, openGame } from './game-card';
 import { CoverRating, SmallStars, useSayRating } from './stars';
 import { StatusTag } from './status-tag';
 

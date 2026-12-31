@@ -1,8 +1,9 @@
 /** The end of a session, or changing an earlier one. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { HiddenGate } from '@/components/journal/spoilers';
 import { MarkSpot } from '@/components/maps/maps-box';
 import { Screen } from '@/components/page/screen';
@@ -73,8 +74,7 @@ export default function StopScreen() {
   // One that edits a saved note has that note's id on purpose.
   const recognized = useRecognized(sessionId ? null : draft.saved);
   const offerUndo = useUndo();
-  const close = () =>
-    router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
+  const close = () => leaveToGame(id);
   const cancel = useCancel(draft, close);
 
   if (!entries || !all || !goings || remembered === undefined || timed === undefined) return <Screen />;

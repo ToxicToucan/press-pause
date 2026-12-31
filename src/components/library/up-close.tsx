@@ -26,7 +26,6 @@ import { useReadCover } from '@/state/page-colors';
 import { ThemeContext, useTheme } from '@/theme';
 import { boxTheme } from '@/theme/box-colors';
 import { useScreenInsets } from '@/theme/layout';
-
 import { BoxBack } from '@/components/bookcase/box-back';
 import { GrowingBooklet } from '@/components/bookcase/growing-booklet';
 import { GameCase } from '@/components/bookcase/game-case';
@@ -39,14 +38,15 @@ import { sizeOfBox } from '@/components/bookcase/packaging';
 import { atRest, restYaw, UpCloseBox, type Grip } from '@/components/bookcase/up-close-box';
 import { useGuideCover } from '@/components/guides/guide-cover';
 import { openGuide, writeGuide } from '@/components/guides/guide-routes';
-import { useLooks } from './game-bookshelf';
 import { GameAhead } from '@/components/game/preload-game';
-import { openGame } from './game-card';
 import type { GameDragger, ShelfId } from '@/components/library/drag/game-dragger';
 import { rectOf, type Rect } from '@/components/ui/rect';
 import type { Binning } from '@/components/touch/trash-bin';
 import { twiceMs } from '@/components/touch/double-tap';
 import { useRaisedUndo } from '@/components/ui/undo';
+
+import { useLooks } from './game-bookshelf';
+import { openGame } from './game-card';
 
 /** Around the box when it is up close. */
 const edge = 5;

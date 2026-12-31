@@ -1,8 +1,8 @@
 /** The keys and the mouse on a PC. */
 
-import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Line } from '@/components/ui/line';
@@ -22,7 +22,7 @@ export default function KeysScreen() {
   const hasPlayer = usePlayerOn();
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Mouse and keyboard</AppText>
       <Panel main label="Mouse">
         <View>

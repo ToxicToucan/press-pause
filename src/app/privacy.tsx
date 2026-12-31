@@ -1,7 +1,6 @@
 /** What the app does with what is written in it. */
 
-import { router } from 'expo-router';
-
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Panel } from '@/components/page/panel';
@@ -14,7 +13,7 @@ import { canSync } from '@/state/sync/sync';
 export default function PrivacyScreen() {
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Privacy</AppText>
       {privacyFor({ hasLookup, canSync, isAndroid }).map(({ title, lines }, index) => (
         <Panel key={title} main={index === 0} label={title}>

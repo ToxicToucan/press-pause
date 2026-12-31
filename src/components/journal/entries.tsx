@@ -31,11 +31,12 @@ import { Check, checkArea } from '@/components/ui/check-row';
 import { useShakeThenHold, useJustFinished } from '@/components/touch/motion';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { SwipeRow, type SwipeButton } from '@/components/touch/swipe-row';
-import { StepList } from './step-list';
 import { useShowMore } from '@/components/ui/use-show-more';
+import { RowSketch, useSketchCount } from '@/components/sketch/sketch-list';
+
+import { StepList } from './step-list';
 import { openRead } from './game-routes';
 import { Glyph } from './write-choice';
-import { RowSketch, useSketchCount } from '@/components/sketch/sketch-list';
 import { writeEntry, shorten, doneWord, useEntryActions } from './entry-actions';
 import { CountRow } from './count-row';
 

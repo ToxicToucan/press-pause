@@ -11,7 +11,8 @@ import { createCollectionRepository, type CollectionRepository } from './collect
 import { Database, type SqlDriver } from './database';
 import { createDraftRepository, type DraftRepository } from './drafts';
 import { createEntryRepository, type EntryRepository } from './entries';
-import { cleanUpPhotos, createGameRepository, type GameRepository, type RecordTools } from './games';
+import { cleanUpPhotos, createGameRepository, type GameRepository } from './games';
+import type { RecordTools } from './record-tools';
 import { createGoingRepository, type GoingRepository } from './goings';
 import { createGuideNoteRepository, type GuideNoteRepository } from './guide-notes';
 import { createHiddenRepository, type HiddenRepository } from './hidden';

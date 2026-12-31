@@ -13,11 +13,11 @@ import { offeredPacks, removeVoice, stopDownload, usePackState } from '@/state/l
 import { playSample, stopSample } from '@/state/listen/voice-samples';
 import { timeVoice, type VoiceSpeedResult } from '@/state/listen/voice-speed';
 import { space } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { PackProblem, PackProgress } from './pack-progress';
 import { Panel } from '@/components/page/panel';
+
+import { PackProblem, PackProgress } from './pack-progress';
 import { SampleRow, VoiceRow } from './voice-row';
 
 type Props = { voiceId: string | null; onPick: (voiceId: string | null) => void };

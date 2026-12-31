@@ -1,9 +1,9 @@
 /** Dresses the pixel player. */
 
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, SideChips } from '@/components/ui/chip';
@@ -72,7 +72,7 @@ function LookForm({ saved, savedName, level }: { saved: Look; savedName: string;
   const [look, setLook] = useState(saved);
   const [name, setName] = useState(savedName);
   const [part, setPart] = useState(parts[0]);
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/player'));
+  const close = () => leavePage('/player');
   const save = () =>
     run(async () => {
       await settings.set('playerLook', JSON.stringify(look));

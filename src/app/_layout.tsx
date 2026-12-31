@@ -4,7 +4,6 @@
  * game/[id]/recap.tsx is /game/<some id>/recap.
  */
 
-import { thisDevice } from '@/config/desktop';
 import { IBMPlexMono_400Regular } from '@expo-google-fonts/ibm-plex-mono/400Regular';
 import { IBMPlexMono_400Regular_Italic } from '@expo-google-fonts/ibm-plex-mono/400Regular_Italic';
 import { IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono/600SemiBold';
@@ -20,10 +19,10 @@ import {
 import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { thisDevice } from '@/config/desktop';
 import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
 import FusionPixel12_Regular from '@/assets/fonts/fusion-pixel/fusion-pixel-12px-proportional-ja.ttf';
 import SlantPixel12_Regular from '@/assets/fonts/slant-pixel/slant-pixel-12px.ttf';
-
 import { ClockStripProvider } from '@/components/tabs/clock-strip';
 import { SheetContext } from '@/components/writing/above-keyboard';
 import { ErrorScreen } from '@/components/ui/error-screen';

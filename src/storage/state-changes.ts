@@ -3,8 +3,9 @@
 import { today } from '@/domain/basics/dates';
 import type { PlayState } from '@/domain/games/game';
 
+import { currentRunOf } from './run-sql';
 import type { Sql } from './database';
-import type { RecordTools } from './games';
+import type { RecordTools } from './record-tools';
 
 /**
  * Where a change of play state came from. `file` is a list that was brought in, or many games changed at
@@ -35,16 +36,13 @@ type Change = {
   playthroughId?: string;
 };
 
-const currentRun = (gameId: string) =>
-  `(SELECT id FROM playthroughs WHERE game_id = ${gameId} AND is_current = 1 AND deleted_at IS NULL)`;
-
 /** Remembers one change. Switching between playthroughs isn't one, so it never comes here. */
 export async function noteChange(sql: Sql, { now, newId }: RecordTools, change: Change): Promise<void> {
   const id = newId();
   const at = now().toISOString();
   await sql.run(
     `INSERT INTO state_changes (id, game_id, playthrough_id, was, state, source, filled_day, changed_at)
-     VALUES (?1, ?2, coalesce(?3, ${currentRun('?2')}), ?4, ?5, ?6, ?7, ?8)`,
+     VALUES (?1, ?2, coalesce(?3, ${currentRunOf('?2')}), ?4, ?5, ?6, ?7, ?8)`,
     id,
     change.gameId,
     change.playthroughId ?? null,
@@ -66,7 +64,7 @@ async function noteFinish(sql: Sql, id: string, change: Change, changeId: string
   const isPlayed = source !== 'file' && ((was !== null && was !== 'notStarted') || Boolean(filledDay));
   await sql.run(
     `INSERT OR IGNORE INTO finishes (id, of_game, of_run, change_id, kind, finished_at)
-     SELECT ?1, ?2, coalesce(?3, ${currentRun('?2')}), ?4, ?5, ?6
+     SELECT ?1, ?2, coalesce(?3, ${currentRunOf('?2')}), ?4, ?5, ?6
      WHERE ?2 NOT IN (SELECT value FROM settings WHERE key = 'sampleGame')`,
     id,
     gameId,
@@ -83,7 +81,7 @@ type Newest = { id: string; was: string | null; state: string; filled: string | 
 const newestChange = (sql: Sql, gameId: string) =>
   sql.first<Newest>(
     `SELECT id, was, state, filled_day AS filled, changed_at AS at FROM state_changes
-     WHERE game_id = ?1 AND playthrough_id IS ${currentRun('?1')}
+     WHERE game_id = ?1 AND playthrough_id IS ${currentRunOf('?1')}
      ORDER BY changed_at DESC, rowid DESC LIMIT 1`,
     gameId,
   );

@@ -1,6 +1,5 @@
 /** The parts of a page that take part in dragging games: the area, each spot and each place to drop. */
 
-import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import {
   createContext,
   use,
@@ -14,12 +13,14 @@ import {
 } from 'react';
 import { StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-native';
 
+import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import type { DropSpot } from '@/domain/basics/boxes';
 import type { Game } from '@/domain/games/game';
 import { heavyBorder, useStyles, type Theme } from '@/theme';
 import { SlideAside } from '@/components/touch/motion';
 import { TrashBin } from '@/components/touch/trash-bin';
 import { useBeforeUndo } from '@/components/ui/undo';
+
 import {
   type DropPlace,
   type ShelfId,

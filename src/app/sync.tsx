@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { ActionMessage, useAsyncAction } from '@/components/page/use-async-action';
@@ -282,7 +283,7 @@ export default function SyncScreen() {
   return (
     <View style={styles.page}>
       <Screen>
-        <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+        <BackLink onPress={() => leavePage('/more')} />
         <AppText variant="screenTitle">Sync</AppText>
         <KeptVersions />
         {body}

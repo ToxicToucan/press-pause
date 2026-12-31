@@ -1,15 +1,15 @@
 /** The form for a copy the player owns. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { Button } from '@/components/ui/button';
 import { CopyFields, typedCopy } from '@/components/game/copy-fields';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/game-routes';
 import { parseReleaseYear, type Copy } from '@/domain/games/game';
 import { useJournal } from '@/state/journal-context';
 import { useCopies, useGame } from '@/state/records';
@@ -30,7 +30,7 @@ function CopyForm({ gameId, title, copy, isOnly }: Props) {
   const offerUndo = useUndo();
   const [typed, setTyped] = useState(typedCopy(copy));
   const { saving, problem, run, clearProblem } = useSave();
-  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id: gameId } }));
+  const close = () => leaveToGame(gameId);
   return (
     <FormScreen title={title} onCancel={close}>
       <Panel main label={copy ? 'Your copy' : 'Another copy'}>

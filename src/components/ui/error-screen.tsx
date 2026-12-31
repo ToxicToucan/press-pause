@@ -3,10 +3,10 @@
 import { View } from 'react-native';
 
 import { space, useTheme } from '@/theme';
+import { PauseMark } from '@/components/session/pause-mark';
 
 import { AppText } from './app-text';
 import { Button } from './button';
-import { PauseMark } from '@/components/session/pause-mark';
 
 type Props = { title: string; message: string; detail?: string; onRetry: () => void };
 

@@ -5,7 +5,7 @@ import { parseTabName, type OwnTab, type OwnTabDetails } from '@/domain/games/ow
 import { tabs } from '@/domain/games/tabs';
 
 import type { Database, Sql } from './database';
-import type { RecordTools } from './games';
+import type { RecordTools } from './record-tools';
 
 /** Refuses a tab that is deleted or belongs to another game. */
 export async function checkOwnTab(sql: Sql, gameId: string, id: string | null): Promise<void> {

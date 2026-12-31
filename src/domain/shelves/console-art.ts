@@ -3,9 +3,10 @@
  * names in `console-names.ts` and go away with them. Each is a file of its own in `assets/consoles`, read only when it
  * is shown. To change one, replace its file.
  */
+import { pathsOf, type Dots } from '@/domain/basics/pixels';
+
 import { boxKindOf, boxKinds, type BoxKindName } from './box-kinds';
 import { artIdOf } from './console-names';
-import { pathsOf, type Dots } from '@/domain/basics/pixels';
 
 type Spot = { x: number; y: number; w: number; h: number };
 /** How a game goes in: into a slot on top, under a lid, on a tray, or not at all. */

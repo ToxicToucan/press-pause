@@ -5,6 +5,8 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { countGames } from '@/domain/games/year';
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -20,7 +22,6 @@ import { useUndescribed } from '@/state/records';
 const shownAtFirst = 20;
 /** Tells this page's wish to stay awake from any other. */
 const awake = 'descriptions';
-const gamesOf = (count: number) => `${count} ${count === 1 ? 'game' : 'games'}`;
 
 /** The iPhone would lock after a moment without a touch, and stop the app. */
 function StayAwake() {
@@ -90,7 +91,7 @@ export default function DescriptionsScreen() {
 
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Descriptions</AppText>
       <Panel main label="Fill them in">
         {failed && (
@@ -100,7 +101,7 @@ export default function DescriptionsScreen() {
         )}
         {filled > 0 && (
           <AppText bold accessibilityLiveRegion={step ? 'none' : 'polite'}>
-            {`Filled in ${gamesOf(filled)}.`}
+            {`Filled in ${countGames(filled)}.`}
           </AppText>
         )}
         {step ? (
@@ -115,10 +116,10 @@ export default function DescriptionsScreen() {
         ) : waiting.length > 0 && hasLookup ? (
           <>
             <AppText>
-              {`${gamesOf(waiting.length)} ${waiting.length === 1 ? 'has' : 'have'} no description. The app can look up what they are about, who made them and how many can play. What you wrote stays as it is.`}
+              {`${countGames(waiting.length)} ${waiting.length === 1 ? 'has' : 'have'} no description. The app can look up what they are about, who made them and how many can play. What you wrote stays as it is.`}
             </AppText>
             <Button
-              label={`Look up ${gamesOf(waiting.length)}`}
+              label={`Look up ${countGames(waiting.length)}`}
               accessibilityHint="Sends their titles to find what they are about"
               onPress={() => void start()}
             />

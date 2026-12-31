@@ -6,6 +6,7 @@
 import { useRef } from 'react';
 import type { GestureResponderEvent, NativeSyntheticEvent } from 'react-native';
 
+import { readFingers } from '@/components/touch/fingers';
 import { moveSheet, toSheet, type SheetView } from '@/domain/sketch/view';
 
 import type { PencilTouch } from './pencil-view';
@@ -24,21 +25,10 @@ export type Tip = {
 /** A Pencil also comes in as a finger, which can be a little later. */
 const echo = 300;
 
-/** Where the fingers are: their middle, and how far apart two of them are. */
-function read({ nativeEvent: { touches } }: GestureResponderEvent) {
-  const [a, b = a] = touches;
-  return {
-    count: touches.length,
-    x: (a.pageX + b.pageX) / 2,
-    y: (a.pageY + b.pageY) / 2,
-    apart: Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY),
-  };
-}
-
 type Hand = {
   does: 'draw' | 'move' | 'nothing';
   /** Where they were when the sheet began to move with them. */
-  from: ReturnType<typeof read>;
+  from: ReturnType<typeof readFingers>;
   view: SheetView;
 };
 
@@ -68,7 +58,7 @@ export function useHand({ view, onView, fingersDraw, corner, tip, onPencil }: Op
 
   function begin(event: GestureResponderEvent) {
     if (event.nativeEvent.touches.length === 0) return;
-    const from = read(event);
+    const from = readFingers(event);
     const { isDown, last } = pencil.current;
     if (isDown || Date.now() - last < echo) {
       hand.current = { does: 'nothing', from, view };
@@ -83,7 +73,7 @@ export function useHand({ view, onView, fingersDraw, corner, tip, onPencil }: Op
   function move(event: GestureResponderEvent) {
     const now = hand.current;
     if (!now || now.does === 'nothing' || event.nativeEvent.touches.length === 0) return;
-    const fingers = read(event);
+    const fingers = readFingers(event);
     if (fingers.count !== now.from.count) {
       // Another finger came, so this was the start of a pinch. One that went leaves the sheet in hand.
       if (now.does === 'draw') tip.drop();

@@ -1,23 +1,23 @@
 /** What every page to read has: the bar with Listen and Edit, hidden parts, and Delete. */
 
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, type ReactNode } from 'react';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { readingDocument, type SharedDocument } from '@/domain/writing/document';
 import type { Game } from '@/domain/games/game';
 import type { HideableKind, HideableRecords } from '@/domain/journal/hidden';
 import { nothingToRead, type Reading } from '@/domain/writing/reading';
 import { useRevealed } from '@/state/records';
-
 import { Button } from '@/components/ui/button';
 import { Problem, useSave } from '@/components/page/form-screen';
 import { HiddenNotice } from '@/components/journal/spoilers';
 import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
-import { Passages, ReadingPage, useReading } from './reading';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/game-routes';
+
+import { Passages, ReadingPage, useReading } from './reading';
 
 /** What every page to read gets: which game, which record, and whether to start talking. */
 export type ReadProps = {
@@ -26,7 +26,7 @@ export type ReadProps = {
   startsItself: boolean;
 };
 
-const backToGame = (id: string) => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+const backToGame = (id: string) => leaveToGame(id);
 
 /** Leaves once what the page is about was deleted, here or in the form over it. */
 export function useLeaveWhenGone(isThere: boolean | undefined, leave: () => void) {

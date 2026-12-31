@@ -9,11 +9,11 @@ import { pastePhoto, pickPhoto } from '@/state/pictures/photos';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { CroppedPhoto } from './cropped-photo';
 import { Problem, useSave } from '@/components/page/form-screen';
+
+import { CroppedPhoto } from './cropped-photo';
 
 /** The ways to add a photo, wherever that can be done. */
 export const ways = [

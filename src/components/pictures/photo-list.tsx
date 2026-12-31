@@ -13,16 +13,16 @@ import { useGame, usePeople, usePhotos } from '@/state/records';
 import { alsoInAlbum } from '@/state/pictures/photo-album';
 import { usePhoto } from '@/state/pictures/photos';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { CheckBox } from '@/components/ui/check-row';
-import { CroppedPhoto } from './cropped-photo';
-import { ways } from './new-photos';
 import { Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { useUndo } from '@/components/ui/undo';
 import { useShowMore } from '@/components/ui/use-show-more';
+
+import { CroppedPhoto } from './cropped-photo';
+import { ways } from './new-photos';
 
 /** A square cut from a picture. Empty when the picture is gone. */
 export function Thumbnail({ code, size }: { code: string; size: number }) {

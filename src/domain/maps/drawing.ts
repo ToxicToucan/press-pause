@@ -1,9 +1,10 @@
 /** What a drawing on a map is made of: rooms, hallways, lines, stamps and words on a grid. */
 
+import { clamp } from '@/domain/basics/clamp';
 import { cutLine, isNearLine, smoothPath } from '@/domain/basics/lines';
+import type { Size } from '@/domain/pictures/picture';
 
 import type { Spot } from './map';
-import type { Size } from '@/domain/pictures/picture';
 import type { DoorState, StampIcon } from './stamps';
 
 /** A square of the grid, counted from the top left. */
@@ -92,8 +93,6 @@ export function readDrawing(saved: string | null): Drawing | null {
     return null;
   }
 }
-
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 export const cellAt = ({ across, down }: Grid, { x, y }: Spot): Cell => [
   clamp(Math.floor(x * across), 0, across - 1),
