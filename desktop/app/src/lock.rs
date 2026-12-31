@@ -25,6 +25,7 @@ const COVER: &str = "lock";
 /// The address of the cover. Windows makes `https://lock.localhost` of it.
 pub const SCHEME: &str = "lock";
 
+/// What Windows said to the question who it is.
 #[derive(Clone, Copy, PartialEq, Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Answer {

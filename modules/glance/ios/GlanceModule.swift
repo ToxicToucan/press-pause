@@ -66,6 +66,7 @@ public final class GlanceModule: Module {
 
   private var isLocked: Bool { UserDefaults.standard.bool(forKey: Self.lockKey) }
 
+  /// Brings the widget and the live timer up to date. While the app is locked they get no game and no words.
   private func apply() {
     guard let sent else { return }
     wasLocked = isLocked
@@ -94,6 +95,7 @@ public final class GlanceModule: Module {
 
   // MARK: Widget
 
+  /// Writes what the widget shows, and has it drawn again only when something in it changed.
   private func save(_ content: GlanceContent, cover: Sent.Cover?) {
     guard let folder = SharedFolder.url else { return }
     let encoder = JSONEncoder()

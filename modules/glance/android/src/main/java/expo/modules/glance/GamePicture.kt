@@ -45,6 +45,7 @@ internal class GamePicture(private val context: Context, private val glance: Gla
     return made
   }
 
+  /** The game's cover, or its pixel art when it has none. */
   private fun backdrop(canvas: Canvas, colors: Glance.Colors, width: Float, height: Float, isWide: Boolean) {
     canvas.drawColor(colors["background"])
     if (cover != null) {
@@ -77,6 +78,7 @@ internal class GamePicture(private val context: Context, private val glance: Gla
     canvas.drawText(state, icon.right + 6, place.centerY() - (ink.ascent() + ink.descent()) / 2, ink)
   }
 
+  /** The box with the name of the game and what is next. */
   private fun words(canvas: Canvas, colors: Glance.Colors, width: Float, height: Float, isWide: Boolean) {
     val hasPicture = cover != null || glance?.scene != null
     val left = if (isWide) 12f else 10f

@@ -1,3 +1,4 @@
+/** Stands in for IGDB with made-up games, for `npm run sample` and for tests. */
 import type { IgdbGame, IgdbMatch } from './igdb.ts';
 
 /** Made-up games in IGDB's shape, so the app can be built and tested without keys. */

@@ -1,3 +1,4 @@
+/** Saves answers for a while in Cloudflare's database, and cleans up those that are too old. */
 import { tokenKey, type Store } from './lookup.ts';
 
 /** The parts of a Durable Object's storage that this needs, so that tests can bring their own. */

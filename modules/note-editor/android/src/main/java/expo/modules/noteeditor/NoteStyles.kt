@@ -56,6 +56,7 @@ internal class NoteStyles(private val context: Context, look: NoteLook) {
   /** What is on the text now. */
   private var now = mapOf<Wish, List<NoteSpan>>()
 
+  /** Takes off everything this file put on the text. */
   fun clear(all: Spannable) {
     all.getSpans(0, all.length, NoteSpan::class.java).forEach(all::removeSpan)
     now = emptyMap()
@@ -94,6 +95,10 @@ internal class NoteStyles(private val context: Context, look: NoteLook) {
     }
   }
 
+  /**
+   * What Android needs for one look, such as bold or a box to tick. The numbers come from `looks` in
+   * src/domain/writing/markdown-edit.ts.
+   */
   private fun spansFor(wish: Wish): List<NoteSpan> = when (wish.look) {
     1 -> listOf(FontSpan(title, titleSize, text), HeightSpan(titleHeight, if (wish.from > 0) (8 * dot).toInt() else 0))
     2, 3 -> listOf(

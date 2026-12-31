@@ -72,6 +72,7 @@ class GlanceModule : Module() {
   /** Owned by modules/app-lock. While it is on, no game or words leave the app. */
   private fun lockOf(context: Context) = context.getSharedPreferences("appLock", Context.MODE_PRIVATE)
 
+  /** Saves what the app said last, and then brings the widget and the notification up to date with it. */
   private fun apply() {
     val json = sent ?: return
     val context = context ?: return

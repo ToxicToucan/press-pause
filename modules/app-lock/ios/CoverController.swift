@@ -53,6 +53,7 @@ final class CoverController: UIViewController {
     draw()
   }
 
+  /// Puts the colors and words of the player's theme on the page.
   private func draw() {
     view.backgroundColor = color("background", 0x15151C)
     mark.color = color("mark", 0xE8A33D)
@@ -80,6 +81,7 @@ final class CoverController: UIViewController {
     return UIFontMetrics(forTextStyle: style).scaledFont(for: base)
   }
 
+  /// A color of the theme, or the usual one when nothing was sent yet.
   private func color(_ name: String, _ usual: UInt32) -> UIColor {
     let text = look[name] ?? ""
     let value = text.count == 7 && text.hasPrefix("#") ? UInt32(text.dropFirst(), radix: 16) ?? usual : usual

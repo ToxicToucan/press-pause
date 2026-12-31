@@ -1,3 +1,6 @@
+/**
+ * Where every request arrives. It hands them to the one `LookupObject`, which asks `Lookup` for the answer.
+ */
 import { LookupError, problems, type Problem } from './format.ts';
 import { Lookup } from './lookup.ts';
 import { sampleFetch } from './sample.ts';
@@ -38,6 +41,10 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
+/**
+ * The one place everything goes through. Cloudflare runs many copies of a worker, but only one of this
+ * object. So the line in front of IGDB really is one line.
+ */
 export class LookupObject {
   private readonly lookup: Lookup;
   private readonly saved: ReturnType<typeof createStore>;

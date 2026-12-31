@@ -1,3 +1,7 @@
+/**
+ * Looking a game up: saved answers first, then IGDB, never faster than IGDB allows. What it asks and how the
+ * answers are put in order is in `igdb.ts`.
+ */
 import { LookupError, type SearchAnswer } from './format.ts';
 import {
   cleanSearch,
@@ -46,6 +50,11 @@ const searchesPerMinute = 30;
 
 export const tokenKey = 'token';
 
+/**
+ * Looks games up. Everything that must hold for the whole service is here: the answer that is saved for a
+ * day, the line in front of IGDB, which allows only so many questions a second, and the limit for each
+ * visitor.
+ */
 export class Lookup {
   private readonly store: Store;
   private readonly keys: Keys | null;
@@ -84,6 +93,7 @@ export class Lookup {
     await this.token();
   }
 
+  /** The answer for what was typed: a saved one, or a new one from IGDB. */
   async search(typed: string): Promise<SearchAnswer> {
     const text = cleanSearch(typed);
     if (!/[\p{L}\p{N}]/u.test(text) || text.length > maxTyped) throw new LookupError('bad_search');

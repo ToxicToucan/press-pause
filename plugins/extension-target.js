@@ -1,3 +1,7 @@
+/**
+ * Adds a second small program to the Xcode project, such as the widget or the share sheet. iOS runs those apart
+ * from the app, so each needs its own files, settings and rights. The two plugins that use this say which.
+ */
 const fs = require('fs');
 const path = require('path');
 const {
