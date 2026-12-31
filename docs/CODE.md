@@ -121,6 +121,7 @@ For jobs that come up again and again there is one tool. Use it, also when it wo
 | Move boxes or lines by holding them | `useArranging` | `components/touch` |
 | Find out where a finger is | `fingerAt` | `components/touch/fingers.ts` |
 | Keep a number between two others | `clamp` | `domain/basics/clamp.ts` |
+| Work something out once for each key | `onceFor` | `domain/basics/once.ts` |
 | Tell others that something outside of React changed | `Listeners` | `domain/basics/listeners.ts` |
 | Write to the database | `Database.transaction` | `storage/database.ts` |
 | Ask only for the open playthrough | `inCurrentRun` | `storage/run-sql.ts` |

@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 
 import { isSame } from '@/domain/basics/is-same';
+import { onceFor } from '@/domain/basics/once';
 import type { Journal } from '@/storage/journal';
 import { useJournal } from './journal-context';
 
@@ -24,19 +25,15 @@ const knownOf = new WeakMap<Journal, Known>();
  * What was already read from this journal. A save makes the answers old, so they are thrown away then.
  * `last` stays, to fill a page while the new answer is on its way.
  */
-function knownOfJournal(journal: Journal): Known {
-  let known = knownOf.get(journal);
-  if (!known) {
-    const fresh: Known = { answers: new Map(), last: new Map(), asked: new Map() };
+const knownOfJournal = (journal: Journal): Known =>
+  onceFor(knownOf, journal, () => {
+    const known: Known = { answers: new Map(), last: new Map(), asked: new Map() };
     journal.onChange(() => {
-      fresh.answers.clear();
-      fresh.asked.clear();
+      known.answers.clear();
+      known.asked.clear();
     });
-    knownOf.set(journal, fresh);
-    known = fresh;
-  }
-  return known;
-}
+    return known;
+  });
 
 /**
  * Reads something once for everything on the screen that asks at the same time. Every cover asks for the

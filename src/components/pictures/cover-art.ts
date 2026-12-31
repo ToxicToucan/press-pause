@@ -1,5 +1,6 @@
 /** The built-in covers: which drawing and which colors a game gets. */
 
+import { onceFor } from '@/domain/basics/once';
 import type { Genre } from '@/domain/games/game';
 
 import {
@@ -76,14 +77,8 @@ function draw(scene: Scene, W: number, H: number): CoverArt {
 const finished = new Map<SceneName, CoverArt>();
 
 /** The painted scene of a cover. Each is painted once and shared by all games that have it. */
-export function coverArt(scene: SceneName): CoverArt {
-  let art = finished.get(scene);
-  if (!art) {
-    art = draw(scenes[scene], coverWidth, coverHeight);
-    finished.set(scene, art);
-  }
-  return art;
-}
+export const coverArt = (scene: SceneName): CoverArt =>
+  onceFor(finished, scene, () => draw(scenes[scene], coverWidth, coverHeight));
 
 /** Every picture that suits a genre, ordered so that the next one is a new scene. */
 function picksFor(genre: Genre | null): CoverPick[] {

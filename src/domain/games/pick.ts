@@ -49,8 +49,14 @@ const weightOf = ({ priority }: Game) => (priority ? weights[priority] : 1);
 export function pickOne(from: Game[], random: number, last?: string): Game | null {
   const others = from.filter(({ id }) => id !== last);
   const pool = others.length > 0 ? others : from;
+  // Picture the games side by side on a line, each as wide as its weight. `random` says how far along the
+  // line to point, so a wide one is hit more often.
   let left = random * pool.reduce((sum, game) => sum + weightOf(game), 0);
-  return pool.find((game) => (left -= weightOf(game)) < 0) ?? pool.at(-1) ?? null;
+  for (const game of pool) {
+    left -= weightOf(game);
+    if (left < 0) return game;
+  }
+  return pool.at(-1) ?? null;
 }
 
 /** Why this one is in the hat, from what the player saved and nothing else. */

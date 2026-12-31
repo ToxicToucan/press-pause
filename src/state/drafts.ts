@@ -3,6 +3,7 @@
 import { use, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { Listeners } from '@/domain/basics/listeners';
+import { onceFor } from '@/domain/basics/once';
 import type { DraftRepository } from '@/storage/drafts';
 
 import { JournalContext, useJournal } from './journal-context';
@@ -174,11 +175,8 @@ type DraftKeeper = ReturnType<typeof createDraftKeeper>;
 
 const keepers = new WeakMap<DraftRepository, DraftKeeper>();
 
-export function draftKeeperOf(drafts: DraftRepository): DraftKeeper {
-  let keeper = keepers.get(drafts);
-  if (!keeper) keepers.set(drafts, (keeper = createDraftKeeper(drafts)));
-  return keeper;
-}
+export const draftKeeperOf = (drafts: DraftRepository): DraftKeeper =>
+  onceFor(keepers, drafts, () => createDraftKeeper(drafts));
 
 export const useDraftKeeper = (): DraftKeeper => draftKeeperOf(useJournal().drafts);
 

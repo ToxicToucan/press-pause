@@ -1,5 +1,6 @@
 /** Guesses which doors and notes an item, or something that was done, could be for, by the words they share. */
 
+import { onceFor } from '@/domain/basics/once';
 import { floorOf } from '@/domain/maps/floors';
 import type { GameMap } from '@/domain/maps/map';
 import { shutDoors, type ShutDoor } from '@/domain/maps/map-words';
@@ -62,11 +63,8 @@ const nameOf = ({ text, details, discoveryType, hidden, aliases }: Entry) => {
 
 /** Every note is held against everything the player has, so the words of a name are taken apart only once. */
 const known = new WeakMap<Entry, Set<string>>();
-function wordsOfName(entry: Entry): Set<string> {
-  let words = known.get(entry);
-  if (!words) known.set(entry, (words = new Set(wordsIn(nameOf(entry) ?? ''))));
-  return words;
-}
+const wordsOfName = (entry: Entry): Set<string> =>
+  onceFor(known, entry, () => new Set(wordsIn(nameOf(entry) ?? '')));
 
 /**
  * Whether it may be what is asked for. One word is enough for a thing. What was done is a longer text, so it

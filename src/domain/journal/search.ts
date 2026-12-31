@@ -1,5 +1,6 @@
 /** Finds words in the journal and puts the best matches first. */
 
+import { onceFor } from '@/domain/basics/once';
 import { inOrder } from '@/domain/basics/order';
 import { titleOf, toWords } from '@/domain/writing/markdown';
 import { bare, fold } from '@/domain/world/person';
@@ -54,16 +55,13 @@ const prepared = new WeakMap<SearchRecord, Prepared>();
  * The text of a record, ready to compare: without signs, capitals and accents. That takes a while for a
  * long journal, so it is done once for each record and kept.
  */
-function prepare(record: SearchRecord): Prepared {
-  let ready = prepared.get(record);
-  if (!ready) {
+const prepare = (record: SearchRecord): Prepared =>
+  onceFor(prepared, record, () => {
     const shown = isWritten.has(record.kind) ? toWords(record.title) : record.title;
     const title = fold(shown);
     const texts = record.texts.flatMap((text) => (text ? [toWords(text)] : []));
-    prepared.set(record, (ready = { shown, title, texts, all: [title, ...texts.map(fold)].join('\n') }));
-  }
-  return ready;
-}
+    return { shown, title, texts, all: [title, ...texts.map(fold)].join('\n') };
+  });
 
 /** Best first: a title that starts with the words, then any title, then everything else. */
 export function search(records: SearchRecord[], typed: string): SearchHit[] {

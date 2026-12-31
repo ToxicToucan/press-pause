@@ -224,7 +224,11 @@ function* hallwayOf({ width, height, planes }: Tones): Steps<number> {
   widths.sort((a, b) => a - b);
   // Large rooms have more pixels, not more say.
   let left = widths.reduce((sum, wide) => sum + 1 / wide, 0) * 0.08;
-  return widths.find((wide) => (left -= 1 / wide) <= 0) ?? Math.max(width, height) / 32;
+  for (const wide of widths) {
+    left -= 1 / wide;
+    if (left <= 0) return wide;
+  }
+  return Math.max(width, height) / 32;
 }
 
 /** How well lines spaced `side` apart explain the edges, from 0 to 1, and where the first one lies. */

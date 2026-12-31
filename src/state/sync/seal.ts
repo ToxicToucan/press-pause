@@ -35,7 +35,10 @@ export function fromBase64Url(text: string): Uint8Array {
   for (const sign of text) {
     bits = ((bits << 6) | signs.indexOf(sign)) & 0xffff;
     count += 6;
-    if (count >= 8) bytes[at++] = (bits >> (count -= 8)) & 255;
+    if (count < 8) continue;
+    count -= 8;
+    bytes[at] = (bits >> count) & 255;
+    at++;
   }
   return bytes;
 }
