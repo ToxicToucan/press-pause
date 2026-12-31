@@ -207,8 +207,8 @@ final class Tester: ObservableObject {
     }
     defer { watch.cancel() }
 
-    while spoken < minutes * 60 {
-      try Task.checkCancellation()
+    // Stop ends the reading early, and what was measured until then still counts.
+    while spoken < minutes * 60, !Task.isCancelled {
       // A voice that can't keep up would go on for hours.
       if begun.duration(to: .now).seconds > minutes * 180 + 60 {
         note("Too slow: ended early.")
@@ -216,7 +216,7 @@ final class Tester: ObservableObject {
       }
       // Half a minute ahead is enough, as in Listen, and the phone can rest.
       if player.ahead > 30 {
-        try await Task.sleep(for: .seconds(1))
+        try? await Task.sleep(for: .seconds(1))
         continue
       }
       let line = Line.all[index % Line.all.count]
@@ -234,14 +234,14 @@ final class Tester: ObservableObject {
       }
       mark("Reading with \(voice.name): \(short(spoken / 60)) of \(short(minutes)) minutes ready.")
     }
-    while player.ahead > 0 {
-      try Task.checkCancellation()
-      try await Task.sleep(for: .seconds(1))
+    while player.ahead > 0, !Task.isCancelled {
+      try? await Task.sleep(for: .seconds(1))
     }
+    if spoken == 0 { throw CancellationError() }
 
     let took = begun.duration(to: .now).seconds
     var lines = [
-      "Read \(index) lines, \(short(spoken / 60)) minutes of speech, in \(short(took / 60)) minutes",
+      (Task.isCancelled ? "Stopped early. " : "") + "Read \(index) lines, \(short(spoken / 60)) minutes of speech, in \(short(took / 60)) minutes",
       "Work for each second of speech: \(short(busy / spoken)) s, slowest line \(short(slowest)) s",
       "Phone locked or app away for \(locked) s"
         + (spokenLocked > 0 ? ", work then \(short(busyLocked / spokenLocked)) s for each second" : ""),
