@@ -139,6 +139,23 @@ it('opens the current game from a held Home tab, and shows how its play state ch
   await act(async () => app.unmount());
 });
 
+it('opens the game on the stand from a held Home tab, also one that is not being played', async () => {
+  const [tide, glass] = await twoGames();
+  const journal = await open();
+  await journal.games.setStatus(tide, { playState: 'playing' });
+  await journal.settings.set('nowPicked', `${glass} 2027-01-01T00:00:00.000Z`);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await screen.findByRole('button', { name: 'Play Glass Orchard' })).toBeTruthy();
+  await fireEvent(
+    await screen.findByRole('tab', { name: /^Home/, includeHiddenElements: true }),
+    'accessibilityAction',
+    { nativeEvent: { actionName: 'current' } },
+  );
+  await opens(app, glass);
+  await act(async () => app.unmount());
+});
+
 it('takes a quick note on the back of a box, and Undo takes it out again', async () => {
   const [id] = await twoGames();
   const notes = async () => {
@@ -250,6 +267,46 @@ it('chooses only the game that was held and let go, turns it with a swipe, and a
   await fireEvent(other, 'touchEnd', at(60));
   await summary('Tidewatch');
   expect(await screen.findByRole('button', { name: 'Open Tidewatch' })).toBeTruthy();
+  await act(async () => app.unmount());
+});
+
+it('lets a shelf scroll again when a swipe lays the game on a stack, where it is drawn anew', async () => {
+  const [tide, glass] = await twoGames();
+  const journal = await open();
+  await journal.shelves.turn('notStarted', [tide], 'lying');
+  await journal.shelves.turn('notStarted', [glass], 'spine');
+  await journal.close();
+  const shelf = { isStill: false };
+  const addPlanner = GameDragger.prototype.addPlanner;
+  jest.spyOn(GameDragger.prototype, 'addPlanner').mockImplementation(function (
+    this: GameDragger,
+    id,
+    planner,
+  ) {
+    const still = (isOn: boolean) => {
+      shelf.isStill = isOn;
+      planner?.still(isOn);
+    };
+    addPlanner.call(this, id, planner && { ...planner, still });
+  });
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  const at = (pageX: number) => ({ nativeEvent: { pageX, pageY: 300, touches: [{ pageX, pageY: 300 }] } });
+  for (const title of ['Glass Orchard', 'Tidewatch']) {
+    const game = await box(title);
+    await fireEvent(game, 'touchStart', at(60));
+    await act(async () => void (await jest.advanceTimersByTimeAsync(400)));
+    await fireEvent(game, 'longPress');
+    await fireEvent(game, 'touchEnd', at(60));
+    await settle();
+    await fireEvent(game, 'touchStart', at(60));
+    expect(shelf.isStill).toBe(true);
+    // Off the stack and onto it again. The end of the touch only reaches what is still there.
+    await fireEvent(game, 'touchMove', at(100));
+    await settle();
+    if (await box(title).then((now) => now === game)) await fireEvent(game, 'touchEnd', at(100));
+    expect(shelf.isStill).toBe(false);
+  }
+  jest.restoreAllMocks();
   await act(async () => app.unmount());
 });
 

@@ -268,7 +268,7 @@ const gameOnStand = async (journal: Journal) => {
     journal.playTime.openGames(),
     journal.settings.get('nowPicked'),
   ]);
-  return nowPlaying(all, running?.gameId, open, toNowPicked(picked))[0] ?? null;
+  return nowPlaying(all, running?.gameId, open, toNowPicked(picked), true)[0] ?? null;
 };
 
 /** The game that is being played, as it is on the stand of Home. */

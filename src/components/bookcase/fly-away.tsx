@@ -32,10 +32,12 @@ export function FlyAway({
   useEffect(() => {
     if (leaves) gone.set(withTiming(1, { duration: lasts, easing: Easing.linear }));
   }, [gone, leaves, lasts]);
+  const isGone = pose >= frames.length - from;
   useEffect(() => {
+    if (isGone) return;
     const next = setTimeout(() => setPose((now) => now + 1), pose < 0 ? from * ms : ms);
     return () => clearTimeout(next);
-  }, [pose, from, ms]);
+  }, [pose, isGone, from, ms]);
   const flying = useAnimatedStyle(() => {
     // Slowly at first, and then faster.
     const at = gone.get() * gone.get();
@@ -47,7 +49,7 @@ export function FlyAway({
       ],
     };
   });
-  if (!leaves || pose >= frames.length - from) return null;
+  if (!leaves || isGone) return null;
   const shape = flies!.poses[0]!;
   return (
     <Moving.View

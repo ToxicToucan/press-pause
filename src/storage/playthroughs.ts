@@ -131,8 +131,12 @@ export function createPlaythroughRepository(db: Database, tools: RecordTools) {
       );
       await tradeDrafts(sql, gameId, from.id, to.id);
     }
+    // One that came from another device before it was started has no play state of its own yet.
+    const said = runColumns
+      .map((name) => (name === 'play_state' ? `coalesce(${name}, 'notStarted')` : name))
+      .join(', ');
     await sql.run(
-      `UPDATE library_entries SET (${columns}) = (SELECT ${columns} FROM playthroughs WHERE id = ?1),
+      `UPDATE library_entries SET (${columns}) = (SELECT ${said} FROM playthroughs WHERE id = ?1),
          updated_at = ?2, version = version + 1 WHERE game_id = ?3`,
       to.id,
       at,

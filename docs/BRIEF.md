@@ -739,7 +739,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-119
   - **Build** — Undo and Redo sit at the end of the names on Home once there is something to take back, for everything there that offers Undo. They go back several steps and open the bookcase where each happened. The choices of a play state show how it changed before, newest first.
   - **Verify** — Move three games, turn one and add one to a collection. Undo all and redo all. Change something on a game's page in between: the steps from before are gone.
-  - **Evidence** — 2026-12-30 · Jest · tests/home-steps.test.tsx, tests/bookcase-home.test.tsx · Seen in a browser with touch at 390 points · Undo passed on the iPhone Duo simulator (run 52844811310) · Left: a real iPhone and VoiceOver there
+  - **Evidence** — 2026-12-30 · Jest · tests/home-steps.test.tsx, tests/bookcase-home.test.tsx · Seen in a browser with touch at 390 points · Undo passed on the iPhone Duo simulator (run 52844811310) · 2026-12-31 · Jest · Undo also turns a game back that was turned while it was carried, found with 65 rounds of random moves in tests/random-home.test.tsx · Left: a real iPhone and VoiceOver there
 
 - [~] **M3-142 · One spot for the way out, and swipes on to-dos**
   - **Needs** — M3-119
