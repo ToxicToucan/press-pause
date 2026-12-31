@@ -103,13 +103,13 @@ impl Pokka {
         })
     }
 
-    fn pieces(&self, text: &str, variety: &str) -> Vec<Piece> {
+    fn pieces(&self, text: &str, language: &str, variety: Option<&str>) -> Vec<Piece> {
         let count = |s: &str| {
-            Ok::<_, std::convert::Infallible>(self.frontend.encode("en", s, Some(variety)).len())
+            Ok::<_, std::convert::Infallible>(self.frontend.encode(language, s, variety).len())
         };
         let Ok(plan) = chunking::split_chunks(
             text,
-            chunking::default_max_tokens("en"),
+            chunking::default_max_tokens(language),
             true,
             25,
             true,
@@ -120,7 +120,7 @@ impl Pokka {
             .map(|chunk| {
                 let (tokens, found) =
                     self.frontend
-                        .encode_with_spans("en", &chunk.text, Some(variety));
+                        .encode_with_spans(language, &chunk.text, variety);
                 let mut words = chunk.words_in_source(text, &found);
                 convert_offsets(&mut words, &mut places);
                 Piece {
@@ -141,16 +141,17 @@ impl Pokka {
         mut sound: impl FnMut(&[f32]) -> bool,
         mut words: impl FnMut(&[PokkaWord], usize, bool),
     ) -> Result<(), String> {
-        // Which way to say a word, and which list of sounds to use.
-        let variety = if speaker.starts_with("en-gb") {
-            "en-GB"
-        } else {
-            "en-US"
+        // The name starts with the language, and English is said in two ways.
+        let language = speaker.split('-').next().unwrap_or("en");
+        let variety = match language {
+            "en" if speaker.starts_with("en-gb") => Some("en-GB"),
+            "en" => Some("en-US"),
+            _ => None,
         };
-        let (frames, voice) = self.model.resolve_voice(speaker, Some(variety))?;
+        let (frames, voice) = self.model.resolve_voice(speaker, variety)?;
         let arch = &self.model.config.arch;
         let defaults = &self.model.config.defaults;
-        let pieces = self.pieces(text, variety);
+        let pieces = self.pieces(text, language, variety);
         let last = pieces.len().saturating_sub(1);
         let mut given = 0usize;
         let mut words_before = 0usize;

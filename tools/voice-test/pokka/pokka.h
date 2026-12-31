@@ -23,7 +23,8 @@ typedef bool (*PokkaSound)(const float *samples, size_t count, void *user);
 typedef void (*PokkaWords)(const PokkaWord *words, size_t count, size_t first, bool exact, void *user);
 
 Pokka *pokka_open(const char *folder, char problem[256]);
-/// `speaker` is a name from the folder voices/presets, such as "en-gb-m2". `words` may be NULL.
+/// `speaker` is a name from the folder voices/presets, such as "en-gb-m2" or "fr", and also says
+/// the language. `words` may be NULL.
 bool pokka_say(const Pokka *pokka, const char *speaker, const char *text, PokkaSound sound, PokkaWords words,
                void *user, char problem[256]);
 void pokka_close(Pokka *pokka);
