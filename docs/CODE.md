@@ -38,6 +38,7 @@ Beside `src`:
 |---|---|
 | `modules` | [What only a phone can do](../modules/README.md). Swift code, for what only the iPhone can do, and Kotlin beside it for Android. The app has to work without each of them |
 | `plugins` | Changes the Xcode project while the app is built, so it includes the widget, the share sheet and the voices |
+| `pokka` | The library in Rust that runs Reaper and the other voices of Pokka. A Mac builds it before the app |
 | `server` | The small web service that looks games up |
 | `sync` | The small web service that brings the journal to the player's other devices. [SYNC.md](SYNC.md) explains it |
 | `tests` | Tests. Most have the name of what they test |

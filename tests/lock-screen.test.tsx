@@ -12,13 +12,24 @@ import { openNodeDriver } from './node-driver';
 const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
 const mockCalls: string[] = [];
+/** Seconds done, seconds in all, and the speed. */
+const mockTimes: number[][] = [];
+const mockSkips: number[] = [];
 let mockCommand: ((event: { command: ListenCommand }) => void) | undefined;
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('@/state/listen/lock-screen', () => ({
   lockScreenTitles: { recap: 'Recap', page: 'Journal' },
   listenControls: {
-    playing: async (title: string) => void mockCalls.push(`playing ${title}`),
-    paused: async (title: string) => void mockCalls.push(`paused ${title}`),
+    playing: async (title: string, ...time: number[]) => {
+      mockCalls.push(`playing ${title}`);
+      mockTimes.push(time);
+    },
+    moved: async (...time: number[]) => void mockTimes.push(time),
+    paused: async (title: string, ...time: number[]) => {
+      mockCalls.push(`paused ${title}`);
+      mockTimes.push(time);
+    },
+    setSkip: async (seconds: number) => void mockSkips.push(seconds),
     stopped: async () => void mockCalls.push('stopped'),
     addListener: (_: string, listener: typeof mockCommand) => {
       mockCommand = listener;
@@ -68,6 +79,12 @@ it('N: goes on while locked, obeys headphones, and never puts the game on the lo
   // Headphones came off, or a call came in.
   await command('pause');
   expect(mockCalls.at(-1)).toBe('paused Recap');
+  // The time there moves on, and what it all takes stays about the same.
+  const [done, all] = mockTimes.at(-1)!;
+  expect(done).toBeGreaterThan(4);
+  expect(done).toBeLessThan(all);
+  expect(Math.abs(all - mockTimes[0][1])).toBeLessThan(2);
+  expect(new Set(mockSkips)).toEqual(new Set([5]));
   expect(Speech.stop).toHaveBeenCalled();
   const before = said().length;
   // The sentence that was cut off can't start the next one.
@@ -76,7 +93,8 @@ it('N: goes on while locked, obeys headphones, and never puts the game on the lo
 
   await command('toggle');
   await waitFor(() => expect(said().length).toBe(before + 1));
-  expect(said().at(-1)).toBe(`${ferryman}.`);
+  // It goes on from the word it stopped at.
+  expect(said().at(-1)).toBe('symbol on the gate.');
   await command('back');
   await waitFor(() => expect(said().at(-1)).toBe('To do.'));
   // One sentence at a time, whatever is tapped twice.

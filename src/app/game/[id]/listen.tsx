@@ -2,7 +2,7 @@
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { leavePage } from '@/components/page/leave-page';
 import { thisDevice } from '@/config/desktop';
@@ -19,6 +19,7 @@ import { listenModes, narrate, type ListenMode, type Statement } from '@/domain/
 import { useJournal } from '@/state/journal-context';
 import { useListenMode } from '@/state/preferences';
 import { useEntries, useGame, useGoings, usePlaces, useSessions } from '@/state/records';
+import { useLitWord } from '@/state/listen/lit-word';
 import { listenControls } from '@/state/listen/lock-screen';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
@@ -113,7 +114,7 @@ export default function ListenScreen() {
               accessibilityHint="Opens it"
               onPress={() => open(statement)}
               style={({ pressed }) => [styles.line, isNow && styles.now, pressed && styles.pressed]}>
-              <AppText>{statement.text}</AppText>
+              {isNow ? <SaidLine text={statement.text} /> : <AppText>{statement.text}</AppText>}
             </Pressable>
           );
         })}
@@ -129,6 +130,25 @@ export default function ListenScreen() {
   );
 }
 
+/** The line that is being said, with the word it is at. Only this is drawn again for each word. */
+function SaidLine({ text }: { text: string }) {
+  const styles = useStyles(makeStyles);
+  const lit = useLitWord();
+  const parts = text.split(/(\s+)/);
+  // Words and the spaces between them take turns.
+  const at = lit === null ? -1 : lit * 2;
+  if (!parts[at]) return <AppText>{text}</AppText>;
+  return (
+    <AppText accessibilityLabel={text}>
+      {parts.slice(0, at).join('')}
+      <Text testID="word-now" style={styles.word}>
+        {parts[at]}
+      </Text>
+      {parts.slice(at + 1).join('')}
+    </AppText>
+  );
+}
+
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     line: {
@@ -140,5 +160,6 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: 'transparent',
     },
     now: { borderColor: colors.accent, backgroundColor: colors.header },
+    word: { color: colors.onSelected, backgroundColor: colors.selected },
     pressed: { opacity: 0.6 },
   });

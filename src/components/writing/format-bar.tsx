@@ -259,7 +259,7 @@ function ListenBar({ statements, onDone, ...ends }: Ends & { statements: Stateme
     if (isDone) latest.current();
   }, [isDone]);
   const isPaused = state === 'paused';
-  const note = String(skipSeconds);
+  const note = String(voice?.skip ?? skipSeconds);
   const helps = reader.isAsking || reader.isPreparing || state === 'unavailable' || picksSpeed;
   return (
     <>

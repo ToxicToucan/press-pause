@@ -12,6 +12,8 @@ import { toLeftOut } from '@/domain/pictures/friend-picture';
 import { layoutChoices, readOwnLayouts, startingLayout } from '@/domain/games/layouts';
 import { toLibraryOrder, toLibrarySort, toNowPicked } from '@/domain/games/library';
 import { toListenMode } from '@/domain/listen/narration';
+import { toSkipSeconds } from '@/domain/listen/skip';
+import { toFavoriteVoices } from '@/domain/listen/voice-packs';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/listen/voice';
 import { isScale, type Scale } from '@/domain/games/score';
 import { toSections } from '@/domain/games/sections';
@@ -156,10 +158,17 @@ const savedVoiceChoice = async ({ settings }: Journal): Promise<VoiceChoice & { 
   voiceId: (await settings.get('voice')) || null,
   speed: toVoiceSpeed(await settings.get('voiceSpeed')),
   sayAs: toSayAs(await settings.get('sayAs')),
+  skip: toSkipSeconds(await settings.get('listenSkip')),
 });
 
 /** The voice Listen uses, its speed, how to say some words, and whether a better voice was offered. */
 export const useVoiceChoice = () => useKept(savedVoiceChoice);
+
+const savedFavoriteVoices = async (journal: Journal) =>
+  toFavoriteVoices(await journal.settings.get('favoriteVoices'));
+
+/** The voices with a star. */
+export const useFavoriteVoices = () => useKept(savedFavoriteVoices);
 
 /** What Listen reads. */
 export const useListenMode = () => useKept(savedListenMode);

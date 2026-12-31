@@ -55,6 +55,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --include=dev --no-audit --no-fund
+      - uses: ./.github/actions/pokka
       - name: Create the Xcode project
         run: |
           export BUILD_NUMBER='${{ github.run_number }}'
@@ -135,6 +136,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --include=dev --no-audit --no-fund
+      - uses: ./.github/actions/pokka
       - run: CI=1 npx expo prebuild --platform ios
       - name: Build for the simulator
         run: |
@@ -201,6 +203,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --include=dev --no-audit --no-fund
+      - uses: ./.github/actions/pokka
       - name: Create the Xcode project
         env:
           BUILD_NUMBER: ${{ github.run_number }}

@@ -6,7 +6,7 @@
 import { desktop } from '@/config/desktop';
 import { toWav } from '@/domain/basics/wav';
 
-import type { Line } from './voice-engine';
+import type { Line, LineSound } from './voice-engine';
 
 const soundRate = 24_000;
 
@@ -20,10 +20,7 @@ let turn: Promise<unknown> = Promise.resolve();
  * Makes the sound of one line, or null when nobody wants it any more. Only one is made at a time, because
  * each needs the whole processor.
  */
-export function makeSound(
-  { path, speaker, text }: Line,
-  isWanted: () => boolean,
-): Promise<{ wav: Uint8Array; seconds: number } | null> {
+export function makeSound({ path, speaker, text }: Line, isWanted: () => boolean): Promise<LineSound | null> {
   const make = async () => {
     if (!desktop || !isWanted()) return null;
     // Making a sound can't look around by itself. So this asks ten times a second whether it is still
@@ -34,7 +31,7 @@ export function makeSound(
       if (!isWanted()) return null;
       const samples = new Float32Array(sound);
       if (samples.length === 0) throw new Error('There was nothing to say.');
-      return { wav: toWav([samples], soundRate), seconds: samples.length / soundRate };
+      return { wav: toWav([samples], soundRate), seconds: samples.length / soundRate, times: [] };
     } finally {
       clearInterval(look);
     }

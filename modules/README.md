@@ -13,6 +13,7 @@ Most of the app is TypeScript and runs the same everywhere. A few things only th
 | `pdf-pages` | Shows PDFs, finds words in them, and saves a website as one | `src/components/guides/pdf-pages.tsx` |
 | `pencil` | Tells an Apple Pencil from a finger | `src/components/sketch/pencil-view.tsx` |
 | `phonon` | The voice Phonon | `src/state/listen/phonon.ts` |
+| `pokka` | The voices of Pokka, such as Reaper | `src/state/listen/pokka.ts` |
 | `read-screen` | Reads the words in a picture | `src/state/pictures/read-screen.ts` |
 | `share-in` | Takes in what other apps share | `src/state/files/share-box.ts` |
 | `soft-sounds` | Plays the small sounds, quiet when the phone is | `src/state/sound-player.ts` |
@@ -25,6 +26,7 @@ Most of the app is TypeScript and runs the same everywhere. A few things only th
 - `…Module` is the door. It lists what TypeScript can call and hands each call on. Start reading there.
 - `expo-module.config.json` tells Expo that the folder exists.
 - `glance/widget` and `share-in/extension` are small programs of their own. iOS runs them apart from the app, even while it is closed. They can't read the journal, only what the app put in a shared folder for them. The files in `plugins` add them to the build.
+- `pokka` runs a library written in Rust. The folder `pokka` at the top has its code, and its `build-ios.sh` makes `Pokka.xcframework` on a Mac before the app is built.
 
 ## Rules
 

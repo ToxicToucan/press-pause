@@ -9,13 +9,16 @@ public final class ListenControlsModule: Module {
   private var observers: [NSObjectProtocol] = []
   /// iOS puts an app to sleep in the short gap between two sentences when nothing plays, so silence does.
   private var silence: AVAudioPlayer?
+  private var title = ""
+  private var skipSeconds = 5
 
   public func definition() -> ModuleDefinition {
     Name("ListenControls")
 
     Events("onCommand")
 
-    AsyncFunction("playing") { (title: String) throws in
+    /// `done` and `all` are seconds at normal speed.
+    AsyncFunction("playing") { (title: String, done: Double, all: Double, speed: Double) throws in
       let session = AVAudioSession.sharedInstance()
       // Someone who taps Listen wants to hear it, so this also plays in silent mode, like an audiobook.
       try session.setCategory(.playback, mode: .spokenAudio)
@@ -26,13 +29,27 @@ public final class ListenControlsModule: Module {
       }
       self.silence?.play()
       self.listen()
-      self.show(title, rate: 1)
+      self.title = title
+      self.show(done: done, all: all, speed: speed, isPlaying: true)
     }.runOnQueue(.main)
 
-    AsyncFunction("paused") { (title: String) in
+    /// It is at another place now, or as fast as it wasn't before.
+    AsyncFunction("moved") { (done: Double, all: Double, speed: Double) in
+      guard self.silence != nil else { return }
+      self.show(done: done, all: all, speed: speed, isPlaying: true)
+    }.runOnQueue(.main)
+
+    AsyncFunction("paused") { (title: String, done: Double, all: Double) in
       guard self.silence != nil else { return }
       self.silence?.pause()
-      self.show(title, rate: 0)
+      self.title = title
+      self.show(done: done, all: all, speed: 1, isPlaying: false)
+    }.runOnQueue(.main)
+
+    /// How far one tap on the arrows goes.
+    AsyncFunction("setSkip") { (seconds: Int) in
+      self.skipSeconds = seconds
+      self.showSkip()
     }.runOnQueue(.main)
 
     AsyncFunction("stopped") {
@@ -44,16 +61,20 @@ public final class ListenControlsModule: Module {
     }
   }
 
-  /// The title and the play button on the lock screen.
-  private func show(_ title: String, rate: Double) {
+  /// The title, the time and the play button on the lock screen. How long it all takes is a guess at first, and
+  /// a sentence is no place to be dragged to, so the bar only shows how far it is.
+  private func show(done: Double, all: Double, speed: Double, isPlaying: Bool) {
     let info = Bundle.main.infoDictionary
     MPNowPlayingInfoCenter.default().nowPlayingInfo = [
       MPMediaItemPropertyTitle: title,
       MPMediaItemPropertyArtist: (info?["CFBundleDisplayName"] ?? info?["CFBundleName"]) as? String ?? "",
       MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
-      MPNowPlayingInfoPropertyPlaybackRate: rate,
+      MPMediaItemPropertyPlaybackDuration: all,
+      MPNowPlayingInfoPropertyElapsedPlaybackTime: min(done, all),
+      MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
+      MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? speed : 0.0,
     ]
-    MPNowPlayingInfoCenter.default().playbackState = rate > 0 ? .playing : .paused
+    MPNowPlayingInfoCenter.default().playbackState = isPlaying ? .playing : .paused
   }
 
   /// Asks iOS for the buttons of the lock screen and of headphones, and passes each tap on to the app.
@@ -68,9 +89,7 @@ public final class ListenControlsModule: Module {
       (center.skipForwardCommand, "forward"),
       (center.skipBackwardCommand, "back"),
     ]
-    // iOS draws the number in the arrows. The same as skipSeconds in src/domain/listen/skip.ts.
-    center.skipForwardCommand.preferredIntervals = [5]
-    center.skipBackwardCommand.preferredIntervals = [5]
+    showSkip()
     // With these on, iOS can show them in place of the arrows.
     center.nextTrackCommand.isEnabled = false
     center.previousTrackCommand.isEnabled = false
@@ -99,6 +118,13 @@ public final class ListenControlsModule: Module {
         if reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue { self?.send("pause") }
       },
     ]
+  }
+
+  /// iOS draws the number in the arrows.
+  private func showSkip() {
+    let center = MPRemoteCommandCenter.shared()
+    center.skipForwardCommand.preferredIntervals = [NSNumber(value: skipSeconds)]
+    center.skipBackwardCommand.preferredIntervals = [NSNumber(value: skipSeconds)]
   }
 
   private func send(_ command: String) {

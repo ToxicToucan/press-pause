@@ -10,10 +10,13 @@ import type { PackState } from '@/state/pack-state';
 
 import { moreVoices, type CoreVoice } from './kokoro-and-pocket';
 import { phonon } from './phonon';
+import { pokka } from './pokka';
 import { openWords } from './voice-engine';
 
-const isCoreVoice = (id: PackId): id is CoreVoice => id !== 'phonon';
-const canRun = (id: PackId) => (isCoreVoice(id) ? moreVoices : phonon) !== null;
+/** Phonon comes as one packed file. The others are a folder of files. */
+const isPacked = (id: PackId) => id === 'phonon';
+const engineOf = (id: PackId) => (id === 'phonon' ? phonon : id === 'pokka' ? pokka : moreVoices);
+const canRun = (id: PackId) => engineOf(id) !== null;
 /** The voices a player can get here. Expo Go and the browser have none. */
 export const offeredPacks = packIds.filter(canRun);
 export const canDownloadVoices = offeredPacks.length > 0;
@@ -34,7 +37,7 @@ function hasFile(id: PackId, file: VoiceFile): boolean {
 function isWhole(id: PackId): boolean {
   if (!canRun(id)) return false;
   const { uri } = placeOf(id);
-  if (!isCoreVoice(id)) return phonon!.isInstalled(uri);
+  if (isPacked(id)) return phonon!.isInstalled(uri);
   const { files, compiles } = voicePacks[id];
   return compiles ? moreVoices!.isInstalled(uri) : files!.every((file) => hasFile(id, file));
 }
@@ -114,7 +117,7 @@ export async function downloadVoice(id: PackId): Promise<boolean> {
   };
   try {
     folder().create({ intermediates: true, idempotent: true });
-    if (isCoreVoice(id)) {
+    if (!isPacked(id)) {
       let done = 0;
       for (const file of pack.files!) {
         // What arrived before the connection broke is kept, because this can be a lot.
@@ -132,7 +135,8 @@ export async function downloadVoice(id: PackId): Promise<boolean> {
       }
       setState(id, { kind: 'preparing' });
       try {
-        await moreVoices!.prepare(id, place.uri);
+        if (id === 'pokka') await pokka!.prepare(place.uri);
+        else await moreVoices!.prepare(id as CoreVoice, place.uri);
       } catch (error) {
         // It doesn't run here, so it shouldn't take up room either.
         if (place.exists) place.delete();

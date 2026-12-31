@@ -81,10 +81,10 @@ function PlayButton({ reader, label }: ButtonProps) {
   );
 }
 
-/** The large controls of the Listen page: play and pause, with five seconds back and forward, and Stop, while it is on. */
+/** The large controls of the Listen page: play and pause, with some seconds back and forward, and Stop, while it is on. */
 export function PlayButtons({ reader, label }: ButtonProps) {
-  const { isOn, back, forward, stop } = reader;
-  const note = String(skipSeconds);
+  const { isOn, back, forward, stop, voice } = reader;
+  const note = String(voice?.skip ?? skipSeconds);
   return (
     <View style={styles.row}>
       {isOn && <IconButton icon="rewind" note={note} label={`Back ${note} seconds`} onPress={back} />}
@@ -111,7 +111,7 @@ export function SmallControls({ reader }: { reader: ReadAloud }) {
   const { state, isOn, back, forward, pause, resume, stop, voice } = reader;
   const [picksSpeed, setPicksSpeed] = useState(false);
   if (!isOn) return null;
-  const note = String(skipSeconds);
+  const note = String(voice?.skip ?? skipSeconds);
   const isPaused = state === 'paused';
   return (
     <View style={styles.controls}>

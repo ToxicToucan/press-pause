@@ -6,12 +6,15 @@ import { File } from 'expo-file-system';
 import { britishDictionary } from '@/domain/listen/british';
 import { letterSounds, unpackNumbers } from '@/domain/listen/letter-sounds';
 import { readAloud, spellNumbers, type Dictionary } from '@/domain/listen/read-aloud';
-import { voicePacks, type PackId, type SpeakerId } from '@/domain/listen/voice-packs';
-import { toVoiceNumbers, type SoundStyle } from '@/domain/listen/voice-sounds';
+import { voicePacks, type PackId, type PackSpeaker, type SpeakerId } from '@/domain/listen/voice-packs';
+import { wordsOf } from '@/domain/listen/speech';
+import { toVoicePieces, type SoundStyle } from '@/domain/listen/voice-sounds';
+import { guessTimes, kokoroTimes, pokkaTimes, type WordTime } from '@/domain/listen/word-times';
 import { toWav } from '@/domain/basics/wav';
 
 import { moreVoices } from './kokoro-and-pocket';
 import { phonon } from './phonon';
+import { pokka, sayWithPokka } from './pokka';
 
 /** Runs a downloaded voice on the phone. Nothing it reads leaves the phone. */
 const soundRate = 24_000;
@@ -95,7 +98,7 @@ const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
   return mine;
 };
 
-const engineOf = (id: PackId) => (id === 'phonon' ? phonon : moreVoices);
+const engineOf = (id: PackId) => (id === 'phonon' ? phonon : id === 'pokka' ? pokka : moreVoices);
 
 async function unload() {
   if (reading) await engineOf(reading)?.rest();
@@ -111,6 +114,9 @@ export type Line = {
   speaker: SpeakerId;
   text: string;
 };
+
+/** A line as a sound file, how long it is, and when each word is said. */
+export type LineSound = { wav: Uint8Array; seconds: number; times: WordTime[] };
 
 /** Says which part was slow or went wrong. */
 async function during<T>(part: string, work: Promise<T>): Promise<T> {
@@ -132,16 +138,33 @@ async function inSounds({ speaker, text }: Line, writing: SoundStyle) {
     during('Opening the speaker', loadStyle(speaker)),
   ]);
   const said = writing === 'british' ? britishDictionary(words) : words;
-  const numbers = toVoiceNumbers(readAloud(text, said), writing);
+  const pieces = toVoicePieces(readAloud(wordsOf(text), said), writing);
+  const numbers = pieces.map((piece) => piece.numbers);
   const styles = numbers.map(({ length }) => {
     const row = Math.min(length, styleRows - 1) * styleSize;
     return [...style.subarray(row, row + styleSize)];
   });
-  return { numbers, styles };
+  return { pieces, numbers, styles };
 }
 
-/** Its samples, or null when it was stopped on the way. */
-async function say(line: Line, isWanted: () => boolean): Promise<Float32Array | null> {
+/** A line as sound, and when each of its words is said. Without times the page only marks the whole line. */
+type Said = { samples: Float32Array; times: WordTime[] };
+
+/** A copy, because four bytes in a row have to start at the right place. */
+const numbersIn = (bytes: Uint8Array) => new Float32Array(bytes.slice().buffer);
+
+/** Phonon and Pocket don't tell when they say a word, so that is worked out from the sound. */
+async function withGuess(line: Line, speaker: PackSpeaker, samples: Float32Array): Promise<Said> {
+  try {
+    const isBritish = speaker.about.startsWith('British');
+    return { samples, times: guessTimes(wordsOf(line.text), samples, await loadDictionary(), isBritish) };
+  } catch {
+    return { samples, times: [] };
+  }
+}
+
+/** Null when it was stopped on the way. */
+async function say(line: Line, isWanted: () => boolean): Promise<Said | null> {
   const { packId, path, text } = line;
   const { style, voices } = voicePacks[packId];
   const speaker = voices.find(({ id }) => id === line.speaker);
@@ -153,18 +176,31 @@ async function say(line: Line, isWanted: () => boolean): Promise<Float32Array | 
   if (!isWanted()) return null;
   if (reading !== packId) await unload();
   reading = packId;
-  const look = setInterval(() => isWanted() || engine.stop(), 100);
+  if (packId === 'pokka') {
+    const said = await during('Talking', sayWithPokka(path, speaker, text, isWanted));
+    return said && { samples: said.samples, times: pokkaTimes(text, said.words) };
+  }
+  const look = setInterval(() => isWanted() || (packId === 'phonon' ? phonon : moreVoices)?.stop(), 100);
   try {
-    const sound = await during(
+    if (sounds) {
+      const made = await during(
+        'Talking',
+        moreVoices!.speakSounds('kokoro', path, sounds.numbers, sounds.styles),
+      );
+      if (!made) return null;
+      // How many numbers the timing has, the timing, and then the sound.
+      const all = made.slice().buffer;
+      const [count] = new Int32Array(all, 0, 1);
+      const times = kokoroTimes(sounds.pieces, new Int32Array(all, 4, count));
+      return { samples: new Float32Array(all, 4 + count * 4), times };
+    }
+    const made = await during(
       'Talking',
       packId === 'phonon'
         ? phonon!.speak(path, name, text)
-        : sounds
-          ? moreVoices!.speakSounds(packId, path, sounds.numbers, sounds.styles)
-          : moreVoices!.speak(packId, path, called, spellNumbers(text)),
+        : moreVoices!.speak(packId, path, called, spellNumbers(text)),
     );
-    // A copy, because four bytes in a row have to start at the right place.
-    return sound && new Float32Array(sound.slice().buffer);
+    return made && (await withGuess(line, speaker, numbersIn(made)));
   } finally {
     clearInterval(look);
   }
@@ -172,10 +208,11 @@ async function say(line: Line, isWanted: () => boolean): Promise<Float32Array | 
 
 /** The sound file for one line, or null when nobody waits for it any more. */
 export const makeSound = (line: Line, isWanted: () => boolean) =>
-  inTurn(async (): Promise<{ wav: Uint8Array; seconds: number } | null> => {
+  inTurn(async (): Promise<LineSound | null> => {
     if (!isWanted()) return null;
-    const samples = await say(line, isWanted);
-    if (!samples) return null;
+    const said = await say(line, isWanted);
+    if (!said) return null;
+    const { samples, times } = said;
     if (samples.length === 0) throw new Error('There was nothing to say.');
-    return { wav: toWav([samples], soundRate), seconds: samples.length / soundRate };
+    return { wav: toWav([samples], soundRate), seconds: samples.length / soundRate, times };
   });

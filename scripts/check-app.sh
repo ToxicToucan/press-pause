@@ -24,3 +24,5 @@ for key in CFBundleShortVersionString CFBundleVersion; do
     test "$(/usr/libexec/PlistBuddy -c "Print :$key" "$extension/Info.plist")" = "$(read_plist $key)"
   done
 done
+# The voices of Pokka come as a framework, and the app doesn't even open without it.
+test -s "$inside/Frameworks/Pokka.framework/Pokka"

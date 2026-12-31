@@ -1,12 +1,15 @@
+import { speechOf } from '@/domain/listen/speech';
 import {
   addSayAs,
   androidVoices,
   toSayAs,
-  toSpeech,
   toVoiceSpeed,
   voicesFor,
   accentsOf,
+  type SayAs,
 } from '@/domain/listen/voice';
+
+const toSpeech = (text: string, sayAs: SayAs[]) => speechOf(text, sayAs).text;
 
 const list = [
   { word: 'Nyx', say: 'Nicks' },

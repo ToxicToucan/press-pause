@@ -27,6 +27,16 @@ const samples: Partial<Record<SpeakerId, number>> = {
   paul: require('@/assets/voices/samples/pocket-paul.m4a'),
   peter: require('@/assets/voices/samples/pocket-peter.m4a'),
   vera: require('@/assets/voices/samples/pocket-vera.m4a'),
+  arthur: require('@/assets/voices/samples/pokka-arthur.m4a'),
+  clara: require('@/assets/voices/samples/pokka-clara.m4a'),
+  dean: require('@/assets/voices/samples/pokka-dean.m4a'),
+  grace: require('@/assets/voices/samples/pokka-grace.m4a'),
+  june: require('@/assets/voices/samples/pokka-june.m4a'),
+  narrator: require('@/assets/voices/samples/pokka-narrator.m4a'),
+  oliver: require('@/assets/voices/samples/pokka-oliver.m4a'),
+  reaper: require('@/assets/voices/samples/pokka-reaper.m4a'),
+  stuart: require('@/assets/voices/samples/pokka-stuart.m4a'),
+  walter: require('@/assets/voices/samples/pokka-walter.m4a'),
 };
 
 let playing: AudioPlayer | null = null;

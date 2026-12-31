@@ -116,6 +116,10 @@ jest.mock('@/state/listen/kokoro-and-pocket', () => ({
   },
 }));
 
+jest.mock('@/state/listen/pokka', () => ({
+  pokka: { prepare: (folder: string) => mockPrepare('pokka', folder), rest: jest.fn() },
+}));
+
 const mockMake = jest.fn();
 jest.mock('@/state/listen/voice-engine', () => ({
   openWords: jest.fn(),
@@ -167,6 +171,7 @@ beforeEach(() => {
   mockMake.mockImplementation(async () => ({
     wav: new Uint8Array(),
     seconds: 2,
+    times: [],
   }));
   mockInstall.mockImplementation(async (download: string, folder: string) => {
     mockDisk.delete(download);
@@ -326,7 +331,7 @@ it('goes five seconds back and forward in the sound itself, and makes no line tw
   // "To do." is 2 seconds, and the others are 8.
   mockMake.mockImplementation(async ({ text }: { text: string }) => {
     const seconds = text === 'To do.' ? 2 : 8;
-    return { wav: toWav([new Float32Array(seconds * rate)], rate), seconds };
+    return { wav: toWav([new Float32Array(seconds * rate)], rate), seconds, times: [] };
   });
   const view = await openListen(['Light the lamp', 'Wake the ferryman']);
   await waitFor(() => expect(mockPlayers).toHaveLength(1));
@@ -368,6 +373,41 @@ it('goes five seconds back and forward in the sound itself, and makes no line tw
   expect(await button('Play again')).toBeTruthy();
   await view.unmount();
   expect([...mockDisk.keys()].filter((name) => name.includes('line-'))).toEqual([]);
+});
+
+it('lights up the word that is said, and goes on from it after a pause', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  await journal.settings.set('voice', 'phonon:zoey');
+  await journal.settings.set('voiceOffer', 'done');
+  await journal.settings.set('listenSkip', '10');
+  await journal.close();
+  const rate = 1000;
+  mockMake.mockImplementation(async ({ text }: { text: string }) => ({
+    wav: toWav([new Float32Array(8 * rate)], rate),
+    seconds: 8,
+    times: text.split(' ').map((_, word) => ({ word, at: word })),
+  }));
+  const view = await openListen(['Pay $3.50 now']);
+  await waitFor(() => expect(mockPlayers).toHaveLength(1));
+  await act(async () => mockPlayers[0].finish());
+  await waitFor(() => expect(mockPlayers).toHaveLength(2));
+  expect(made().at(-1)).toBe('Pay 3 dollars and 50 cents now.');
+  const now = () => screen.queryByTestId('word-now')?.props.children;
+  await waitFor(() => expect(now()).toBe('Pay'));
+  mockPlayers[1].currentTime = 3.5;
+  // The page shows what was written, whatever is said for it.
+  await waitFor(() => expect(now()).toBe('$3.50'));
+  mockPlayers[1].currentTime = 6.2;
+  await waitFor(() => expect(now()).toBe('now.'));
+
+  await press('Pause');
+  expect(now()).toBe('now.');
+  await press('Go on');
+  await waitFor(() => expect(mockPlayers).toHaveLength(3));
+  // Two of the eight seconds are left, and a moment so the word isn't cut.
+  expect((mockPlayers[2].size - 44) / 2 / rate).toBeCloseTo(2.04);
+  expect(await button('Back 10 seconds')).toBeTruthy();
+  await view.unmount();
 });
 
 it('goes on with the phone’s voice when the downloaded one fails', async () => {
@@ -463,6 +503,7 @@ describe('when iOS or a voice never answers', () => {
 
 it('switches, adds and removes voices in the settings', async () => {
   const view = await renderRouter('./src/app', { initialUrl: '/voice' });
+  await press(/^American men/);
   await fireEvent.press(await screen.findByRole('radio', { name: 'Easton, American man' }));
   await waitFor(() =>
     expect(mockMake.mock.calls.at(-1)?.[0]).toMatchObject({
@@ -479,9 +520,9 @@ it('switches, adds and removes voices in the settings', async () => {
   expect(screen.queryByText(/isn't on this phone/)).toBeNull();
 
   // Heard before it is downloaded.
-  expect(screen.queryByRole('button', { name: 'Hear Emma, British woman' })).toBeNull();
-  await press('Hear the 6 voices of Kokoro');
-  await press('Hear Emma, British woman');
+  expect(screen.queryByRole('button', { name: 'Hear Emma' })).toBeNull();
+  await press(/^British women/);
+  await press('Hear Emma');
   await waitFor(() => expect(mockPlayers.at(-1)?.play).toHaveBeenCalled());
   expect(mockDownload).not.toHaveBeenCalled();
 
@@ -528,6 +569,33 @@ it('frees the room of voices from older versions when the app starts, and keeps 
   expect([...mockDisk.keys()].filter((uri) => uri.includes('voices/'))).toEqual(phonon);
   // A voice that is gone leaves the phone's own.
   expect(await screen.findByRole('radio', { name: /^Phone's choice/ })).toBeTruthy();
+  await view.unmount();
+});
+
+it('gets the voice that was tapped, and keeps the stars', async () => {
+  mockDownload.mockImplementation(async (url: string, file: { uri: string }) => {
+    const { bytes, sha256 } = voicePacks.pokka.files!.find(
+      ({ path }) => voicePacks.pokka.url + path === url,
+    )!;
+    mockDisk.set(file.uri, { size: bytes, sha: sha256 });
+  });
+  const view = await renderRouter('./src/app', { initialUrl: '/voice' });
+  // It has a star from the start, so it is on top.
+  await fireEvent.press(
+    await screen.findByRole('radio', { name: 'Reaper, British man. Tap to download, 158 MB' }),
+  );
+  const reaper = await screen.findByRole('radio', { name: 'Reaper, British man' });
+  await waitFor(async () => expect(await saved('voice')).toBe('pokka:reaper'));
+  await waitFor(() => expect(reaper.props.accessibilityState).toMatchObject({ checked: true }));
+
+  await press(/^British men/);
+  await press('Make Narrator a favorite');
+  await waitFor(() =>
+    expect(screen.getAllByRole('radio', { name: 'Narrator, British man' })).toHaveLength(2),
+  );
+  await press('Take Reaper out of the favorites');
+  await waitFor(() => expect(screen.getAllByRole('radio', { name: 'Reaper, British man' })).toHaveLength(1));
+  await press('Remove Pokka, frees 158 MB');
   await view.unmount();
 });
 

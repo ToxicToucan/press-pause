@@ -1,16 +1,15 @@
-/** The voices to download. */
+/** The engines behind the voices: getting one, testing it and making room again. */
 
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { thisDevice } from '@/config/desktop';
-import { downloadedVoice, megabytes, toVoiceId, voicePacks, type PackId } from '@/domain/listen/voice-packs';
+import { downloadedVoice, megabytes, voicePacks, type PackId } from '@/domain/listen/voice-packs';
 import { voiceSpeeds } from '@/domain/listen/voice';
 import { getVoice } from '@/state/listen/get-voice';
 import { useJournal } from '@/state/journal-context';
 import { stopTalking } from '@/state/listen/narrator';
 import { offeredPacks, removeVoice, stopDownload, usePackState } from '@/state/listen/voice-files';
-import { playSample, stopSample } from '@/state/listen/voice-samples';
 import { timeVoice, type VoiceSpeedResult } from '@/state/listen/voice-speed';
 import { space } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
@@ -18,20 +17,18 @@ import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/page/panel';
 
 import { PackProblem, PackProgress } from './pack-progress';
-import { SampleRow, VoiceRow } from './voice-row';
 
-type Props = { voiceId: string | null; onPick: (voiceId: string | null) => void };
+type Props = { voiceId: string | null };
 
-/** The voices to download. They sound better than most that come with the phone. */
-export function VoicePacks(props: Props) {
+/** The downloads the better voices come in. Each has several of them. */
+export function VoicePacks({ voiceId }: Props) {
   return (
-    <Panel label="Better voices">
+    <Panel label="Downloads">
       <AppText variant="small">
-        Get one or more. They work offline and read English. For other alphabets, your {thisDevice}&apos;s
-        voice steps in.
+        Each of these has several of the voices above. After a download they work offline.
       </AppText>
       {offeredPacks.map((id) => (
-        <Pack key={id} id={id} isSuggested={id === offeredPacks[0]} {...props} />
+        <Pack key={id} id={id} isSuggested={id === offeredPacks[0]} voiceId={voiceId} />
       ))}
     </Panel>
   );
@@ -90,42 +87,8 @@ function SpeedTest({ id }: { id: PackId }) {
   );
 }
 
-/** What a voice sounds like, before it is on the phone. */
-function Samples({ id }: { id: PackId }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => stopSample, []);
-  const { label, voices } = voicePacks[id];
-
-  const hear = (speaker: (typeof voices)[number]['id']) => {
-    setFailed(false);
-    stopTalking();
-    playSample(speaker).catch(() => setFailed(true));
-  };
-  return (
-    <>
-      <Button
-        label={isOpen ? 'Hide its voices' : `Hear its ${voices.length} voices`}
-        kind="quiet"
-        accessibilityLabel={
-          isOpen ? `Hide the voices of ${label}` : `Hear the ${voices.length} voices of ${label}`
-        }
-        onPress={() => {
-          stopSample();
-          setIsOpen(!isOpen);
-        }}
-      />
-      {failed && <AppText tone="danger">That didn&apos;t work. Try again.</AppText>}
-      {isOpen &&
-        voices.map(({ id: speaker, name, about }) => (
-          <SampleRow key={speaker} name={name} about={about} onPress={() => hear(speaker)} />
-        ))}
-    </>
-  );
-}
-
-/** One voice to download, with its speakers once it is there. */
-function Pack({ id, isSuggested, voiceId, onPick }: Props & { id: PackId; isSuggested: boolean }) {
+/** One download, with what can be done with it once it is there. */
+function Pack({ id, isSuggested, voiceId }: Props & { id: PackId; isSuggested: boolean }) {
   const { settings } = useJournal();
   const { label, about, bytes, voices } = voicePacks[id];
   const state = usePackState(id);
@@ -147,7 +110,9 @@ function Pack({ id, isSuggested, voiceId, onPick }: Props & { id: PackId; isSugg
       <AppText bold accessibilityRole="header">
         {isSuggested ? `${label}, our pick` : label}
       </AppText>
-      <AppText variant="small">{about}</AppText>
+      <AppText variant="small">
+        {about} {voices.length} voices.
+      </AppText>
       <PackProgress id={id} />
       {state.kind === 'loading' && (
         <Button
@@ -165,32 +130,15 @@ function Pack({ id, isSuggested, voiceId, onPick }: Props & { id: PackId; isSugg
         <PackProblem state={state} />
       )}
       {(state.kind === 'absent' || state.kind === 'failed') && (
-        <>
-          <Button
-            label={`Download, ${megabytes(bytes)}`}
-            kind={isSuggested ? 'primary' : 'outline'}
-            accessibilityLabel={`Download ${label}, ${megabytes(bytes)}`}
-            onPress={() => void getVoice(settings, id)}
-          />
-          <Samples id={id} />
-        </>
+        <Button
+          label={`Download, ${megabytes(bytes)}`}
+          kind={isSuggested ? 'primary' : 'outline'}
+          accessibilityLabel={`Download ${label}, ${megabytes(bytes)}`}
+          onPress={() => void getVoice(settings, id)}
+        />
       )}
       {state.kind === 'ready' && (
         <>
-          <View accessibilityRole="radiogroup">
-            {voices.map((voice) => {
-              const own = toVoiceId(id, voice.id);
-              return (
-                <VoiceRow
-                  key={own}
-                  name={voice.name}
-                  about={voice.about}
-                  selected={own === voiceId}
-                  onPress={() => onPick(own)}
-                />
-              );
-            })}
-          </View>
           <SpeedTest id={id} />
           <Button
             label={`Remove, frees ${megabytes(bytes)}`}

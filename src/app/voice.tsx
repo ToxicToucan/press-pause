@@ -9,6 +9,7 @@ import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
+import { Chip, Chips } from '@/components/ui/chip';
 import { Dropdown } from '@/components/ui/dropdown';
 import { Field } from '@/components/writing/field';
 import { Problem, useSave } from '@/components/page/form-screen';
@@ -16,6 +17,7 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { SpeedPicker } from '@/components/listen/speed-picker';
 import { useUndo } from '@/components/ui/undo';
+import { VoiceList } from '@/components/listen/voice-list';
 import { VoicePacks } from '@/components/listen/voice-packs';
 import { VoiceRow } from '@/components/listen/voice-row';
 import {
@@ -27,6 +29,7 @@ import {
   type SayAs,
   type VoiceChoice,
 } from '@/domain/listen/voice';
+import { skipChoices } from '@/domain/listen/skip';
 import { downloadedVoice } from '@/domain/listen/voice-packs';
 import { useJournal } from '@/state/journal-context';
 import { useVoiceChoice } from '@/state/preferences';
@@ -79,13 +82,30 @@ export default function VoiceScreen() {
       <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Listen&apos;s voice</AppText>
       {failed && <AppText tone="danger">That didn&apos;t work. Try again.</AppText>}
-      <Panel label="Speed">
+      <Panel label="Speed and skips">
         <SpeedPicker
           speed={choice.speed}
           onPick={(speed) => change({ speed }, () => settings.set('voiceSpeed', speed))}
         />
+        <AppText variant="small">Back and forward go this many seconds:</AppText>
+        <Chips accessibilityRole="radiogroup" accessibilityLabel="Skips">
+          {skipChoices.map((seconds) => (
+            <Chip
+              key={seconds}
+              role="radio"
+              label={String(seconds)}
+              accessibilityLabel={`Skip ${seconds} seconds`}
+              selected={seconds === choice.skip}
+              onPress={() => {
+                setFailed(false);
+                settings.set('listenSkip', String(seconds)).catch(() => setFailed(true));
+              }}
+            />
+          ))}
+        </Chips>
       </Panel>
-      {canDownloadVoices && <VoicePacks voiceId={choice.voiceId} onPick={pickVoice} />}
+      {canDownloadVoices && <VoiceList voiceId={choice.voiceId} onPick={pickVoice} />}
+      {canDownloadVoices && <VoicePacks voiceId={choice.voiceId} />}
       <Panel label={canDownloadVoices ? `Your ${thisDevice}'s voices` : 'Voice'}>
         {!listed ? (
           <AppText accessibilityLiveRegion="polite">Getting your {thisDevice}&apos;s voices…</AppText>

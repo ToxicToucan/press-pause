@@ -4,22 +4,23 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 
 import { canReadAloud } from '@/domain/listen/read-aloud';
 import { usualLetterSeconds } from '@/domain/listen/skip';
+import { startOfWord, wordNow, type WordTime } from '@/domain/listen/word-times';
 import { downloadedVoice } from '@/domain/listen/voice-packs';
 import { cutWav } from '@/domain/basics/wav';
 
 import { writeLine, type LineFile } from './line-files';
-import { makeSound, restVoice } from './voice-engine';
+import { makeSound, restVoice, type LineSound } from './voice-engine';
 import { voiceFile } from './voice-files';
 
 type Events = { onStart?: () => void; onDone?: () => void; onError?: () => void };
 /** The file is written before the line is needed, so there is no gap. It goes once it was played. */
-type Sound = { wav: Uint8Array; seconds: number; file: LineFile | null };
+type Sound = LineSound & { file: LineFile | null };
 /** A line that is being made. Not wanted any more, it ends as soon as it can, with null. */
 type Job = { isWanted: boolean; sound: Promise<Sound | null> };
 
 /** Changes with everything that is said and with every stop, so an old line never starts talking. */
 let turn = 0;
-let playing: { player: AudioPlayer; file: LineFile; from: number } | null = null;
+let playing: { player: AudioPlayer; file: LineFile; from: number; times: WordTime[] } | null = null;
 /** The next line is made while this one plays, so there is no gap between them. */
 const jobs = new Map<string, Job>();
 /** What was made lately, the newest last. Going back a few seconds would have to wait for it otherwise. */
@@ -39,6 +40,14 @@ export function changeDownloadedSpeed(times: number): boolean {
 
 /** Seconds into the line that is being said. */
 export const downloadedPlace = (): number => (playing ? playing.from + (playing.player.currentTime || 0) : 0);
+
+/** Which word of its text the voice is at. Null while nothing plays, and for a voice that can't tell. */
+export const downloadedWord = (): number | null =>
+  playing && isSaying ? wordNow(playing.times, downloadedPlace()) : null;
+
+/** Where to go on so that the word it is at is heard whole. */
+export const downloadedWordStart = (): number =>
+  playing && playing.times.length > 0 ? startOfWord(playing.times, downloadedPlace()) : downloadedPlace();
 
 /**
  * Keeps a line that was made, so going back a line is quick. The oldest go when there are too many seconds
@@ -175,7 +184,7 @@ export function downloadedSpeaker(voiceId: string | null): DownloadedSpeaker | n
           // The last line goes only once this one plays. With none left, iOS would end the sound, also for a locked phone.
           const before = playing;
           const player = createAudioPlayer({ uri: file.uri }, { keepAudioSessionActive: true });
-          playing = { player, file, from: Math.min(from, sound.seconds) };
+          playing = { player, file, from: Math.min(from, sound.seconds), times: sound.times };
           let done = false;
           player.addListener('playbackStatusUpdate', ({ didJustFinish }) => {
             if (!didJustFinish || done || playing?.player !== player) return;
