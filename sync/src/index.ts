@@ -37,6 +37,7 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
+/** One journal. Cloudflare keeps one of these objects for each, with its own storage. */
 export class JournalObject {
   private readonly storage: DurableObjectStorage;
   private readonly invite: string | undefined;

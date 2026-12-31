@@ -78,6 +78,7 @@ private struct IslandClock: View {
   }
 }
 
+/// The time where there is room for it.
 private struct WideClock: View {
   let clock: GlanceClock
   let color: Color
@@ -93,6 +94,7 @@ private struct WideClock: View {
   }
 }
 
+/// The time in a circle of 28 points, in narrow letters.
 private struct NarrowClock: View {
   let clock: GlanceClock
   let color: Color
@@ -107,6 +109,7 @@ private struct NarrowClock: View {
   }
 }
 
+/// The timer on the Lock Screen.
 private struct LockScreenView: View {
   @Environment(\.colorScheme) private var scheme
   let state: SessionAttributes.ContentState

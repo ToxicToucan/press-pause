@@ -38,6 +38,7 @@ final class AppLock {
   var isOn: Bool { UserDefaults.standard.bool(forKey: Self.onKey) }
   var isLocked: Bool { locked.withLock { $0 } }
 
+  /// What the iPhone would ask for: "Face ID", "Touch ID", "passcode", or "none" without a passcode.
   static func asksFor() -> String {
     let context = LAContext()
     var problem: NSError?
@@ -55,6 +56,8 @@ final class AppLock {
     }
   }
 
+  /// Listens for the app going away and coming back. If it was locked, the cover is up before the journal
+  /// shows.
   func start() {
     if !hasStarted {
       hasStarted = true
@@ -76,6 +79,7 @@ final class AppLock {
     (window?.rootViewController as? CoverController)?.look = look
   }
 
+  /// Asks who it is first, both to turn the lock on and off.
   func setOn(_ on: Bool, reason: String, then: @escaping (Answer) -> Void) {
     ask(reason) { [weak self] answer in
       if answer == .yes, let self {
@@ -86,6 +90,7 @@ final class AppLock {
     }
   }
 
+  /// The app went away: from here on the cover is over it.
   private func lock() {
     guard isOn else { return }
     // A question that is still open belongs to before.
@@ -97,6 +102,7 @@ final class AppLock {
     tell()
   }
 
+  /// The app is back in front. It asks once by itself, and after that only when the button is tapped.
   private func inFront() {
     guard isLocked else { return }
     cover()
@@ -105,6 +111,7 @@ final class AppLock {
     unlock()
   }
 
+  /// Asks, and takes the cover away when the answer is yes.
   private func unlock() {
     ask(look["reason"] ?? "Open your journal") { [weak self] answer in
       guard let self, self.isLocked, answer == .yes || answer == .noPasscode else { return }
@@ -117,6 +124,7 @@ final class AppLock {
     }
   }
 
+  /// The question itself, which iOS shows. A newer question ends the one before.
   private func ask(_ reason: String, then: @escaping (Answer) -> Void) {
     context?.invalidate()
     let mine = LAContext()
@@ -145,6 +153,7 @@ final class AppLock {
     UserDefaults.standard.dictionary(forKey: Self.lookKey) as? [String: String] ?? [:]
   }
 
+  /// Puts up the window with the cover.
   private func cover() {
     guard window == nil else { return }
     let scenes = UIApplication.shared.connectedScenes

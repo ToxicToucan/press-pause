@@ -3,6 +3,7 @@ import UIKit
 import WidgetKit
 
 @main
+/// Everything this extension has: the widget, and the timer in the Island and on the Lock Screen.
 struct GlanceWidgets: WidgetBundle {
   var body: some Widget {
     GameWidget()
@@ -23,12 +24,14 @@ struct GameWidget: Widget {
   }
 }
 
+/// What the widget shows from one moment on.
 struct GameEntry: TimelineEntry {
   let date: Date
   let content: GlanceContent?
   var cover: UIImage?
 }
 
+/// iOS asks this for what to draw, and when.
 struct GameProvider: TimelineProvider {
   func placeholder(in context: Context) -> GameEntry { GameEntry(date: .now, content: .example) }
 
@@ -89,6 +92,7 @@ struct GameView: View {
     .background(Color(hex: colors.background), whenFlat: isFlat)
   }
 
+  /// The cover or the pixel art behind the words.
   @ViewBuilder private func backdrop(_ picture: GamePicture, height: CGFloat) -> some View {
     if let cover = picture.cover {
       if isWide {

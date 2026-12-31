@@ -22,6 +22,7 @@ final class KeyHolder {
     if #available(iOS 17.0, *) { box.inlinePredictionType = .no }
   }
 
+  /// Takes the keys, before the next box is there.
   func take(isDark: Bool, capitalizes: Bool) {
     let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows }
     guard let window = windows.joined().first(where: \.isKeyWindow) else { return }

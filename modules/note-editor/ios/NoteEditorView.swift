@@ -81,6 +81,7 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
     focusOnce()
   }
 
+  /// Brings the box up to date after JavaScript changed something about it.
   func update() {
     if isLookNew {
       isLookNew = false
@@ -99,6 +100,7 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
     focusOnce()
   }
 
+  /// Puts the cursor in the box, the first time it is on the screen.
   private func focusOnce() {
     guard hasStarted, !hasFocused, window != nil else { return }
     hasFocused = true
@@ -155,6 +157,7 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
     if !(textView.typingAttributes as NSDictionary).isEqual(to: next) { textView.typingAttributes = next }
   }
 
+  /// Tells JavaScript what the text and the cursor are now.
   private func tell() {
     let text = storage.string
     guard text != sent else { return }

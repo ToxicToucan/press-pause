@@ -61,6 +61,7 @@ impl Journals {
         lock(&self.open).clear();
     }
 
+    /// Opens a database file and gives it a number, by which the page asks for it.
     fn open(&self, name: &str, in_copies: bool) -> Said<u32> {
         let folder = if in_copies {
             self.folder.join(COPIES)
@@ -75,6 +76,7 @@ impl Journals {
         Ok(id)
     }
 
+    /// Does something with an open database, or says that it isn't open.
     fn with<T>(&self, id: u32, work: impl FnOnce(&Connection) -> Said<T>) -> Said<T> {
         let connection = lock(&self.open)
             .get(&id)
@@ -85,6 +87,7 @@ impl Journals {
     }
 }
 
+/// From what the page sends to what the database takes.
 fn to_sql(value: Json) -> Said<Value> {
     Ok(match value {
         Json::Null => Value::Null,
@@ -98,6 +101,7 @@ fn to_sql(value: Json) -> Said<Value> {
     })
 }
 
+/// And back.
 fn to_json(value: ValueRef) -> Said<Json> {
     Ok(match value {
         ValueRef::Null => Json::Null,

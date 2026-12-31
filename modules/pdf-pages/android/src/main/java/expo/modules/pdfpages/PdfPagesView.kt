@@ -71,6 +71,10 @@ class PdfPagesView(context: Context, appContext: AppContext) : ExpoView(context,
   fun step(isOn: Boolean) = pages.step(isOn)
   fun close() = pages.close()
 
+  /**
+   * Draws the pages and follows the fingers. Android has a reader for PDFs but nothing that shows them, so
+   * scrolling, zooming and finding are done here. On the iPhone PDFKit does all of it.
+   */
   private inner class Pages(context: Context) : View(context) {
     /** Android's reader does one thing at a time, so everything it does waits in this line. */
     private val line = Executors.newSingleThreadExecutor()
@@ -115,6 +119,7 @@ class PdfPagesView(context: Context, appContext: AppContext) : ExpoView(context,
 
     // MARK: - Opening
 
+    /** Opens a file and measures its pages. They are drawn later, once they come into view. */
     fun open(address: String) = line.execute {
       val next = runCatching {
         pdf?.close()
@@ -184,6 +189,7 @@ class PdfPagesView(context: Context, appContext: AppContext) : ExpoView(context,
 
     private val fullHeight get() = sheets.last().let { it.top + it.height * fit } * zoom
 
+    /** Where a page is in the view now. */
     private fun boxOf(at: Int): RectF {
       val sheet = sheets[at]
       val wide = sheet.width * fit * zoom
@@ -198,12 +204,17 @@ class PdfPagesView(context: Context, appContext: AppContext) : ExpoView(context,
       return sheets.indexOfLast { it.top <= spot }.coerceAtLeast(0)
     }
 
+    /** The page in view, and how far into it the top of the view is. This is what is remembered. */
     private fun place(): Pair<Int, Double> {
       val at = pageAt(height / 2f)
       val sheet = sheets[at]
       return at + 1 to ((shiftY / zoom - sheet.top) / (sheet.height * fit)).toDouble().coerceIn(-1.0, 1.0)
     }
 
+    /**
+     * Every move ends here: it stays within the pages, draws, tells the app, and gets sharp once it is
+     * still.
+     */
     private fun moveTo(x: Float, y: Float) {
       shiftX = x.coerceIn(0f, width * (zoom - 1))
       shiftY = y.coerceIn(0f, max(0f, fullHeight - height))
@@ -231,6 +242,7 @@ class PdfPagesView(context: Context, appContext: AppContext) : ExpoView(context,
       moveTo((shiftX + x) * times - x, (shiftY + y) * times - y)
     }
 
+    /** Four times a second is enough, however fast the pages move. */
     private fun tellSoon() {
       if (isTelling) return
       isTelling = true
@@ -289,6 +301,7 @@ class PdfPagesView(context: Context, appContext: AppContext) : ExpoView(context,
       )
     }
 
+    /** Keeps pictures of the pages in view and one on each side. The rest would only take up memory. */
     private fun keepPictures(first: Int, last: Int) {
       near = (first - 1).coerceAtLeast(0)..(last + 1).coerceAtMost(sheets.size - 1)
       pictures.keys.retainAll { it in near }
@@ -297,6 +310,7 @@ class PdfPagesView(context: Context, appContext: AppContext) : ExpoView(context,
       for (at in (first..last) + near) if (pictures[at] == null && asked.add(at)) drawPage(at)
     }
 
+    /** Draws one page as a picture, beside the app. */
     private fun drawPage(at: Int) {
       val sheet = sheets[at]
       val room = laidOut
@@ -320,6 +334,7 @@ class PdfPagesView(context: Context, appContext: AppContext) : ExpoView(context,
       }
     }
 
+    /** When zoomed in, draws only what is in view once more, as sharp as the screen can show it. */
     private fun drawSharp() {
       if (isClosed || zoom <= 1f || width == 0 || height == 0) return
       val (nowZoom, nowLeft, nowTop) = Triple(zoom, shiftX, shiftY)
@@ -350,6 +365,7 @@ class PdfPagesView(context: Context, appContext: AppContext) : ExpoView(context,
 
     // MARK: - Finding
 
+    /** Looks through all pages. A newer search ends the one before. */
     fun find(words: String) {
       val turn = ++search
       found = emptyList()
@@ -379,6 +395,7 @@ class PdfPagesView(context: Context, appContext: AppContext) : ExpoView(context,
       showFound()
     }
 
+    /** Goes to the place that was found, and says which one of how many it is. */
     private fun showFound() {
       found.getOrNull(foundAt)?.let { one ->
         val words = one.boxes.firstOrNull() ?: return@let

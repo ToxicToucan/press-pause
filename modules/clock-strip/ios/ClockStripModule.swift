@@ -44,6 +44,7 @@ final class ClockStripView: ExpoView {
     lookSoon()
   }
 
+  /// Looks a moment later, because asking from inside a layout pass is not allowed.
   private func lookSoon() {
     guard !isWaiting else { return }
     isWaiting = true
@@ -55,6 +56,7 @@ final class ClockStripView: ExpoView {
     }
   }
 
+  /// Finds the side with the clock, and puts the marker on the free part of it.
   private func follow() {
     #if canImport(UIKit, _version: 9127.0.85)
     guard #available(iOS 27.1, *), window != nil else { return }

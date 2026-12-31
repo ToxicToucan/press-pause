@@ -68,6 +68,7 @@ final class ShareController: UIViewController {
     return UIFontMetrics(forTextStyle: .body).scaledFont(for: base)
   }
 
+  /// Reads what was shared, puts it where the app finds it, and opens the app.
   @MainActor private func take() async {
     let id = UUID().uuidString.lowercased()
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(id, isDirectory: true)
@@ -167,6 +168,7 @@ private struct Finder {
 
   let folder: URL
 
+  /// Takes along everything it knows: pictures, a link and words. The app decides later what counts.
   func look(through items: [NSExtensionItem]) async -> Found? {
     guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil
     else { return nil }

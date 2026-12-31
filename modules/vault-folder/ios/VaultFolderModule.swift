@@ -172,6 +172,7 @@ public final class VaultFolderModule: Module {
     }.runOnQueue(.main)
   }
 
+  /// Tells iOS that the app is done and may be put to sleep.
   private func endTask() {
     holding = 0
     guard task != .invalid else { return }
@@ -185,6 +186,7 @@ public final class VaultFolderModule: Module {
     root = nil
   }
 
+  /// Remembers the folder for the next time the app opens. False when iOS doesn't allow it.
   private func keep(_ url: URL) -> Bool {
     let isOpen = url.startAccessingSecurityScopedResource()
     guard let bookmark = try? url.bookmarkData() else {
@@ -209,6 +211,7 @@ public final class VaultFolderModule: Module {
     return try folder().appendingPathComponent(path)
   }
 
+  /// Writes a file as a whole, never half of it.
   private func write(_ data: Data, to path: String) throws {
     let url = try at(path)
     try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -219,6 +222,7 @@ public final class VaultFolderModule: Module {
     }
   }
 
+  /// Other apps, such as Obsidian and iCloud, can use the same file. iOS lets them take turns through this.
   private func coordinate<T>(
     _ work: (NSFileCoordinator, NSErrorPointer, @escaping (Result<T, Error>) -> Void) -> Void
   ) throws -> T {

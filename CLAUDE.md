@@ -29,7 +29,8 @@ M1, essentials. All of M0 and M1 is built. Mitch checked most of it on the iPhon
 
 ## Code map
 
-- `docs/CODE.md` is the map: the layers, the folders, how a note travels from a tap to the database, and how to add things. It is written for Mitch too, who is learning from this code. Keep it true when files move.
+- `docs/CODE.md` is the map: the layers and the thinking behind them, the folders, how a note travels from a tap to the database, the one tool for each job that comes up often, how to add things, and what to do when something breaks. Each layer and `modules` has a `README.md` with why it is apart. They are written for Mitch too, who is learning from this code. Keep them true when files move.
+- Use the tool from "The one way" in `docs/CODE.md` instead of writing another. Give every function that isn't plain from its name a comment in plain words, and every step in a long one that says why.
 - Layers from the inside out: `config`, `domain`, `theme`, `storage`, `state`, `components`, `app`. A file uses only its own and the ones before it, and no two files need each other. `tests/structure.test.ts` checks both.
 - Every file starts with a comment that says in plain words what it is for. Give a new file one, and put it in the folder of its subject, not loose in `components` or `domain`.
 - `src/app` screens and routes, `src/components` shared controls, `src/theme` looks and spacing.

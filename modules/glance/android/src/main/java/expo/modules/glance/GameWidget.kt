@@ -24,6 +24,7 @@ class GameWidget : AppWidgetProvider() {
       draw(context, manager, manager.getAppWidgetIds(ComponentName(context, GameWidget::class.java)))
     }
 
+    /** Draws each widget on the Home Screen as a picture in its own size, and says what a tap opens. */
     private fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
       if (ids.isEmpty()) return
       val glance = Glance.read(context)
