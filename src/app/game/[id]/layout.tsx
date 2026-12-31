@@ -1,9 +1,10 @@
 /** Picks the layout of one game. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,6 @@ import { MissingGame } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/game-routes';
 import {
   applyLayout,
   isLayoutNameTaken,
@@ -46,7 +46,7 @@ export default function LayoutScreen() {
   const { choices, shared, starting } = layouts;
   const { games, settings } = journal;
   const current = layoutOf(game, choices, shared);
-  const goBack = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const goBack = () => leaveToGame(id);
 
   const lookOf = (layout: Parameters<typeof applyLayout>[0]) =>
     applyLayout(layout, {

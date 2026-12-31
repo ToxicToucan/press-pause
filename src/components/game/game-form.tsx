@@ -21,20 +21,20 @@ import { useLayouts } from '@/state/preferences';
 import { useGames } from '@/state/records';
 import { hasLookup } from '@/state/lookup';
 import { space, useStyles, type Theme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
 import { Choices } from '@/components/ui/choices';
-import { CopyFields, typedCopy } from './copy-fields';
 import { Field } from '@/components/writing/field';
 import { FormScreen, SaveBelow } from '@/components/page/form-screen';
 import { describeGame, openGame } from '@/components/library/game-card';
-import { GameLookup } from './game-lookup';
-import { LayoutChoices } from './layout-choices';
 import { Panel } from '@/components/page/panel';
 import { RatingInput, type Typing } from '@/components/library/rating-input';
 import { StatusChoices } from '@/components/library/status-menu';
+
+import { CopyFields, typedCopy } from './copy-fields';
+import { GameLookup } from './game-lookup';
+import { LayoutChoices } from './layout-choices';
 
 type Props = {
   heading: string;

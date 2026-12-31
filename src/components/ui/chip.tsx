@@ -5,10 +5,10 @@ import { Pressable, ScrollView, StyleSheet, View, type ViewProps } from 'react-n
 
 import { buzz } from '@/state/haptics';
 import { borderWidth, keyDown, keyUp, smallKeyDepth, space, useStyles, useTheme, type Theme } from '@/theme';
-
-import { AppText } from './app-text';
 import { useHold } from '@/components/page/box-context';
 import { Glyph, type WriteIcon } from '@/components/journal/write-choice';
+
+import { AppText } from './app-text';
 
 type Props = {
   label: string;

@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,7 @@ import { HiddenNotice } from '@/components/journal/spoilers';
 import { Menu } from '@/components/ui/menu';
 import { Screen } from '@/components/page/screen';
 import { SlidingText } from '@/components/ui/sliding-text';
-import { backTo, openTab } from '@/components/journal/game-routes';
+import { openTab } from '@/components/journal/game-routes';
 import { mediumOf, nameOfLink } from '@/domain/journal/link';
 import { useLinks, useRevealed } from '@/state/records';
 import { borderWidth, space, useTheme } from '@/theme';
@@ -42,7 +43,7 @@ export default function GuideScreen() {
   const keeper = useDraftKeeper();
   const offerUndo = useUndo();
   const { problem, run } = useSave('That didn’t work. Try again.');
-  const back = () => backTo(() => openTab(id, 'journal'));
+  const back = () => leavePage(() => openTab(id, 'journal'));
   const link = saved && saved.hidden.length > 0 ? revealed.record : saved;
   if (!links || (saved && !link)) return <Screen />;
   if (!saved || !link || (saved.hidden.length > 0 && !revealed.isOpen)) {

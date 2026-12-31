@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
+import { clamp } from '@/domain/basics/clamp';
 import {
   boxMatrix,
   lidMatrix,
@@ -19,15 +20,15 @@ import { buzz, isMotionReduced } from '@/state/haptics';
 import { useCaseSound, useConsoleJokes } from '@/state/preferences';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useTheme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import type { Rect } from '@/components/ui/rect';
 import { IconButton } from '@/components/ui/icon-button';
 import { TagIcon } from '@/components/library/status-tag';
 import { sameSpot, twiceMs } from '@/components/touch/double-tap';
-import type { Point } from './moving-box';
 import { boxKinds } from '@/domain/shelves/box-kinds';
+
+import type { Point } from './moving-box';
 import { meant } from './back-swipes';
 import type { BoxLooks } from './box';
 import { consoleOf } from './console-of-game';
@@ -44,8 +45,6 @@ const [turnBy, tipBy, mostTip] = [0.55, 0.4, 55];
 
 /** Its spine faces the player between these, in degrees. */
 const spineSeen = { from: 55, to: 125 };
-
-const clamp = (value: number, least: number, most: number) => Math.min(most, Math.max(least, value));
 
 /** Whether it is held with its spine in front. Then it goes back to its shelf like that. */
 export function showsSpine({ turn, lid }: Grip): boolean {

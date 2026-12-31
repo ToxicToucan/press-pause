@@ -7,6 +7,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AchievementsTab } from '@/components/journal/achievements';
 import { mainTabs } from '@/config/main-tabs';
 import { AppText } from '@/components/ui/app-text';
@@ -109,7 +110,7 @@ import { readableCopy } from '@/storage/readable-copy';
 import { space, useTheme } from '@/theme';
 import { BesideList, useBeside, useLayout } from '@/theme/layout';
 
-const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+const goBack = () => leavePage('/');
 
 const formatDay = (instant: string) =>
   new Date(instant).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });

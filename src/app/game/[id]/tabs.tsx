@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,6 @@ import { writeTab } from '@/components/journal/own-tab';
 import { Panel } from '@/components/page/panel';
 import { PixelEmoji } from '@/components/ui/pixel-emoji';
 import { Screen } from '@/components/page/screen';
-import { backTo } from '@/components/journal/game-routes';
 import { plainLook } from '@/domain/games/layouts';
 import {
   fromTabChoices,
@@ -78,7 +78,7 @@ export default function TabsScreen() {
 
   return (
     <Screen>
-      <BackLink onPress={() => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }))} />
+      <BackLink onPress={() => leaveToGame(id)} />
       <View>
         <AppText variant="screenTitle">Tabs</AppText>
         <AppText variant="small">{game.title}</AppText>

@@ -1,4 +1,5 @@
 /** Connects the timer that watches games on a PC to the sessions in the journal. Used only by the Windows app. */
+import { Listeners } from '@/domain/basics/listeners';
 import { bare } from '@/domain/world/person';
 import {
   minutesOf,
@@ -67,10 +68,10 @@ export type Follower = ReturnType<typeof followPlay>;
 export function followPlay(journal: Journal, watch: PlayWatch, say: Say, show?: (id: string) => void) {
   const { games, playTime } = journal;
   let watched: Watched = { status: null, settings: null, leftOut: [] };
-  const listeners = new Set<() => void>();
+  const listeners = new Listeners();
   const tell = (change: Partial<Watched>) => {
     watched = { ...watched, ...change };
-    for (const listener of listeners) listener();
+    listeners.tell();
   };
 
   let open: { key: string; id: string; title: string; timer: 'playing' | 'paused' | 'held' | null } | null =
@@ -203,10 +204,7 @@ export function followPlay(journal: Journal, watch: PlayWatch, say: Say, show?: 
       stopped = true;
       for (const end of ends) end();
     },
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
+    subscribe: listeners.add,
     read: () => watched,
     change: (change: (settings: WatchSettings) => WatchSettings) => next(() => saveSettings(change)),
     notAGame,

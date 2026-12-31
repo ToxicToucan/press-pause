@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { BarList } from '@/components/ui/bar-list';
@@ -56,7 +57,7 @@ export default function YearsScreen() {
   const { isList } = choices;
   const top = (
     <>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <View style={styles.head}>
         <AppText variant="screenTitle" style={styles.title}>
           Your year

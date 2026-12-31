@@ -1,6 +1,5 @@
 /** Dragging lines in the folders. */
 
-import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import {
   createContext,
   use,
@@ -20,11 +19,13 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { Listeners } from '@/domain/basics/listeners';
+import { fingerAt } from '@/components/touch/fingers';
+import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import { dropSpot, makeRoom, type Frame, type Shift } from '@/domain/basics/boxes';
 import { landingAt, type Around, type Landing, type TreeLine } from '@/domain/writing/notepad';
 import { buzz } from '@/state/haptics';
 import { play } from '@/state/sounds';
-
 import { SlideAside, stayTime } from '@/components/touch/motion';
 import { Ghost, GhostLine, useLeaving } from '@/components/touch/drag-picture';
 import { rectOf, type Rect } from '@/components/ui/rect';
@@ -74,11 +75,6 @@ const opensMs = 650;
 /** Saving never takes this long, unless it fails. */
 const longestSave = 500;
 
-const where = ({ nativeEvent }: GestureResponderEvent): Point => {
-  const { pageX, pageY } = nativeEvent.touches[0] ?? nativeEvent;
-  return { x: pageX, y: pageY };
-};
-
 /**
  * Dragging a page to another place or folder. As with the games on Home, the line itself stays in its
  * folder, because taking it out would lose the touch, and a picture of it follows the finger.
@@ -88,7 +84,7 @@ export class TreeDragger {
   readonly offset = new Animated.ValueXY();
   readonly bin = new Bin();
   private host: Host | null = null;
-  private listeners = new Set<() => void>();
+  private listeners = new Listeners();
   private lines = new Map<string, Line>();
   private sources = new Map<string | null, TreeSource>();
   private area: ViewInstance | null = null;
@@ -99,14 +95,11 @@ export class TreeDragger {
   private landed: ReturnType<typeof setTimeout> | undefined;
   private ticking: ReturnType<typeof setInterval> | undefined;
 
-  subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => void this.listeners.delete(listener);
-  };
+  subscribe = this.listeners.add;
   get = () => this.state;
   private set(next: State) {
     this.state = next;
-    for (const listener of this.listeners) listener();
+    this.listeners.tell();
   }
 
   serve(host: Host) {
@@ -146,11 +139,11 @@ export class TreeDragger {
     if (held) this.sources.get(held.line.gameId)?.onStay(held.line);
   }
   touch = (event: GestureResponderEvent) => {
-    this.finger = where(event);
+    this.finger = fingerAt(event);
   };
   /** The finger moved. A few points don't count yet. */
   move = (event: GestureResponderEvent) => {
-    this.finger = where(event);
+    this.finger = fingerAt(event);
     const { held } = this.state;
     if (!held || this.state.isLanding) return;
     const by = { x: this.finger.x - this.start.x, y: this.finger.y - this.start.y };

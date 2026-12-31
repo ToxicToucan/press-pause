@@ -3,6 +3,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
@@ -10,7 +11,6 @@ import { Dropdown } from '@/components/ui/dropdown';
 import { GoneNotice } from '@/components/ui/missing-game';
 import { useUndo } from '@/components/ui/undo';
 import { HiddenGate, HideButton } from '@/components/journal/spoilers';
-import { backTo } from '@/components/journal/game-routes';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
@@ -61,7 +61,7 @@ export default function EventFormScreen() {
   const draft = useDraft<Draft>(['event', id, which ?? (story ? 'story' : 'day')].join('/'));
   const openTimeline = (view?: 'story') =>
     router.dismissTo({ pathname: '/game/[id]/timeline', params: { id, view } });
-  const close = () => backTo(() => openTimeline(story && 'story'));
+  const close = () => leavePage(() => openTimeline(story && 'story'));
   const cancel = useCancel(draft, close);
   if (!game || !events || draft.saved === undefined) return <Screen />;
 

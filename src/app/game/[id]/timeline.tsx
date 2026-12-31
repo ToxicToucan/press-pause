@@ -10,6 +10,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,7 @@ import { SidewaysDays, SidewaysStory, type SidewaysHandle } from '@/components/g
 import { TimelineStrip } from '@/components/game/timeline-strip';
 import { Menu } from '@/components/ui/menu';
 import { useUndo } from '@/components/ui/undo';
-import { backTo, writeEvent } from '@/components/journal/game-routes';
+import { writeEvent } from '@/components/journal/game-routes';
 import {
   breakBetween,
   breaksIn,
@@ -266,9 +267,7 @@ export default function TimelineScreen() {
         onScroll={onScroll}
         top={
           <>
-            <BackLink
-              onPress={() => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }))}
-            />
+            <BackLink onPress={() => leaveToGame(id)} />
             <View style={styles.top}>
               <View style={styles.title}>
                 <AppText variant="screenTitle">Timeline</AppText>

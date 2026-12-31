@@ -5,6 +5,7 @@
 
 import { router, useLocalSearchParams } from 'expo-router';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { EntryForm } from '@/components/journal/entry-form';
 import {
   newDraft,
@@ -75,8 +76,7 @@ export default function WriteScreen() {
   const draft = useDraft<Partial<EntryDraft>>(form);
   // A saved one keeps its photos by itself.
   const newPhotos = usePhotosToAdd(form);
-  const close = () =>
-    router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
+  const close = () => leaveToGame(id);
   const cancel = useCancel(
     {
       drop: async () => {

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
@@ -11,7 +12,6 @@ import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/game-routes';
 import { ValidationError } from '@/domain/basics/errors';
 import {
   isForgotten,
@@ -69,7 +69,7 @@ function TimeForm({ id, title, time, ending }: FormProps) {
   const [total, setTotal] = useState<Typed | null>(null);
   /** Minutes from the buttons. The clock keeps its seconds this way, and what it counts meanwhile. */
   const [moved, setMoved] = useState(0);
-  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const close = () => leaveToGame(id);
 
   const move = (by: number) => {
     buzz('pick');

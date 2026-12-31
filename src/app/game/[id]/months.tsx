@@ -1,9 +1,10 @@
 /** Corrects the months a game was played in. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -12,7 +13,6 @@ import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/game-routes';
 import { formatDate } from '@/domain/basics/dates';
 import type { Game } from '@/domain/games/game';
 import {
@@ -55,7 +55,7 @@ function MonthsForm({ game, data, asked }: { game: Game; data: PlayedData; asked
   const [changed, setChanged] = useState<Record<number, Picked>>({});
   const [finishedOn, setFinishedOn] = useState(game.finishedOn);
   const { id, title } = game;
-  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const close = () => leaveToGame(id);
 
   const saved = start.get(year)?.[0];
   const { months, isUnsure }: Picked = changed[year] ?? saved ?? { months: [], isUnsure: false };

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
@@ -14,7 +15,6 @@ import { Panel } from '@/components/page/panel';
 import { ZoomPhoto } from '@/components/pictures/zoom-photo';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/game-routes';
 import { picturesOf } from '@/domain/games/game';
 import type { GamePhoto } from '@/domain/pictures/photo';
 import { photoCode } from '@/domain/pictures/picture';
@@ -29,7 +29,7 @@ export default function PhotoScreen() {
   const saved = photos?.find((item) => item.id === photoId);
   const revealed = useRevealed('photo', saved);
   const { record: photo } = revealed;
-  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const close = () => leaveToGame(id);
   if (!game || !photos || (saved && photo === undefined)) return <Screen />;
   if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
     return <HiddenGate title={game.title} kind="photo" record={saved} revealed={revealed} onCancel={close} />;

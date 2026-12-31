@@ -20,7 +20,8 @@ import type { Photo } from '@/domain/pictures/picture';
 import type { Redrawn } from '@/domain/maps/stamps';
 
 import type { Database, Sql } from './database';
-import { ensurePlaythrough, type RecordTools } from './games';
+import { ensurePlaythrough } from './games';
+import type { RecordTools } from './record-tools';
 import { readHider, type Hider } from './hidden';
 
 type MapRow = {

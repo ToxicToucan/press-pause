@@ -19,7 +19,9 @@ import {
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
 import type { EntryRepository, Goals } from './entries';
-import { ensurePlaythrough, notInDeletedRun, otherExtraMinutes, type RecordTools } from './games';
+import { ensurePlaythrough } from './games';
+import type { RecordTools } from './record-tools';
+import { notInDeletedRun, otherExtraMinutes } from './run-sql';
 import { noteChange } from './state-changes';
 
 type RunningGame = { gameId: string; title: string };

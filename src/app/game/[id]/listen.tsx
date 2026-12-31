@@ -1,10 +1,11 @@
 /** Listen: the recap, read aloud. */
 
-import { thisDevice } from '@/config/desktop';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
+import { thisDevice } from '@/config/desktop';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -55,7 +56,7 @@ export default function ListenScreen() {
   };
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : openGamePage())} />
+      <BackLink onPress={() => leavePage(openGamePage)} />
       <View>
         <AppText variant="screenTitle">Listen</AppText>
         <AppText variant="small">{game.title}</AppText>

@@ -14,7 +14,8 @@ import type {
 
 import { tableOfHidden, type Table } from './backup-check';
 import type { Database, Sql, SqlValue } from './database';
-import { unusedPicture, type RecordTools } from './games';
+import { unusedPicture } from './games';
+import type { RecordTools } from './record-tools';
 import { dropGuards, repairJournal, packRuns, unpackRuns } from './sync-repair';
 import { createKeptVersions } from './sync-kept';
 import { currentRun, keyValues, parseBody, readShapes, syncTables, type Shape } from './sync-tables';

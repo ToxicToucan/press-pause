@@ -1,10 +1,10 @@
 /** Picks the voice for Listen. */
 
-import { isDesktop, thisDevice } from '@/config/desktop';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
+import { isDesktop, thisDevice } from '@/config/desktop';
 import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
@@ -73,7 +73,7 @@ export default function VoiceScreen() {
     change({ voiceId }, () => settings.set('voice', voiceId ?? ''));
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Listen&apos;s voice</AppText>
       {failed && <AppText tone="danger">That didn&apos;t work. Try again.</AppText>}
       <Panel label="Speed">

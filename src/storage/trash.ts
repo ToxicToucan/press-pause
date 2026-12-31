@@ -15,7 +15,9 @@ import { noteSources } from '@/domain/writing/script';
 import { trashKinds, type TrashItem, type TrashKind } from '@/domain/journal/trash';
 
 import type { Database, Sql } from './database';
-import { inCurrentRun, notInDeletedRun, unusedPicture, type RecordTools } from './games';
+import { unusedPicture } from './games';
+import type { RecordTools } from './record-tools';
+import { inCurrentRun, notInDeletedRun } from './run-sql';
 import { readHider } from './hidden';
 import { dropOldMarker } from './maps';
 

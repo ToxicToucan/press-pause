@@ -9,10 +9,11 @@ import { withoutHiddenText, type Entry } from '@/domain/journal/entry';
 import { nameOfKind } from '@/domain/journal/note-categories';
 import { fileName } from '@/domain/games/game';
 import { staysInApp } from '@/domain/journal/hidden';
-import { readMarkdown, titleOf, type MarkdownLine, type Style } from './markdown';
 import type { OwnTab } from '@/domain/games/own-tab';
 import type { Person } from '@/domain/world/person';
 import { placeChain, type Place } from '@/domain/world/place';
+
+import { readMarkdown, titleOf, type MarkdownLine, type Style } from './markdown';
 import { factsOf, readEntry, readPerson, readPlace, type Reading } from './reading';
 
 /** What the player wrote, on its way out of the app as a file. Any page can make one, such as a script. */

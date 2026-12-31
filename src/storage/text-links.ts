@@ -2,6 +2,7 @@
 
 import { canLinkTo, renameLinks, sameName, titleOf } from '@/domain/writing/markdown';
 
+import { currentRunOf } from './run-sql';
 import type { Sql } from './database';
 
 /** Where the player's Markdown is, besides the free page of a game. */
@@ -26,7 +27,7 @@ export async function followRename(
 ): Promise<void> {
   if (sameName(before) === sameName(after) || !canLinkTo(before) || !canLinkTo(after)) return;
   const run = `game_id = ?1 AND deleted_at IS NULL
-    AND playthrough_id = (SELECT id FROM playthroughs WHERE game_id = ?1 AND is_current = 1 AND deleted_at IS NULL)`;
+    AND playthrough_id = ${currentRunOf('?1')}`;
   const names = await sql.all<{ name: string }>(
     `SELECT name FROM people WHERE ${run} UNION ALL SELECT name FROM places WHERE ${run}
      UNION ALL SELECT text AS name FROM entries WHERE ${run} AND parent_id IS NULL`,

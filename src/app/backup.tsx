@@ -1,10 +1,11 @@
 /** Making a backup, and restoring one. */
 
-import { isDesktop, thisDevice } from '@/config/desktop';
 import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
+import { isDesktop, thisDevice } from '@/config/desktop';
 import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { AutoCopiesBox } from '@/components/options/auto-copies-box';
@@ -341,7 +342,7 @@ export default function BackupScreen() {
             onClose={() => setIsSharing(false)}
           />
         )}
-        <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+        <BackLink onPress={() => leavePage('/more')} />
         <AppText variant="screenTitle">Backup and restore</AppText>
 
         {/* A file that was opened with the app is what the player came for. */}

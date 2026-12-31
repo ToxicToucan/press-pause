@@ -29,13 +29,13 @@ import { isMotionReduced } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxReadingWidth, minTop } from '@/theme/layout';
-
 import { InsideWindow } from '@/components/ui/app-text';
 import { HoldContext } from '@/components/page/box-context';
+import { useTargets } from '@/components/notepad/link-targets';
+
 import { FormatBar, type Writes } from './format-bar';
 import { ShrinkIcon } from './mic-icon';
 import { NoteEditor, type Editor } from './note-editor';
-import { useTargets } from '@/components/notepad/link-targets';
 import { useKeyboardHeight } from './use-keyboard-height';
 import { BackToWords } from './writing-row';
 

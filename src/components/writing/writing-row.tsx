@@ -16,13 +16,13 @@ import {
   useTheme,
   type Theme,
 } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { Field } from './field';
 import { PageScroll } from '@/components/page/page-scroll';
 import { SlidingText } from '@/components/ui/sliding-text';
 import { useShowMore } from '@/components/ui/use-show-more';
+
+import { Field } from './field';
 
 type RowPick = {
   /** What it decides, for VoiceOver. */

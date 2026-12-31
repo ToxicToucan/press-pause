@@ -15,10 +15,8 @@ import {
   type TimelineLink,
 } from '@/domain/games/timeline';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
-
 import { AppText, InsideWindow } from '@/components/ui/app-text';
 import { Thumbnail } from '@/components/pictures/photo-list';
-import { MarkIcon, useMarkColors } from './timeline-strip';
 import { useShowMore } from '@/components/ui/use-show-more';
 import {
   openMap,
@@ -29,6 +27,8 @@ import {
   openRead,
 } from '@/components/journal/game-routes';
 import { Glyph } from '@/components/journal/write-choice';
+
+import { MarkIcon, useMarkColors } from './timeline-strip';
 
 /** Opens the page of what a line is about. */
 export function openMoment(id: string, link: TimelineLink) {

@@ -9,21 +9,21 @@ import { canDictate } from '@/state/dictation';
 import { useJournal } from '@/state/journal-context';
 import { useCollections, useOpenSessions } from '@/state/records';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
-import { CollectionsMenu } from './collections-menu';
 import { useEndSession } from '@/components/session/end-session';
 import { writeEntry } from '@/components/journal/entry-actions';
-import { openGame } from './game-card';
 import { startMemo } from '@/components/writing/memo-button';
 import { Menu } from '@/components/ui/menu';
 import { MicIcon } from '@/components/writing/mic-icon';
 import { useStartSession } from '@/components/session/session-button';
 import { openRecap } from '@/components/session/session-list';
 import { sessionWords } from '@/components/session/session-words';
-import { MarkChoices, StatusChoices, useMarkChange, useStatusChange } from './status-menu';
 import { useUndo } from '@/components/ui/undo';
 import { openMonths, sendToFriend } from '@/components/journal/game-routes';
+
+import { CollectionsMenu } from './collections-menu';
+import { openGame } from './game-card';
+import { MarkChoices, StatusChoices, useMarkChange, useStatusChange } from './status-menu';
 
 /**
  * The actions for a game in a list. Show `menu` on the page and call `open` from each game. On a page

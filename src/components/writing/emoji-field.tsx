@@ -6,10 +6,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { readEmoji } from '@/domain/games/own-tab';
 import { buzz } from '@/state/haptics';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
-import { Field } from './field';
 import { isDrawn, PixelEmoji } from '@/components/ui/pixel-emoji';
+
+import { Field } from './field';
 
 type Props = {
   label: string;

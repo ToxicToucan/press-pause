@@ -1,7 +1,6 @@
 /** Picks the layout for new games. */
 
-import { router } from 'expo-router';
-
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Problem, useSave } from '@/components/page/form-screen';
@@ -22,7 +21,7 @@ export default function LayoutsScreen() {
   if (!layouts) return <Screen />;
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/game-page'))} />
+      <BackLink onPress={() => leavePage('/game-page')} />
       <AppText variant="screenTitle">Layout for new games</AppText>
       <Panel main label="Start new games with">
         <Problem text={problem} />

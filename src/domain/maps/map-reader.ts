@@ -5,6 +5,10 @@
  * slanted and full of signs. It works on plain numbers, so the tests can run it without a phone.
  */
 
+import { clamp } from '@/domain/basics/clamp';
+import type { Size } from '@/domain/pictures/picture';
+import type { Steps } from '@/domain/basics/work-in-steps';
+
 import type { Cell, Drawing, Shape } from './drawing';
 import type { Spot } from './map';
 import {
@@ -17,8 +21,6 @@ import {
   type Palette,
   type Tones,
 } from './map-colors';
-import type { Size } from '@/domain/pictures/picture';
-import type { Steps } from '@/domain/basics/work-in-steps';
 
 /** A picture as rows of red, green, blue and alpha. */
 export type Pixels = {
@@ -65,8 +67,6 @@ export type ReadMap = {
 /** More squares than this are too small to hit with a finger. */
 const mostAcross = 80;
 const fewestAcross = 6;
-
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 function median(values: number[]): number {
   if (values.length === 0) return 0;

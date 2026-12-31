@@ -4,10 +4,10 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { buzz } from '@/state/haptics';
 import { space } from '@/theme';
+import { useOptimisticTick } from '@/components/touch/motion';
 
 import { AppText } from './app-text';
 import { CheckBox } from './check-row';
-import { useOptimisticTick } from '@/components/touch/motion';
 
 type Props = {
   label: string;

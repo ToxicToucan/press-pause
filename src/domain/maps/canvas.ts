@@ -1,9 +1,10 @@
 /** Makes a map larger while it is drawn on, without moving what is there. */
 
+import type { Size } from '@/domain/pictures/picture';
+
 import { gridOf, type Drawing, type Grid, type Shape } from './drawing';
 import { bitsOn, type Fog } from './fog';
 import type { MapView, Spot } from './map';
-import type { Size } from '@/domain/pictures/picture';
 
 /**
  * A map that grew: how many squares it has now, and where in those the sheet or picture lies that was

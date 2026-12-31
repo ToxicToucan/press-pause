@@ -3,6 +3,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { DayField } from '@/components/writing/day-field';
@@ -16,7 +17,6 @@ import { PickField } from '@/components/writing/pick-field';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo } from '@/components/journal/game-routes';
 import {
   blankAchievement,
   longestTitle,
@@ -48,7 +48,7 @@ export default function AchievementFormScreen() {
   const { record: achievement } = revealed;
   const draft = useDraft<Draft>(['achievement', id, which].filter(Boolean).join('/'));
   const openList = () => router.dismissTo({ pathname: '/game/[id]', params: { id, tab: 'achievement' } });
-  const close = () => backTo(openList);
+  const close = () => leavePage(openList);
   const cancel = useCancel(draft, close);
   if (!game || !achievements || !entries || draft.saved === undefined) return <Screen />;
 

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { CheckRow } from '@/components/ui/check-row';
@@ -14,7 +15,6 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { SessionOpen } from '@/components/session/session-open';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/game-routes';
 import { runKinds, type Run, type RunKind } from '@/domain/games/playthrough';
 import { useJournal } from '@/state/journal-context';
 import { useGame, useLinks, useRuns } from '@/state/records';
@@ -41,7 +41,7 @@ function RunForm({ gameId, title, run, hasLinks }: Props) {
   const [name, setName] = useState(run?.name ?? '');
   const [keepLinks, setKeepLinks] = useState(false);
   const gamePage = { pathname: '/game/[id]', params: { id: gameId } } as const;
-  const close = () => backTo(() => router.replace(gamePage));
+  const close = () => leavePage(gamePage);
   const kinds = (Object.keys(runKinds) as RunKind[]).filter((one) => run || one !== 'first');
 
   const submit = () =>

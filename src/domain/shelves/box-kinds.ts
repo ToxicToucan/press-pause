@@ -2,8 +2,9 @@
  * The kinds of box that things for a system came in: how large, what they were made of and what lay
  * inside. A system is one line in `kindOf`, and what isn't there gets the everyday case.
  */
-import type { BoxSize } from './bookcase';
 import { shortPlatform } from '@/domain/games/platform';
+
+import type { BoxSize } from './bookcase';
 
 export type Holds = {
   /** `card` is a tiny cartridge, and `shell` a small disc in a case of its own. */

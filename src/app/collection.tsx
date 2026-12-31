@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { CheckRow } from '@/components/ui/check-row';
@@ -14,7 +15,6 @@ import { FormScreen, Problem, SaveBelow, useSave } from '@/components/page/form-
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/game-routes';
 import type { Collection } from '@/domain/games/collection';
 import type { Game } from '@/domain/games/game';
 import { sortGames } from '@/domain/games/library';
@@ -50,7 +50,7 @@ function CollectionForm({ collection, games, start }: Props) {
   const [emoji, setEmoji] = useState(collection?.emoji ?? null);
   const [picked, setPicked] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();
-  const close = () => backTo(() => router.replace('/collections'));
+  const close = () => leavePage('/collections');
 
   const save = () =>
     run(async () => {

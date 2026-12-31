@@ -14,10 +14,10 @@ import {
   useTheme,
   type Theme,
 } from '@/theme';
-
-import { AppText } from './app-text';
 import { useHold } from '@/components/page/box-context';
 import { badgeOverhang } from '@/components/session/timer-badge';
+
+import { AppText } from './app-text';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   label: string;

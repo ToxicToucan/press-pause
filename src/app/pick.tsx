@@ -1,9 +1,10 @@
 /** What should I play? */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -63,7 +64,7 @@ export default function PickScreen() {
 
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <BackLink onPress={() => leavePage('/')} />
       <AppText variant="screenTitle">What should I play?</AppText>
 
       {picked && (

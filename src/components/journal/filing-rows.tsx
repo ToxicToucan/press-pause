@@ -6,15 +6,15 @@ import type { Game } from '@/domain/games/game';
 import { filterGames, findGames, isLargeLibrary, nowPlaying, sortGames } from '@/domain/games/library';
 import { useNowPicked } from '@/state/preferences';
 import { useGames, useOpenSessions, useOwnTabs, useRunningGame } from '@/state/records';
-
 import { AppText } from '@/components/ui/app-text';
-import { CategoryChips, categoriesFor, categoryIds } from './category-chips';
 import { Chip, Chips, SideChips } from '@/components/ui/chip';
 import { findGameLabel, GameList, noGameFound } from '@/components/library/game-list';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu } from '@/components/ui/menu';
 import { usePickedFirst } from '@/components/ui/picked-first';
 import { WritingRow } from '@/components/writing/writing-row';
+
+import { CategoryChips, categoriesFor, categoryIds } from './category-chips';
 
 /** Where something written goes: a game, and there a kind of entry or one of the player's own tabs. */
 export type Filing = { gameId: string | null; category: string };

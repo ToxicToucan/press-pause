@@ -7,6 +7,7 @@ import { getRandomBytes } from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
+import { Listeners } from '@/domain/basics/listeners';
 import { appInfo } from '@/config/app-info';
 import { ValidationError } from '@/domain/basics/errors';
 import { readCode, toCode } from '@/domain/sync/code';
@@ -52,16 +53,12 @@ const triesAgain = 10_000;
 const restsFor = 15 * 60_000;
 
 let state: SyncState = { is: 'off' };
-const listeners = new Set<() => void>();
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-};
+const listeners = new Listeners();
 const show = (next: SyncState) => {
   state = next;
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 };
-export const useSync = () => useSyncExternalStore(subscribe, () => state);
+export const useSync = () => useSyncExternalStore(listeners.add, () => state);
 
 /** What was asked for and isn't done yet. One thing goes at a time. */
 let waiting = 0;

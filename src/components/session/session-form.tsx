@@ -16,17 +16,17 @@ import {
 import { says, toggleLine, type Happened } from '@/domain/sessions/this-session';
 import { extraQuestions, type ExtraQuestion } from '@/domain/sessions/session-questions';
 import { space } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
 import { Field } from '@/components/writing/field';
-import { GoingField } from './going-field';
 import { HideButton } from '@/components/journal/spoilers';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Hangout, PlayerPicture } from '@/components/player/player-picture';
 import { PlaceField } from '@/components/journal/place-field';
+
+import { GoingField } from './going-field';
 
 /** Everything on the page as typed. The id is made once, so a session can't be saved twice. */
 export type SessionDraft = Omit<SessionDetails, 'minutes'> & {

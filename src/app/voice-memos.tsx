@@ -5,6 +5,7 @@ import { openURL } from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
 
+import { leavePage } from '@/components/page/leave-page';
 import { isAndroid, phoneName } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
@@ -37,7 +38,7 @@ export default function VoiceMemosScreen() {
     );
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Voice memos</AppText>
       <Panel main label="Say it, and it's filed">
         <AppText>

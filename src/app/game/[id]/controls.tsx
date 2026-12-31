@@ -1,8 +1,9 @@
 /** The form for a game's controls. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
@@ -11,7 +12,6 @@ import { Panel } from '@/components/page/panel';
 import { PhotoList } from '@/components/pictures/photo-list';
 import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo } from '@/components/journal/game-routes';
 import { aboutControls } from '@/domain/pictures/photo';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
@@ -24,7 +24,7 @@ export default function ControlsScreen() {
   const game = useGame(id);
   const controls = useControls(id);
   const draft = useDraft<string>(`controls/${id}`);
-  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const close = () => leaveToGame(id);
   const cancel = useCancel(draft, close);
   if (!game || controls === undefined || draft.saved === undefined) return <Screen />;
   return (

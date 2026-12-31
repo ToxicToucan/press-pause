@@ -13,7 +13,8 @@ import {
 } from '@/domain/journal/hidden';
 
 import type { Database, Sql } from './database';
-import { ensurePlaythrough, type RecordTools } from './games';
+import { ensurePlaythrough } from './games';
+import type { RecordTools } from './record-tools';
 
 type HiddenRow = {
   record: HideableKind;

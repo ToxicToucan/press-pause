@@ -6,12 +6,12 @@ import { StyleSheet, View } from 'react-native';
 import type { Game } from '@/domain/games/game';
 import { useEntries, usePeople } from '@/state/records';
 import { space } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { Panel } from '@/components/page/panel';
+
 import { Entries } from './entries';
 import { writeEntry, type WriteParams } from './entry-actions';
-import { Panel } from '@/components/page/panel';
 import { openDrawing } from './game-routes';
 import { WriteChoice } from './write-choice';
 

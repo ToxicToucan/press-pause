@@ -1,5 +1,7 @@
 /** Reads the answer of the lookup server. Anything odd in it is left out. */
 
+import { bare } from '@/domain/world/person';
+
 import {
   genres,
   maxCompanyLength,
@@ -9,7 +11,6 @@ import {
   type Genre,
 } from './game';
 import { isSamePlatform } from './platform';
-import { bare } from '@/domain/world/person';
 
 /** One game from the lookup server. `docs/GAME-LOOKUP.md` on the server's side has the format. */
 export type FoundGame = {

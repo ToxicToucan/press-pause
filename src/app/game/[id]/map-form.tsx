@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
@@ -17,7 +18,7 @@ import { WayButton } from '@/components/ui/way-button';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo, drawMap, openMap, openPlaces } from '@/components/journal/game-routes';
+import { drawMap, openMap, openPlaces } from '@/components/journal/game-routes';
 import type { Game } from '@/domain/games/game';
 import { isSmallMap, mapSearch, sheet, type GameMap } from '@/domain/maps/map';
 import { centered, type Photo } from '@/domain/pictures/picture';
@@ -46,7 +47,7 @@ export default function MapFormScreen() {
   const revealed = useRevealed('map', saved);
   const { record: map } = revealed;
   const draft = useDraft<string>(['map', id, mapId].filter(Boolean).join('/'));
-  const close = () => backTo(() => openPlaces(id));
+  const close = () => leavePage(() => openPlaces(id));
   const cancel = useCancel(draft, close);
   if (!game || !maps || draft.saved === undefined || (saved && !map)) return <Screen />;
   if (saved && saved.hidden.length > 0 && !revealed.isOpen) {

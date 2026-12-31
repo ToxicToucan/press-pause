@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 
+import { Listeners } from '@/domain/basics/listeners';
 import type { Journal } from '@/storage/journal';
 
 import { useJournal } from './journal-context';
@@ -24,7 +25,7 @@ const boxesOf = new WeakMap<Journal, ClosedBoxes>();
  * save it would wait for the storage, and then for every page to read everything again.
  */
 function createClosedBoxes(journal: Journal): ClosedBoxes {
-  const listeners = new Set<() => void>();
+  const listeners = new Listeners();
   let names: Names | undefined;
   let error: unknown;
   let saving = 0;
@@ -34,7 +35,7 @@ function createClosedBoxes(journal: Journal): ClosedBoxes {
   const show = (next: Names) => {
     if (names?.join() === next.join()) return;
     names = next;
-    listeners.forEach((listener) => listener());
+    listeners.tell();
   };
   const load = async () => {
     const request = ++latest;
@@ -44,7 +45,7 @@ function createClosedBoxes(journal: Journal): ClosedBoxes {
     } catch (reason) {
       if (request !== latest || names) return;
       error = reason;
-      listeners.forEach((listener) => listener());
+      listeners.tell();
     }
   };
   // Such as a backup that was restored. What is being saved is newer than what that would read.
@@ -74,12 +75,7 @@ function createClosedBoxes(journal: Journal): ClosedBoxes {
       }
       saving--;
     },
-    follow: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    follow: listeners.add,
   };
 }
 

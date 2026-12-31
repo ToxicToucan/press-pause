@@ -17,7 +17,7 @@ import {
   type Table,
 } from './backup-check';
 import type { Database, Sql, SqlValue } from './database';
-import type { RecordTools } from './games';
+import type { RecordTools } from './record-tools';
 import {
   changesFromStates,
   finishesFromStates,

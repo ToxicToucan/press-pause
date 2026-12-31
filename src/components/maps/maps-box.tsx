@@ -7,19 +7,19 @@ import { floorOf, floorsOn, nameFloor } from '@/domain/maps/floors';
 import { pinsOn, type GameMap, type PinTarget } from '@/domain/maps/map';
 import { useMaps, usePlaces } from '@/state/records';
 import { keepLastMap, lastFloor, lastMap } from '@/state/last-map';
-
 import { AppText } from '@/components/ui/app-text';
 import { useHold } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
 import { Chip, SideChips } from '@/components/ui/chip';
 import { useShakeThenHold } from '@/components/touch/motion';
 import { LinkRow } from '@/components/ui/link-row';
+import { Panel } from '@/components/page/panel';
+import { markOnMap, openMap, writeMap } from '@/components/journal/game-routes';
+
 import { MapMenu, useMapActions } from './map-menu';
 import { usePinFacts } from './map-pin';
 import { MapPeek } from './map-view';
-import { Panel } from '@/components/page/panel';
 import { PretendArt } from './pretend-map';
-import { markOnMap, openMap, writeMap } from '@/components/journal/game-routes';
 
 const countPins = (count: number) => (count > 0 ? `${count} ${count === 1 ? 'pin' : 'pins'}` : undefined);
 

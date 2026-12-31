@@ -6,19 +6,20 @@ import type { GameEvent } from '@/domain/journal/event';
 import { describeBreak, today } from '@/domain/basics/dates';
 import { placeIdsOf, type Entry } from '@/domain/journal/entry';
 import { canSolve, findGroups, general, groupOf, type FindGroup } from '@/domain/journal/note-categories';
-import type { Game, PlayState } from './game';
 import { nextOf } from '@/domain/sessions/going';
-import { stateOf } from './kinds';
 import type { GameMap } from '@/domain/maps/map';
 import { titleOf, toWords } from '@/domain/writing/markdown';
-import type { OwnTab } from './own-tab';
 import type { Person } from '@/domain/world/person';
 import type { GamePhoto } from '@/domain/pictures/photo';
 import type { Place } from '@/domain/world/place';
-import { runTitle, type Run } from './playthrough';
 import { didIn } from '@/domain/sessions/recap';
-import { thoughtKinds, type GameThought } from './review';
 import { describePlayTime, type Session } from '@/domain/sessions/session';
+
+import type { Game, PlayState } from './game';
+import { stateOf } from './kinds';
+import type { OwnTab } from './own-tab';
+import { runTitle, type Run } from './playthrough';
+import { thoughtKinds, type GameThought } from './review';
 import type { ChangeMark } from './year';
 
 /** Time with a day that no session holds, or a session that ended without a word or a time. */

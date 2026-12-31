@@ -1,9 +1,10 @@
 /** Send to a friend. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -48,8 +49,7 @@ export default function ShareScreen() {
     height: pictureEdges.width,
   });
   const { saving, problem, run } = useSave();
-  const close = () =>
-    router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
+  const close = () => leaveToGame(id);
   if (game === null) {
     return (
       <Screen>

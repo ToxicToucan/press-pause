@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,7 @@ import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { ShareAs, withoutHidden } from '@/components/sharing/share-as';
-import { backTo, openTab } from '@/components/journal/game-routes';
+import { openTab } from '@/components/journal/game-routes';
 import {
   notesOf,
   scriptDocument,
@@ -67,7 +68,7 @@ export default function ScriptShareScreen() {
   };
   return (
     <Screen>
-      <BackLink onPress={() => backTo(() => openTab(id, 'script'))} />
+      <BackLink onPress={() => leavePage(() => openTab(id, 'script'))} />
       <View>
         <AppText variant="screenTitle">Share script</AppText>
         <AppText variant="small">

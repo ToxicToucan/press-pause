@@ -4,10 +4,10 @@
  * preferences.ts.
  */
 
-import { inTitleOrder } from '@/domain/basics/order';
-import { nowPlaying, toNowPicked } from '@/domain/games/library';
 import { useCallback, useMemo, useState } from 'react';
 
+import { inTitleOrder } from '@/domain/basics/order';
+import { nowPlaying, toNowPicked } from '@/domain/games/library';
 import { readPenCase } from '@/domain/sketch/sketch';
 import type { HideableKind, HideableRecords } from '@/domain/journal/hidden';
 import { linesOf } from '@/domain/journal/controls';
@@ -16,6 +16,7 @@ import { toYears } from '@/domain/games/year';
 import { sampleVersion } from '@/storage/sample';
 import type { Journal } from '@/storage/journal';
 import { timelineOf } from '@/storage/timeline';
+
 import { ask, useJournalQuery, useKept } from './journal-query';
 import { savedLibraryOrder, savedLibrarySort } from './preferences';
 

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useDeferredValue, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { ArrangeSlot, useArranging } from '@/components/touch/arrange';
 import { BackLink } from '@/components/tabs/back-link';
@@ -94,7 +95,7 @@ export default function UpNextScreen() {
       locked={arranger.isLocked}
       bin={bin}
       onScroll={({ nativeEvent }) => remember(nativeEvent.contentOffset.y)}>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <BackLink onPress={() => leavePage('/')} />
       <AppText variant="screenTitle">Up next</AppText>
       <Panel
         main

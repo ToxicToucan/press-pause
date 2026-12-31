@@ -5,12 +5,12 @@ import { View } from 'react-native';
 
 import { fold } from '@/domain/world/person';
 import { space } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
-import { Field } from './field';
 import { usePickedFirst } from '@/components/ui/picked-first';
+
+import { Field } from './field';
 
 type Props = {
   label: string;

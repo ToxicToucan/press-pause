@@ -5,6 +5,7 @@ import { openBrowserAsync } from 'expo-web-browser';
 import { useDeferredValue, useState } from 'react';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -125,7 +126,7 @@ export default function SearchScreen() {
         );
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <BackLink onPress={() => leavePage('/')} />
       <AppText variant="screenTitle">Search</AppText>
       <Field
         label="Search your journal"

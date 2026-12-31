@@ -7,13 +7,14 @@ import Svg, { Path } from 'react-native-svg';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/page/form-screen';
-import type { FogTool } from './map-tools';
-import { stampPaths } from './stamp-icons';
 import type { DrawTool, Shape } from '@/domain/maps/drawing';
 import { stampIcons, stamps, type StampIcon } from '@/domain/maps/stamps';
 import { buzz } from '@/state/haptics';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
+
+import type { FogTool } from './map-tools';
+import { stampPaths } from './stamp-icons';
 
 type ToolsProps<Kind extends string> = {
   tools: Record<Kind, string>;

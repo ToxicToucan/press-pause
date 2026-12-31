@@ -5,7 +5,7 @@
 
 import { createBackupRepository } from './backup';
 import { Database, type Sql, type SqlDriver } from './database';
-import type { RecordTools } from './games';
+import type { RecordTools } from './record-tools';
 import { migrate } from './migrations';
 
 /** The newest ones stay. */

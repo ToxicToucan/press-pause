@@ -36,7 +36,6 @@ import { useConsoleJokes, useShelfGlow } from '@/state/preferences';
 import { usePhoto } from '@/state/pictures/photos';
 import { useTheme } from '@/theme';
 import { boxColors } from '@/theme/box-colors';
-
 import { AppText } from '@/components/ui/app-text';
 import { Board, boardFront, Divider, underBox, useWood } from '@/components/bookcase/shelf-boards';
 import { RestingBox, type BoxLooks } from '@/components/bookcase/box';
@@ -51,13 +50,14 @@ import { coverFor } from '@/components/pictures/cover-art';
 import { coverHeight, coverWidth } from '@/components/pictures/cover-scenes';
 import { CroppedPhoto } from '@/components/pictures/cropped-photo';
 import { boxHoldMs, useGrowWhilePressed, useAnimatedNumber } from '@/components/touch/motion';
-import { actionsFor, describeGame, openGame } from './game-card';
 import { GameSpot, useShelfPlanner, useShelfScroll } from '@/components/library/drag/drag-area';
 import type { HeldLooks, ShelfId } from '@/components/library/drag/game-dragger';
 import { rectOf } from '@/components/ui/rect';
-import { CornerCheck, useChosen, useSelecting } from './selecting';
 import { SlidingText } from '@/components/ui/sliding-text';
 import { useSteadyScroll } from '@/components/page/scroll-position';
+
+import { actionsFor, describeGame, openGame } from './game-card';
+import { CornerCheck, useChosen, useSelecting } from './selecting';
 import { CoverRating, useSayRating } from './stars';
 
 const headroom = 12;

@@ -1,9 +1,10 @@
 /** The rules of Home: which games a filter shows, how they are sorted, and which game is Now playing. */
 
 import { inOrder, inTitleOrder } from '@/domain/basics/order';
+import { bare } from '@/domain/world/person';
+
 import type { Collection } from './collection';
 import { playStates, type Game, type PlayState } from './game';
-import { bare } from '@/domain/world/person';
 
 type Filter = { label: string; matches: (game: Game) => boolean };
 

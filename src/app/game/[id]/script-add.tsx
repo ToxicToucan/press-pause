@@ -1,10 +1,11 @@
 /** Picks what goes into a script. */
 
-import { inOrder } from '@/domain/basics/order';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
+import { inOrder } from '@/domain/basics/order';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { CheckRow } from '@/components/ui/check-row';
@@ -15,7 +16,7 @@ import { Panel } from '@/components/page/panel';
 import { Thumbnail } from '@/components/pictures/photo-list';
 import { Screen } from '@/components/page/screen';
 import { useShowMore } from '@/components/ui/use-show-more';
-import { backTo, openTab } from '@/components/journal/game-routes';
+import { openTab } from '@/components/journal/game-routes';
 import { describeDay, formatDate } from '@/domain/basics/dates';
 import { nameOfKind } from '@/domain/journal/note-categories';
 import { titleOf, toWords } from '@/domain/writing/markdown';
@@ -161,7 +162,7 @@ export default function ScriptAddScreen() {
   const [group, setGroup] = useState<Group | null>(null);
   const [typed, setTyped] = useState('');
   const cut = useShowMore(shownAtFirst);
-  const close = () => backTo(() => openTab(id, 'script'));
+  const close = () => leavePage(() => openTab(id, 'script'));
   if (!game || !page || !every) return <Screen />;
 
   const part = page.script?.parts.find((one) => one.id === partId);

@@ -3,6 +3,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { leavePage } from '@/components/page/leave-page';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
 import { Field } from '@/components/writing/field';
@@ -12,7 +13,7 @@ import { Panel } from '@/components/page/panel';
 import { PlaceField } from '@/components/journal/place-field';
 import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo, openPeople } from '@/components/journal/game-routes';
+import { openPeople } from '@/components/journal/game-routes';
 import {
   blankPerson,
   personKinds,
@@ -38,7 +39,7 @@ export default function PersonFormScreen() {
   const revealed = useRevealed('person', saved);
   const { record: person } = revealed;
   const draft = useDraft<PersonDraft>(['person', id, personId].filter(Boolean).join('/'));
-  const close = () => backTo(() => openPeople(id));
+  const close = () => leavePage(() => openPeople(id));
   const cancel = useCancel(draft, close);
   if (!game || !people || !places || draft.saved === undefined) return <Screen />;
 

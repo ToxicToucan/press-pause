@@ -3,6 +3,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
 
+import { Listeners } from '@/domain/basics/listeners';
 import { packIds, voicePacks, type PackId, type VoiceFile } from '@/domain/listen/voice-packs';
 
 import type { PackState } from '@/state/pack-state';
@@ -39,11 +40,11 @@ function isWhole(id: PackId): boolean {
 
 const states = new Map<PackId, PackState>();
 const stops = new Map<PackId, AbortController>();
-const listeners = new Set<() => void>();
+const listeners = new Listeners();
 
 function setState(id: PackId, state: PackState) {
   states.set(id, state);
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 function stateOf(id: PackId): PackState {
@@ -178,18 +179,13 @@ export function dropOldVoices(): void {
   for (const place of folder().list()) if (!known.includes(place.name)) place.delete();
 }
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-};
-
-export const usePackState = (id: PackId) => useSyncExternalStore(subscribe, () => stateOf(id));
+export const usePackState = (id: PackId) => useSyncExternalStore(listeners.add, () => stateOf(id));
 
 /** The state of every voice, for a page that shows them together. */
 export function usePackStates(): Record<PackId, PackState> {
   // Made from the answer itself. The builds keep what a hook returns until something it uses changes,
   // and asking `stateOf` again here wouldn't count.
-  const states = useSyncExternalStore(subscribe, () =>
+  const states = useSyncExternalStore(listeners.add, () =>
     JSON.stringify(packIds.map((id) => [id, stateOf(id)])),
   );
   return Object.fromEntries(JSON.parse(states)) as Record<PackId, PackState>;
@@ -198,6 +194,6 @@ export function usePackStates(): Record<PackId, PackState> {
 const readyPacks = () => packIds.filter((id) => stateOf(id).kind === 'ready').join();
 /** The voices that are on the phone. */
 export const useReadyPacks = () => {
-  const ready = useSyncExternalStore(subscribe, readyPacks);
+  const ready = useSyncExternalStore(listeners.add, readyPacks);
   return packIds.filter((id) => ready.split(',').includes(id));
 };

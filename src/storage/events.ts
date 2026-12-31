@@ -4,7 +4,8 @@ import { ValidationError } from '@/domain/basics/errors';
 import { parseEvent, type EventDetails, type GameEvent } from '@/domain/journal/event';
 
 import type { Database, Sql } from './database';
-import { ensurePlaythrough, type RecordTools } from './games';
+import { ensurePlaythrough } from './games';
+import type { RecordTools } from './record-tools';
 import { readHider } from './hidden';
 
 type EventRow = {

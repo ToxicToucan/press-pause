@@ -1,12 +1,13 @@
 /** Guesses which doors and notes an item, or something that was done, could be for, by the words they share. */
 
-import { usedFor } from './clues';
-import type { Entry } from './entry';
 import { floorOf } from '@/domain/maps/floors';
 import type { GameMap } from '@/domain/maps/map';
 import { shutDoors, type ShutDoor } from '@/domain/maps/map-words';
 import { toWords } from '@/domain/writing/markdown';
 import { fold } from '@/domain/world/person';
+
+import { usedFor } from './clues';
+import type { Entry } from './entry';
 
 /** One thing an item could be tried on: a note, or a door on a map. */
 export type TrySpot = {

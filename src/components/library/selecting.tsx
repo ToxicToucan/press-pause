@@ -12,16 +12,16 @@ import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import type { ManyChange, TakeBack } from '@/storage/many-games';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
-
 import { useBackKey } from '@/components/tabs/back-key';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { CheckBox } from '@/components/ui/check-row';
-import { CollectionsMenu } from './collections-menu';
 import { Cover } from '@/components/pictures/cover';
 import { Menu } from '@/components/ui/menu';
-import { MarkChoices, StatusChoices } from './status-menu';
 import { useRaisedUndo, useUndo } from '@/components/ui/undo';
+
+import { CollectionsMenu } from './collections-menu';
+import { MarkChoices, StatusChoices } from './status-menu';
 
 type Picks = {
   ids: ReadonlySet<string>;

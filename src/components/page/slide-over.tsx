@@ -5,11 +5,11 @@ import { Animated, PanResponder, StyleSheet, View } from 'react-native';
 
 import { buzz, isMotionReduced } from '@/state/haptics';
 import { space } from '@/theme';
-
-import type { BoxControls } from './box-context';
 import { Button } from '@/components/ui/button';
 import { useAnimatedNumber } from '@/components/touch/motion';
 import type { MenuItem } from '@/components/ui/menu';
+
+import type { BoxControls } from './box-context';
 
 const optionsWidth = 172;
 /** Far enough, or fast enough, to be meant. */

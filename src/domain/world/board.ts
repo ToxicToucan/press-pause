@@ -1,5 +1,6 @@
 /** The math of the board: where cards and strings go, and zooming. */
 
+import { clamp } from '@/domain/basics/clamp';
 import type { Size } from '@/domain/pictures/picture';
 
 /** On the board, in points at zoom 1. A card's point is its middle. */
@@ -14,8 +15,6 @@ const leastZoom = 0.35;
 const mostZoom = 1.6;
 /** Far enough for hundreds of cards, and near enough that nobody gets lost. */
 const farthest = 6000;
-
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 export const parseBoardSpot = ({ x, y }: BoardSpot): BoardSpot => ({
   x: Number.isFinite(x) ? Math.round(clamp(x, -farthest, farthest)) : 0,

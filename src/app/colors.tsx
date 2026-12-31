@@ -1,10 +1,10 @@
 /** Picks a theme. */
 
-import { thisDevice } from '@/config/desktop';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
+import { thisDevice } from '@/config/desktop';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Panel } from '@/components/page/panel';
@@ -36,7 +36,7 @@ export default function ColorsScreen() {
 
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Colors</AppText>
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       <Panel label="Game pages">

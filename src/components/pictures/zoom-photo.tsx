@@ -12,6 +12,7 @@ import {
   type ViewInstance,
 } from 'react-native';
 
+import { readFingers } from '@/components/touch/fingers';
 import { moveView, placeMap, type MapView } from '@/domain/maps/map';
 import type { Size } from '@/domain/pictures/picture';
 import type { ShownPhoto } from '@/state/pictures/photos';
@@ -34,17 +35,7 @@ const moves = {
   out: { label: 'Zoom out', by: { x: 0, y: 0, scale: 1 / 1.5 } },
 };
 
-/** Where the fingers are: their middle, and how far apart two of them are. */
-function read({ nativeEvent: { touches } }: GestureResponderEvent) {
-  const [a, b = a] = touches;
-  return {
-    count: touches.length,
-    x: (a.pageX + b.pageX) / 2,
-    y: (a.pageY + b.pageY) / 2,
-    apart: Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY),
-  };
-}
-type Fingers = ReturnType<typeof read>;
+type Fingers = ReturnType<typeof readFingers>;
 
 type Props = { photo: ShownPhoto; words: string | null; onClose: () => void };
 
@@ -70,7 +61,7 @@ export function ZoomPhoto({ photo, words, onClose }: Props) {
 
   function move(event: GestureResponderEvent) {
     if (!box || event.nativeEvent.touches.length === 0) return;
-    const fingers = read(event);
+    const fingers = readFingers(event);
     const from = gesture.current;
     // A finger more or less starts over from here, so nothing jumps.
     if (!from || from.fingers.count !== fingers.count) {
@@ -144,7 +135,8 @@ export function ZoomPhoto({ photo, words, onClose }: Props) {
           onResponderTerminationRequest={() => false}
           onResponderGrant={(event) => {
             isTap.current = true;
-            gesture.current = event.nativeEvent.touches.length > 0 ? { fingers: read(event), view } : null;
+            gesture.current =
+              event.nativeEvent.touches.length > 0 ? { fingers: readFingers(event), view } : null;
           }}
           onResponderMove={move}
           onResponderRelease={end}

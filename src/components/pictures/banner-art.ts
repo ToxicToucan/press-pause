@@ -1,5 +1,6 @@
 /** Works out the squares of a banner. */
 
+import { covers } from './dither';
 import type { CoverArt } from './cover-art';
 import { coverHeight, paintWide, type SceneName, type Shade } from './cover-scenes';
 
@@ -10,9 +11,6 @@ const subjectAt = 0.37;
 /** The middle of a cover, and how far a scene is painted to each side of it. */
 const middle = 28;
 const reach = 190;
-
-const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const covers = (amount: number, x: number, y: number) => amount * 16 > bayer[(y & 3) * 4 + (x & 3)] + 0.5;
 
 /** What goes over a banner, whether it shows pixel art or the player's own photo. */
 export type BannerOverlay = {

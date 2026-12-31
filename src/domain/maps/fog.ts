@@ -1,8 +1,9 @@
 /** The fog over what isn't explored yet. */
 
+import type { Size } from '@/domain/pictures/picture';
+
 import { gridOf, type Grid } from './drawing';
 import type { Spot } from './map';
-import type { Size } from '@/domain/pictures/picture';
 
 /**
  * Which squares of a map the player has explored. `open` has a 1 for each of those, row by row. That is

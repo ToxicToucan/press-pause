@@ -1,16 +1,17 @@
 /** Which parts of a thing can be hidden, and what shows in their place. */
 
-import { blankAchievement, type Achievement } from './achievement';
-import { blankEvent, type GameEvent } from './event';
 import type { Connection } from '@/domain/world/connection';
-import type { Entry } from './entry';
 import { ValidationError } from '@/domain/basics/errors';
-import type { Link } from './link';
 import type { GameMap } from '@/domain/maps/map';
 import type { Person } from '@/domain/world/person';
 import type { GamePhoto } from '@/domain/pictures/photo';
 import type { Place } from '@/domain/world/place';
 import type { Session } from '@/domain/sessions/session';
+
+import { blankAchievement, type Achievement } from './achievement';
+import { blankEvent, type GameEvent } from './event';
+import type { Entry } from './entry';
+import type { Link } from './link';
 
 /**
  * What the player can hide, part by part. Hidden parts are taken out in

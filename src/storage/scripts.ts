@@ -22,7 +22,8 @@ import {
 } from '@/domain/writing/script';
 
 import type { Database, Sql } from './database';
-import { notInDeletedRun, type RecordTools } from './games';
+import type { RecordTools } from './record-tools';
+import { notInDeletedRun } from './run-sql';
 import { readHider } from './hidden';
 
 /** A part that shows, for queries about script_parts: scripts are on, and neither it nor its script is deleted. */

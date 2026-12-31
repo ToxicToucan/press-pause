@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
@@ -15,7 +16,7 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { StillSheet } from '@/components/page/still-sheet';
 import { useUndo } from '@/components/ui/undo';
-import { backTo, openMap, openPlaces } from '@/components/journal/game-routes';
+import { openMap, openPlaces } from '@/components/journal/game-routes';
 import { floorsOf, mapOn } from '@/domain/maps/floors';
 import { drawnName, readSheet, sheetFor, type GameMap, type MapView as Where } from '@/domain/maps/map';
 import type { ColorTag } from '@/domain/maps/map-colors';
@@ -45,7 +46,7 @@ export default function MapConvertScreen() {
   if (!game || !maps) return <Screen />;
   const hasPicture = map && map.pictureId !== '' && !readSheet(map.pictureId);
   return (
-    <FormScreen title={game.title} onCancel={() => backTo(() => openPlaces(id))}>
+    <FormScreen title={game.title} onCancel={() => leavePage(() => openPlaces(id))}>
       <StillSheet />
       {hasPicture ? (
         <Convert key={mapId} map={map} names={maps.map(({ name }) => name)} />
@@ -144,7 +145,7 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
       const ground = sheetFor({ width: across * 24, height: down * 24 });
       const added = await journal.add(map.gameId, name, ground, read.drawing);
       offerUndo(`Added ${name}`, () => journal.remove(added));
-      backTo(() => openPlaces(map.gameId));
+      leavePage(() => openPlaces(map.gameId));
       openMap(map.gameId, added);
     });
 

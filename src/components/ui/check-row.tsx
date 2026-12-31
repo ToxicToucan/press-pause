@@ -6,9 +6,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { buzz } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
+import { Pop, useOptimisticTick } from '@/components/touch/motion';
 
 import { AppText } from './app-text';
-import { Pop, useOptimisticTick } from '@/components/touch/motion';
 import type { MenuItem } from './menu';
 
 export function CheckBox({ checked }: { checked: boolean }) {

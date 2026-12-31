@@ -1,5 +1,6 @@
 /** Works out the squares of a backdrop. */
 
+import { covers } from './dither';
 import { coverHeight, coverWidth, scenes, type SceneName, type Shade } from './cover-scenes';
 
 /** Points per cell. Coarser than a cover, so the backdrop stays behind everything. */
@@ -10,9 +11,6 @@ const brightness = [0.36, 0.68, 1, 0];
 
 /** How much of the theme's accent is in each level. Level 0 is the page's own background. */
 const accentAt = [0, 0.1, 0.2, 0.32];
-
-const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const covers = (amount: number, x: number, y: number) => amount * 16 > bayer[(y & 3) * 4 + (x & 3)] + 0.5;
 
 export type BackdropArt = {
   columns: number;

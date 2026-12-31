@@ -1,10 +1,11 @@
 /** Backup files on the phone: sharing one, picking one, and the safety copy from before a restore. */
 
-import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
+import { randomUUID } from 'expo-crypto';
 import { getDocumentAsync } from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 
+import { fingerprint } from '@/state/files/fingerprint';
 import type { SafetyCopies } from '@/storage/backup';
 
 import { dropSoon } from './shared-file';
@@ -65,10 +66,7 @@ export const safetyCopies: SafetyCopies = {
     try {
       await file.write(text);
       // A full phone can cut a file short without a word.
-      const [wrote, meant] = await Promise.all([
-        file.digest('SHA-256'),
-        digestStringAsync(CryptoDigestAlgorithm.SHA256, text),
-      ]);
+      const [wrote, meant] = await Promise.all([file.digest('SHA-256'), fingerprint(text)]);
       if (wrote.toLowerCase() !== meant.toLowerCase()) throw new Error('The copy was cut short.');
     } catch (error) {
       if (file.exists) file.delete();

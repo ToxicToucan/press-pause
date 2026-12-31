@@ -4,7 +4,9 @@ import type { Game } from '@/domain/games/game';
 import type { HandMonth, PlayedData, PlayedMark } from '@/domain/games/year';
 
 import type { Database, Sql } from './database';
-import { gameWriter, notInDeletedRun, readStateChanges, type RecordTools } from './games';
+import { gameWriter, readStateChanges } from './games';
+import type { RecordTools } from './record-tools';
+import { notInDeletedRun } from './run-sql';
 import { readFinishes } from './play-time';
 
 /** `at` is only there to put one back as it was. */

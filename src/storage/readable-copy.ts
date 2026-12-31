@@ -14,7 +14,7 @@ import { stateOf } from '@/domain/games/kinds';
 import { goingOf, nextOf, wordsOfGoing } from '@/domain/sessions/going';
 import { asMarkdown, type LinkOwner } from '@/domain/journal/link';
 import { readMarkdown, toWords, wordsBetween } from '@/domain/writing/markdown';
-import { placeChain, placePath, placeTree } from '@/domain/world/place';
+import { placeTree, visiblePlacePath } from '@/domain/world/place';
 import { runTitle } from '@/domain/games/playthrough';
 import { thoughtKinds } from '@/domain/games/review';
 import { writeStars } from '@/domain/games/score';
@@ -81,10 +81,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     journal.scripts.findAll(id),
     journal.goings.list(id),
   ]);
-  const placeOf = (placeId: string | null) =>
-    placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
-      ? null
-      : placePath(placeId, places);
+  const placeOf = (placeId: string | null) => visiblePlacePath(placeId, places);
   const visible = withoutHiddenText(entries);
   const known = people.filter(({ hidden }) => !hidden.includes('name'));
 

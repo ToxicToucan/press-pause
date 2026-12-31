@@ -5,11 +5,11 @@ import type { ReactNode } from 'react';
 
 import { mainTabs } from '@/config/main-tabs';
 import { useGame } from '@/state/records';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
 
 import { AppText } from './app-text';
 import { Button } from './button';
-import { Panel } from '@/components/page/panel';
-import { Screen } from '@/components/page/screen';
 
 /** What a page about something says once that is gone, such as after Undo. */
 export const GoneNotice = ({ text }: { text: string }) => (

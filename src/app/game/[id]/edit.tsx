@@ -1,7 +1,8 @@
 /** The form for a game's details. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { GameForm } from '@/components/game/game-form';
 import { Screen } from '@/components/page/screen';
 import { useJournal } from '@/state/journal-context';
@@ -13,8 +14,7 @@ export default function EditGameScreen() {
   const journal = useJournal();
   const game = useGame(id);
   const description = useDescription(id);
-  const close = () =>
-    router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
+  const close = () => leaveToGame(id);
 
   if (!game || description === undefined) return <Screen />;
   return (

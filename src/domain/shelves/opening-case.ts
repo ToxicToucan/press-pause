@@ -6,6 +6,7 @@
  * We look at the back of the box, so that half is the one that swings open. The other half holds the
  * booklet, which becomes the page of the game.
  */
+import { clamp } from '@/domain/basics/clamp';
 import { move, times, turnX, turnY, turnZ, type Matrix } from './bookcase';
 
 type Size = { width: number; height: number };
@@ -121,10 +122,6 @@ const givesAt = 165;
 const clicksAt = givesAt + 300 / pace;
 const swingsAt = clicksAt + 125;
 
-const clamp = (value: number, least: number, most: number) => {
-  'worklet';
-  return Math.max(least, Math.min(most, value));
-};
 const mix = (from: number, to: number, share: number) => {
   'worklet';
   return from + (to - from) * share;

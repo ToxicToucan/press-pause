@@ -14,6 +14,7 @@ import {
 } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Listeners } from '@/domain/basics/listeners';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { HearsOffers, lookBeforeUndo, useUndo, type OfferUndo } from '@/components/ui/undo';
 import { buzz } from '@/state/haptics';
@@ -39,7 +40,7 @@ const settlesMs = 1500;
 export class Steps {
   private done: Step[] = [];
   private undone: Step[] = [];
-  private listeners = new Set<() => void>();
+  private listeners = new Listeners();
   private shown = { undo: null as string | null, redo: null as string | null };
   private offerOutside: OfferUndo = () => undefined;
   private place: Place = { where: 'all', visit: () => undefined };
@@ -50,17 +51,14 @@ export class Steps {
   private isAgain = false;
   private forgets: ReturnType<typeof setTimeout> | undefined;
 
-  subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => void this.listeners.delete(listener);
-  };
+  subscribe = this.listeners.add;
   /** What each button would do, in words. Null when there is nothing. */
   get = () => this.shown;
   private tell() {
     const [undo, redo] = [this.done.at(-1)?.words ?? null, this.undone.at(-1)?.words ?? null];
     if (undo === this.shown.undo && redo === this.shown.redo) return;
     this.shown = { undo, redo };
-    for (const listener of this.listeners) listener();
+    this.listeners.tell();
   }
   setOffer(offer: OfferUndo) {
     this.offerOutside = offer;

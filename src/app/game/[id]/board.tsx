@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Pressable, StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import {
@@ -24,7 +25,6 @@ import { Screen } from '@/components/page/screen';
 import { StillSheet } from '@/components/page/still-sheet';
 import { TrashBin, useBin } from '@/components/touch/trash-bin';
 import {
-  backTo,
   openConnections,
   openPeople,
   openPerson,
@@ -59,7 +59,7 @@ export default function BoardScreen() {
   if (game === null) {
     return (
       <Screen>
-        <BackLink onPress={() => backTo(() => openPeople(id))} />
+        <BackLink onPress={() => leavePage(() => openPeople(id))} />
         <AppText variant="screenTitle">This game isn&apos;t in your journal</AppText>
       </Screen>
     );
@@ -315,7 +315,7 @@ function BoardPage({ gameId, board, people, connections }: Props) {
             Board
           </AppText>
         }
-        onBack={() => backTo(() => openPeople(gameId))}>
+        onBack={() => leavePage(() => openPeople(gameId))}>
         <Button
           label="List"
           kind="quiet"

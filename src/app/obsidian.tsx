@@ -1,7 +1,7 @@
 /** Notes for Obsidian. */
 
+import { leavePage } from '@/components/page/leave-page';
 import { isDesktop } from '@/config/desktop';
-import { router } from 'expo-router';
 
 import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
@@ -111,7 +111,7 @@ export default function ObsidianScreen() {
   );
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Obsidian</AppText>
       {canKeepVault && <KeepNotes />}
       <Panel main={!canKeepVault} label="A copy as a ZIP">

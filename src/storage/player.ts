@@ -3,7 +3,7 @@
 import { badges, toLook, type BadgeFacts, type Finished, type PlayerRecord } from '@/domain/app/player';
 
 import type { Database, Sql } from './database';
-import type { RecordTools } from './games';
+import type { RecordTools } from './record-tools';
 
 const readFinished = async (sql: Sql): Promise<Finished> => {
   const row = await sql.first<{ played: number; before: number }>(

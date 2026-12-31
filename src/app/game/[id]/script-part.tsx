@@ -3,6 +3,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
@@ -12,7 +13,7 @@ import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo, openTab } from '@/components/journal/game-routes';
+import { openTab } from '@/components/journal/game-routes';
 import { partIdeas, type Script, type ScriptPart } from '@/domain/writing/script';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
@@ -32,7 +33,7 @@ export default function ScriptPartScreen() {
   const game = useGame(id);
   const page = useScript(id, which);
   const draft = useDraft<string>(named ? `script-name/${named}` : `script-part/${id}/${which ?? 'new'}`);
-  const close = () => backTo(() => openTab(id, 'script'));
+  const close = () => leavePage(() => openTab(id, 'script'));
   if (!game || !page || draft.saved === undefined) return <Screen />;
   const part = page.script?.parts.find((one) => one.id === which);
   const script = page.scripts.find((one) => one.id === named);

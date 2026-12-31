@@ -4,7 +4,7 @@ import type { LibraryFilter } from '@/domain/games/library';
 import { toPose, type Placement, type Pose } from '@/domain/shelves/shelf';
 
 import type { Database } from './database';
-import type { RecordTools } from './games';
+import type { RecordTools } from './record-tools';
 
 /**
  * How games stand on the shelves, and nothing about which games are on them: that is their play state,

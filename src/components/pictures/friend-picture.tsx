@@ -10,11 +10,11 @@ import { starsOf } from '@/domain/games/score';
 import { describeHours, fitTitle } from '@/domain/pictures/year-picture';
 import type { ShownPhoto } from '@/state/pictures/photos';
 import { useTheme, type Theme } from '@/theme';
+import { filledOf, starSize, StarSquares } from '@/components/library/stars';
 
 import { CoverScene } from './cover';
 import { coverHeight, coverWidth } from './cover-scenes';
 import { pictureEdges, PictureWindow, signatureUp } from './picture-window';
-import { filledOf, starSize, StarSquares } from '@/components/library/stars';
 
 const { left, right } = pictureEdges;
 const across = right - left;

@@ -8,12 +8,12 @@ import { fileAs, filedIn } from '@/domain/writing/memo';
 import { useJournal } from '@/state/journal-context';
 import { useGames } from '@/state/records';
 import type { Thought } from '@/storage/inbox';
-
 import { Button } from '@/components/ui/button';
-import { FilingRows, type Filing } from './filing-rows';
 import { Problem, useSave } from '@/components/page/form-screen';
 import { Menu } from '@/components/ui/menu';
 import { useUndo } from '@/components/ui/undo';
+
+import { FilingRows, type Filing } from './filing-rows';
 import { withSpots } from './may-help';
 import { openRead } from './game-routes';
 

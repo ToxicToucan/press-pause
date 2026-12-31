@@ -5,10 +5,10 @@ import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { space } from '@/theme';
 import { usePageSize, useLayout } from '@/theme/layout';
+import { rectOf } from '@/components/ui/rect';
 
 import { PageEnd } from './page-end';
 import { PageScroll } from './page-scroll';
-import { rectOf } from '@/components/ui/rect';
 
 /**
  * Two groups that stack on a narrow screen and sit side by side on a wide one.

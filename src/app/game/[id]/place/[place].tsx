@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,7 @@ import { PhotoList } from '@/components/pictures/photo-list';
 import { Passages, ReadingPage, useReading } from '@/components/read/reading';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo, openPerson, openPlace, openPlaces, writePlace } from '@/components/journal/game-routes';
+import { openPerson, openPlace, openPlaces, writePlace } from '@/components/journal/game-routes';
 import { placeDocument } from '@/domain/writing/document';
 import { placeIdsOf } from '@/domain/journal/entry';
 import { isInside, placeChain, placePath } from '@/domain/world/place';
@@ -43,7 +44,7 @@ export default function PlaceScreen() {
   const [failed, setFailed] = useState(false);
   if (!game || !places || !entries || !people) return <Screen />;
 
-  const goBack = () => backTo(() => openPlaces(id));
+  const goBack = () => leavePage(() => openPlaces(id));
   if (saved && place === undefined) return <Screen />;
   if (!saved || !place) {
     return (
@@ -63,7 +64,7 @@ export default function PlaceScreen() {
     try {
       await journal.places.remove(placeId);
       offerUndo(`Deleted ${saved?.name}`, () => journal.places.restore(placeId));
-      backTo(() => openPlaces(id));
+      leavePage(() => openPlaces(id));
     } catch {
       setFailed(true);
     }

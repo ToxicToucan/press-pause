@@ -7,11 +7,12 @@ import { clueKinds, whatItNeeds } from '@/domain/journal/clues';
 import { describeCount } from '@/domain/journal/counter';
 import type { Entry } from '@/domain/journal/entry';
 import { didLabel, goingLabel, nextOf } from '@/domain/sessions/going';
-import { readMarkdown, wordsBetween } from './markdown';
 import { asSentence, sentence, type Statement } from '@/domain/listen/narration';
 import type { Person } from '@/domain/world/person';
 import type { Place } from '@/domain/world/place';
 import type { Session } from '@/domain/sessions/session';
+
+import { readMarkdown, wordsBetween } from './markdown';
 
 /** A piece of what the player wrote: as it is on the page, and as it is said. */
 export type Line = Statement & { shown: string; from: number; to: number };

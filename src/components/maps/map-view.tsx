@@ -14,6 +14,7 @@ import {
   type ViewInstance,
 } from 'react-native';
 
+import { readFingers } from '@/components/touch/fingers';
 import { firstPart, followGrowth, sizeOn, writeCanvas, type Canvas } from '@/domain/maps/canvas';
 import { stampReach, type Drawing, type Grid } from '@/domain/maps/drawing';
 import { floorOf, mapOn } from '@/domain/maps/floors';
@@ -36,13 +37,13 @@ import { photoCode, type Size } from '@/domain/pictures/picture';
 import { usePhoto, type ShownPhoto } from '@/state/pictures/photos';
 import { buzz, isMotionReduced } from '@/state/haptics';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import type { Bin } from '@/components/touch/trash-bin';
+
 import { MapLabels } from './map-labels';
 import { MapLayers } from './map-layers';
 import { PinButton, PinDrop, PinMark, underPage, type PinIcon, type ShownPin } from './map-pin';
-import type { Bin } from '@/components/touch/trash-bin';
 
 type PictureProps = {
   photo: ShownPhoto;
@@ -132,20 +133,10 @@ const moves = {
   out: { label: 'Zoom out', by: { x: 0, y: 0, scale: 1 / 1.5 } },
 };
 
-/** Where the fingers are: their middle, and how far apart two of them are. */
-function read({ nativeEvent: { touches } }: GestureResponderEvent) {
-  const [a, b = a] = touches;
-  return {
-    count: touches.length,
-    x: (a.pageX + b.pageX) / 2,
-    y: (a.pageY + b.pageY) / 2,
-    apart: Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY),
-  };
-}
 /** A selected pin with a little room above it. */
 const pinRoom = 56;
 
-type Fingers = ReturnType<typeof read>;
+type Fingers = ReturnType<typeof readFingers>;
 
 type Props = {
   map: Pick<GameMap, 'pictureId' | 'name' | 'drawing' | 'fog' | 'here' | 'offLayers' | 'canvas'> & {
@@ -318,7 +309,7 @@ export function MapView(props: Props) {
     clearTimeout(timer.current);
     clearTimeout(sliding.current);
     if (!now || !layout || event.nativeEvent.touches.length === 0) return;
-    const fingers = read(event);
+    const fingers = readFingers(event);
     gesture.current = { fingers, view: now, isTap: fingers.count === 1, isOver: false };
     if (tool) {
       const spot = nearest(fingers);
@@ -339,7 +330,7 @@ export function MapView(props: Props) {
   /** One finger drags the map or uses the tool, and two zoom. */
   function move(event: GestureResponderEvent) {
     if (!size || !box || !now || event.nativeEvent.touches.length === 0) return;
-    const fingers = read(event);
+    const fingers = readFingers(event);
     const from = gesture.current;
     // A finger more or less starts over from here, so nothing jumps.
     if (!from || from.fingers.count !== fingers.count) {

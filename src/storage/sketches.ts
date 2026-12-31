@@ -13,7 +13,8 @@ import { previewOf } from '@/domain/sketch/view';
 
 import type { Database, Sql } from './database';
 import type { EntryRepository } from './entries';
-import { inCurrentRun, type RecordTools } from './games';
+import type { RecordTools } from './record-tools';
+import { inCurrentRun } from './run-sql';
 import { readHider } from './hidden';
 
 /** Where a new drawing goes. Without a note it gets one of its own, filed the way `note` says. */

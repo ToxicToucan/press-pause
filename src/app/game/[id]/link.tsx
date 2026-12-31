@@ -1,11 +1,12 @@
 /** The form for a link. */
 
 import { getStringAsync } from 'expo-clipboard';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -19,7 +20,6 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo } from '@/components/journal/game-routes';
 import {
   describeStart,
   isGuide,
@@ -69,7 +69,7 @@ export default function LinkScreen() {
   const draft = useDraft<Draft>(
     ['link', id, linkId, person, place, entry, kind && `new-${kind}`].filter(Boolean).join('/'),
   );
-  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const close = () => leaveToGame(id);
   const cancel = useCancel(draft, close);
   if (!game || !links || draft.saved === undefined) return <Screen />;
 

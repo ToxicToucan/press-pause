@@ -1,10 +1,11 @@
 /** Voice memo. */
 
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
@@ -154,7 +155,7 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
     return () => queueMicrotask(stop);
   }, [navigation]);
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const close = () => leavePage('/');
   if (!choices || (game && !tabs)) return <Screen />;
 
   const talk = {

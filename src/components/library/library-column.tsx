@@ -10,12 +10,12 @@ import { useJournal } from '@/state/journal-context';
 import { useLibraryOrder, useLibrarySort } from '@/state/preferences';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets, type Beside } from '@/theme/layout';
-
 import { AppText, InsideWindow } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { HoldToOpen } from '@/components/touch/motion';
-import { useGameMenu } from './game-menu';
 import { SlidingText } from '@/components/ui/sliding-text';
+
+import { useGameMenu } from './game-menu';
 import { StatusTag } from './status-tag';
 
 const row = 64;

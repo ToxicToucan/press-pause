@@ -1,9 +1,9 @@
 /** Shares the ZIP for Obsidian. */
 
-import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import { File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 
+import { fingerprint } from '@/state/files/fingerprint';
 import type { Journal } from '@/storage/journal';
 import { obsidianExport } from '@/storage/obsidian';
 import { zipExport } from '@/storage/obsidian-zip';
@@ -18,7 +18,7 @@ export async function shareAsZip(journal: Journal, folder: string): Promise<void
     const handle = file.open();
     try {
       await zipExport(files, (bytes) => handle.writeBytesSync(bytes), {
-        digest: (text) => digestStringAsync(CryptoDigestAlgorithm.SHA256, text),
+        digest: fingerprint,
         findPicture: pictureFinder(journal),
       });
     } finally {

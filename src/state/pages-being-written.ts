@@ -5,6 +5,8 @@
 
 import { useSyncExternalStore } from 'react';
 
+import { Listeners } from '@/domain/basics/listeners';
+
 /** Long enough to finish a word in. */
 const writes = 2500;
 
@@ -13,20 +15,16 @@ const arrivals = new Map<string, number>();
 /** Pages that are open in a text box over their form. */
 const held: string[] = [];
 let lastLetter = 0;
-const listeners = new Set<() => void>();
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-};
+const listeners = new Listeners();
 
 /** Goes up when words from elsewhere came in for this page, such as `entry/<id>`. */
 export const useArrivals = (page: string | undefined) =>
-  useSyncExternalStore(subscribe, () => (page && arrivals.get(page)) || 0);
+  useSyncExternalStore(listeners.add, () => (page && arrivals.get(page)) || 0);
 
 export function noteArrivals(pages: string[]): void {
   if (pages.length === 0) return;
   for (const page of pages) arrivals.set(page, (arrivals.get(page) ?? 0) + 1);
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 }
 
 /** Nothing comes in for this page until what this returns is called. */

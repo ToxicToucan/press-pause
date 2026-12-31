@@ -1,9 +1,10 @@
 /** The form for a thought. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
@@ -15,7 +16,6 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo } from '@/components/journal/game-routes';
 import { today } from '@/domain/basics/dates';
 import { readDay } from '@/domain/basics/day-words';
 import { thoughtKinds, type GameThought, type ThoughtDetails, type ThoughtKind } from '@/domain/games/review';
@@ -35,7 +35,7 @@ export default function ThoughtsScreen() {
   const thoughts = useThoughts(id);
   const draft = useDraft<ThoughtDetails>(`thoughts/${id}/${thoughtId ?? 'new'}`);
   const offerUndo = useUndo();
-  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const close = () => leaveToGame(id);
   const cancel = useCancel(draft, close);
   if (!game || !thoughts || draft.saved === undefined) return <Screen />;
 

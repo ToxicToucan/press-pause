@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type GestureResponderEvent, type ViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { readFingers } from '@/components/touch/fingers';
 import {
   cardAt,
   cardSize,
@@ -157,17 +158,7 @@ const slack = 8;
 const reach = 24;
 const step = 40;
 
-/** Where the fingers are: their middle, and how far apart two of them are. */
-function read({ nativeEvent: { touches } }: GestureResponderEvent) {
-  const [a, b = a] = touches;
-  return {
-    count: touches.length,
-    x: (a.pageX + b.pageX) / 2,
-    y: (a.pageY + b.pageY) / 2,
-    apart: Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY),
-  };
-}
-type Fingers = ReturnType<typeof read>;
+type Fingers = ReturnType<typeof readFingers>;
 
 type Gesture = { fingers: Fingers; view: Where; moved: boolean } & (
   { kind: 'pan' } | { kind: 'card'; card: ShownCard } | { kind: 'string'; card: ShownCard }
@@ -236,7 +227,7 @@ export function BoardView(props: Props) {
   function begin(event: GestureResponderEvent) {
     if (!box || !now || event.nativeEvent.touches.length === 0) return;
     // A card had this finger first, so it is already a little further.
-    const fingers = started.current ?? read(event);
+    const fingers = started.current ?? readFingers(event);
     const base = { fingers, view: now, moved: false };
     const spot = inBox(fingers);
     const square = cards.findLast(({ x, y }) => {
@@ -251,7 +242,7 @@ export function BoardView(props: Props) {
 
   function move(event: GestureResponderEvent) {
     if (!box || !now || event.nativeEvent.touches.length === 0) return;
-    const fingers = read(event);
+    const fingers = readFingers(event);
     const from = gesture.current;
     // A finger more or less starts over from here, so nothing jumps.
     if (!from || from.fingers.count !== fingers.count) {
@@ -329,14 +320,14 @@ export function BoardView(props: Props) {
         });
       }}
       onStartShouldSetResponderCapture={(event) => {
-        started.current = event.nativeEvent.touches.length > 0 ? read(event) : null;
+        started.current = event.nativeEvent.touches.length > 0 ? readFingers(event) : null;
         // Cards and strings take taps themselves.
         return false;
       }}
       onMoveShouldSetResponderCapture={(event) => {
         const from = started.current;
         if (!from || event.nativeEvent.touches.length === 0) return false;
-        const fingers = read(event);
+        const fingers = readFingers(event);
         if (fingers.count > 1) started.current = fingers;
         return fingers.count > 1 || Math.hypot(fingers.x - from.x, fingers.y - from.y) >= slack;
       }}

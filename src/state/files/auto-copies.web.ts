@@ -1,7 +1,6 @@
 /** What a PC and the browser preview use in place of auto-copies.ts. The bundler picks it because of `.web` in its name. */
 
-import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
-
+import { fingerprint } from '@/state/files/fingerprint';
 import { desktop } from '@/config/desktop';
 import { createCopyKeeper, type CopyKeeper } from '@/storage/copies';
 import { openDesktopFile } from '@/storage/desktop-driver';
@@ -20,7 +19,7 @@ async function makeKeeper(): Promise<CopyKeeper> {
       open: (name) => openDesktopFile(name, true),
       remove: (name) => ask('copy_remove', { name }),
     },
-    { now: () => new Date(), digest: (text) => digestStringAsync(CryptoDigestAlgorithm.SHA256, text) },
+    { now: () => new Date(), digest: fingerprint },
   );
 }
 

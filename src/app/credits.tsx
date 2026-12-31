@@ -1,9 +1,9 @@
 /** The licenses of what others made. */
 
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import credits from '@/assets/credits.json';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
@@ -18,7 +18,7 @@ export default function CreditsScreen() {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Credits</AppText>
       <AppText>
         This app uses work by these people. They didn&apos;t make or approve it. Tap a name to read its

@@ -4,7 +4,8 @@ import { ValidationError } from '@/domain/basics/errors';
 import { parsePersonDetails, readList, type Person, type PersonDetails } from '@/domain/world/person';
 
 import type { Database, Sql } from './database';
-import { ensurePlaythrough, type RecordTools } from './games';
+import { ensurePlaythrough } from './games';
+import type { RecordTools } from './record-tools';
 import { readHider } from './hidden';
 import { resolvePlace } from './places';
 import { followRename } from './text-links';

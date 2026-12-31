@@ -1,8 +1,9 @@
 /** A year to look back on, with a picture to share. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -66,7 +67,7 @@ export default function YearScreen() {
 
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/numbers'))} />
+      <BackLink onPress={() => leavePage('/numbers')} />
       <AppText variant="screenTitle">{`Your ${year}`}</AppText>
       {list.length === 0 ? (
         <Panel main label="Looking back">

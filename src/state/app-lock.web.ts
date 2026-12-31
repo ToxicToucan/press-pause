@@ -6,6 +6,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 
+import { Listeners } from '@/domain/basics/listeners';
 import { desktop } from '@/config/desktop';
 import type { Theme } from '@/theme';
 
@@ -16,10 +17,10 @@ type Status = { isOn: boolean; isLocked: boolean };
 /** What the program said last. Locked until it answers, so nothing starts by itself behind the cover. */
 let now: Status = { isOn: false, isLocked: desktop !== undefined };
 let canAsk = true;
-const listeners = new Set<() => void>();
+const listeners = new Listeners();
 const heard = (status: Status) => {
   now = status;
-  listeners.forEach((listener) => listener());
+  listeners.tell();
 };
 if (desktop) {
   desktop.hear<Status>('lock', heard);
@@ -49,12 +50,7 @@ export const appLock: AppLock | null = desktop
     }
   : null;
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-};
-
-export const useLockIsOn = () => useSyncExternalStore(subscribe, () => now.isOn);
+export const useLockIsOn = () => useSyncExternalStore(listeners.add, () => now.isOn);
 
 /** Runs something once the app is open, at once when it isn't locked. Returns a way to call it off. */
 export function whenUnlocked(run: () => void): () => void {
@@ -62,7 +58,7 @@ export function whenUnlocked(run: () => void): () => void {
     run();
     return () => undefined;
   }
-  const stop = subscribe(() => {
+  const stop = listeners.add(() => {
     if (now.isLocked) return;
     stop();
     run();

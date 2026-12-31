@@ -9,11 +9,11 @@ import { getVoice } from '@/state/listen/get-voice';
 import { useJournal } from '@/state/journal-context';
 import { offeredPacks, stopDownload, usePackStates } from '@/state/listen/voice-files';
 import { space } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { PackProblem, PackProgress } from './pack-progress';
 import { Panel } from '@/components/page/panel';
+
+import { PackProblem, PackProgress } from './pack-progress';
 
 /** Two are enough for a first question. The page with all voices has the others. */
 const firstPacks = offeredPacks.slice(0, 2);

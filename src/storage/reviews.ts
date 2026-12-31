@@ -4,7 +4,8 @@ import { ValidationError } from '@/domain/basics/errors';
 import { parseThought, thoughtKinds, type GameThought, type ThoughtDetails } from '@/domain/games/review';
 
 import type { Database, Sql } from './database';
-import { ensurePlaythrough, type RecordTools } from './games';
+import { ensurePlaythrough } from './games';
+import type { RecordTools } from './record-tools';
 
 type ReviewRow = {
   id: string;

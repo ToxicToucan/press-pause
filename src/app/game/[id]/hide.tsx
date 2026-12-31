@@ -1,9 +1,10 @@
 /** Picks what to hide about something. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { CheckRow } from '@/components/ui/check-row';
@@ -12,7 +13,6 @@ import { Field } from '@/components/writing/field';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
-import { backTo } from '@/components/journal/game-routes';
 import { hideableParts, type HideableKind } from '@/domain/journal/hidden';
 import { useJournal } from '@/state/journal-context';
 import { useGame, useHidden } from '@/state/records';
@@ -28,7 +28,7 @@ export default function HideScreen() {
   const { id, kind, record } = useLocalSearchParams<Params>();
   const game = useGame(id);
   const saved = useHidden(kind, record);
-  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const close = () => leaveToGame(id);
   if (!game || saved === undefined || !(kind in hideableParts)) return <Screen />;
   return (
     <FormScreen title={game.title} onCancel={close}>

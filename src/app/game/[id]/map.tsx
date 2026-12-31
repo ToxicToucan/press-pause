@@ -4,6 +4,7 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,7 @@ import { SlidingText } from '@/components/ui/sliding-text';
 import { StillSheet } from '@/components/page/still-sheet';
 import { TrashBin, useBin } from '@/components/touch/trash-bin';
 import { usePageBottom, useUndo } from '@/components/ui/undo';
-import { backTo, openPlaces, writeOnMap } from '@/components/journal/game-routes';
+import { openPlaces, writeOnMap } from '@/components/journal/game-routes';
 import { layers, shapeAt, stampReach, type Drawing, type DrawTool, type Shape } from '@/domain/maps/drawing';
 import { gridOn, writeCanvas } from '@/domain/maps/canvas';
 import { doorAt } from '@/domain/maps/map-words';
@@ -115,7 +116,7 @@ export default function MapScreen() {
   const revealed = useRevealed('map', saved);
   const { record: map } = revealed;
   const { size } = useGround(map?.pictureId ?? null, map?.canvas);
-  const back = <BackLink onPress={() => backTo(() => openPlaces(id))} />;
+  const back = <BackLink onPress={() => leavePage(() => openPlaces(id))} />;
   if (!maps || (saved && !map)) return <Screen />;
   if (!saved || !map) {
     return (
@@ -171,7 +172,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   const bin = useBin();
   const { problem, run } = useSave();
   const { inClockStrip } = useLayout();
-  const back = () => backTo(() => openPlaces(gameId));
+  const back = () => leavePage(() => openPlaces(gameId));
   const [view, setView] = useState<Where>();
   const [picked, setPicked] = useState<{ id: string; isLow: boolean } | null>(
     startPin ? { id: startPin, isLow: false } : null,

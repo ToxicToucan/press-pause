@@ -10,13 +10,13 @@ import { countFinished } from '@/domain/app/player';
 import { useJournal } from '@/state/journal-context';
 import { useStateHistory } from '@/state/records';
 import { space } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Chip, Chips } from '@/components/ui/chip';
-import { FinishedGame, sayFinished } from './finished-game';
 import { Menu } from '@/components/ui/menu';
-import { StatusTag } from './status-tag';
 import { useUndo } from '@/components/ui/undo';
+
+import { FinishedGame, sayFinished } from './finished-game';
+import { StatusTag } from './status-tag';
 
 /** `value` is null for games that differ. */
 type ChoicesProps = { value: PlayState | null; onChange: (state: PlayState) => void };

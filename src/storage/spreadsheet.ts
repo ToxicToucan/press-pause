@@ -11,7 +11,7 @@ import { goingLabel, goingOf, nextOf, wordsOfGoing } from '@/domain/sessions/goi
 import { addressOf, linkKinds, nameOfLink } from '@/domain/journal/link';
 import { pdfIn } from '@/domain/journal/link-address';
 import { personKinds } from '@/domain/world/person';
-import { placeChain, placePath, placeTree } from '@/domain/world/place';
+import { placeTree, visiblePlacePath } from '@/domain/world/place';
 import { toMinutes, totalLength } from '@/domain/sessions/play-time';
 import { thoughtKinds } from '@/domain/games/review';
 import {
@@ -34,7 +34,8 @@ import {
 } from '@/domain/files/xlsx';
 
 import type { Database, Sql } from './database';
-import { gameWriter, readCopies, readGames, type RecordTools } from './games';
+import { gameWriter, readCopies, readGames } from './games';
+import type { RecordTools } from './record-tools';
 import type { Journal } from './journal';
 import { readPlayTime } from './play-time';
 import { dropFinishesFromFile } from './state-changes';
@@ -141,10 +142,7 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
     journal.reviews.list(id),
     journal.goings.list(id),
   ]);
-  const placeOf = (placeId: string | null) =>
-    placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
-      ? null
-      : placePath(placeId, places);
+  const placeOf = (placeId: string | null) => visiblePlacePath(placeId, places);
   const known = people.filter(({ hidden }) => !hidden.includes('name'));
   const open = withoutHiddenText(entries);
   const parentOf = (entry: Entry) => entries.find((other) => other.id === entry.parentId);

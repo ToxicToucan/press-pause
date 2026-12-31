@@ -1,9 +1,10 @@
 /** Picks the boxes on a game's page. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -57,7 +58,7 @@ export default function SectionsScreen() {
     }
   }
 
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/more'));
+  const goBack = () => leavePage('/more');
   return (
     <Screen>
       <BackLink onPress={goBack} />

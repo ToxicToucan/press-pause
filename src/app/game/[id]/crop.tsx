@@ -1,9 +1,10 @@
 /** Picks the part of a photo that shows. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
@@ -14,7 +15,6 @@ import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Screen } from '@/components/page/screen';
-import { backTo } from '@/components/journal/game-routes';
 import { sizeOfBox } from '@/components/bookcase/packaging';
 import { sideSize } from '@/domain/shelves/bookcase';
 import type { GamePictures } from '@/domain/games/game';
@@ -63,7 +63,7 @@ export default function CropScreen() {
   const [changed, setChanged] = useState<Crop | null>(null);
   const [chosen, setChosen] = useState<Fitting>(null);
   const { saving, problem, run } = useSave();
-  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const close = () => leaveToGame(id);
   const photoId = photoIdOf(code);
   if (!game || !people || saved === undefined) return <Screen />;
   if (!saved || !photoId) {

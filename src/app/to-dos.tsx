@@ -1,8 +1,8 @@
 /** To-dos of all games. */
 
-import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { BoxPage } from '@/components/page/box-page';
@@ -126,7 +126,7 @@ function Todos({ todos, games, playing }: { todos: Entry[]; games: Game[]; playi
       startShut={[waiting]}
       top={
         <>
-          <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/inbox'))} />
+          <BackLink onPress={() => leavePage('/inbox')} />
           <AppText variant="screenTitle">To-dos</AppText>
           <AppText tone="onBackgroundMuted">
             {groups.playing.length > 0

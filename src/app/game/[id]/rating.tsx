@@ -1,9 +1,10 @@
 /** Rating and review. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
@@ -14,7 +15,6 @@ import { Panel } from '@/components/page/panel';
 import { RatingInput } from '@/components/library/rating-input';
 import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo } from '@/components/journal/game-routes';
 import { readDay } from '@/domain/basics/day-words';
 import { parsePercent, parseReview } from '@/domain/games/game';
 import {
@@ -47,7 +47,7 @@ export default function RatingScreen() {
   const game = useGame(id);
   const all = useGames();
   const draft = useDraft<Draft>(`rating/${id}`);
-  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const close = () => leaveToGame(id);
   const cancel = useCancel(draft, close);
   if (!game || !all || draft.saved === undefined) return <Screen />;
 

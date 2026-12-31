@@ -3,7 +3,6 @@
  * is in home-drops.tsx, and the top of the page in home-header.tsx.
  */
 
-import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import { router, useNavigation, useScrollToTop } from 'expo-router';
 import {
   useEffect,
@@ -25,6 +24,7 @@ import {
   type ViewInstance,
 } from 'react-native';
 
+import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import { AppText } from '@/components/ui/app-text';
 import { BoardFront } from '@/components/bookcase/shelf-boards';
 import { useConsolePlay } from '@/components/bookcase/console-play';
@@ -42,7 +42,8 @@ import { coveredBy, FullWindow } from '@/components/page/full-window';
 import { GameBookshelf } from '@/components/library/game-bookshelf';
 import { GameCard, GameRow } from '@/components/library/game-card';
 import { DropArea, GameSpot, useDragging, useGameDragger } from '@/components/library/drag/drag-area';
-import { where, type ShelfId } from '@/components/library/drag/game-dragger';
+import { fingerAt } from '@/components/touch/fingers';
+import { type ShelfId } from '@/components/library/drag/game-dragger';
 import { HomeHistory, StepButtons, useHomeSteps } from '@/components/library/home-history';
 import { HomeHeader } from '@/components/library/home-header';
 import { HomeDragArea } from '@/components/library/home-drops';
@@ -235,11 +236,11 @@ function Home() {
   const dragger = useGameDragger();
   const touches = useTouchOrMouse({
     onTouchStart: (event) => {
-      const at = where(event);
+      const at = fingerAt(event);
       besideGames.current = dragger.isTouched || at.y < (rectOf(listStart.current)?.y ?? 0) ? null : at;
     },
     onTouchMove: (event) => {
-      const [from, at] = [besideGames.current, where(event)];
+      const [from, at] = [besideGames.current, fingerAt(event)];
       if (from && Math.hypot(at.x - from.x, at.y - from.y) > 8) besideGames.current = null;
     },
     // A tap on the empty shelf. Scrolling keeps the chosen one.

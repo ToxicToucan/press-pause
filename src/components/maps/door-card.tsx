@@ -5,13 +5,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { doors, doorStates, stateOf, type DoorState, type Stamp } from '@/domain/maps/stamps';
 import { buzz } from '@/state/haptics';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { DoorIcon } from './door-icon';
 import { Problem } from '@/components/page/form-screen';
 import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
+
+import { DoorIcon } from './door-icon';
 
 type Props = {
   door: Stamp;

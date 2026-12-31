@@ -3,6 +3,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { leaveToGame } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Cover } from '@/components/pictures/cover';
@@ -13,7 +14,6 @@ import { PageColorChoices } from '@/components/game/page-colors';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/game-routes';
 import { picturesOf, type GamePictures } from '@/domain/games/game';
 import { photoCode, photoIdOf, type Photo } from '@/domain/pictures/picture';
 import { useJournal } from '@/state/journal-context';
@@ -32,7 +32,7 @@ export default function PictureScreen() {
   const game = useGame(id);
   const { saving, problem, run } = useSave();
   const offerUndo = useUndo();
-  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const close = () => leaveToGame(id);
   const shelves = useShelfStyle();
   if (!game) return <Screen />;
 

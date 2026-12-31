@@ -1,8 +1,9 @@
 /** The categories of notes, such as Codes and Mysteries. A new one is an entry in the list. */
 
+import type { OwnTab } from '@/domain/games/own-tab';
+
 import { discoveryTypes, entryKinds, type DiscoveryType } from './entry-kinds';
 import type { Entry } from './entry';
-import type { OwnTab } from '@/domain/games/own-tab';
 
 /**
  * The sections a discovery can be filed in. Saved values are the discovery's own type, so moving

@@ -3,12 +3,12 @@
 import { tidyAll } from '@/domain/maps/tidy';
 import { readSheet, sheetFor, type GameMap } from '@/domain/maps/map';
 import { useJournal } from '@/state/journal-context';
-
-import { LayerChips } from './layer-chips';
-import { useGround } from './map-view';
 import { Menu, type MenuItem } from '@/components/ui/menu';
 import { useUndo } from '@/components/ui/undo';
 import { convertMap, drawMap, writeMap } from '@/components/journal/game-routes';
+
+import { LayerChips } from './layer-chips';
+import { useGround } from './map-view';
 
 /** What can be done with a map wherever it shows. All of it can be undone. */
 export function useMapActions(map: GameMap, onDeleted?: () => void): MenuItem[] {

@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 
+import { Listeners } from '@/domain/basics/listeners';
 import { toParcel, toSharedIn, type Parcel, type SharedIn } from '@/domain/files/shared-in';
 
 import { readParcels, setParcelDone } from './share-files';
@@ -18,12 +19,12 @@ const done = new Set<string>();
 /** The share sheet just opened the app, so the page has to show, whatever arrived. */
 let isAsked = false;
 
-const listeners = new Set<() => void>();
+const listeners = new Listeners();
 const openers = new Set<() => void>();
 
 function set(next: SharedIn[]) {
   waiting = next;
-  listeners.forEach((tell) => tell());
+  listeners.tell();
 }
 
 /** Looks again. True when the page has something to show. */
@@ -90,11 +91,4 @@ export function onShareLink(open: () => void): () => void {
 }
 
 /** Undefined until the first look is over. */
-export const useSharedIn = () =>
-  useSyncExternalStore(
-    (tell) => {
-      listeners.add(tell);
-      return () => listeners.delete(tell);
-    },
-    () => waiting,
-  );
+export const useSharedIn = () => useSyncExternalStore(listeners.add, () => waiting);

@@ -7,13 +7,13 @@ import { useJournal } from '@/state/journal-context';
 import { useSampleGame } from '@/state/records';
 import { renewSampleGame } from '@/storage/sample';
 import { space } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { openGame } from '@/components/library/game-card';
+import { useUndo } from '@/components/ui/undo';
+
 import { useStartTour } from './tour';
 import { TourContext } from './tour-spot';
-import { useUndo } from '@/components/ui/undo';
 
 /** On the made-up game's own page: the way into the tour. Other games show nothing. */
 export function SampleRow({ gameId }: { gameId: string }) {

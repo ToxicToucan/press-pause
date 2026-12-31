@@ -2,8 +2,10 @@
  * The place of the game that is played: its box on a wooden stand, the console beside it, and an old computer monitor
  * that is plugged in to it. All of it is measured in dots, so everything keeps its size next to everything else.
  */
-import type { ConsoleArt } from './console-art';
+import { clamp } from '@/domain/basics/clamp';
 import { pathsOf, type Dots } from '@/domain/basics/pixels';
+
+import type { ConsoleArt } from './console-art';
 
 /** In dots. An everyday case is 45 wide. */
 export const riser = 13;
@@ -55,8 +57,6 @@ export function layStand(width: number, art: ConsoleArt | null, pixel: number, r
     monitorX: from + (widestConsole + gaps.monitor) * dot,
   };
 }
-
-const clamp = (value: number, least: number, most: number) => Math.max(least, Math.min(most, value));
 
 /** How large the disc or cartridge is next to a console, and how much of it stays in sight once it is in. */
 export function pieceOf({ game, goes, sticks, shown }: ConsoleArt, dot: number, caseWidth: number) {

@@ -3,6 +3,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { BackLink } from '@/components/tabs/back-link';
@@ -13,7 +14,7 @@ import { LinkRow } from '@/components/ui/link-row';
 export default function OtherAppsScreen() {
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Other apps</AppText>
       <Panel main label="Bring in and take out">
         <View>

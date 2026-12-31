@@ -12,14 +12,14 @@ import {
 
 import { space, useStyles, type Theme } from '@/theme';
 import { maxContentWidth, maxReadingWidth, useScreenInsets } from '@/theme/layout';
-
 import { useKeyboardRoom } from '@/components/writing/above-keyboard';
+import { TrashBin, useBin, type Bin } from '@/components/touch/trash-bin';
+import { usePageBottom } from '@/components/ui/undo';
+
 import { DraftTrouble } from './draft-trouble';
 import { PageEnd } from './page-end';
 import { PageScroll } from './page-scroll';
 import { StillSheet } from './still-sheet';
-import { TrashBin, useBin, type Bin } from '@/components/touch/trash-bin';
-import { usePageBottom } from '@/components/ui/undo';
 
 /**
  * `wide` lets the content use the whole screen on an open iPhone Duo or iPad.

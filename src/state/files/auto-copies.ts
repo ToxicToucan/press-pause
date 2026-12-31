@@ -1,9 +1,9 @@
 /** Where the phone keeps the copies the app makes by itself. */
 
-import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 import { defaultDatabaseDirectory } from 'expo-sqlite';
 
+import { fingerprint } from '@/state/files/fingerprint';
 import { createCopyKeeper, type CopyKeeper } from '@/storage/copies';
 import { journalFile, openFile } from '@/storage/expo-driver';
 
@@ -30,7 +30,7 @@ export function autoCopies(): CopyKeeper | null {
         }
       },
     },
-    { now: () => new Date(), digest: (text) => digestStringAsync(CryptoDigestAlgorithm.SHA256, text) },
+    { now: () => new Date(), digest: fingerprint },
   );
   return keeper;
 }

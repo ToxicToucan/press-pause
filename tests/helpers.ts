@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import type { SafetyCopies } from '@/storage/backup';
-import type { RecordTools } from '@/storage/games';
+import type { RecordTools } from '@/storage/record-tools';
 
 /** A fresh folder per test, removed afterwards. */
 export function useTemporaryJournalPath(): () => string {

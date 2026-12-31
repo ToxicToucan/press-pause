@@ -9,11 +9,11 @@ import type { Section } from '@/domain/games/sections';
 import { startsWith, tabs } from '@/domain/games/tabs';
 import { buzz } from '@/state/haptics';
 import { borderWidth, keyDepth, keyDown, keyUp, space, useStyles, useTheme, type Theme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { LayoutPicture } from './layout-picture';
 import { Glyph } from '@/components/journal/write-choice';
+
+import { LayoutPicture } from './layout-picture';
 
 type Props = {
   choices: readonly LayoutChoice[];

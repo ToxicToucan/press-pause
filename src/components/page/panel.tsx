@@ -23,14 +23,14 @@ import {
   type Theme,
 } from '@/theme';
 import { useLargeText } from '@/theme/layout';
-
 import { AppText, InsideWindow } from '@/components/ui/app-text';
-import { BoxContext, HoldContext, useBox } from './box-context';
 import { holdMs, Collapsible, useGrowThenHold } from '@/components/touch/motion';
 import { Menu, type MenuItem } from '@/components/ui/menu';
+import { SlidingText } from '@/components/ui/sliding-text';
+
+import { BoxContext, HoldContext, useBox } from './box-context';
 import { ContentContext, PageEnd, useContent, usePageEnd } from './page-end';
 import { SlideOver, useSlide } from './slide-over';
-import { SlidingText } from '@/components/ui/sliding-text';
 import { WindowButtons, windowButtonsRoom } from './window-buttons';
 
 type Props = PropsWithChildren<{

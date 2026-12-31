@@ -1,8 +1,9 @@
 /** Changes a note that has no game yet. */
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { leavePage } from '@/components/page/leave-page';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/writing/field';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
@@ -10,7 +11,6 @@ import { GoneNotice } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo } from '@/components/journal/game-routes';
 import { mainTabs } from '@/config/main-tabs';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
@@ -23,7 +23,7 @@ export default function UnfiledFormScreen() {
   const { inbox } = useJournal();
   const notes = useInbox();
   const draft = useDraft<string>(`unfiled/${id}`);
-  const close = () => backTo(() => router.replace('/inbox'));
+  const close = () => leavePage('/inbox');
   const cancel = useCancel(draft, close);
   if (!notes || draft.saved === undefined) return <Screen />;
   const note = notes.find((item) => item.id === id);

@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
@@ -16,7 +17,7 @@ import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { useUndo } from '@/components/ui/undo';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo, openConnections } from '@/components/journal/game-routes';
+import { openConnections } from '@/components/journal/game-routes';
 import {
   blankConnection,
   certainties,
@@ -55,7 +56,7 @@ export default function ConnectionScreen() {
   const showUndo = useUndo();
   const offerUndo: typeof showUndo = (...undo) => !board && showUndo(...undo);
   const draft = useDraft<ConnectionDetails>(['connection', id, connectionId ?? `${from}+${to}`].join('/'));
-  const close = () => backTo(() => openConnections(id));
+  const close = () => leavePage(() => openConnections(id));
   const cancel = useCancel(draft, close);
   if (!game || !people || !entries || !all || draft.saved === undefined) return <Screen />;
 

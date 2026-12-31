@@ -14,13 +14,13 @@ import { isMotionReduced } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import { space, useTheme } from '@/theme';
 import { maxContentWidth, useScreenInsets } from '@/theme/layout';
-
 import { useKeyboardRoom } from '@/components/writing/above-keyboard';
-import { PageScroll } from './page-scroll';
 import { rectOf, type Rect } from '@/components/ui/rect';
 import { useStripBack } from '@/components/tabs/strip-back';
 import { TrashBin, useBin } from '@/components/touch/trash-bin';
 import { usePageBottom } from '@/components/ui/undo';
+
+import { PageScroll } from './page-scroll';
 
 /** The spring slows down long after it looks done, so the page waits for more than its length. */
 const growth = { spring: { duration: 380, dampingRatio: 0.82 }, ends: 700 };

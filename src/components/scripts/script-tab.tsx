@@ -24,7 +24,6 @@ import { useJournal } from '@/state/journal-context';
 import { useScriptChoices } from '@/state/preferences';
 import { useScript } from '@/state/records';
 import { space, useStyles, type Theme } from '@/theme';
-
 import { AppText } from '@/components/ui/app-text';
 import { ArrangeSlot } from '@/components/touch/arrange';
 import { Button } from '@/components/ui/button';
@@ -37,7 +36,6 @@ import { Panel } from '@/components/page/panel';
 import { usePickedFirst } from '@/components/ui/picked-first';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { ListenButton } from '@/components/listen/read-aloud';
-import { SavedForScript } from './script-notes';
 import { useUndo } from '@/components/ui/undo';
 import {
   namePart,
@@ -47,6 +45,8 @@ import {
   shareScript,
   startScript,
 } from '@/components/journal/game-routes';
+
+import { SavedForScript } from './script-notes';
 
 /** A script of a game: its parts, how long it is, and what waits to be used. More than one have a row of names. */
 export function ScriptTab({ gameId }: { gameId: string }) {

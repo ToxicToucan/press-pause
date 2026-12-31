@@ -1,9 +1,10 @@
 /** Lock and privacy. */
 
-import { thisDevice } from '@/config/desktop';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { leavePage } from '@/components/page/leave-page';
+import { thisDevice } from '@/config/desktop';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Line } from '@/components/ui/line';
@@ -19,7 +20,7 @@ export default function LockScreen() {
   const syncs = useSyncLink();
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <BackLink onPress={() => leavePage('/more')} />
       <AppText variant="screenTitle">Lock and privacy</AppText>
       {appLock && (
         <Panel main label="Lock">

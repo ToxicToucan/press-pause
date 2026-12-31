@@ -3,6 +3,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 
+import { leavePage } from '@/components/page/leave-page';
 import { Button } from '@/components/ui/button';
 import { GoneNotice } from '@/components/ui/missing-game';
 import { MoveMenu } from '@/components/journal/move-menu';
@@ -10,7 +11,6 @@ import { Panel } from '@/components/page/panel';
 import { DeleteButton, useLeaveWhenGone } from '@/components/read/read-record';
 import { Passages, ReadingPage, useReading } from '@/components/read/reading';
 import { Screen } from '@/components/page/screen';
-import { backTo } from '@/components/journal/game-routes';
 import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/basics/dates';
 import { textDocument } from '@/domain/writing/document';
@@ -27,7 +27,7 @@ export default function UnfiledScreen() {
   const [isMoving, setIsMoving] = useState(false);
   const words = note ? readTexts([['text', null, note.text]]) : nothingToRead;
   const reading = useReading(words, play === 'yes');
-  const back = useCallback(() => backTo(() => router.replace('/inbox')), []);
+  const back = useCallback(() => leavePage('/inbox'), []);
   useLeaveWhenGone(note === undefined ? undefined : note !== null, back);
   if (note === undefined) return <Screen />;
   return (

@@ -10,18 +10,18 @@ import { buzz } from '@/state/haptics';
 import { useRunningGame } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { TabbedScreen, useScreenInsets } from '@/theme/layout';
-
 import { AppText, InsideWindow } from '@/components/ui/app-text';
 import { openGame } from '@/components/library/game-card';
 import { startMemo } from '@/components/writing/memo-button';
 import { MicIcon } from '@/components/writing/mic-icon';
+import { SlidingTextOverPages } from '@/components/ui/sliding-text';
+import { sessionBarHeight, useUndo } from '@/components/ui/undo';
+
 import { PauseMark } from './pause-mark';
 import { usePauseSession } from './session-button';
 import { sessionWords } from './session-words';
 import { useSessionOnTabs } from './shown-session';
-import { SlidingTextOverPages } from '@/components/ui/sliding-text';
 import { openTime, StateIcon, useSessionClock } from './timer';
-import { sessionBarHeight, useUndo } from '@/components/ui/undo';
 
 /** Says that a session is on, on pages without its clock. Tap it to go to the game. */
 function SessionBar({ gameId, title }: { gameId: string; title: string }) {
