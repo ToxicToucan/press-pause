@@ -5,7 +5,7 @@ import type { Achievement } from '@/domain/journal/achievement';
 import type { GameEvent } from '@/domain/journal/event';
 import { describeBreak, today } from '@/domain/basics/dates';
 import { placeIdsOf, type Entry } from '@/domain/journal/entry';
-import { canSolve, findGroups, general, groupOf, type FindGroup } from '@/domain/journal/finds';
+import { canSolve, findGroups, general, groupOf, type FindGroup } from '@/domain/journal/note-categories';
 import type { Game, PlayState } from './game';
 import { nextOf } from '@/domain/sessions/going';
 import { stateOf } from './kinds';

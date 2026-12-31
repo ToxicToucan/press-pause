@@ -9,7 +9,7 @@ import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-nativ
 import { PageScroll } from '@/components/page/page-scroll';
 import { AppText } from '@/components/ui/app-text';
 import { TabGlyph } from '@/components/tabs/tab-box';
-import { buzz, isStill } from '@/state/feel';
+import { buzz, isMotionReduced } from '@/state/haptics';
 import { space, useTheme } from '@/theme';
 
 /** Lets go here or further to the right, and it is done. */
@@ -56,7 +56,7 @@ class Slide {
       if (to === 0) this.set({ side: null });
       then?.();
     };
-    if (isStill()) {
+    if (isMotionReduced()) {
       this.at.setValue(to);
       return end();
     }

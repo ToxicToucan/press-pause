@@ -10,12 +10,12 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import { space, useTheme } from '@/theme';
 import { maxContentWidth, useScreenInsets } from '@/theme/layout';
 
-import { useKeyRoom } from '@/components/writing/above-keys';
+import { useKeyboardRoom } from '@/components/writing/above-keyboard';
 import { PageScroll } from './page-scroll';
 import { rectOf, type Rect } from '@/components/ui/rect';
 import { useStripBack } from '@/components/tabs/strip-back';
@@ -52,7 +52,7 @@ export function FullWindow<T extends string>({ full, onBack, ...props }: Props<T
   if (full !== null && full !== shown) setShown(full);
   useEffect(() => {
     if (full !== null || shown === null) return;
-    const timer = setTimeout(() => setShown(null), isStill() ? 0 : shrinkMs);
+    const timer = setTimeout(() => setShown(null), isMotionReduced() ? 0 : shrinkMs);
     return () => clearTimeout(timer);
   }, [full, shown]);
   if (shown === null) return null;
@@ -79,14 +79,14 @@ function Growing<T extends string>({
   const scroller = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
   const [isHeld, setIsHeld] = useState(false);
-  const { room, makeRoom } = useKeyRoom();
+  const { room, makeRoom } = useKeyboardRoom();
   const bin = useBin();
   const scroll = useMemo(
     () => ({ scroller, place: () => offset.current, lock: setIsHeld, makeRoom, bin }),
     [makeRoom, bin],
   );
   /** 0 in its place on the page, 1 when it fills it. */
-  const amount = useSharedValue(isStill() ? 1 : 0);
+  const amount = useSharedValue(isMotionReduced() ? 1 : 0);
   const from = useSharedValue<Rect | null>(null);
   const to = useSharedValue<Rect | null>(null);
   const [isThere, setIsThere] = useState(false);
@@ -94,7 +94,7 @@ function Growing<T extends string>({
   useEffect(() => play(isLeaving ? 'away' : 'page'), [isLeaving]);
   useLayoutEffect(() => {
     const small = rectOf(viewOf(id));
-    if (!small || isStill()) {
+    if (!small || isMotionReduced()) {
       amount.set(1);
       return;
     }
@@ -111,7 +111,7 @@ function Growing<T extends string>({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it grows once
   }, []);
   useLayoutEffect(() => {
-    if (!isLeaving || isStill()) return;
+    if (!isLeaving || isMotionReduced()) return;
     const small = rectOf(viewOf(id));
     if (small) from.set(small);
     // It may have been scrolled, or have more in it by now. Halfway there it isn't its own size.

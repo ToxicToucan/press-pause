@@ -12,7 +12,7 @@ import type { Thought } from '@/storage/inbox';
 
 import { MoveMenu, useGiveGame } from '@/components/journal/move-menu';
 import { useUndo } from '@/components/ui/undo';
-import { noGame, type TreeControls } from './opened';
+import { noGame, type TreeControls } from './open-state';
 import { useHeldMenu } from './page-menus';
 import { useTreeSource } from './tree-drag';
 import { Row } from './tree-row';

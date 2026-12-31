@@ -303,7 +303,7 @@ const statusFields = [
   'review',
 ] as const;
 
-function pick<K extends keyof GameValues>(values: Partial<GameValues>, fields: readonly K[]) {
+function pickFields<K extends keyof GameValues>(values: Partial<GameValues>, fields: readonly K[]) {
   return Object.fromEntries(
     fields.filter((field) => values[field] !== undefined).map((field) => [field, values[field]]),
   ) as Partial<Pick<GameValues, K>>;
@@ -376,10 +376,10 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
 
   async function setValues(sql: Sql, id: string, values: Partial<GameValues>, undo: Undo): Promise<number> {
     const game = await writer.mustRead(sql, id);
-    const details = pick(values, detailFields);
+    const details = pickFields(values, detailFields);
     if (Object.keys(details).length > 0) await writer.edit(sql, id, { ...game, ...details });
     const status = {
-      ...pick(values, statusFields),
+      ...pickFields(values, statusFields),
       ...(values.isArchived !== undefined && { archived: values.isArchived }),
     };
     if (Object.keys(status).length > 0) await writer.setStatus(sql, id, status, 'file');

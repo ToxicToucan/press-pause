@@ -11,7 +11,7 @@ import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { ValidationError } from '@/domain/basics/errors';
 import {
   isForgotten,
@@ -23,7 +23,7 @@ import {
   type PlayTime,
 } from '@/domain/sessions/play-time';
 import { describePlayTime, parsePlayTime, toTimeFields } from '@/domain/sessions/session';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useGame, usePlayTime } from '@/state/records';
 import { space } from '@/theme';

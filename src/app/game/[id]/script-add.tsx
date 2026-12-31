@@ -14,10 +14,10 @@ import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Thumbnail } from '@/components/pictures/photo-list';
 import { Screen } from '@/components/page/screen';
-import { useMore } from '@/components/ui/use-more';
-import { backTo, openTab } from '@/components/journal/world-links';
+import { useShowMore } from '@/components/ui/use-show-more';
+import { backTo, openTab } from '@/components/journal/game-routes';
 import { describeDay, formatDate } from '@/domain/basics/dates';
-import { nameOfKind } from '@/domain/journal/finds';
+import { nameOfKind } from '@/domain/journal/note-categories';
 import { titleOf, toWords } from '@/domain/writing/markdown';
 import { fold, personKinds } from '@/domain/world/person';
 import { photoCode } from '@/domain/pictures/picture';
@@ -160,7 +160,7 @@ export default function ScriptAddScreen() {
   const [picked, setPicked] = useState<string[]>([]);
   const [group, setGroup] = useState<Group | null>(null);
   const [typed, setTyped] = useState('');
-  const cut = useMore(shownAtFirst);
+  const cut = useShowMore(shownAtFirst);
   const close = () => backTo(() => openTab(id, 'script'));
   if (!game || !page || !every) return <Screen />;
 

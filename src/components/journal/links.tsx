@@ -24,7 +24,7 @@ import { useLinks } from '@/state/records';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
-import { openGuide } from '@/components/guides/ways';
+import { openGuide } from '@/components/guides/guide-routes';
 import { useHold } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/page/panel';

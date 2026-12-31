@@ -13,7 +13,7 @@ import { PageColorChoices } from '@/components/game/page-colors';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { picturesOf, type GamePictures } from '@/domain/games/game';
 import { photoCode, photoIdOf, type Photo } from '@/domain/pictures/picture';
 import { useJournal } from '@/state/journal-context';

@@ -11,7 +11,7 @@ import { Panel } from '@/components/page/panel';
 import { PixelEmoji } from '@/components/ui/pixel-emoji';
 import { LevelBar, PlayerRoom } from '@/components/player/player-picture';
 import { Screen } from '@/components/page/screen';
-import { useTurn } from '@/components/ui/use-turn';
+import { useSwitchSetting } from '@/components/ui/use-switch-setting';
 import { mainTabs } from '@/config/main-tabs';
 import { badges, countFinished, describeNext, headStart, levelFor } from '@/domain/app/player';
 import { useJournal } from '@/state/journal-context';
@@ -25,7 +25,7 @@ export default function PlayerScreen() {
   const isOn = usePlayerOn();
   const record = usePlayerRecord();
   const name = useProfileName();
-  const turn = useTurn();
+  const turn = useSwitchSetting();
   // What was earned is kept from the first time it shows. Failing only means that it is tried again.
   useEffect(() => {
     if (record && isOn) player.keepBadges().catch(() => undefined);

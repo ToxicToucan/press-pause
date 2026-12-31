@@ -6,7 +6,7 @@ import { LookupBusy, parseAnswer, pickSame, type FoundGame } from '@/domain/game
 import type { Journal } from '@/storage/journal';
 
 import { downloadPhoto } from '@/state/pictures/photos';
-import { askWeb } from './web-answer';
+import { askWeb } from './ask-web';
 
 /** Off until there is a server to ask. */
 export const hasLookup = appInfo.lookupUrl !== '';

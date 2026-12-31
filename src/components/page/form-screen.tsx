@@ -9,7 +9,7 @@ import { useShortcut } from '@/state/shortcuts';
 import { space, useTheme } from '@/theme';
 import { maxReadingWidth } from '@/theme/layout';
 
-import { AboveKeys } from '@/components/writing/above-keys';
+import { AboveKeyboard } from '@/components/writing/above-keyboard';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Screen } from './screen';
@@ -54,7 +54,7 @@ export function FormScreen({
   useShortcut('save', isFocused && save && !save.disabled ? save.onPress : null);
   const { colors } = useTheme();
   return (
-    <AboveKeys style={{ backgroundColor: colors.background }}>
+    <AboveKeyboard style={{ backgroundColor: colors.background }}>
       <Screen
         tabs={(pinned) =>
           pinned ? (
@@ -70,7 +70,7 @@ export function FormScreen({
         }>
         {children}
       </Screen>
-    </AboveKeys>
+    </AboveKeyboard>
   );
 }
 

@@ -3,11 +3,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 
-import { HiddenGate } from '@/components/journal/hidden';
-import { backTo, openTab, type DrawParams } from '@/components/journal/world-links';
+import { HiddenGate } from '@/components/journal/spoilers';
+import { backTo, openTab, type DrawParams } from '@/components/journal/game-routes';
 import { Screen } from '@/components/page/screen';
 import { DrawPage } from '@/components/sketch/draw-page';
-import { Gone } from '@/components/ui/missing-game';
+import { GoneNotice } from '@/components/ui/missing-game';
 import { unnamedSketch } from '@/domain/sketch/sketch';
 import { titleOf } from '@/domain/writing/markdown';
 import type { Journal } from '@/storage/journal';
@@ -32,7 +32,7 @@ export default function DrawScreen() {
   if ((sketchId && !sketch) || (entryId && !entry)) {
     return (
       <Screen>
-        <Gone text="This drawing is no longer here." />
+        <GoneNotice text="This drawing is no longer here." />
       </Screen>
     );
   }

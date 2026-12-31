@@ -6,7 +6,7 @@ import type { Entry } from '@/domain/journal/entry';
 import type { Game } from '@/domain/games/game';
 import { borderWidth, useStyles, type Theme } from '@/theme';
 import { AppText, InsideWindow } from '@/components/ui/app-text';
-import { useMore } from '@/components/ui/use-more';
+import { useShowMore } from '@/components/ui/use-show-more';
 import { useEntryActions } from './entry-actions';
 import { EntryRow } from './entries';
 
@@ -17,7 +17,7 @@ export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Gam
   const styles = useStyles(makeStyles);
   const { failed, toggle, toggleStep, orderSteps, count, remove, swipes, hold, menu } =
     useEntryActions(entries);
-  const { shown, moreLabel, showMore } = useMore(pinnedAtFirst)(entries);
+  const { shown, moreLabel, showMore } = useShowMore(pinnedAtFirst)(entries);
   return (
     <InsideWindow value={true}>
       <View style={styles.pinned}>

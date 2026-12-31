@@ -16,16 +16,16 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { withSpots } from '@/components/journal/may-help';
-import { backTo, openMap, openRead } from '@/components/journal/world-links';
+import { backTo, openMap, openRead } from '@/components/journal/game-routes';
 import { blankEntry } from '@/domain/journal/entry';
-import { findGroups, groupOf, type FindGroup } from '@/domain/journal/finds';
+import { findGroups, groupOf, type FindGroup } from '@/domain/journal/note-categories';
 import { parseSpot, type GameMap, type PinTarget, type Spot } from '@/domain/maps/map';
 import { toWords } from '@/domain/writing/markdown';
 import { fileAs } from '@/domain/writing/memo';
 import { fold, namesOf } from '@/domain/world/person';
 import { useDraft } from '@/state/drafts';
 import { fileCharacter, filePlace } from '@/components/journal/filing';
-import { keepDropped } from '@/state/last-map';
+import { rememberDroppedPin } from '@/state/last-map';
 import { useJournal } from '@/state/journal-context';
 import { useEntries, useGame, useMaps, usePeople, usePlaces, useRevealed } from '@/state/records';
 import { space } from '@/theme';
@@ -177,7 +177,7 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
 
   const finish = async (target: PinTarget, label: string, undo?: () => Promise<unknown>) => {
     const pin = await journal.maps.addPin(mapId, at, target);
-    keepDropped(mapId, pin);
+    rememberDroppedPin(mapId, pin);
     // Only for something new. What was in the journal already said so when it was written.
     const isNote = undo && target.kind === 'entry';
     const said = `Pinned “${label}”`;

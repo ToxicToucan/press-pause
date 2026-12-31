@@ -9,7 +9,7 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { useUndo } from '@/components/ui/undo';
-import { useTurn } from '@/components/ui/use-turn';
+import { useSwitchSetting } from '@/components/ui/use-switch-setting';
 import { scriptLengths, talkSpeeds, type TalkSpeed } from '@/domain/writing/script';
 import { useJournal } from '@/state/journal-context';
 import { useScriptChoices, useScripts } from '@/state/preferences';
@@ -19,7 +19,7 @@ export default function ScriptsScreen() {
   const { settings } = useJournal();
   const isOn = useScripts();
   const choices = useScriptChoices();
-  const turn = useTurn();
+  const turn = useSwitchSetting();
   const offer = useUndo();
   const set = (key: 'scriptSpeed' | 'scriptLength', value: string) => {
     const save = () => settings.set(key, value);

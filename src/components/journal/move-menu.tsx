@@ -15,7 +15,7 @@ import { Problem, useSave } from '@/components/page/form-screen';
 import { Menu } from '@/components/ui/menu';
 import { useUndo } from '@/components/ui/undo';
 import { withSpots } from './may-help';
-import { openRead } from './world-links';
+import { openRead } from './game-routes';
 
 type Props = {
   note: Thought;

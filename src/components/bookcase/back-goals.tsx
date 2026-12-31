@@ -12,7 +12,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Check } from '@/components/ui/check-row';
 import { useEntryActions } from '@/components/journal/entry-actions';
-import { useLingering } from '@/components/touch/feel';
+import { useJustFinished } from '@/components/touch/motion';
 import { Field } from '@/components/writing/field';
 import { Problem, useSave } from '@/components/page/form-screen';
 
@@ -39,7 +39,7 @@ export function BackGoals({ gameId, entries, besides, room, ink, isNarrow, child
   const [typed, setTyped] = useState<string | null>(null);
   const seen = withoutHiddenText(entries);
   // One that was just ticked stays long enough to be seen.
-  const lingering = useLingering(entries);
+  const lingering = useJustFinished(entries);
   const goals = goalsOf(seen, '').filter(({ id, doneAt }) => !doneAt || lingering.includes(id));
   const next = seen
     .filter(

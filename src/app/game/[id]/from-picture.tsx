@@ -19,9 +19,9 @@ import { ScreenPicture } from '@/components/pictures/screen-picture';
 import { useUndo } from '@/components/ui/undo';
 import { icons, WayButton } from '@/components/ui/way-button';
 import { withSpots } from '@/components/journal/may-help';
-import { backTo, openTab } from '@/components/journal/world-links';
+import { backTo, openTab } from '@/components/journal/game-routes';
 import { ValidationError } from '@/domain/basics/errors';
-import { groupOf } from '@/domain/journal/finds';
+import { groupOf } from '@/domain/journal/note-categories';
 import { namesOf } from '@/domain/world/person';
 import type { Size } from '@/domain/pictures/picture';
 import {

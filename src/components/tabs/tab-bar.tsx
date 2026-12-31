@@ -6,7 +6,7 @@ import { Fragment, type ComponentProps } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { usePlayerOn } from '@/state/preferences';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useGameOnStand, useLastGame } from '@/state/records';
 import { lastTab } from '@/state/last-tab';
 import { space, useStyles, type Theme } from '@/theme';

@@ -11,7 +11,7 @@ import { AppText } from '@/components/ui/app-text';
 import { CheckRow } from '@/components/ui/check-row';
 import { Chip, Chips } from '@/components/ui/chip';
 import { Field } from '@/components/writing/field';
-import { useMore } from '@/components/ui/use-more';
+import { useShowMore } from '@/components/ui/use-show-more';
 
 const shownAtFirst = 20;
 
@@ -24,7 +24,7 @@ type Props = {
 /** The new games in a list. A whole Steam library is a lot, so the player picks which ones come in. */
 export function NewGames({ games, picked, onPick }: Props) {
   const [typed, setTyped] = useState('');
-  const more = useMore(shownAtFirst);
+  const more = useShowMore(shownAtFirst);
   const words = foldName(typed);
   const found = words ? games.filter(({ values }) => foldName(values.title).includes(words)) : games;
   const { shown, moreLabel, showMore } = more(found);

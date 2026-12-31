@@ -21,19 +21,19 @@ import {
   type Step,
 } from '@/domain/journal/entry';
 import { discoveryTypes } from '@/domain/journal/entry-kinds';
-import { canSolve, groupOf } from '@/domain/journal/finds';
+import { canSolve, groupOf } from '@/domain/journal/note-categories';
 import { titleOf, toWords } from '@/domain/writing/markdown';
 import type { Person } from '@/domain/world/person';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Check, checkArea } from '@/components/ui/check-row';
-import { useHeld, useLingering } from '@/components/touch/feel';
+import { useShakeThenHold, useJustFinished } from '@/components/touch/motion';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { SwipeRow, type SwipeButton } from '@/components/touch/swipe-row';
 import { StepList } from './step-list';
-import { useMore } from '@/components/ui/use-more';
-import { openRead } from './world-links';
+import { useShowMore } from '@/components/ui/use-show-more';
+import { openRead } from './game-routes';
 import { Glyph } from './write-choice';
 import { RowSketch, useSketchCount } from '@/components/sketch/sketch-list';
 import { writeEntry, shorten, doneWord, useEntryActions } from './entry-actions';
@@ -61,7 +61,7 @@ export function Entries({ entries, all, people, finished: doneName, byHand, said
   const [showFinished, setShowFinished] = useState(false);
   const { failed, toggle, toggleStep, orderSteps, count, remove, swipes, hold, menu } = useEntryActions(all);
   // What was just ticked stays in its place long enough to be seen.
-  const lingering = useLingering(all);
+  const lingering = useJustFinished(all);
   const sorted = sortEntries(
     entries.map((entry) => (lingering.includes(entry.id) ? { ...entry, doneAt: null } : entry)),
     byHand,
@@ -142,7 +142,7 @@ function Section({
   onHold,
 }: SectionProps) {
   const styles = useStyles(makeStyles);
-  const { shown, moreLabel, showMore } = useMore(shownAtFirst)(entries);
+  const { shown, moreLabel, showMore } = useShowMore(shownAtFirst)(entries);
   return (
     <View>
       {label && (
@@ -252,7 +252,7 @@ export function EntryRow({
   const amount = entry.kind === 'todo' ? null : entry.counter.count;
   const isCode = entry.discoveryType === 'code';
   const open = () => openRead({ id: entry.gameId, entry: entry.id });
-  const held = useHeld(onHold);
+  const held = useShakeThenHold(onHold);
   const canTick = entry.kind === 'todo' || canSolve(entry);
   return (
     <SwipeRow

@@ -8,7 +8,7 @@ import * as Speech from 'expo-speech';
 import { isDesktop } from '@/config/desktop';
 import { hear, nothingHeard, pickLanguage, wordsOf } from '@/domain/writing/dictation';
 
-import { whenPutAway } from './away';
+import { whenPutAway } from './when-put-away';
 import { microphone } from './microphone';
 
 export const canDictate = microphone !== null;

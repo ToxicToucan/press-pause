@@ -21,7 +21,7 @@ import { hideableParts } from '@/domain/journal/hidden';
 import { blankPerson } from '@/domain/world/person';
 import { search } from '@/domain/journal/search';
 import { openJournal } from '@/storage/journal';
-import { readableCopy } from '@/storage/readable';
+import { readableCopy } from '@/storage/readable-copy';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';

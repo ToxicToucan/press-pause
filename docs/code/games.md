@@ -4,7 +4,7 @@ Read this before changing play states, the timer, the recap, playthroughs, ratin
 
 ## Percentages and ratings
 
-Percentages are stored in tenths on `library_entries`. A rating is a percentage too (`score`), with the scale it was typed in (`score_as`), so 8.7 out of 10 and 87 out of 100 fill the same 4.35 stars. `src/domain/games/score.ts` reads what is typed, and `Rate` is where it is given: stars to tap, and words that open a number with a dropdown for the scale. The scale shows only there, everything else shows stars, which Mitch chose.
+Percentages are stored in tenths on `library_entries`. A rating is a percentage too (`score`), with the scale it was typed in (`score_as`), so 8.7 out of 10 and 87 out of 100 fill the same 4.35 stars. `src/domain/games/score.ts` reads what is typed, and `RatingInput` is where it is given: stars to tap, and words that open a number with a dropdown for the scale. The scale shows only there, everything else shows stars, which Mitch chose.
 
 Only covers can show a percentage instead (`coverPercent` in settings, off by default), so draw a rating on a cover with `CoverRating`. Empty means unknown, never 0.
 

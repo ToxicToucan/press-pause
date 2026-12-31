@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { inkIds, inks as inkNames, widthIds, widthNames, widths, type Pen } from '@/domain/sketch/sketch';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { borderWidth, keyDepth, keyDown, keyUp, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 

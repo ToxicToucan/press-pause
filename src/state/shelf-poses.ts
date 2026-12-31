@@ -7,7 +7,7 @@ import { onShelf, type Pose } from '@/domain/shelves/shelf';
 
 import { useJournal } from './journal-context';
 import { usePlacements } from './records';
-import { buzz } from './feel';
+import { buzz } from './haptics';
 import { play } from './sounds';
 
 type Stand = { pose?: Pose; apart?: boolean };

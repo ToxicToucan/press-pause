@@ -42,7 +42,7 @@ Layers are where a shape belongs (`layerOf`), never something the player picks f
 
 A pin or the marker dropped in the `TrashBin` comes off the map. Taking the picture away gives the map a `sheet:WxH` of the same size. What can be done with a map is in `useMapActions`, for every place that shows one. Pins under the fog are left out in `src/storage/maps.ts`, and putting a pin somewhere opens the fog there. `map-tools.tsx` saves each time the finger lifts. `MapView` stays mounted when drawing starts, or the picture would be decoded again.
 
-`PretendMap` stands there until there is a map. After a pin is dropped, `keepDropped` tells the map, which opens the card of that pin with + Note first. The note is never asked for. About a place or person it is linked as from their page, and about another entry it keeps that in `source_id` (`about` in `WriteParams`, `isAbout` in `entry.ts`). For a to-do `source_id` still is the note it was made from. `covered` on `MapView` keeps the selected pin out from under its card.
+`PretendMap` stands there until there is a map. After a pin is dropped, `rememberDroppedPin` tells the map, which opens the card of that pin with + Note first. The note is never asked for. About a place or person it is linked as from their page, and about another entry it keeps that in `source_id` (`about` in `WriteParams`, `isAbout` in `entry.ts`). For a to-do `source_id` still is the note it was made from. `covered` on `MapView` keeps the selected pin out from under its card.
 
 ## Drawings in notes
 
@@ -58,7 +58,7 @@ One finger draws and two move the sheet. Mitch asked for straight lines, so Line
 
 ## Turning a picture into rooms
 
-"Turn picture into rooms" (`/game/[id]/map-convert`) reads a map's picture in plain JavaScript, in `src/domain/maps/map-reader.ts`, and saves a new map on an empty sheet beside it. The reading is a generator, and `inSteps` in `steps.ts` runs it a little at a time, so the page stays alive and Cancel works. `survey` reads the picture once, `layGrid` finds the squares, and `readMap` is quick enough for every tap.
+"Turn picture into rooms" (`/game/[id]/map-convert`) reads a map's picture in plain JavaScript, in `src/domain/maps/map-reader.ts`, and saves a new map on an empty sheet beside it. The reading is a generator, and `inSteps` in `work-in-steps.ts` runs it a little at a time, so the page stays alive and Cancel works. `survey` reads the picture once, `layGrid` finds the squares, and `readMap` is quick enough for every tap.
 
 `paletteOf` in `map-colors.ts` finds the few main colors, nine at most also in a blurry picture, and the player says what each one is: floors, doors or nothing. Each floor is planned by itself, or walls between two floors get lost. `joinHallways` keeps thin slanted paths whole. Only made-up maps go in the tests. Fan maps belong to their makers.
 

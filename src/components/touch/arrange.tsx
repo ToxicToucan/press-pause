@@ -3,7 +3,7 @@
  * until the finger lets go. Until then the others only slide aside.
  */
 
-import { useHandling } from '@/components/touch/handling';
+import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import { useFocusEffect } from 'expo-router';
 import {
   useCallback,
@@ -28,7 +28,7 @@ import {
 import Moving from 'react-native-reanimated';
 
 import { dropSpot, makeRoom, type DropSpot, type Frame, type Shift } from '@/domain/basics/boxes';
-import { buzz, isStill } from '@/state/feel';
+import { buzz, isMotionReduced } from '@/state/haptics';
 import { useBackKey } from '@/components/tabs/back-key';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
@@ -37,7 +37,7 @@ import { useScreenInsets } from '@/theme/layout';
 import { AppText } from '@/components/ui/app-text';
 import type { Slide } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
-import { MakesRoom, stayTime, useMovement, useReach } from './feel';
+import { SlideAside, stayTime, useAnimatedNumber, useFillRoom } from './motion';
 import { useBin, type Bin, type Binning } from './trash-bin';
 
 const tickMs = 33;
@@ -254,7 +254,7 @@ export function useArranging({
     setTimeout(() => {
       views.current.get(id)?.measureInWindow((_, y) => {
         if (y > edge && y < height - 2 * edge) return;
-        scroller.current?.scrollTo({ y: Math.max(0, place() + y - 2 * edge), animated: !isStill() });
+        scroller.current?.scrollTo({ y: Math.max(0, place() + y - 2 * edge), animated: !isMotionReduced() });
       });
     }, reopened);
   };
@@ -292,8 +292,8 @@ export function useArranging({
   /** Into the gap, to wait there for the new order. */
   const land = (id: string, into: DropSpot) => {
     const { held } = makeRoom([...frames.current.values()], id, into, across);
-    if (isStill()) offset.setValue(held);
-    // Not on the native side, because each step is passed on to the view's own value in `MakesRoom`.
+    if (isMotionReduced()) offset.setValue(held);
+    // Not on the native side, because each step is passed on to the view's own value in `SlideAside`.
     else Animated.timing(offset, { toValue: held, duration: landMs, useNativeDriver: false }).start();
     drag.current = null;
     buzz('tick');
@@ -457,7 +457,7 @@ const isSame = (a: Record<string, Shift>, b: Record<string, Shift>) =>
 const wobbleMs = 130;
 
 /** Where a box, tab or line is on the page, and the part of it that wobbles and follows the finger. */
-export function Slot({
+export function ArrangeSlot({
   id,
   arranger,
   dim,
@@ -478,16 +478,16 @@ export function Slot({
   const styles = useStyles(makeStyles);
   const { isOn, heldId, room, offset, isBinned, register, touch, move, release, cancel } = arranger;
   const isHeld = heldId === id;
-  const turn = useMovement(0);
+  const turn = useAnimatedNumber(0);
   const wobbles = isOn && !isHeld;
-  const size = useMovement(1);
+  const size = useAnimatedNumber(1);
   useEffect(() => {
     const toValue = isHeld ? 1.04 : 1;
-    if (isStill()) return size.setValue(toValue);
+    if (isMotionReduced()) return size.setValue(toValue);
     Animated.spring(size, { toValue, stiffness: 320, damping: 18, mass: 1, useNativeDriver: true }).start();
   }, [isHeld, size]);
   useEffect(() => {
-    if (!wobbles || isStill()) return;
+    if (!wobbles || isMotionReduced()) return;
     // Neighbors out of step, as on the Home Screen.
     const first = id.length % 2 ? 1 : -1;
     const wobble = Animated.loop(
@@ -512,8 +512,8 @@ export function Slot({
     [id],
   );
   const degrees = tab ? 2 : 0.5;
-  const reach = useReach(fills);
-  const touches = useHandling({
+  const reach = useFillRoom(fills);
+  const touches = useTouchOrMouse({
     onTouchStart: touch,
     onTouchMove: move,
     onTouchEnd: release,
@@ -525,7 +525,7 @@ export function Slot({
       collapsable={false}
       {...touches}
       style={[isHeld && styles.above, tab ? styles.grow : reach]}>
-      <MakesRoom
+      <SlideAside
         isOn={heldId !== null}
         by={room[id]}
         follows={isHeld ? offset : undefined}
@@ -548,7 +548,7 @@ export function Slot({
           ]}>
           {children}
         </Animated.View>
-      </MakesRoom>
+      </SlideAside>
     </Moving.View>
   );
 }

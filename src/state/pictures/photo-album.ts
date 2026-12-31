@@ -15,7 +15,7 @@ import { appInfo } from '@/config/app-info';
 import type { Photo } from '@/domain/pictures/picture';
 import type { Journal } from '@/storage/journal';
 
-import { within } from '@/state/within';
+import { withTimeout } from '@/state/with-timeout';
 
 /** The browser has no Photos app. */
 export const canUseAlbum = Platform.OS === 'ios';
@@ -85,7 +85,7 @@ async function toAsset(photo: Photo): Promise<Asset> {
   const { uri, name } = origin;
   // Looking is only there to avoid a second copy, so it may fail.
   const found = name
-    ? await within(5, 'Finding a shared picture', findShared(uri, name)).catch(() => null)
+    ? await withTimeout(5, 'Finding a shared picture', findShared(uri, name)).catch(() => null)
     : null;
   return found ?? addCopy(uri);
 }
@@ -117,7 +117,9 @@ let last: Promise<unknown> = Promise.resolve();
 export async function alsoInAlbum(journal: Journal, photos: Photo[], message: string): Promise<string> {
   try {
     if (!canUseAlbum || (await journal.settings.get('photoAlbum')) !== 'on') return message;
-    const adding = last.then(() => within(5 + 5 * photos.length, 'Adding to the Photos album', add(photos)));
+    const adding = last.then(() =>
+      withTimeout(5 + 5 * photos.length, 'Adding to the Photos album', add(photos)),
+    );
     last = adding.catch(() => undefined);
     await adding;
     return message;

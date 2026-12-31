@@ -13,17 +13,17 @@ import {
   type EntryDraft,
   type FiledAs,
 } from '@/components/journal/entry-draft';
-import { HiddenGate } from '@/components/journal/hidden';
+import { HiddenGate } from '@/components/journal/spoilers';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { useCancel } from '@/components/page/use-cancel';
-import { openRead } from '@/components/journal/world-links';
+import { openRead } from '@/components/journal/game-routes';
 import { describeReached, shorten, type WriteParams } from '@/components/journal/entry-actions';
 import { usePhotosToAdd } from '@/components/pictures/new-photos';
 import { countSpots, inSpots, whatItIs } from '@/components/journal/may-help';
 import type { Entry, EntryDetails } from '@/domain/journal/entry';
 import { wholeGame } from '@/domain/pictures/photo';
-import { isFindGroup } from '@/domain/journal/finds';
+import { isFindGroup } from '@/domain/journal/note-categories';
 import { placePath } from '@/domain/world/place';
 import { useDraft } from '@/state/drafts';
 import { fileCharacter, filePlace } from '@/components/journal/filing';

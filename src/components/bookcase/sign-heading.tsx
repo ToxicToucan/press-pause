@@ -9,7 +9,7 @@ import { borderWidth, keyDown, keyUp, smallKeyDepth, space, useTheme } from '@/t
 
 import { AppText } from '@/components/ui/app-text';
 import { MinimizeButton } from '@/components/page/window-buttons';
-import { Sign, useWood } from './board';
+import { Sign, useWood } from './shelf-boards';
 
 type Props = {
   mark: ReactNode;

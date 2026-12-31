@@ -6,7 +6,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 
 import { pathsOf } from '@/domain/basics/pixels';
 import { levelFor, type Look } from '@/domain/app/player';
-import { across, down, inInks, paint, withRim, type Pose } from '@/domain/app/player-art';
+import { artWidth, artHeight, inInks, paint, withRim, type Pose } from '@/domain/app/player-art';
 import { usePlayerOn } from '@/state/preferences';
 import { usePlayerRecord } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
@@ -36,7 +36,10 @@ export function PlayerPicture({ look: given, pose = 'stand', dot = 3 }: PictureP
   const size = sharp(dot);
   return (
     <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width={(across + 2) * size} height={(down + 2) * size} viewBox={`0 0 ${across + 2} ${down + 2}`}>
+      <Svg
+        width={(artWidth + 2) * size}
+        height={(artHeight + 2) * size}
+        viewBox={`0 0 ${artWidth + 2} ${artHeight + 2}`}>
         {paths.map(([color, path]) => (
           <Path key={color} fill={color} d={path} />
         ))}
@@ -115,7 +118,7 @@ export function Hangout({ children }: PropsWithChildren) {
       pointerEvents="none"
       onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
       style={hangout.room}>
-      {height >= (down + 2) * 3 && <View style={hangout.end}>{children}</View>}
+      {height >= (artHeight + 2) * 3 && <View style={hangout.end}>{children}</View>}
     </View>
   );
 }

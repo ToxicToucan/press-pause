@@ -32,7 +32,7 @@ import { useDraftKeeper } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useHiddenCount, useLastBackup } from '@/state/records';
 import type { BackupPreview, SafetyCopies } from '@/storage/backup';
-import { readableCopy } from '@/storage/readable';
+import { readableCopy } from '@/storage/readable-copy';
 
 /** Shown in the window whose button was tapped, or it could be out of sight. */
 type Place = 'save' | 'restore';

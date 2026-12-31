@@ -30,7 +30,7 @@ Links are relative, so the folder works inside a vault and as a vault. An iPhone
 
 With that switch on, the journal stays the source and the vault is a second place to write. `keepInVault` in `src/storage/vault.ts` first takes in what changed there and then writes what the app has. `kept_files` holds marks of what both sides last agreed on, never the words. `vault-page.ts` knows the file: `journal-id` in the properties says which page it is, the player's words stand as typed, and what the app adds is between two `%% app` lines and never read back.
 
-Nothing written may be lost: a page changed on both sides is kept twice, and a file that is missing, empty, broken or still in iCloud never deletes or empties a note. A page open in a form waits (`holdPage` in `src/state/open-pages.ts`, drafts), and one that shows its own words reads them again through `useArrivals`. So a new page that saves by itself calls `noteLetter`, and gets both. `src/state/files/vault.ts` says when it runs, and `modules/vault-folder` opens the folder.
+Nothing written may be lost: a page changed on both sides is kept twice, and a file that is missing, empty, broken or still in iCloud never deletes or empties a note. A page open in a form waits (`holdPage` in `src/state/pages-being-written.ts`, drafts), and one that shows its own words reads them again through `useArrivals`. So a new page that saves by itself calls `noteLetter`, and gets both. `src/state/files/vault.ts` says when it runs, and `modules/vault-folder` opens the folder.
 
 It is missing in Expo Go, the browser and tests. After a change run `SEEDS=100 npx jest tests/random-vault` and the simulator check "Obsidian".
 

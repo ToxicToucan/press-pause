@@ -13,7 +13,7 @@ import { DoorCard } from '@/components/maps/door-card';
 import { Compass, NorthMenu, TurnButtons } from '@/components/maps/compass';
 import { FloorRow } from '@/components/maps/floor-row';
 import { Problem, useSave } from '@/components/page/form-screen';
-import { HiddenNotice } from '@/components/journal/hidden';
+import { HiddenNotice } from '@/components/journal/spoilers';
 import { LayerChips } from '@/components/maps/layer-chips';
 import { useMapActions } from '@/components/maps/map-menu';
 import { usePinFacts, type ShownPin } from '@/components/maps/map-pin';
@@ -26,7 +26,7 @@ import { SlidingText } from '@/components/ui/sliding-text';
 import { StillSheet } from '@/components/page/still-sheet';
 import { TrashBin, useBin } from '@/components/touch/trash-bin';
 import { usePageBottom, useUndo } from '@/components/ui/undo';
-import { backTo, openPlaces, writeOnMap } from '@/components/journal/world-links';
+import { backTo, openPlaces, writeOnMap } from '@/components/journal/game-routes';
 import { layers, shapeAt, stampReach, type Drawing, type DrawTool, type Shape } from '@/domain/maps/drawing';
 import { gridOn, writeCanvas } from '@/domain/maps/canvas';
 import { doorAt } from '@/domain/maps/map-words';
@@ -72,10 +72,10 @@ import {
   type MapView as Where,
   type Spot,
 } from '@/domain/maps/map';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useMaps, useRevealed } from '@/state/records';
-import { keepLastFloor, keepLastMap, lastFloor, takeDropped } from '@/state/last-map';
+import { keepLastFloor, keepLastMap, lastFloor, takeDroppedPin } from '@/state/last-map';
 import { space, useStyles, type Theme } from '@/theme';
 import { useLayout, useScreenInsets } from '@/theme/layout';
 import {
@@ -184,7 +184,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   // A new pin opens its card, so a note can be written right there. Leaving it alone is fine too.
   useFocusEffect(
     useCallback(() => {
-      const fresh = takeDropped(id);
+      const fresh = takeDroppedPin(id);
       if (fresh) setPicked({ id: fresh, isLow: dropsLow });
     }, [id, dropsLow]),
   );

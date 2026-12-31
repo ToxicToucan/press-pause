@@ -38,9 +38,9 @@ Everything is in `%LOCALAPPDATA%\com.toxictoucan.gamejournal.desktop`.
 ## Mouse and keyboard
 
 - `src/domain/app/shortcuts.ts` has the keys, and the page Mouse and keyboard under Options shows them from the same list. A form or a box says what Save, Undo and Back do with `useShortcut`; the last one that opened answers.
-- `useHandling` in `src/components/touch/handling.ts` makes a mouse look like a finger. Use it for anything that is dragged, because React Native only tells of fingers there.
+- `useTouchOrMouse` in `src/components/touch/touch-or-mouse.ts` makes a mouse look like a finger. Use it for anything that is dragged, because React Native only tells of fingers there.
 - A right click does what holding does. That is a small change to React Native Web, in `patches`.
-- `src/components/touch/desk-ways.web.tsx` has the rest: shelves that slide with the mouse, the side button, F11, and the square scrollbars.
+- `src/components/touch/mouse-and-keyboard.web.tsx` has the rest: shelves that slide with the mouse, the side button, F11, and the square scrollbars.
 
 ## Beside a game
 

@@ -157,7 +157,7 @@ fn main() {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
                     let _ = hidden.hide();
-                    // Nothing goes on talking or listening. `src/state/away.ts` hears this.
+                    // Nothing goes on talking or listening. `src/state/when-put-away.ts` hears this.
                     let _ = hidden.emit("put-away", ());
                     lock::close(hidden.app_handle());
                 }

@@ -9,14 +9,14 @@ import type { GameMap } from '@/domain/maps/map';
 import type { Person } from '@/domain/world/person';
 import { doors, stateOf } from '@/domain/maps/stamps';
 import { mayOpen, maySolve } from '@/domain/journal/try-here';
-import { useNotHere } from '@/state/records';
+import { useRuledOutUses } from '@/state/records';
 
 import { AppText } from '@/components/ui/app-text';
 import { DoorIcon } from '@/components/maps/door-icon';
 import { Entries } from './entries';
 import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
-import { openMapNear } from './world-links';
+import { openMapNear } from './game-routes';
 
 export const comeBackTo = 'Come back to';
 
@@ -27,7 +27,7 @@ type Props = { gameId: string; maps: GameMap[]; goBack: Entry[]; all: Entry[]; p
  * player may have something for comes first, by the words they used. That is only a guess, and says so.
  */
 export function ComeBackTo({ gameId, maps, goBack, all, people }: Props) {
-  const notHere = useNotHere(gameId) ?? [];
+  const notHere = useRuledOutUses(gameId) ?? [];
   const shut = shutDoors(maps);
   if (shut.length + goBack.length === 0) return null;
   const doorsNow = shut.filter((one) => mayOpen(one, all, notHere));

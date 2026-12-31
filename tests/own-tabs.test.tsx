@@ -2,7 +2,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 
 import { isDrawn } from '@/components/ui/pixel-emoji';
 import { emojiCode, readEmoji } from '@/domain/games/own-tab';
-import { filingsFor } from '@/domain/journal/finds';
+import { filingsFor } from '@/domain/journal/note-categories';
 import { countTabs, tabIds, toTabOrder } from '@/domain/games/tabs';
 import { openJournal } from '@/storage/journal';
 

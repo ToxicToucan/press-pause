@@ -6,11 +6,11 @@ import type { SharedDocument } from '@/domain/writing/document';
 import type { HideableKind } from '@/domain/journal/hidden';
 import { useJournal } from '@/state/journal-context';
 
-import { chooseHidden } from '@/components/journal/hidden';
+import { chooseHidden } from '@/components/journal/spoilers';
 import { Menu, type MenuItem } from '@/components/ui/menu';
 import { ShareAs, withoutHidden } from '@/components/sharing/share-as';
 import { useUndo } from '@/components/ui/undo';
-import { openPerson, openPlace } from '@/components/journal/world-links';
+import { openPerson, openPlace } from '@/components/journal/game-routes';
 
 type Named = { id: string; name: string; hidden: string[] };
 

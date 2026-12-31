@@ -4,13 +4,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { Gone } from '@/components/ui/missing-game';
+import { GoneNotice } from '@/components/ui/missing-game';
 import { MoveMenu } from '@/components/journal/move-menu';
 import { Panel } from '@/components/page/panel';
-import { DeleteButton, useLeaveWhenGone } from '@/components/read/record';
+import { DeleteButton, useLeaveWhenGone } from '@/components/read/read-record';
 import { Passages, ReadingPage, useReading } from '@/components/read/reading';
 import { Screen } from '@/components/page/screen';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/basics/dates';
 import { textDocument } from '@/domain/writing/document';
@@ -38,7 +38,7 @@ export default function UnfiledScreen() {
       file={note ? textDocument(note.text) : undefined}
       onEdit={note ? () => router.push({ pathname: '/unfiled-form', params: { note: note.id } }) : undefined}>
       {!note ? (
-        <Gone text="This is no longer here. It may have a game now." />
+        <GoneNotice text="This is no longer here. It may have a game now." />
       ) : (
         <>
           <Panel main label="Note" note={describeDay(note.createdAt)}>

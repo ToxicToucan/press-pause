@@ -1,6 +1,6 @@
 /** Dragging lines in the folders. */
 
-import { useHandling } from '@/components/touch/handling';
+import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import {
   createContext,
   use,
@@ -22,11 +22,11 @@ import {
 
 import { dropSpot, makeRoom, type Frame, type Shift } from '@/domain/basics/boxes';
 import { landingAt, type Around, type Landing, type TreeLine } from '@/domain/writing/notepad';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { play } from '@/state/sounds';
 
-import { MakesRoom, stayTime } from '@/components/touch/feel';
-import { Ghost, GhostLine, useLeaving } from '@/components/touch/ghost';
+import { SlideAside, stayTime } from '@/components/touch/motion';
+import { Ghost, GhostLine, useLeaving } from '@/components/touch/drag-picture';
 import { rectOf, type Rect } from '@/components/ui/rect';
 import { Bin, TrashBin, type Binning } from '@/components/touch/trash-bin';
 
@@ -314,7 +314,7 @@ export function TreeSpot({ line, label, isShut = false, canMove, children }: Lin
     if (view) dragger.addLine({ line, label, isShut, view });
   });
   useEffect(() => () => dragger.dropLine(key), [dragger, key]);
-  const touches = useHandling({
+  const touches = useTouchOrMouse({
     onTouchStart: dragger.touch,
     onTouchMove: dragger.move,
     onTouchEnd: dragger.release,
@@ -326,9 +326,9 @@ export function TreeSpot({ line, label, isShut = false, canMove, children }: Lin
       collapsable={false}
       {...(canMove && touches)}
       style={isGone ? styles.gone : isHeld ? styles.held : undefined}>
-      <MakesRoom isOn={isMoving} by={by}>
+      <SlideAside isOn={isMoving} by={by}>
         {children(() => dragger.lift(line, label), isInto)}
-      </MakesRoom>
+      </SlideAside>
     </View>
   );
 }

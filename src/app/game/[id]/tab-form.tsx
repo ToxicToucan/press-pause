@@ -13,7 +13,7 @@ import { Panel } from '@/components/page/panel';
 import { PixelEmoji } from '@/components/ui/pixel-emoji';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { longestTabName, type OwnTab, type OwnTabDetails } from '@/domain/games/own-tab';
 import { useJournal } from '@/state/journal-context';
 import { useGame, useOwnTabs, useTabIdeas } from '@/state/records';

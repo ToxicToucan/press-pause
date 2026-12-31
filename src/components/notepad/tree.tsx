@@ -6,7 +6,7 @@ import { FlatList, StyleSheet, View, type FlatListInstance } from 'react-native'
 
 import { personDocument, placeDocument } from '@/domain/writing/document';
 import type { Entry } from '@/domain/journal/entry';
-import type { Filing } from '@/domain/journal/finds';
+import type { Filing } from '@/domain/journal/note-categories';
 import type { Game } from '@/domain/games/game';
 import type { GameMap } from '@/domain/maps/map';
 import {
@@ -29,7 +29,7 @@ import type { Place } from '@/domain/world/place';
 import type { Script } from '@/domain/writing/script';
 import { useJournal } from '@/state/journal-context';
 import { useEntries, useMaps, usePageCounts, usePeople, usePlaces, useScript } from '@/state/records';
-import type { TakeBack } from '@/storage/many';
+import type { TakeBack } from '@/storage/many-games';
 import { space, useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
@@ -41,7 +41,7 @@ import { MapMenu } from '@/components/maps/map-menu';
 import type { MenuItem } from '@/components/ui/menu';
 import { usePartMoves } from '@/components/scripts/script-tab';
 import type { Binning } from '@/components/touch/trash-bin';
-import { useCovered, useUndo } from '@/components/ui/undo';
+import { useMessageHeight, useUndo } from '@/components/ui/undo';
 import {
   namePart,
   openMap,
@@ -49,8 +49,8 @@ import {
   writeMap,
   writePerson,
   writePlace,
-} from '@/components/journal/world-links';
-import { archived, type TreeControls } from './opened';
+} from '@/components/journal/game-routes';
+import { archived, type TreeControls } from './open-state';
 import { useHeldMenu, useNamedActions } from './page-menus';
 import { useTreeDragger, useTreeSource } from './tree-drag';
 import { Row } from './tree-row';
@@ -68,7 +68,7 @@ export function Tree({ games, ...shared }: Props) {
   const { unfolded, onFold } = shared;
   const menu = useGameMenu();
   // Messages with Undo lie over the last lines, which can then scroll clear of them.
-  const covered = useCovered();
+  const covered = useMessageHeight();
   const row = (game: Game, depth: number) => (
     <GameFolder {...shared} game={game} depth={depth} count={counts?.[game.id] ?? 0} onMenu={menu.open} />
   );

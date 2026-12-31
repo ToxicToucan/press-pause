@@ -20,8 +20,8 @@ import type { Pose } from '@/domain/shelves/shelf';
 import { inkOn } from '@/theme/ink';
 
 import { AppText } from '@/components/ui/app-text';
-import { Art, DressedFront } from './front';
-import { frontOf, spineInks } from './fronts';
+import { Art, DressedFront } from './box-front';
+import { frontOf, spineInks } from './front-layouts';
 import { useBoxZoom, useLetters } from './zoom';
 
 /** Everything the bookcase knows about what stands in it. */

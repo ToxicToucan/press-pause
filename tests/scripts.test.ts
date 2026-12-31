@@ -22,7 +22,7 @@ import {
 } from '@/domain/writing/script';
 import { openJournal, type Journal } from '@/storage/journal';
 import { obsidianExport } from '@/storage/obsidian';
-import { readableCopy } from '@/storage/readable';
+import { readableCopy } from '@/storage/readable-copy';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';

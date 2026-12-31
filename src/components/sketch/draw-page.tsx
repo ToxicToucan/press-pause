@@ -16,7 +16,7 @@ import {
 } from '@/domain/sketch/sketch';
 import { normalView, wholeSheet, type SheetView } from '@/domain/sketch/view';
 import { useJournal } from '@/state/journal-context';
-import { holdPage } from '@/state/open-pages';
+import { holdPage } from '@/state/pages-being-written';
 import { useShortcut } from '@/state/shortcuts';
 import type { SketchPlace } from '@/storage/sketches';
 import { space, useStyles, type Theme } from '@/theme';

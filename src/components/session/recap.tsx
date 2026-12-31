@@ -18,7 +18,7 @@ import { useEntryActions } from '@/components/journal/entry-actions';
 import { GoingPicker, openTodosOf } from './going-field';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { useUndo } from '@/components/ui/undo';
-import { openRead, updateGoing } from '@/components/journal/world-links';
+import { openRead, updateGoing } from '@/components/journal/game-routes';
 
 /** Where a line was written. What was said on the page for updating is changed there too. */
 export const openSource = (gameId: string, { kind, id }: RecapLine['source']) =>

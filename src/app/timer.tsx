@@ -11,7 +11,7 @@ import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { openTime } from '@/components/session/timer';
 import { useUndo } from '@/components/ui/undo';
-import { useTurn } from '@/components/ui/use-turn';
+import { useSwitchSetting } from '@/components/ui/use-switch-setting';
 import { PcTimerPanels } from '@/components/session/pc-timer';
 import { glance } from '@/state/glance';
 import { useJournal } from '@/state/journal-context';
@@ -24,7 +24,7 @@ export default function TimerScreen() {
   const staysOn = useScreenStaysOn();
   const { playTime } = useJournal();
   const offer = useUndo();
-  const turn = useTurn();
+  const turn = useSwitchSetting();
   const time = async (on: boolean) => {
     const forgotten = await playTime.setTimed(on);
     if (forgotten) openTime(forgotten.gameId);

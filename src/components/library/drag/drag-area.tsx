@@ -1,6 +1,6 @@
 /** The parts of a page that take part in dragging games: the area, each spot and each place to drop. */
 
-import { useHandling } from '@/components/touch/handling';
+import { useTouchOrMouse } from '@/components/touch/touch-or-mouse';
 import {
   createContext,
   use,
@@ -17,7 +17,7 @@ import { StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-nativ
 import type { DropSpot } from '@/domain/basics/boxes';
 import type { Game } from '@/domain/games/game';
 import { heavyBorder, useStyles, type Theme } from '@/theme';
-import { MakesRoom } from '@/components/touch/feel';
+import { SlideAside } from '@/components/touch/motion';
 import { TrashBin } from '@/components/touch/trash-bin';
 import { useBeforeUndo } from '@/components/ui/undo';
 import {
@@ -28,7 +28,7 @@ import {
   type Host,
   GameDragger,
 } from './game-dragger';
-import { Ghosts, Travelers } from './in-hand';
+import { Ghosts, Travelers } from './held-games';
 
 const DraggerContext = createContext<GameDragger | null>(null);
 
@@ -171,7 +171,7 @@ export function GameSpot({
           },
         ]
       : [];
-  const touches = useHandling({
+  const touches = useTouchOrMouse({
     onTouchStart: (event) => {
       if (!isMine()) return;
       dragger.touch(event, { shelf, id });
@@ -205,7 +205,7 @@ export function GameSpot({
       collapsable={false}
       {...touches}
       style={[style, isHeld && !box && styles.held, (isGone || isAway) && styles.gone]}>
-      <MakesRoom isOn={isMoving} by={by}>
+      <SlideAside isOn={isMoving} by={by}>
         {children(
           () => {
             const pickUp = () => dragger.lift(game, shelf, box, { among: selected, onBrief, onRest });
@@ -218,7 +218,7 @@ export function GameSpot({
           ],
           () => dragger.wasDrag,
         )}
-      </MakesRoom>
+      </SlideAside>
     </View>
   );
 }

@@ -12,8 +12,8 @@ import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
-import { useMore } from '@/components/ui/use-more';
-import { backTo } from '@/components/journal/world-links';
+import { useShowMore } from '@/components/ui/use-show-more';
+import { backTo } from '@/components/journal/game-routes';
 import { fold } from '@/domain/world/person';
 import { describeGameYear } from '@/domain/games/year';
 import { useJournal } from '@/state/journal-context';
@@ -27,7 +27,7 @@ export default function YearAddScreen() {
   const games = useGames();
   const played = usePlayedYears();
   const [typed, setTyped] = useState('');
-  const cut = useMore(20);
+  const cut = useShowMore(20);
   const { saving, problem, run, clearProblem } = useSave();
   if (!games || !played) return <Screen />;
 

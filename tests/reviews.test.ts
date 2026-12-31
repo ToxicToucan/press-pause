@@ -5,7 +5,7 @@ import { search } from '@/domain/journal/search';
 import { toYears } from '@/domain/games/year';
 import { describeHours, describeYearPicture, fitTitle, yearPicture } from '@/domain/pictures/year-picture';
 import { openJournal } from '@/storage/journal';
-import { readableCopy } from '@/storage/readable';
+import { readableCopy } from '@/storage/readable-copy';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';

@@ -19,20 +19,20 @@ import {
   type Script,
   type ScriptPart,
 } from '@/domain/writing/script';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useScriptChoices } from '@/state/preferences';
 import { useScript } from '@/state/records';
 import { space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
-import { Slot } from '@/components/touch/arrange';
+import { ArrangeSlot } from '@/components/touch/arrange';
 import { Button } from '@/components/ui/button';
 import { Chip, SideChips } from '@/components/ui/chip';
 import { Problem, useSave } from '@/components/page/form-screen';
 import { LinkRow } from '@/components/ui/link-row';
 import { Menu, type MenuItem } from '@/components/ui/menu';
-import { useLines } from '@/components/page/page-scroll';
+import { useReorderLines } from '@/components/page/page-scroll';
 import { Panel } from '@/components/page/panel';
 import { usePickedFirst } from '@/components/ui/picked-first';
 import { ProgressBar } from '@/components/ui/progress-bar';
@@ -46,7 +46,7 @@ import {
   openRead,
   shareScript,
   startScript,
-} from '@/components/journal/world-links';
+} from '@/components/journal/game-routes';
 
 /** A script of a game: its parts, how long it is, and what waits to be used. More than one have a row of names. */
 export function ScriptTab({ gameId }: { gameId: string }) {
@@ -202,7 +202,7 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
   const { order, move, remove, problem } = usePartMoves(script);
   const [held, setHeld] = useState<ScriptPart | null>(null);
   const partOf = (id: string) => parts.find((part) => part.id === id)!;
-  const arranger = useLines(
+  const arranger = useReorderLines(
     order.join(),
     (id, spot) => move(partOf(id), placeId(order, id, spot)),
     (id) => ({ label: 'Remove', onDrop: () => remove(partOf(id)) }),
@@ -237,7 +237,7 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
       <Problem text={problem} />
       <View>
         {parts.map((part) => (
-          <Slot key={part.id} id={part.id} arranger={arranger}>
+          <ArrangeSlot key={part.id} id={part.id} arranger={arranger}>
             <PartRow
               part={part}
               notes={notesOf(notes, part.id).length}
@@ -251,7 +251,7 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
               }}
               onMore={() => setHeld(part)}
             />
-          </Slot>
+          </ArrangeSlot>
         ))}
       </View>
       <Button label="+ Part" kind="quiet" small onPress={() => namePart(gameId)} />

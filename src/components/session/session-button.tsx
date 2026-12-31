@@ -6,7 +6,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { describeBreak } from '@/domain/basics/dates';
 import type { Game } from '@/domain/games/game';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { usePcGame } from '@/state/pc-games';
 import type { Goals } from '@/storage/entries';

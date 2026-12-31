@@ -4,7 +4,7 @@ import { runTitle } from '@/domain/games/playthrough';
 import { useRuns } from '@/state/records';
 
 import { LinkRow } from '@/components/ui/link-row';
-import { openRuns } from '@/components/journal/world-links';
+import { openRuns } from '@/components/journal/game-routes';
 
 /** Says which playthrough is showing. A game with only one has nothing to say. */
 export function RunRow({ gameId }: { gameId: string }) {

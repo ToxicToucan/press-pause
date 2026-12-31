@@ -6,7 +6,7 @@ import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
 import { ensurePlaythrough, type RecordTools } from './games';
 import { readHider } from './hidden';
-import { mustBeTodo } from './goings';
+import { checkIsTodo } from './goings';
 import { endSitting } from './play-time';
 
 type SessionRow = {
@@ -93,7 +93,7 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
       await sql.run('DELETE FROM goings WHERE id = ?', saved!.id);
       return;
     }
-    await mustBeTodo(sql, id, todo);
+    await checkIsTodo(sql, id, todo);
     if (saved) {
       await sql.run(
         'UPDATE goings SET entry_id = ?, updated_at = ?, version = version + 1 WHERE id = ?',

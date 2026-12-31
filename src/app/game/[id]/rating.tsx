@@ -11,10 +11,10 @@ import { DayField } from '@/components/writing/day-field';
 import { Field } from '@/components/writing/field';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
-import { Rate } from '@/components/library/rate';
+import { RatingInput } from '@/components/library/rating-input';
 import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
-import { backTo } from '@/components/journal/world-links';
+import { backTo } from '@/components/journal/game-routes';
 import { readDay } from '@/domain/basics/day-words';
 import { parsePercent, parseReview } from '@/domain/games/game';
 import {
@@ -186,7 +186,7 @@ function PartFields({
       {parts.map((part) => (
         <View key={part.name}>
           <AppText>{part.name}</AppText>
-          <Rate
+          <RatingInput
             about={part.name}
             value={part.rating}
             onChange={(rating) =>

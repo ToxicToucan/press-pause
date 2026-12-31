@@ -18,7 +18,7 @@ import type { Game } from '@/domain/games/game';
 import { manualOf } from '@/domain/journal/link';
 import { boxMatrix, lidMatrix, roomSeen, type BoxSize } from '@/domain/shelves/bookcase';
 import type { Pose } from '@/domain/shelves/shelf';
-import { buzz, isStill } from '@/state/feel';
+import { buzz, isMotionReduced } from '@/state/haptics';
 import { useLinks } from '@/state/records';
 import { play } from '@/state/sounds';
 import { useConsoleJokes } from '@/state/preferences';
@@ -27,10 +27,10 @@ import { ThemeContext, useTheme } from '@/theme';
 import { boxTheme } from '@/theme/box-colors';
 import { useScreenInsets } from '@/theme/layout';
 
-import { BoxBack } from '@/components/bookcase/back';
+import { BoxBack } from '@/components/bookcase/box-back';
 import { GrowingBooklet } from '@/components/bookcase/growing-booklet';
 import { GameCase } from '@/components/bookcase/game-case';
-import { HeldUpControls, showsSpine, type AboutBin } from '@/components/bookcase/held-up';
+import { HeldUpControls, showsSpine, type AboutBin } from '@/components/bookcase/held-box-controls';
 import { PutBack } from '@/components/bookcase/put-back';
 import type { PlayFrom } from '@/components/bookcase/console-play';
 import type { Point } from '@/components/bookcase/moving-box';
@@ -38,14 +38,14 @@ import type { CasedBack } from '@/components/bookcase/opening-case';
 import { sizeOfBox } from '@/components/bookcase/packaging';
 import { atRest, restYaw, UpCloseBox, type Grip } from '@/components/bookcase/up-close-box';
 import { useGuideCover } from '@/components/guides/guide-cover';
-import { openGuide, writeGuide } from '@/components/guides/ways';
+import { openGuide, writeGuide } from '@/components/guides/guide-routes';
 import { useLooks } from './game-bookshelf';
-import { GameAhead } from '@/components/game/game-ahead';
+import { GameAhead } from '@/components/game/preload-game';
 import { openGame } from './game-card';
 import type { GameDragger, ShelfId } from '@/components/library/drag/game-dragger';
 import { rectOf, type Rect } from '@/components/ui/rect';
 import type { Binning } from '@/components/touch/trash-bin';
-import { twiceMs } from '@/components/touch/two-taps';
+import { twiceMs } from '@/components/touch/double-tap';
 import { useRaisedUndo } from '@/components/ui/undo';
 
 /** Around the box when it is up close. */
@@ -144,7 +144,9 @@ export function useUpClose({ dragger, games, ...props }: Props) {
     useCallback(() => {
       setOut((now) =>
         now.some(({ casing }) => casing === 'away')
-          ? now.map((one) => (one.casing === 'away' ? { ...one, casing: isStill() ? null : 'shuts' } : one))
+          ? now.map((one) =>
+              one.casing === 'away' ? { ...one, casing: isMotionReduced() ? null : 'shuts' } : one,
+            )
           : now,
       );
     }, []),
@@ -224,7 +226,7 @@ export function useUpClose({ dragger, games, ...props }: Props) {
             }
             onOpen={() => {
               inside.current.delete(one.id);
-              if (isStill()) return goIn(one.id);
+              if (isMotionReduced()) return goIn(one.id);
               if (one.view === 'back') return goes(one.id, 'opens');
               // Its case opens from behind.
               show(one.id, 'back');
@@ -404,7 +406,7 @@ function UpClose({
   useFocusEffect(useCallback(() => setBooklet((now) => now && { ...now, goesBack: true }), []));
   const takeBooklet = (from: Rect) => {
     if (!manual) return writeGuide({ id, kind: 'manual' });
-    if (isStill()) return openGuide(id, manual.id, 'box');
+    if (isMotionReduced()) return openGuide(id, manual.id, 'box');
     play('page');
     setBooklet({ from, goesBack: false });
   };
@@ -418,7 +420,7 @@ function UpClose({
   const goInFromBack = () => {
     if (!onGoIn) return onOpen();
     const from = heldRect();
-    if (isStill()) return onGoIn(from, false);
+    if (isMotionReduced()) return onGoIn(from, false);
     onView('front');
     turning.current = setTimeout(() => onGoIn(from, false), turnsAroundMs);
   };

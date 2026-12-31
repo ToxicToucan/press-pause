@@ -18,7 +18,7 @@ import {
   openPeople,
   writeConnection,
   writePerson,
-} from '@/components/journal/world-links';
+} from '@/components/journal/game-routes';
 import { recordStep } from '@/state/board-history';
 import { useJournal } from '@/state/journal-context';
 import { useBoard, useConnections, usePeople } from '@/state/records';

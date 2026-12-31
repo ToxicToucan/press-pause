@@ -8,7 +8,7 @@ import { findTarget, targetsOf, type Target } from '@/domain/writing/notepad';
 import { useEntries, usePeople, usePlaces } from '@/state/records';
 
 import type { MarkdownTaps } from './markdown';
-import { openPerson, openPlace, openRead } from '@/components/journal/world-links';
+import { openPerson, openPlace, openRead } from '@/components/journal/game-routes';
 
 /** A page over the app. Only mail needs another app. */
 export const openUrl = (url: string) =>

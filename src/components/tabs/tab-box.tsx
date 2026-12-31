@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { borderWidth, keyDown, keyUp, smallKeyDepth, space, useStyles, useTheme, type Theme } from '@/theme';
 
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 
 import { SlidingText } from '@/components/ui/sliding-text';
 import { tabIcons, type TabIcon } from './tab-icons';
@@ -106,7 +106,7 @@ export function TabBox({
         {typeof icon === 'string' ? <TabGlyph name={icon} color={colors[tone]} /> : icon(colors[tone])}
       </View>
       <Label text={label} tone={tone} fixed={fixed} touched={selected} holds={isLifted} />
-      {holdMs !== undefined && isDown && !isStill() && <Fills ms={holdMs} />}
+      {holdMs !== undefined && isDown && !isMotionReduced() && <Fills ms={holdMs} />}
     </Pressable>
   );
 }

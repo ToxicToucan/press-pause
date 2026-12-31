@@ -23,7 +23,7 @@ export type GoalPlan = Goals & {
 };
 
 /** What was half picked, with the goals that came or went since. Saving would undo those otherwise. */
-export function pickUp(saved: GoalPlan, now: string[]): GoalPlan {
+export function mergeGoalChanges(saved: GoalPlan, now: string[]): GoalPlan {
   const { picked, known = now } = saved;
   const added = now.filter((id) => !known.includes(id) && !picked.includes(id));
   return { ...saved, picked: [...picked.filter((id) => now.includes(id) || !known.includes(id)), ...added] };
@@ -63,7 +63,7 @@ export function GoalsForm({
   const { saving, problem, run, clearProblem } = useSave();
   const [before] = useState(() => goalsOf(entries).map(({ id }) => id));
   const [plan, setPlan] = useState<GoalPlan>(() =>
-    saved ? pickUp(saved, before) : { picked: before, added: [], typed: '' },
+    saved ? mergeGoalChanges(saved, before) : { picked: before, added: [], typed: '' },
   );
   const [showAll, setShowAll] = useState(false);
   const { picked, added, typed } = plan;

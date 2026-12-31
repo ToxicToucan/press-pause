@@ -112,7 +112,7 @@ const Native: ComponentType<NativeProps> | null = module
  * has them, and the new one takes them over. When none does, they go away by themselves. It needs the words
  * before the cursor, or the keys would flash to capitals and back. A code has null, because it never gets any.
  */
-export function useRaiseKeys() {
+export function useShowKeyboard() {
   const { dark } = useTheme();
   return (before: string | null) => module?.raiseKeys(dark, before !== null && startsSentence(before));
 }

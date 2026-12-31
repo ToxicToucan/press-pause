@@ -166,7 +166,7 @@ export const useGoings = (gameId: string) =>
   );
 
 /** What the player said each item is not for. */
-export const useNotHere = (gameId: string) =>
+export const useRuledOutUses = (gameId: string) =>
   useJournalQuery(
     useCallback((journal: Journal) => journal.goings.notHere(gameId), [gameId]),
     `notHere/${gameId}`,

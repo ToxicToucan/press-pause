@@ -5,7 +5,7 @@ import { PixelRatio, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { burnPaths, consolePaths, type ConsoleArt } from '@/domain/shelves/console-art';
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 
 /** One whole pixel of the screen, or more, for each dot keeps the edges sharp. */
 export const screenPixel = () => 1 / PixelRatio.get();
@@ -75,7 +75,7 @@ export function ConsolePicture({
 function Burning({ art, dot, plays }: { art: ConsoleArt; dot: number; plays: boolean }) {
   const { frames, ms, x, y, w, h } = art.then!;
   const last = frames.length - 1;
-  const [frame, setFrame] = useState(() => (plays && !isStill() ? 0 : last));
+  const [frame, setFrame] = useState(() => (plays && !isMotionReduced() ? 0 : last));
   useEffect(() => {
     if (frame >= last) return;
     const next = setTimeout(() => setFrame(frame + 1), ms);

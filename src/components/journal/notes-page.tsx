@@ -5,22 +5,22 @@ import { useCallback, useRef, useState, type RefObject } from 'react';
 import type { ScrollViewInstance } from 'react-native';
 
 import { fromParts, moveBox, movesFor, placeBox, toParts, type Part } from '@/domain/basics/boxes';
-import { general } from '@/domain/journal/finds';
+import { general } from '@/domain/journal/note-categories';
 import { gameNotes, pageKey } from '@/domain/writing/notepad';
 import { useJournal } from '@/state/journal-context';
 import { useBoxOrder } from '@/state/preferences';
 import { useRuns } from '@/state/records';
-import { noteLetter, useArrivals } from '@/state/open-pages';
+import { noteLetter, useArrivals } from '@/state/pages-being-written';
 
 import { AppText } from '@/components/ui/app-text';
 import { useArranging } from '@/components/touch/arrange';
 import { Box } from '@/components/page/box';
 import { Field } from '@/components/writing/field';
-import { FindsTab } from './finds-tab';
+import { CategoryTab } from './category-tab';
 import { Panel } from '@/components/page/panel';
 import { ListenButton } from '@/components/listen/read-aloud';
 import { useUndo } from '@/components/ui/undo';
-import { openRead } from './world-links';
+import { openRead } from './game-routes';
 
 /** The boxes of the Notes tab, in the order they start in. */
 const boxes = { pad: gameNotes, misc: general } as const;
@@ -162,7 +162,11 @@ export function useNotesTab({ gameId, isOpen, closed, scroller, place }: Props) 
       isHidden={false}
       isFull={isFull}
       onFull={(next) => setFull(next ? part : null)}>
-      {part === 'pad' ? <NotepadBox gameId={gameId} pad={pad} /> : <FindsTab gameId={gameId} group={null} />}
+      {part === 'pad' ? (
+        <NotepadBox gameId={gameId} pad={pad} />
+      ) : (
+        <CategoryTab gameId={gameId} group={null} />
+      )}
     </Box>
   );
   return { arranger, full, setFull, box, order };

@@ -4,9 +4,9 @@ Read this before making a page or changing how boxes, menus, dragging, messages,
 
 ## Boxes and moving them
 
-Boxes on the game page sit in `Box`. As on the Home Screen, a held one grows: moving the finger drags it at once, and holding still opens its menu, in `arrange.tsx`. "Move boxes" there makes them all wobble until Done. A box under the finger stays mounted while it is shut (`keeps` on `Snap`), or the touch is lost. A swipe to the left on a title bar pulls the box aside and shows its `menu`, in `slide-over.tsx`.
+Boxes on the game page sit in `Box`. As on the Home Screen, a held one grows: moving the finger drags it at once, and holding still opens its menu, in `arrange.tsx`. "Move boxes" there makes them all wobble until Done. A box under the finger stays mounted while it is shut (`keeps` on `Collapsible`), or the touch is lost. A swipe to the left on a title bar pulls the box aside and shows its `menu`, in `slide-over.tsx`.
 
-As on the Home Screen, a tap anywhere else ends the moving and presses nothing, through `TapAwayView`, for tabs too. Everything that can be reordered moves this way, which Mitch asked for: hold, it grows, drag, a gap opens and the others slide aside. `useArranging` with a `Slot` for each does it, and `library/drag` for games on Home. The gap is only a transform, from `makeRoom` and `makeCardRoom` in `boxes.ts`, inside the view that is measured.
+As on the Home Screen, a tap anywhere else ends the moving and presses nothing, through `TapAwayView`, for tabs too. Everything that can be reordered moves this way, which Mitch asked for: hold, it grows, drag, a gap opens and the others slide aside. `useArranging` with a `ArrangeSlot` for each does it, and `library/drag` for games on Home. The gap is only a transform, from `makeRoom` and `makeCardRoom` in `boxes.ts`, inside the view that is measured.
 
 Nothing trades places before the finger lets go, or the box would be remounted and lose the touch, and what was dropped waits in the gap until `order` changes, so nothing jumps. On a wide game page Goals, Recap and Journal are on the left and the rest on the right (`sideOf`), until the player drags one across, which is saved with it. Closed ones are in `closedBoxes`, by names such as `game.photos`. Every action behind a hold needs a VoiceOver action too, on the title bar for boxes. Rows inside use `useHold`, or holding one opens the row.
 
@@ -16,7 +16,7 @@ Title bars have minimize and maximize, in `window-buttons.tsx`. Minimize is `clo
 
 Now playing on Home is a window like the others, `home.now` and `home.now.hidden` in `closedBoxes`. The room left under the boxes of a page goes to one window that has a use for it: the last with a large text box (`fills` on its `Field`), or else the last with a long list (`list` on its `Panel` says how many). A tab of a game counts as one with any number of things in it (`fills` on its `Panel`), because Mitch missed that on a tab with one note.
 
-`PageEnd` in `page-end.tsx` picks it. Settings, short lists and short forms keep their own size, because Mitch finds giant boxes strange. The views around such a window have to be able to grow. Pages end with `usePageBottom`, as much room as at the sides, and never add the bottom safe area to that. Closed shelves are `library.<state>` in `closedBoxes`. Things that open and shut use `Snap`.
+`PageEnd` in `page-end.tsx` picks it. Settings, short lists and short forms keep their own size, because Mitch finds giant boxes strange. The views around such a window have to be able to grow. Pages end with `usePageBottom`, as much room as at the sides, and never add the bottom safe area to that. Closed shelves are `library.<state>` in `closedBoxes`. Things that open and shut use `Collapsible`.
 
 Movement on the way uses react-native-reanimated, which tests replace with `tests/reanimated.ts`.
 
@@ -24,13 +24,13 @@ Movement on the way uses react-native-reanimated, which tests replace with `test
 
 Dragging never deletes anything, because Mitch found it too easy to do by accident. The trash bin is a switch in Look and feel, off by default (`trashBin` in settings), and `Bin.follow` is the one place that asks for it. So everything the bin does needs a button or a menu that does it too. With the switch on, a bin peeks out of the bottom left corner while something is dragged, tilted, in `trash-bin.tsx`.
 
-It comes up and opens as the finger gets close, and only then says what it does. It does what removing already does for that thing, and says so: Delete, Hide, Turn off, Take out or Take off. A page has one `Bin`, drawn by one `TrashBin`. `Screen` and `FullWindow` have theirs for `useLines`, and `useArranging` takes `toBin`, which gives null for what can't be removed.
+It comes up and opens as the finger gets close, and only then says what it does. It does what removing already does for that thing, and says so: Delete, Hide, Turn off, Take out or Take off. A page has one `Bin`, drawn by one `TrashBin`. `Screen` and `FullWindow` have theirs for `useReorderLines`, and `useArranging` takes `toBin`, which gives null for what can't be removed.
 
-Something picked up right beside it has to leave it once before it counts, and nothing scrolls while the finger is over it. A message with Undo is out of sight meanwhile (`useNoMessage`). What goes in always gets an Undo, and a button that does the same. Pages that slide up cover the messages with Undo, so the form of a to-do has its own line for it.
+Something picked up right beside it has to leave it once before it counts, and nothing scrolls while the finger is over it. A message with Undo is out of sight meanwhile (`useHideMessage`). What goes in always gets an Undo, and a button that does the same. Pages that slide up cover the messages with Undo, so the form of a to-do has its own line for it.
 
 ## Shakes, pops and buzzes
 
-Shakes, pops and buzzes are in `src/components/touch/feel.tsx` and `src/state/feel.ts`. Every new hold uses `useHeld`, except things that can be moved, which grow. They follow Reduce Motion, and the buzz has its own switch in Options. Mitch wants haptics on everything handled: next to each `play` for a lift, a gap, a turn, a drop or the bin there is a `buzz`, and a gap or a turn gets the lightest (`pick`). So does choosing one of several, and each day that clicks by on the sideways timeline. Undo gets a `tick`. Buttons that only open something stay still.
+Shakes, pops and buzzes are in `src/components/touch/motion.tsx` and `src/state/haptics.ts`. Every new hold uses `useShakeThenHold`, except things that can be moved, which grow. They follow Reduce Motion, and the buzz has its own switch in Options. Mitch wants haptics on everything handled: next to each `play` for a lift, a gap, a turn, a drop or the bin there is a `buzz`, and a gap or a turn gets the lightest (`pickFields`). So does choosing one of several, and each day that clicks by on the sideways timeline. Undo gets a `tick`. Buttons that only open something stay still.
 
 ## Sounds
 
@@ -44,11 +44,11 @@ Only a new note, a new game, search and text on a map open the keyboard by thems
 
 ## Messages with Undo
 
-Messages with Undo sit at the bottom, where Mitch wants them. One that says something was saved or moved gets `open`, so a tap on its words goes there, with the same > as a `LinkRow`. After a delete it never does. `useCovered` says how much they hide, and every page adds that to its end so it can scroll clear.
+Messages with Undo sit at the bottom, where Mitch wants them. One that says something was saved or moved gets `open`, so a tap on its words goes there, with the same > as a `LinkRow`. After a delete it never does. `useMessageHeight` says how much they hide, and every page adds that to its end so it can scroll clear.
 
 ## Lists to pick a game from
 
-A list to pick one game from is `GameList`, which has a box to find it in once `isLargeLibrary` says so. `findGames` in `library.ts` and `search.ts` both match without signs, through `bare`. Never draw a whole library at once: a list starts short and grows with `useMore`. In the row over the words of a text box, `BackToWords` hands the keys back after a pick.
+A list to pick one game from is `GameList`, which has a box to find it in once `isLargeLibrary` says so. `findGames` in `library.ts` and `search.ts` both match without signs, through `bare`. Never draw a whole library at once: a list starts short and grows with `useShowMore`. In the row over the words of a text box, `BackToWords` hands the keys back after a pick.
 
 ## Questions before something large
 
@@ -60,11 +60,11 @@ iOS pulls a sheet down even when a swipe can't close it, and takes the touch fro
 
 ## Options
 
-Options has four boxes: Settings, Your games, Backup and files, and Help. A setting goes on one of the pages behind Settings (`/look`, `/timer`, `/writing`, `/lock`), never on Options itself, and its row there names it. `/writing` leads on to Listen's voice, voice memos, scripts and the album, and `/other-apps` under Backup and files to Excel and Obsidian. A new page belongs behind one of these before it gets a row of its own. Its boxes are a `BoxPage` (`box-page.tsx`), which gives any page the boxes of a game's page without a way to hide one. Their order is `optionBoxes` in settings. Switches that are on or off save with `useTurn`.
+Options has four boxes: Settings, Your games, Backup and files, and Help. A setting goes on one of the pages behind Settings (`/look`, `/timer`, `/writing`, `/lock`), never on Options itself, and its row there names it. `/writing` leads on to Listen's voice, voice memos, scripts and the album, and `/other-apps` under Backup and files to Excel and Obsidian. A new page belongs behind one of these before it gets a row of its own. Its boxes are a `BoxPage` (`box-page.tsx`), which gives any page the boxes of a game's page without a way to hide one. Their order is `optionBoxes` in settings. Switches that are on or off save with `useSwitchSetting`.
 
 ## Dragging tabs
 
-Holding a tab on a game's page lets the tabs be dragged, in `game-tabs.tsx` with `useArranging`. The X on one deletes the player's own tab and only turns off a built-in one. The order is `library_entries.tab_order`, read by `toTabOrder`. "Move to..." in an entry's menu uses `filingsFor` in `finds.ts` and `entries.file`, which changes only where it is filed.
+Holding a tab on a game's page lets the tabs be dragged, in `game-tabs.tsx` with `useArranging`. The X on one deletes the player's own tab and only turns off a built-in one. The order is `library_entries.tab_order`, read by `toTabOrder`. "Move to..." in an entry's menu uses `filingsFor` in `note-categories.ts` and `entries.file`, which changes only where it is filed.
 
 ## What is on a game’s page, and what is in More
 

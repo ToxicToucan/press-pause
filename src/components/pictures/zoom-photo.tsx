@@ -19,7 +19,7 @@ import { space, useTheme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 
 import { Button } from '@/components/ui/button';
-import { sameSpot, twiceMs } from '@/components/touch/two-taps';
+import { sameSpot, twiceMs } from '@/components/touch/double-tap';
 
 const whole: MapView = { x: 0.5, y: 0.5, zoom: 1 };
 /** How close two taps come. */

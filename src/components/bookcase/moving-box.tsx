@@ -25,7 +25,7 @@ import {
   type Stance,
 } from '@/domain/shelves/bookcase';
 import type { Pose } from '@/domain/shelves/shelf';
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 
 import { isWeb, SideArt, sideStyle, type BoxLooks } from './box';
 
@@ -70,7 +70,7 @@ function MovingSide({
  * iOS draws only what moved again, and leaves out the soft edge of a tilted side, so faint lines stayed
  * behind the box. This is a little larger, moves along, and is as good as invisible, so they go with it.
  */
-export function Around({ size }: { size: BoxSize }) {
+export function RedrawMargin({ size }: { size: BoxSize }) {
   const wide = (size.width + size.height) * 1.1;
   return (
     <View
@@ -89,7 +89,7 @@ export function Around({ size }: { size: BoxSize }) {
 
 const Sides = ({ stance, ...box }: { size: BoxSize; looks: BoxLooks; stance: SharedValue<Stance> }) => (
   <>
-    <Around size={box.size} />
+    <RedrawMargin size={box.size} />
     {sides.map((side) => (
       <MovingSide key={side} side={side} stance={stance} {...box} />
     ))}
@@ -259,7 +259,7 @@ export function HeldBox({
   // Another finger can turn it on the way.
   const goal = stances[turnsTo ?? pose];
   const rolled = stances[pose].roll;
-  const calm = isStill();
+  const calm = isMotionReduced();
   useEffect(() => {
     const listener = offset.addListener((by) => finger.set({ x: by.x, y: by.y }));
     return () => offset.removeListener(listener);

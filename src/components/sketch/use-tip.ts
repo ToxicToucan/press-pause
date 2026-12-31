@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { neatLine, straightLine } from '@/domain/sketch/neat';
 import { addPoint, finishLine, rubOut, strokeOf, type Pen, type Stroke } from '@/domain/sketch/sketch';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 
 import type { useSketch } from './use-sketch';
 import type { Tip } from './use-hand';

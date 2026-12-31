@@ -11,7 +11,7 @@ import { maxReadingWidth, useLayout } from '@/theme/layout';
 
 import { AppText } from '@/components/ui/app-text';
 import { Cover } from '@/components/pictures/cover';
-import { holdMs } from '@/components/touch/feel';
+import { holdMs } from '@/components/touch/motion';
 import { menuActions, openGame } from './game-card';
 import { SlidingText } from '@/components/ui/sliding-text';
 import { CoverRating, SmallStars, useSayRating } from './stars';

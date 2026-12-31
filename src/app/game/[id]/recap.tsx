@@ -12,7 +12,7 @@ import { RecapLines } from '@/components/session/recap';
 import { Screen } from '@/components/page/screen';
 import { openListen, SessionRows, writeStop } from '@/components/session/session-list';
 import { describeDay } from '@/domain/basics/dates';
-import { openTimeline, updateGoing } from '@/components/journal/world-links';
+import { openTimeline, updateGoing } from '@/components/journal/game-routes';
 import { buildRecap } from '@/domain/sessions/recap';
 import { useEntries, useGame, useGoings, usePlaces, useSessions } from '@/state/records';
 

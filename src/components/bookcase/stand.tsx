@@ -27,15 +27,15 @@ import {
   wirePaths,
   type StandLayout,
 } from '@/domain/shelves/stand';
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 import { useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
-import { useWood } from './board';
+import { useWood } from './shelf-boards';
 import { ConsolePicture, DotPicture } from './console-picture';
 import { FlyAway } from './fly-away';
-import { Art } from './front';
-import { Cartridge } from './insides';
+import { Art } from './box-front';
+import { Cartridge } from './disc-and-cartridge';
 
 /** In the window. The slot is where a game goes in, and the glass is that of the monitor. */
 export type StandSpots = { console: Rect | null; slot: Rect | null; glass: Rect };
@@ -166,7 +166,7 @@ export function Stand({
           style={[styles.low, { left: wires.x }]}
         />
       )}
-      {art?.then?.flies && isIn && isOn && burns && !isLidUp && !isStill() && (
+      {art?.then?.flies && isIn && isOn && burns && !isLidUp && !isMotionReduced() && (
         <FlyAway art={art} dot={dot} left={consoleX} height={consoleHeight} />
       )}
       {title !== null ? (
@@ -249,7 +249,8 @@ function Screen({
   const lit = useSharedValue(isOn ? 1 : 0);
   useEffect(() => {
     const goal = isOn ? 1 : 0;
-    if (lit.get() !== goal) lit.set(isStill() ? goal : withTiming(goal, { duration: isOn ? 180 : 130 }));
+    if (lit.get() !== goal)
+      lit.set(isMotionReduced() ? goal : withTiming(goal, { duration: isOn ? 180 : 130 }));
   }, [isOn, lit]);
   const opens = useAnimatedStyle(() => {
     const now = lit.get();

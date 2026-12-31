@@ -27,7 +27,7 @@ import {
   surpriseLook,
   type Look,
 } from '@/domain/app/player';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useProfileName } from '@/state/preferences';
 import { usePlayerRecord } from '@/state/records';

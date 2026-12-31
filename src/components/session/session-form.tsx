@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
 import { Field } from '@/components/writing/field';
 import { GoingField } from './going-field';
-import { HideButton } from '@/components/journal/hidden';
+import { HideButton } from '@/components/journal/spoilers';
 import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { Hangout, PlayerPicture } from '@/components/player/player-picture';

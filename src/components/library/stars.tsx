@@ -3,7 +3,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { G, Rect } from 'react-native-svg';
 
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { describePercent, describeStars, starsOf, type Rating } from '@/domain/games/score';
 import { readableOnBlack } from '@/domain/app/glance';
 import { useCoverPercent } from '@/state/preferences';

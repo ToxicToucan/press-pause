@@ -21,20 +21,26 @@ import { Cover } from '@/components/pictures/cover';
 import { EntryList } from '@/components/journal/entry-list';
 import { AboutGame } from '@/components/game/about-game';
 import { Fact } from '@/components/ui/fact';
-import { FindsTab } from '@/components/journal/finds-tab';
+import { CategoryTab } from '@/components/journal/category-tab';
 import { GuidesBox } from '@/components/guides/guides-box';
 import { GameBackdrop } from '@/components/game/game-backdrop';
-import { BackPlate, GameBanner, MorePlate, PadPlate, useBannerClock } from '@/components/game/game-banner';
+import {
+  BackPlate,
+  GameBanner,
+  MorePlate,
+  NotepadPlate,
+  useBannerClock,
+} from '@/components/game/game-banner';
 import { LibraryColumn } from '@/components/library/library-column';
 import { ArrangeBar, TapAwayView, useArranging, type TapAway } from '@/components/touch/arrange';
 import { coveredBy, FullWindow } from '@/components/page/full-window';
-import { useKeptPlace } from '@/components/page/kept-place';
+import { useKeptPlace } from '@/components/page/keep-scroll-place';
 import { LinkRow } from '@/components/ui/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game/game-tabs';
 import { GameLinks, WikiButton } from '@/components/journal/links';
 import { JournalMaps } from '@/components/maps/maps-box';
 import { Menu } from '@/components/ui/menu';
-import { openNotepad } from '@/components/notepad/opened';
+import { openNotepad } from '@/components/notepad/open-state';
 import { useNotesTab } from '@/components/journal/notes-page';
 import { OwnTabPage } from '@/components/journal/own-tab';
 import { MoreBox } from '@/components/game/more-box';
@@ -63,8 +69,8 @@ import { useTourTab } from '@/components/tour/tour-spot';
 import { BackKey } from '@/components/tabs/strip-back';
 import { TrashBin, useBin } from '@/components/touch/trash-bin';
 import { useUndo } from '@/components/ui/undo';
-import { openLayout, openMonths, openRuns, sendToFriend, writeRun } from '@/components/journal/world-links';
-import { isFindGroup } from '@/domain/journal/finds';
+import { openLayout, openMonths, openRuns, sendToFriend, writeRun } from '@/components/journal/game-routes';
+import { isFindGroup } from '@/domain/journal/note-categories';
 import { textDocument } from '@/domain/writing/document';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/games/game';
 import { useJournal } from '@/state/journal-context';
@@ -84,7 +90,7 @@ import {
   useSessions,
 } from '@/state/records';
 import { useClosedBoxes } from '@/state/closed-boxes';
-import { isStill } from '@/state/feel';
+import { isMotionReduced } from '@/state/haptics';
 import { keepLastTab } from '@/state/last-tab';
 import { photosAbout, wholeGame } from '@/domain/pictures/photo';
 import { moveBox, movesFor, placeBox, type DropSpot } from '@/domain/basics/boxes';
@@ -99,7 +105,7 @@ import {
   type SectionId,
 } from '@/domain/games/sections';
 import { isTab, tabFor } from '@/domain/games/tabs';
-import { readableCopy } from '@/storage/readable';
+import { readableCopy } from '@/storage/readable-copy';
 import { space, useTheme } from '@/theme';
 import { BesideList, useBeside, useLayout } from '@/theme/layout';
 
@@ -383,7 +389,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     onOpen: (next: string) => {
       if (next === open && !isFilled) {
         // The open tab again, as in other apps: back to the top.
-        scroller.current?.scrollTo({ y: 0, animated: !isStill() });
+        scroller.current?.scrollTo({ y: 0, animated: !isMotionReduced() });
         return;
       }
       at.current[open] = place();
@@ -697,7 +703,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
                   <View style={styles.plates}>
                     <MorePlate title={title} onPress={() => setMenu('all')} />
                     <StatusBadge game={game} />
-                    <PadPlate title={game.title} onPress={flip} />
+                    <NotepadPlate title={game.title} onPress={flip} />
                   </View>
                 </View>
               )}
@@ -734,7 +740,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
           {open === 'script' && <ScriptTab gameId={id} />}
           {open === 'achievement' && <AchievementsTab gameId={id} />}
           {own && <OwnTabPage key={own.id} gameId={id} tab={own} />}
-          {isFindGroup(open) && <FindsTab key={open} gameId={id} group={open} />}
+          {isFindGroup(open) && <CategoryTab key={open} gameId={id} group={open} />}
           {/* The journal is long, so it stays ready behind the others and keeps its place. */}
           <View style={open === 'journal' ? styles.journal : styles.behind}>
             <PageEnd off={open !== 'journal'}>

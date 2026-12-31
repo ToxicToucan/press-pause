@@ -15,7 +15,7 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { StillSheet } from '@/components/page/still-sheet';
 import { useUndo } from '@/components/ui/undo';
-import { backTo, openMap, openPlaces } from '@/components/journal/world-links';
+import { backTo, openMap, openPlaces } from '@/components/journal/game-routes';
 import { floorsOf, mapOn } from '@/domain/maps/floors';
 import { drawnName, readSheet, sheetFor, type GameMap, type MapView as Where } from '@/domain/maps/map';
 import type { ColorTag } from '@/domain/maps/map-colors';
@@ -29,7 +29,7 @@ import {
   type MapTap,
   type Survey,
 } from '@/domain/maps/map-reader';
-import { inSteps } from '@/domain/basics/steps';
+import { inSteps } from '@/domain/basics/work-in-steps';
 import { useJournal } from '@/state/journal-context';
 import { useGame, useMaps } from '@/state/records';
 import { readPixels } from '@/state/pictures/map-pixels';

@@ -17,9 +17,9 @@ import { Button } from '@/components/ui/button';
 import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { Rate } from '@/components/library/rate';
+import { RatingInput } from '@/components/library/rating-input';
 import { ListenButton } from '@/components/listen/read-aloud';
-import { openRating, openRead, sendToFriend, writeThought } from '@/components/journal/world-links';
+import { openRating, openRead, sendToFriend, writeThought } from '@/components/journal/game-routes';
 
 type Props = {
   game: Game;
@@ -65,7 +65,7 @@ export function Rating({ game, onChange, onAchievements }: Props) {
             </View>
           ),
       )}
-      <Rate value={rating} onChange={(next) => onChange({ rating: next })} />
+      <RatingInput value={rating} onChange={(next) => onChange({ rating: next })} />
       {partRatings.map(({ name, ...given }) => (
         <View key={name} style={styles.line}>
           <AppText>{name}</AppText>

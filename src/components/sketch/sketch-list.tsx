@@ -9,7 +9,7 @@ import { previewSize } from '@/domain/sketch/view';
 import { useNoteSketches, useSketches } from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
-import { openDrawing } from '@/components/journal/world-links';
+import { openDrawing } from '@/components/journal/game-routes';
 import { Panel } from '@/components/page/panel';
 import { Button } from '@/components/ui/button';
 

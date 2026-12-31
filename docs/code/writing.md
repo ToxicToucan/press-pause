@@ -10,13 +10,13 @@ Places and items can have other names, as people do: `aliases` on `places` and `
 
 ## Categories of notes
 
-Codes, Items, Mysteries, Powers and Puzzles are groups of `discovery_type`, listed in `src/domain/journal/finds.ts`. Add a section there. A note in none of them is in General (`general`, once called Misc), a box on the Notes tab and no tab of its own. Links and saved choices may still say `misc`, and `tabFor` reads them. Filing a new note as a place or character makes one of those instead. Each is a tab on the game's page.
+Codes, Items, Mysteries, Powers and Puzzles are groups of `discovery_type`, listed in `src/domain/journal/note-categories.ts`. Add a section there. A note in none of them is in General (`general`, once called Misc), a box on the Notes tab and no tab of its own. Links and saved choices may still say `misc`, and `tabFor` reads them. Filing a new note as a place or character makes one of those instead. Each is a tab on the game's page.
 
 `src/domain/games/tabs.ts` has the order, which genre starts with which, and the player's choices in `library_entries.tabs`. They sit in the clock strip, or in a row that stays on top. The design is in `src/components/game/game-tabs.tsx`.
 
 ## Steps and reminders
 
-A step of a to-do is an entry with a `parent_id`, one level deep, in the order of `position`. Lists inside a page that can be reordered use `useLines` in `page-scroll.ts`, which keeps that page still. A reminder at a count fires once, keeps `reached_at` so it never repeats, and adds a pinned to-do. `putBack` undoes all of it.
+A step of a to-do is an entry with a `parent_id`, one level deep, in the order of `position`. Lists inside a page that can be reordered use `useReorderLines` in `page-scroll.ts`, which keeps that page still. A reminder at a count fires once, keeps `reached_at` so it never repeats, and adds a pinned to-do. `putBack` undoes all of it.
 
 ## What a mystery needs
 
@@ -72,19 +72,19 @@ The bar over the keys is `FormatBar`, the same in that box and in Notepad mode. 
 
 ## From a text box to Notepad mode
 
-The switch in the bar lends the box to Notepad mode, in `notepad/lent.ts`. The form stays open underneath and gets each letter, so nothing is stored twice and a note that isn't saved yet can go there too. App mode leads back to the same box with the cursor in the same spot. Mitch wants the keyboard as fast as possible: `useRaiseKeys` asks for it on the tap, before the box is drawn, and keeps it up while one box makes way for the next (`KeyHolder.swift`).
+The switch in the bar lends the box to Notepad mode, in `notepad/lent-text-box.ts`. The form stays open underneath and gets each letter, so nothing is stored twice and a note that isn't saved yet can go there too. App mode leads back to the same box with the cursor in the same spot. Mitch wants the keyboard as fast as possible: `useShowKeyboard` asks for it on the tap, before the box is drawn, and keeps it up while one box makes way for the next (`KeyHolder.swift`).
 
 Call it for every tap that is about to show a `NoteEditor`.
 
 ## Small text boxes
 
-Small boxes stay in their place. With more than one line they have the same arrow at the right side while typing, which only closes the keyboard, and one line has Done on the keyboard instead. The microphone is on the left of every box at all times, which Mitch asked for. The arrow is in `RiseWithKeys`, which waits until the keyboard is there and then slides it up from under the edge, never over anything, as Mitch asked.
+Small boxes stay in their place. With more than one line they have the same arrow at the right side while typing, which only closes the keyboard, and one line has Done on the keyboard instead. The microphone is on the left of every box at all times, which Mitch asked for. The arrow is in `RiseWithKeyboard`, which waits until the keyboard is there and then slides it up from under the edge, never over anything, as Mitch asked.
 
 Shown sooner, it moves along while the page changes size and seems to fall.
 
 ## Staying above the keys
 
-Every small box scrolls its page until it is above the keys, with `useAboveKeys` in `above-keys.tsx`, because iOS only does that when the page could scroll before they came. A box that narrows down a list has `finds`, and a line that answers what is typed goes in `note`, or the keys cover them. Use `AboveKeys` there instead of `KeyboardAvoidingView` for a page that ends at the keys: on a page that slides up, React Native's own leaves out how far down that starts.
+Every small box scrolls its page until it is above the keys, with `useAboveKeyboard` in `above-keyboard.tsx`, because iOS only does that when the page could scroll before they came. A box that narrows down a list has `finds`, and a line that answers what is typed goes in `note`, or the keys cover them. Use `AboveKeyboard` there instead of `KeyboardAvoidingView` for a page that ends at the keys: on a page that slides up, React Native's own leaves out how far down that starts.
 
 A new `modal` page gets this from `_layout.tsx`. The simulator check "Typing on every page" looks at all of it.
 
@@ -100,7 +100,7 @@ On a PC, `src/state/microphone.web.ts` takes the place of the phone's. The page 
 
 ## Reading what was written
 
-A tap on anything the player wrote opens it to read, never the form, because Mitch couldn't read or hear a long note. `openRead` in `world-links.ts` opens `/game/[id]/read`, `/unfiled` is the same for a note without a game, and characters and places have their own pages. Listen and Edit are the `ReadBar` at the top of all of them, which stays in sight while scrolling.
+A tap on anything the player wrote opens it to read, never the form, because Mitch couldn't read or hear a long note. `openRead` in `game-routes.ts` opens `/game/[id]/read`, `/unfiled` is the same for a note without a game, and characters and places have their own pages. Listen and Edit are the `ReadBar` at the top of all of them, which stays in sight while scrolling.
 
 `src/domain/writing/reading.ts` cuts the text into lines, keeping every letter, and makes what is shown and what is said from one list, without the hidden parts. `ReadRecord` shows those only after Show once. `writeEntry` is for new things and for Edit. New kinds of text get a page there, and Listen and Edit in the menu behind a hold. `useReadAloud` in `read-aloud.tsx` is shared with the Listen page and goes quiet when its page is left.
 
@@ -110,7 +110,7 @@ A downloaded voice jumps in its own sound, and `voice-player.ts` keeps the last 
 
 ## Notepad mode
 
-Notepad mode (`/notepad`) is the same journal as folders and pages, and stores nothing of its own. A game is a folder, its tabs are the folders in it, and a note is a page. `src/domain/writing/notepad.ts` has the folders and what a link can go to, `src/storage/pages.ts` saves each letter without telling the screens until `settle`, and `src/components/notepad` draws it.
+Notepad mode (`/notepad`) is the same journal as folders and pages, and stores nothing of its own. A game is a folder, its tabs are the folders in it, and a note is a page. `src/domain/writing/notepad.ts` has the folders and what a link can go to, `src/storage/notepad-pages.ts` saves each letter without telling the screens until `settle`, and `src/components/notepad` draws it.
 
 One switch at the top right of Home and of each game leads there, and back from the same corner, in the same game. The folders stay beside the page from 640 points on and slide over it below that. A swipe from left to right shows them and never leaves, which Mitch asked for: `drawer.tsx` has it, and only from the edge while writing, because a finger in the words moves the cursor.
 

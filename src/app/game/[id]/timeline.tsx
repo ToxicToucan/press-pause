@@ -22,7 +22,7 @@ import { SidewaysDays, SidewaysStory, type SidewaysHandle } from '@/components/g
 import { TimelineStrip } from '@/components/game/timeline-strip';
 import { Menu } from '@/components/ui/menu';
 import { useUndo } from '@/components/ui/undo';
-import { backTo, writeEvent } from '@/components/journal/world-links';
+import { backTo, writeEvent } from '@/components/journal/game-routes';
 import {
   breakBetween,
   breaksIn,
@@ -33,7 +33,7 @@ import {
   type TimelineFilter,
 } from '@/domain/games/timeline';
 import { storyOf } from '@/domain/journal/event';
-import { buzz } from '@/state/feel';
+import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useTimelineLook } from '@/state/preferences';
 import { useEvents, useGame, useTimeline } from '@/state/records';

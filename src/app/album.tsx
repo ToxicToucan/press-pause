@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
-import { useTurn } from '@/components/ui/use-turn';
+import { useSwitchSetting } from '@/components/ui/use-switch-setting';
 import { appInfo } from '@/config/app-info';
 import { hasLookup } from '@/state/lookup';
 import { usePhotoAlbum } from '@/state/preferences';
@@ -19,7 +19,7 @@ import { askForAlbum, canReachAlbum } from '@/state/pictures/photo-album';
 /** Whether pictures go to an album in the iPhone's Photos too. */
 export default function AlbumScreen() {
   const isOn = usePhotoAlbum();
-  const turn = useTurn();
+  const turn = useSwitchSetting();
   /** The player said no, or picked only some photos. */
   const [refused, setRefused] = useState(false);
   const [canReach, setCanReach] = useState(true);

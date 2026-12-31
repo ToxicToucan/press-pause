@@ -4,7 +4,7 @@ import { buildRecap } from '@/domain/sessions/recap';
 import type { Journal } from '@/storage/journal';
 import { openJournal } from '@/storage/journal';
 import { obsidianExport } from '@/storage/obsidian';
-import { readableCopy } from '@/storage/readable';
+import { readableCopy } from '@/storage/readable-copy';
 import { createSpreadsheet } from '@/storage/spreadsheet';
 import { readGlance } from '@/state/glance';
 import { strFromU8, unzipSync } from 'fflate';

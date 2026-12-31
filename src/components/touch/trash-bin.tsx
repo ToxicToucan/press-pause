@@ -4,15 +4,15 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Animated, StyleSheet, View, type ViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { buzz, isStill } from '@/state/feel';
+import { buzz, isMotionReduced } from '@/state/haptics';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 
 import { AppText } from '@/components/ui/app-text';
-import { useMovement } from './feel';
+import { useAnimatedNumber } from './motion';
 import { rectOf } from '@/components/ui/rect';
-import { useNoMessage } from '@/components/ui/undo';
+import { useHideMessage } from '@/components/ui/undo';
 
 type Point = { x: number; y: number };
 
@@ -136,10 +136,10 @@ export function TrashBin({ bin }: { bin: Bin }) {
   const [last, setLast] = useState(shown);
   if (shown && shown !== last) setLast(shown);
   useEffect(() => bin.close, [bin]);
-  useNoMessage(shown !== null);
+  useHideMessage(shown !== null);
   useEffect(() => {
     if (shown || !last) return;
-    const timer = setTimeout(() => setLast(null), isStill() ? 0 : leaveMs);
+    const timer = setTimeout(() => setLast(null), isMotionReduced() ? 0 : leaveMs);
     return () => clearTimeout(timer);
   }, [shown, last]);
   return (
@@ -162,11 +162,11 @@ function OpenBin({ bin, label, isLeaving }: { bin: Bin; label: string; isLeaving
   const isOver = useSyncExternalStore(bin.subscribe, () => bin.get().isOver);
   const isNear = useSyncExternalStore(bin.subscribe, () => bin.get().isNear);
   /** 0 under the edge, 1 peeking, 2 close to, 3 with something over it. */
-  const up = useMovement(0);
-  const gulp = useMovement(0);
+  const up = useAnimatedNumber(0);
+  const gulp = useAnimatedNumber(0);
   const goal = isLeaving ? 0 : isOver ? 3 : isNear ? 2 : 1;
   useEffect(() => {
-    if (isStill()) return up.setValue(goal);
+    if (isMotionReduced()) return up.setValue(goal);
     const rise = Animated.spring(up, {
       toValue: goal,
       stiffness: 300,

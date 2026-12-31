@@ -6,7 +6,7 @@ import { AppText } from '@/components/ui/app-text';
 import { FormScreen } from '@/components/page/form-screen';
 import { Screen } from '@/components/page/screen';
 import { StartScript } from '@/components/scripts/script-tab';
-import { backTo, openTab } from '@/components/journal/world-links';
+import { backTo, openTab } from '@/components/journal/game-routes';
 import { useGame } from '@/state/records';
 
 /** Another script for a game that has one. */

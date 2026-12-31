@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
-import { Said, useWork } from '@/components/page/use-work';
+import { ActionMessage, useAsyncAction } from '@/components/page/use-async-action';
 import { PlayerPicture } from '@/components/player/player-picture';
 import { KeptVersions } from '@/components/sync/kept-versions';
 import { SetUpSync, type Joining } from '@/components/sync/set-up-sync';
@@ -43,7 +43,7 @@ const sayTime = (at: string) => {
 function Status() {
   const journal = useJournal();
   const state = useSync();
-  const { message, isWorking, run } = useWork((error) => whyNot(error, 'other'));
+  const { message, isWorking, run } = useAsyncAction((error) => whyNot(error, 'other'));
   const settle = (choice: 'keep' | 'back') =>
     void run(async () => {
       await settleReplaced(journal, choice);
@@ -55,7 +55,7 @@ function Status() {
         <AppText>
           You restored a backup here, so this device and your others don&apos;t say the same any more.
         </AppText>
-        <Said message={message} />
+        <ActionMessage message={message} />
         <Button
           label="Use this one everywhere"
           kind="outline"
@@ -117,7 +117,7 @@ function Profile() {
 function AddDevice() {
   const journal = useJournal();
   const [code, setCode] = useState<string | null>(null);
-  const { message, run } = useWork("That didn't copy. Hold the code instead.");
+  const { message, run } = useAsyncAction("That didn't copy. Hold the code instead.");
   return (
     <Panel label="Add a device">
       <AppText>On the other one, open Options, Sync and type your code there.</AppText>
@@ -126,7 +126,7 @@ function AddDevice() {
           <AppText selectable variant="cardTitle">
             {code}
           </AppText>
-          <Said message={message} />
+          <ActionMessage message={message} />
           <Button
             label="Copy the code"
             kind="quiet"
@@ -156,11 +156,11 @@ function AddDevice() {
 
 function TurnOff({ onErase }: { onErase: () => void }) {
   const journal = useJournal();
-  const { message, isWorking, run } = useWork((error) => whyNot(error, 'other'));
+  const { message, isWorking, run } = useAsyncAction((error) => whyNot(error, 'other'));
   return (
     <Panel label="Stop syncing">
       <AppText>Your journal stays on this device either way.</AppText>
-      <Said message={message} />
+      <ActionMessage message={message} />
       <Button
         label={isWorking ? 'One moment…' : 'Turn off on this device'}
         kind="quiet"
@@ -180,7 +180,7 @@ function TurnOff({ onErase }: { onErase: () => void }) {
 /** Asked when there is a journal here already. */
 function HowToJoin({ code, onClose }: Joining & { onClose: () => void }) {
   const journal = useJournal();
-  const { message, isWorking, run } = useWork((error) => whyNot(error, 'join'));
+  const { message, isWorking, run } = useAsyncAction((error) => whyNot(error, 'join'));
   const join = (how: 'replace' | 'together') =>
     void run(async () => {
       await joinSync(journal, code, how);
@@ -199,7 +199,7 @@ function HowToJoin({ code, onClose }: Joining & { onClose: () => void }) {
           {isWorking ? (
             <AppText accessibilityLiveRegion="polite">Getting your journal. Keep the app open.</AppText>
           ) : (
-            <Said message={message} />
+            <ActionMessage message={message} />
           )}
           <Button label="Put both together" disabled={isWorking} onPress={() => join('together')} />
           <Button
@@ -226,7 +226,7 @@ function HowToJoin({ code, onClose }: Joining & { onClose: () => void }) {
 
 function EraseCopy({ onClose }: { onClose: () => void }) {
   const journal = useJournal();
-  const { message, isWorking, run } = useWork((error) => whyNot(error, 'other'));
+  const { message, isWorking, run } = useAsyncAction((error) => whyNot(error, 'other'));
   const close = () => {
     if (!isWorking) onClose();
   };
@@ -236,7 +236,7 @@ function EraseCopy({ onClose }: { onClose: () => void }) {
       onCancel={close}
       buttons={
         <>
-          <Said message={message} />
+          <ActionMessage message={message} />
           <Button
             label="Delete the synced copy"
             disabled={isWorking}
