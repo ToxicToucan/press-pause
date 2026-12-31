@@ -48,7 +48,8 @@ export class Steps {
   /** When something here changed the journal last. */
   private ownAt = 0;
   private isBusy = false;
-  private isAgain = false;
+  /** Set while something is done again, until its offer comes. Nothing else goes back or forth meanwhile. */
+  private again: ReturnType<typeof setTimeout> | null = null;
   private forgets: ReturnType<typeof setTimeout> | undefined;
 
   subscribe = this.listeners.add;
@@ -92,17 +93,21 @@ export class Steps {
     const step: Step = { words: message, undo, again, key, where: this.place.where };
     const last = this.done.at(-1);
     this.done = [...(key && last?.key === key ? this.done.slice(0, -1) : this.done), step].slice(-mostSteps);
-    if (!this.isAgain) this.undone = [];
-    this.isAgain = false;
+    if (this.again === null) this.undone = [];
+    this.isDoneAgain();
     this.tell();
     this.offerOutside(message, async () => (this.done.at(-1) === step ? this.back() : undo()), about);
+  };
+  private isDoneAgain = () => {
+    if (this.again !== null) clearTimeout(this.again);
+    this.again = null;
   };
   private goTo({ where }: Step) {
     if (where !== this.place.where) this.place.visit(where);
   }
   back = async () => {
     const step = this.done.at(-1);
-    if (!step || this.isBusy) return;
+    if (!step || this.isBusy || this.again !== null) return;
     this.isBusy = true;
     lookBeforeUndo();
     this.goTo(step);
@@ -120,23 +125,26 @@ export class Steps {
   };
   forward = async () => {
     const step = this.undone.at(-1);
-    if (!step || this.isBusy) return;
+    if (!step || this.isBusy || this.again !== null) return;
     this.own();
     this.undone = this.undone.slice(0, -1);
-    this.isAgain = true;
-    setTimeout(() => (this.isAgain = false), settlesMs);
+    this.again = setTimeout(this.isDoneAgain, settlesMs);
     lookBeforeUndo();
     this.goTo(step);
     this.tell();
     try {
       await step.again?.();
     } catch {
+      this.isDoneAgain();
       this.undone = [...this.undone, step];
       this.tell();
       this.offerOutside("That didn't work", this.forward, 'Try again');
     }
   };
-  stop = () => clearTimeout(this.forgets);
+  stop = () => {
+    clearTimeout(this.forgets);
+    this.isDoneAgain();
+  };
 }
 
 const StepsContext = createContext<Steps | null>(null);

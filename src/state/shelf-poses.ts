@@ -17,6 +17,8 @@ export function useShelfPoses(onFailed: (again: () => void) => void) {
   const { shelves } = useJournal();
   const saved = usePlacements();
   const [early, setEarly] = useState<Record<string, Stand>>({});
+  /** Counts the changes of each game. A quick second one stays shown when the first is done. */
+  const [changes] = useState(() => new Map<string, number>());
   const show = (keys: string[], stand: Stand | null) =>
     setEarly((now) => {
       const next = { ...now };
@@ -28,12 +30,19 @@ export function useShelfPoses(onFailed: (again: () => void) => void) {
     });
   const change = (shelf: LibraryFilter, ids: string[], stand: Stand, save: () => Promise<void>) => {
     const keys = ids.map((id) => `${shelf}/${id}`);
+    const counts = new Map(keys.map((key) => [key, (changes.get(key) ?? 0) + 1]));
+    for (const [key, count] of counts) changes.set(key, count);
+    const done = () =>
+      show(
+        keys.filter((key) => changes.get(key) === counts.get(key)),
+        null,
+      );
     show(keys, stand);
     save().then(
       // By then the screen has read it again.
-      () => setTimeout(() => show(keys, null), 1000),
+      () => setTimeout(done, 1000),
       () => {
-        show(keys, null);
+        done();
         onFailed(() => change(shelf, ids, stand, save));
       },
     );
