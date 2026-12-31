@@ -743,8 +743,8 @@ The owner moved these three tasks out of the first public release on 22 December
 
 - [~] **M3-142 · One spot for the way out, and swipes on to-dos**
   - **Needs** — M3-119
-  - **Build** — The button that leaves something is at the top left everywhere, or at the end of the strip on iPhone Duo: Back on pages and large photos, Put back on a box up close, its open case and its back. A row of notes or to-dos is ticked with a swipe to the right and shows Edit, Pin and Delete with one to the left. Holding the Home tab opens the game on the stand.
-  - **Verify** — Open a box, its case, its back, its page and a large photo, and leave each with the same spot, on a phone, a shut and an open iPhone Duo. Swipe rows in Goals, Notes and To-dos, and go back a page with a swipe from the edge.
+  - **Build** — The button that leaves something is at the top left everywhere, or at the end of the strip on iPhone Duo: Back on pages, Put back on a box up close, its open case and its back. A large photo keeps Close under it, so the photo has the whole room. A row of notes or to-dos is ticked with a swipe to the right and shows Edit, Pin and Delete with one to the left. Holding the Home tab opens the game on the stand.
+  - **Verify** — Open a box, its case, its back and its page, and leave each with the same spot, on a phone, a shut and an open iPhone Duo. Swipe rows in Goals, Notes and To-dos, and go back a page with a swipe from the edge.
   - **Evidence** — 2026-12-30 · Jest · tests/home-steps.test.tsx, tests/clock-strip.test.tsx · Seen in a browser with touch at 390, 466 and 951 points · Left: a real iPhone, VoiceOver there, and the simulator
 
 - [~] **M3-121 · Small helps**

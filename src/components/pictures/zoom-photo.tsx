@@ -18,7 +18,6 @@ import type { ShownPhoto } from '@/state/pictures/photos';
 import { space, useTheme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 
-import { TabGlyph } from '@/components/tabs/tab-box';
 import { Button } from '@/components/ui/button';
 import { sameSpot, twiceMs } from '@/components/touch/two-taps';
 
@@ -183,16 +182,9 @@ export function ZoomPhoto({ photo, words, onClose }: Props) {
             onPress={() => nudge(moves.out.by)}
           />
           <Button label="+" kind="quiet" accessibilityLabel="Zoom in" onPress={() => nudge(moves.in.by)} />
-        </View>
-        {/* Where Back is on every page. */}
-        <View style={[styles.close, { left: insets.left + space.md, top: insets.top }]}>
-          <Button
-            label="Back"
-            kind="quiet"
-            small
-            icon={(color) => <TabGlyph name="back" color={color} />}
-            onPress={onClose}
-          />
+          <View style={styles.close}>
+            <Button label="Close" onPress={onClose} />
+          </View>
         </View>
       </View>
     </Modal>
@@ -202,12 +194,6 @@ export function ZoomPhoto({ photo, words, onClose }: Props) {
 const styles = StyleSheet.create({
   page: { flex: 1 },
   photo: { flex: 1, overflow: 'hidden' },
-  buttons: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: space.sm,
-    paddingHorizontal: space.md,
-    paddingTop: space.md,
-  },
-  close: { position: 'absolute' },
+  buttons: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.md },
+  close: { flex: 1 },
 });

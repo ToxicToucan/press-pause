@@ -125,7 +125,7 @@ it('shows a photo of the controls and a pinned note on Welcome back, and zooms i
   expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
   await press('Zoom in');
   expect(screen.getByRole('button', { name: 'Zoom out' })).not.toBeDisabled();
-  await press('Back');
+  await press('Close');
   await waitFor(() => expect(screen.queryByTestId('zoom-photo')).toBeNull());
   await act(async () => app.unmount());
 });
