@@ -126,3 +126,29 @@ it('keeps a smaller copy for lists, out of the backup', async () => {
   await journal.backup.restore(file);
   expect(await journal.photos.findSmall(pictureId)).toEqual({ ...picture, isSmall: false });
 });
+
+it('knows what each picture is used for, and only drops what nothing uses', async () => {
+  let journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.add({ title: 'No picture' });
+  for (const use of ['cover', 'banner', 'spine'] as const) await journal.games.setPhoto(gameId, use, picture);
+  const personId = await journal.people.add(gameId, { ...blankPerson, name: 'Lamp Man' });
+  await journal.photos.add(gameId, { ...wholeGame, personId }, picture);
+  await journal.photos.add(gameId, wholeGame, picture);
+  const [{ pictureId }] = await journal.photos.list(gameId);
+  await journal.people.setPortrait(personId, photoCode(pictureId));
+  await journal.maps.add(gameId, 'Harbor', picture);
+  const uses = async () => (await journal.photos.stored()).pictures.map(({ use }) => use).sort();
+  const all = ['banner', 'cover', 'map', 'photo', 'portrait', 'spine'];
+  expect(await uses()).toEqual(all);
+  await journal.close();
+  journal = await open('b');
+  expect(await uses()).toEqual(all);
+  // The cover goes, and the next start drops its picture alone.
+  await journal.games.setPictures(gameId, { cover: null });
+  expect((await journal.photos.room()).count).toBe(6);
+  await journal.close();
+  journal = await open('c');
+  expect((await journal.photos.room()).count).toBe(5);
+  await journal.close();
+});

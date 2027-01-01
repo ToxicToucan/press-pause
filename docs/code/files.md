@@ -6,6 +6,8 @@ Read this before changing how the journal leaves the app or comes back.
 
 A backup is one JSON file of table rows, in `src/storage/backup.ts`. Add every new table to its list. Drafts stay out. Each table has a SHA-256, and the replaced journal is kept in `before-restore.json`. That copy is written under a new name, checked, and takes the old one's place only after the restore is saved. A marker in `drafts` lets the next start finish that. Only this copy holds drafts, for Undo. `backup-check.ts` finds rows that point at nothing.
 
+One backup holds at most 250 MB of pictures (`mostPictures`), because the iPhone's JavaScript can't hold a text much longer than that. Above it, saving says so and names both sizes. That is roughly a thousand covers from the lookup. The app's own copies have no such limit, but opening one as a backup does. To get past it, a backup has to be written and read in pieces, which is a new format.
+
 A backup lists the `flaws` its journal already had, so the player's own backup is never refused. Every table of the file's own format has to be there.
 
 ## Copies on the phone
