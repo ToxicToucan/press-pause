@@ -30,6 +30,7 @@ import {
   type ColumnKind,
   type ReadCell,
   type ReadRow,
+  tooBig,
   type ReadSheet,
   type Sheet,
   type SheetColumn,
@@ -747,14 +748,17 @@ function fillsIn(values: Partial<GameValues>, game: Partial<GameValues>, skipsCo
 export function planImport(sheets: ReadSheet[], library: LibraryGame[], dayFirst: boolean): ImportPlan {
   const visible = sheets.filter(({ hidden }) => !hidden);
   // The app's own sheet first, then whichever other one has a Title column.
-  const table = [...visible.filter(({ name }) => name === gamesSheet), ...visible]
-    .map(findTable)
-    .find((found) => found !== null);
+  const source = [...visible.filter(({ name }) => name === gamesSheet), ...visible].find(
+    (sheet) => findTable(sheet) !== null,
+  );
+  const table = source && findTable(source);
   if (!table) {
     throw new ValidationError(
       'The app needs a column called Title, with a game on each row under it. Add one at the top and try again.',
     );
   }
+  // Another sheet may be as long as it likes, such as the notes of a large journal.
+  if (source.isCut) throw tooBig();
   const reading = readRows(table, dayFirst);
   if (reading.rows.length === 0) throw new ValidationError('There are no games in this spreadsheet.');
   // An exported file has a hidden sheet that says how everything was then. Comparing with it tells what the

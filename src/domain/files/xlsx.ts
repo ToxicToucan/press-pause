@@ -29,7 +29,13 @@ export type ReadRow = {
   /** As Excel counts them, from 1. */ number: number;
   cells: (ReadCell | undefined)[];
 };
-export type ReadSheet = { name: string; hidden: boolean; rows: ReadRow[] };
+export type ReadSheet = {
+  name: string;
+  hidden: boolean;
+  rows: ReadRow[];
+  /** Only its first rows were read. That is fine for a sheet nobody needs, such as thousands of notes. */
+  isCut?: boolean;
+};
 
 /** The most Excel lets one cell hold. */
 export const longestCell = 32_767;
@@ -190,7 +196,7 @@ export function writeWorkbook(sheets: Sheet[]): Uint8Array {
 
 const notExcel = () =>
   new ValidationError("This isn't an Excel file the app can read. Save it as .xlsx or .csv and try again.");
-const tooBig = () =>
+export const tooBig = () =>
   new ValidationError(`That spreadsheet is too big. Keep it under ${mostRows.toLocaleString('en')} rows.`);
 
 const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -277,8 +283,14 @@ function columnIndex(reference: string): number {
 const plain = (text: string): ReadCell => ({ text, number: null, isPercent: false });
 
 /** Reads the cells of one sheet, row by row. */
-function readSheet(source: string, texts: string[], percents: boolean[], dayShift: number): ReadRow[] {
+function readSheet(
+  source: string,
+  texts: string[],
+  percents: boolean[],
+  dayShift: number,
+): Pick<ReadSheet, 'rows' | 'isCut'> {
   const rows: ReadRow[] = [];
+  let isCut = false;
   let row: ReadRow = { number: 0, cells: [] };
   let cell = { column: -1, type: 'n', style: 0 };
   let [value, inValue, inReading] = ['', false, false];
@@ -311,8 +323,8 @@ function readSheet(source: string, texts: string[], percents: boolean[], dayShif
           cell = { ...cell, column: -1 };
         }
         if (closes && row.cells.some((one) => one?.text.trim())) {
-          if (rows.length > mostRows) throw tooBig();
-          rows.push(row);
+          if (rows.length > mostRows) isCut = true;
+          else rows.push(row);
         }
       } else if (name === 'c') {
         if (opens) {
@@ -333,7 +345,7 @@ function readSheet(source: string, texts: string[], percents: boolean[], dayShif
     },
   );
   if (dayShift > 0) for (const { cells } of rows) for (const one of cells) shiftDay(one, dayShift);
-  return rows;
+  return { rows, isCut };
 }
 
 /** Old Excel for Mac counted days from 1904. Only whole numbers that large can be recent days. */
@@ -389,7 +401,7 @@ function readZip(bytes: Uint8Array): ReadSheet[] {
   });
   return sheets.map(({ path, ...sheet }) => ({
     ...sheet,
-    rows: readSheet(read(path), texts, percents, dayShift),
+    ...readSheet(read(path), texts, percents, dayShift),
   }));
 }
 
