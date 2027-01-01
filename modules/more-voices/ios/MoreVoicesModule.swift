@@ -35,7 +35,8 @@ public final class MoreVoicesModule: Module {
       self.start(promise) { try await self.voices.speak(Line(text: text, speaker: speaker), with: engine, in: folder, until: ending) }
     }.runOnQueue(calls)
 
-    /// The same for a voice that gets numbers for the sounds, and a style for each piece of them.
+    /// The same for a voice that gets numbers for the sounds, and a style for each piece of them. It also says how
+    /// long each sound takes. See `Spoken`.
     AsyncFunction("speakSounds") { (engine: String, folder: URL, numbers: [[Int]], styles: [[Double]], promise: Promise) in
       let ending = self.voices.newEnding()
       let pieces = zip(numbers, styles).map { Line.Piece(numbers: $0.map(Int32.init), style: $1.map { Float($0) }) }

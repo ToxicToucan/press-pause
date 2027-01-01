@@ -27,23 +27,31 @@ final class Kokoro: OpenVoice {
 
   init(_ folder: URL) async throws { models = try Models(folder) }
 
-  func say(_ line: Line, until ending: Ending) async throws -> [Float] {
+  func say(_ line: Line, until ending: Ending) async throws -> Spoken {
     var parts: [[Float]] = []
+    var timing: [Int32] = []
+    // Two pieces lie over each other for a moment, so the sound has no click where they meet.
+    let overlap = Int(24.0 * PcmJoiner.defaultCrossfadeMs)
+    var end = 0
     for piece in line.pieces {
-      if ending.isAsked { return [] }
+      if ending.isAsked { return Spoken() }
       let framed = [0] + piece.numbers + [0]
       guard framed.count <= Self.longest else { throw VoiceProblem("Too much for Kokoro to say in one go.") }
       let rest = [Int32](repeating: 0, count: Self.longest - framed.count)
       let request = KokoroSynthesisRequest(
         inputIds: framed + rest, attentionMask: [Int32](repeating: 1, count: framed.count) + rest, refS: piece.style)
       var dump: TensorDumpWriter?
-      let sound = try executeKokoroSynthesis(
+      let made = try executeKokoroSynthesis(
         request: request, modelProvider: models, linearWeights: Self.weights, linearBias: Self.bias, tensorDump: &dump
-      ).audio
+      )
+      let sound = made.audio
       guard sound.allSatisfy(\.isFinite) else { throw VoiceProblem("Kokoro made a sound that can't be played.") }
+      let start = end - min(overlap, end, sound.count)
+      timing += [Int32(start), Int32(made.tokenDurationFrames.count)] + made.tokenDurationFrames.map(Int32.init)
+      end = start + sound.count
       parts.append(sound)
     }
-    return PcmJoiner.join(segments: parts)
+    return Spoken(samples: PcmJoiner.join(segments: parts), timing: timing)
   }
 
   func close() async {}

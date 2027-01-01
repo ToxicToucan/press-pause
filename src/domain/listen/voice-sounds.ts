@@ -119,35 +119,68 @@ const numbers = new Map(
 const most = 126;
 const longest = 120;
 
-/** What the voice gets: lists of numbers, one for each stretch it says in one go. */
-export function toVoiceNumbers(sounds: Sound[], style: SoundStyle): number[][] {
-  const parts: string[] = [''];
+/** What the voice says in one go: its numbers, and which word each of them belongs to. -1 is between two. */
+export type VoicePiece = { numbers: number[]; words: number[] };
+
+export function toVoicePieces(sounds: Sound[], style: SoundStyle): VoicePiece[] {
+  type Letter = { letter: string; word: number };
+  const parts: Letter[][] = [[]];
   let pauseAt = 0;
+  const lettersOf = (text: string, word: number) => [...text].map((letter) => ({ letter, word }));
   for (const sound of sounds) {
     const now = parts[parts.length - 1];
     if ('mark' in sound) {
-      if (now.length < most) parts[parts.length - 1] = now + sound.mark;
-      pauseAt = parts[parts.length - 1].length;
+      if (now.length < most) now.push({ letter: sound.mark, word: sound.word });
+      pauseAt = now.length;
       continue;
     }
-    const word = (now ? ' ' : '') + writeWord(sound.phones, style);
+    const written = lettersOf(writeWord(sound.phones, style), sound.word);
+    const word = now.length > 0 ? [{ letter: ' ', word: -1 }, ...written] : written;
     if (now.length + word.length <= longest) {
-      parts[parts.length - 1] = now + word;
+      now.push(...word);
       continue;
     }
     // Break at the last pause if there was one not too far back.
     const at = pauseAt > longest / 3 ? pauseAt : now.length;
     parts[parts.length - 1] = now.slice(0, at);
-    parts.push((now.slice(at) + word).trimStart());
+    const rest = [...now.slice(at), ...word];
+    parts.push(rest[0]?.letter === ' ' ? rest.slice(1) : rest);
     pauseAt = 0;
   }
   return parts
-    .filter((part) => /\p{L}/u.test(part))
+    .filter((part) => part.some(({ letter }) => /\p{L}/u.test(letter)))
     .flatMap((part) => {
-      const all = [...part].flatMap((letter) => numbers.get(letter) ?? []);
+      const all = part.flatMap(({ letter, word }) => {
+        const number = numbers.get(letter);
+        return number === undefined ? [] : [{ number, word }];
+      });
       // Only a word without an end is still too long.
-      return Array.from({ length: Math.ceil(all.length / most) }, (_, at) =>
-        all.slice(at * most, (at + 1) * most),
-      );
+      return Array.from({ length: Math.ceil(all.length / most) }, (_, at) => {
+        const cut = all.slice(at * most, (at + 1) * most);
+        return { numbers: cut.map(({ number }) => number), words: cut.map(({ word }) => word) };
+      });
     });
+}
+
+/** Kokoro counts time in steps of this many seconds, and says how many each number takes. */
+const step = 0.025;
+/** The first of them is quiet, and the word begins a little before it ends. Kokoro's own code counts it so. */
+const early = 3;
+
+/** When each word of a piece is said. `steps` has one more number at each end than the piece. */
+export function wordTimes(
+  { words }: VoicePiece,
+  steps: number[],
+): { word: number; from: number; to: number }[] {
+  const found: { word: number; from: number; to: number }[] = [];
+  let at = Math.max(0, steps[0] - early);
+  words.forEach((word, number) => {
+    const from = at * step;
+    at += steps[number + 1] ?? 0;
+    if (word < 0) return;
+    const last = found.at(-1);
+    if (last?.word === word) last.to = at * step;
+    else found.push({ word, from, to: at * step });
+  });
+  return found;
 }

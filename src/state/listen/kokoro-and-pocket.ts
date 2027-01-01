@@ -12,8 +12,9 @@ declare class MoreVoices extends NativeModule {
   prepare(voice: CoreVoice, folder: string): Promise<void>;
   speak(voice: CoreVoice, folder: string, speaker: string, text: string): Promise<Uint8Array | null>;
   /**
-   * Says one line. `numbers` are the sounds of the words, and `styles` is how the speaker sounds. Null when
-   * it was stopped on the way.
+   * Says one line. `numbers` are the sounds of the words, and `styles` is how the speaker sounds. The answer
+   * is how many numbers the timing has, the timing and the sound, as `Spoken` in modules/more-voices/ios has them.
+   * Null when it was stopped on the way.
    */
   speakSounds(
     voice: CoreVoice,

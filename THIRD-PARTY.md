@@ -28,6 +28,8 @@
 
 - **PhononCore** 0.10.2, by Gradium, from [xn-ptts](https://github.com/gradium-ai/xn-ptts). MIT License or Apache License 2.0. It runs the Phonon voice. What it is made of is in [scripts/licenses/phonon-core.json](scripts/licenses/phonon-core.json), with every license, and in the app under Credits. All of it is under licenses such as MIT and Apache 2.0, and nothing in it is GPL.
 
+- **Pokka** 1.2.0, by bgub, from [bgub/pokka](https://github.com/bgub/pokka). Apache License 2.0. The folder `pokka` builds it. What it is made of is in [scripts/licenses/pokka.json](scripts/licenses/pokka.json), with every license, and in the app under Credits. All of it is under licenses such as MIT and Apache 2.0, and nothing in it is GPL.
+
 - **ptts** 0.10.2 and **xn** 0.2.16, by Gradium, from the same place and under the same licenses. They run the Phonon voice in the Windows app.
 
 - **whisper.cpp**, copyright 2023-2024 The ggml authors. MIT License. It types up speech in the Windows app, through **whisper-rs** 0.16, by Tazz4843 and others, which is in the public domain under the Unlicense.
@@ -43,10 +45,13 @@ These come with the app, in `assets/voices`. `scripts/voice-data.py` made them.
 - **The speakers' styles** of Kokoro, stored in fewer bits. The same license as the voice below.
 - **Samples of each voice**, in `assets/voices/samples`, which the voices below read from made-up words. How British words sound is worked out from the American list by the app's own rules.
 
+**Reaper** and **Narrator**, in `assets/voices/pokka`, are the owner's own voices, with a license of their own [beside them](assets/voices/pokka/LICENSE.md).
+
 The player can download these from Hugging Face or GitHub. They are not in this repo or in the app.
 
 - **Kokoro-82M** 1.0, by hexgrad, converted to Core ML by Matt Mireles. Apache License 2.0.
 - **Phonon 31M** for English, by Gradium, with eight of its speakers. Apache License 2.0. Its larger sizes are not for commercial use, so they are not used.
+- **Pokka Mini**, by bgub. Apache License 2.0. Its speakers Clara, Arthur, Dean and June are from the CSTR VCTK Corpus (Christophe Veaux, Junichi Yamagishi, Kirsten MacDonald, University of Edinburgh), Oliver from Hi-Fi TTS (Evelina Bakhturina et al.) and Walter from LibriSpeech (Vassil Panayotov et al., enhanced by Kyutai), all [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Stuart and Grace are CC0. The names are ours. Its list of English words comes from Misaki, which says Apache 2.0, but where Misaki has them from isn't clear. That has to be settled before the app is sold.
 - **Pocket TTS**, by Kyutai, converted to Core ML by FluidInference. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its voices Vera, Charles, Paul and Eve are from the CSTR VCTK Corpus of the University of Edinburgh, CC BY 4.0. Caro, Peter and Bill are CC0. Its voices Cosette and Jean are not for commercial use, so they are never fetched.
 
 The Windows app can download these two from Hugging Face to type up speech.

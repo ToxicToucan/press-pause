@@ -1,5 +1,13 @@
 /** How far back and forward go, in seconds of speech at normal speed, as in apps for audiobooks. */
-export const skipSeconds = 5;
+export const skipChoices = [5, 10, 15, 30] as const;
+export const skipSeconds = skipChoices[0];
+
+/** What was picked, as it was saved. */
+export const toSkipSeconds = (saved: string | null): number =>
+  skipChoices.find((seconds) => String(seconds) === saved) ?? skipSeconds;
+
+/** After a longer pause the sentence starts again, because by then nobody remembers half of it. */
+export const longestPause = 3 * 60_000;
 
 /** A moment in what is read: a line, and the seconds into it. */
 type Spot = { index: number; seconds: number };

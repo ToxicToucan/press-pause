@@ -35,6 +35,8 @@ export type TabIcon =
   | 'bin'
   | 'close'
   | 'select'
+  | 'star'
+  | 'starred'
   | 'dots';
 
 /** Paths on an 11 by 10 grid, sharpest at 22 by 20. */
@@ -97,6 +99,9 @@ export const tabIcons: Record<TabIcon, string> = {
   draw: 'M7 0h3v1h-3zM6 1h2v1h-2zM9 1h2v1h-2zM5 2h2v1h-2zM10 2h1v1h-1zM4 3h2v1h-2zM7 3h1v1h-1zM9 3h1v1h-1zM3 4h2v1h-2zM8 4h1v1h-1zM2 5h2v1h-2zM7 5h1v1h-1zM1 6h2v1h-2zM6 6h1v1h-1zM0 7h2v1h-2zM3 7h1v1h-1zM5 7h1v1h-1zM0 8h1v1h-1zM2 8h3v1h-3zM0 9h3v1h-3z',
   close:
     'M1 2h1V1h1v1h1v1h1v1h1V3h1V2h1V1h1v1h1v1H9v1H8v1H7v1h1v1h1v1h1v1H9v1H8V9H7V8H6V7H5v1H4v1H3v1H2V9H1V8h1V7h1V6h1V5H3V4H2V3H1z',
+  star: 'M5 0h1v2h-1zM4 2h1v1h-1zM6 2h1v1h-1zM0 3h4v1h-4zM7 3h4v1h-4zM1 4h1v1h-1zM9 4h1v1h-1zM2 5h1v2h-1zM8 5h1v2h-1zM5 6h1v1h-1zM1 7h1v2h-1zM4 7h1v1h-1zM6 7h1v1h-1zM9 7h1v2h-1zM2 8h2v1h-2zM7 8h2v1h-2z',
+  starred:
+    'M5 0h1v2h-1zM4 2h3v1h-3zM0 3h11v1h-11zM1 4h9v1h-9zM2 5h7v2h-7zM1 7h4v1h-4zM6 7h4v1h-4zM1 8h3v1h-3zM7 8h3v1h-3z',
   // Half steps are whole points at 22 by 20.
   dots: 'M1 4h2v2h-2zM4.5 4h2v2h-2zM8 4h2v2h-2z',
 };

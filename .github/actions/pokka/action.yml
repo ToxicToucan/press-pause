@@ -1,0 +1,21 @@
+name: Pokka
+description: Puts the library that runs the voices of Pokka where the app looks for it. Needs a Mac.
+
+runs:
+  using: composite
+  steps:
+    # It is written in Rust, and only built again when its folder changes.
+    - id: kept
+      uses: actions/cache@v5
+      with:
+        path: modules/pokka/ios/Pokka.xcframework
+        key: pokka-${{ hashFiles('pokka/**') }}
+    - if: steps.kept.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+      run: |
+        export PATH="$HOME/.cargo/bin:$PATH"
+        command -v rustup || curl --proto '=https' -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+        bash pokka/build-ios.sh "$RUNNER_TEMP/pokka"
+        cp -R "$RUNNER_TEMP/pokka/Pokka.xcframework" modules/pokka/ios/

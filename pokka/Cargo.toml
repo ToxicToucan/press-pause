@@ -1,0 +1,18 @@
+[package]
+name = "pokka-voice"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Apache 2.0. Only its processor path is built, without the graphics chip.
+pokka-core = { git = "https://github.com/bgub/pokka", rev = "2a3e42b859165804536a8299b20c634f89fbf79a" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"

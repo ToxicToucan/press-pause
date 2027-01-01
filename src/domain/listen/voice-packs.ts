@@ -9,12 +9,14 @@ import saved from './voice-packs.json';
  * Voices the player can download for Listen. Each address names one exact version of the file,
  * and the size and SHA-256 show that all of it arrived. Voice IDs are saved, so they never change.
  */
-export type PackId = 'phonon' | 'kokoro' | 'pocket';
+export type PackId = 'phonon' | 'kokoro' | 'pokka' | 'pocket';
 export type KokoroSpeaker = 'heart' | 'michael' | 'emma' | 'isabella' | 'george' | 'fable';
 export type PhononSpeaker = 'zoey' | 'easton' | 'bryony' | 'imogen' | 'maeve' | 'hugh' | 'spencer' | 'edwin';
 export type PocketSpeaker = 'caro' | 'vera' | 'peter' | 'charles' | 'paul' | 'eve' | 'bill';
-export type SpeakerId = KokoroSpeaker | PhononSpeaker | PocketSpeaker;
-type PackSpeaker = {
+export type PokkaSpeaker =
+  'reaper' | 'narrator' | 'stuart' | 'arthur' | 'oliver' | 'clara' | 'walter' | 'dean' | 'grace' | 'june';
+export type SpeakerId = KokoroSpeaker | PhononSpeaker | PokkaSpeaker | PocketSpeaker;
+export type PackSpeaker = {
   id: SpeakerId;
   name: string;
   /** The accent, and if it sounds like a woman or a man. */
@@ -23,6 +25,8 @@ type PackSpeaker = {
   style?: SoundStyle;
   /** The name its makers use, where it isn't the ID. */
   called?: string;
+  /** How freely it speaks, where that isn't left to its makers. */
+  temperature?: number;
 };
 export type VoiceFile = {
   /** Where it goes in the folder of the voice, and where it is behind the pack's address. */
@@ -74,6 +78,45 @@ export function downloadedVoice(voiceId: string | null) {
   const pack = Object.hasOwn(voicePacks, packId ?? '') ? voicePacks[packId as PackId] : undefined;
   const speaker = pack?.voices.find(({ id }) => id === speakerId);
   return pack && speaker ? { packId: packId as PackId, pack, speaker } : null;
+}
+
+/** The headings every list of voices has, whoever made them. */
+export const voiceGroups = ['British men', 'British women', 'American men', 'American women'] as const;
+export type VoiceGroup = (typeof voiceGroups)[number];
+
+/** A voice to download, by itself: whose it is, and the ID that is saved when it is picked. */
+export type ListedVoice = PackSpeaker & { voiceId: string; packId: PackId; group: VoiceGroup };
+
+/** All voices of these packs, each once. "British man" goes under "British men". */
+export const listVoices = (packs: PackId[]): ListedVoice[] =>
+  packs.flatMap((packId) =>
+    voicePacks[packId].voices.map((speaker) => ({
+      ...speaker,
+      packId,
+      voiceId: toVoiceId(packId, speaker.id),
+      group: voiceGroups.find((group) => group.replace(/en$/, 'an') === speaker.about)!,
+    })),
+  );
+
+/** The ones Mitch likes best have a star until the player changes that. */
+const firstFavorites = [
+  toVoiceId('pokka', 'reaper'),
+  toVoiceId('kokoro', 'heart'),
+  toVoiceId('kokoro', 'michael'),
+  toVoiceId('phonon', 'maeve'),
+  toVoiceId('phonon', 'spencer'),
+  toVoiceId('phonon', 'hugh'),
+];
+
+/** The voices with a star. A damaged setting counts as none being picked yet. */
+export function toFavoriteVoices(saved: string | null): string[] {
+  try {
+    const list: unknown = JSON.parse(saved ?? '');
+    if (Array.isArray(list)) return list.filter((id): id is string => typeof id === 'string');
+  } catch {
+    // Nothing was saved yet.
+  }
+  return firstFavorites;
 }
 
 export const megabytes = (bytes: number) =>

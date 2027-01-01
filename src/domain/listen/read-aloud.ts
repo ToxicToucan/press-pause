@@ -4,14 +4,21 @@
  * where a number after a vowel says how much weight it has.
  */
 
-/** Sounds of one word, or a mark such as a comma that makes the voice pause. */
-export type Sound = { phones: string[] } | { mark: string };
+import { soundsHere } from './same-spelling';
+
+/**
+ * Sounds of one word, or a mark such as a comma that makes the voice pause. `word` is the place in the line of
+ * the word it belongs to, so the light finds it again.
+ */
+export type Sound = { phones: string[]; word: number } | { mark: string; word: number };
 
 export type Dictionary = {
   /** Null when the word isn't in it. */
   find: (word: string) => string[] | null;
   /** The best guess from how it is spelled. Names in games are mostly made up. */
   guess: (word: string) => string[];
+  /** From American sounds to the way this list says them. */
+  turn?: (word: string, phones: string[]) => string[];
 };
 
 const ones = (
@@ -228,33 +235,40 @@ function sayWord(word: string, { find, guess }: Dictionary): string[][] {
 
 const vowel = /\d$/;
 
-/** Turns a text into sounds and pauses. */
-export function readAloud(text: string, dictionary: Dictionary): Sound[] {
-  const words = sayNumbers(
-    plainLetters(text.replace(/[‘’ʼ`]/g, "'"))
-      .replace(/&/g, ' and ')
-      .replace(/@/g, ' at '),
-  );
+/** Turns words into sounds and pauses. Each sound knows its word, so the light finds it again. */
+export function readAloud(words: string[], dictionary: Dictionary): Sound[] {
   const sounds: Sound[] = [];
-  for (const [part] of words.matchAll(/[a-z]+(?:'[a-z]+)*|\.{3}|[.,!?;:—–()]/gi)) {
-    if (/[a-z]/i.test(part)) {
-      sounds.push(...sayWord(part, dictionary).map((phones) => ({ phones })));
-      continue;
+  words.forEach((text, word) => {
+    const here = soundsHere(words, word);
+    const said = sayNumbers(
+      plainLetters(text.replace(/[‘’ʼ`]/g, "'"))
+        .replace(/&/g, ' and ')
+        .replace(/@/g, ' at '),
+    );
+    for (const [part] of said.matchAll(/[a-z]+(?:'[a-z]+)*|\.{3}|[.,!?;:—–()]/gi)) {
+      if (here && /[a-z]/i.test(part)) {
+        sounds.push({ phones: dictionary.turn?.(part.toLowerCase(), here) ?? here, word });
+        continue;
+      }
+      if (/[a-z]/i.test(part)) {
+        sounds.push(...sayWord(part, dictionary).map((phones) => ({ phones, word })));
+        continue;
+      }
+      const mark = part === '...' ? '…' : /[()–]/.test(part) ? ',' : part;
+      const last = sounds.at(-1);
+      // One pause is enough, and a voice shouldn't start with one.
+      if (last && !('mark' in last)) sounds.push({ mark, word });
+      else if (last && /[.!?]/.test(mark)) sounds[sounds.length - 1] = { mark, word };
     }
-    const mark = part === '...' ? '…' : /[()–]/.test(part) ? ',' : part;
-    const last = sounds.at(-1);
-    // One pause is enough, and a voice shouldn't start with one.
-    if (last && !('mark' in last)) sounds.push({ mark });
-    else if (last && /[.!?]/.test(mark)) sounds[sounds.length - 1] = { mark };
-  }
+  });
   // "The" and "to" change before a vowel, as in "the inn".
   return sounds.map((sound, at) => {
     if (!('phones' in sound)) return sound;
     const next = sounds[at + 1];
     const beforeVowel = next !== undefined && 'phones' in next && vowel.test(next.phones[0] ?? '');
     const said = sound.phones.join(' ');
-    if (said === 'DH AH0') return { phones: ['DH', beforeVowel ? 'IY0' : 'AH0'] };
-    if (said === 'T UW0') return { phones: ['T', beforeVowel ? 'UW0' : 'AH0'] };
+    if (said === 'DH AH0') return { ...sound, phones: ['DH', beforeVowel ? 'IY0' : 'AH0'] };
+    if (said === 'T UW0') return { ...sound, phones: ['T', beforeVowel ? 'UW0' : 'AH0'] };
     return sound;
   });
 }

@@ -257,6 +257,170 @@
       }
     ]
   },
+  "pokka": {
+    "label": "Pokka",
+    "about": "Deep and quick. Has Reaper and Narrator.",
+    "style": null,
+    "url": "https://huggingface.co/bgub/pokka/resolve/1d01f1defb43f71f35869675f0dd00be3a366ed1/pokka-mini-q8/",
+    "bytes": 157636774,
+    "sha256": "15f35de771d8b32fca441ce18686599a3cddf56d14673220825e872d7d18ca8b",
+    "voices": [
+      {
+        "id": "reaper",
+        "name": "Reaper",
+        "about": "British man",
+        "called": "en-gb-own-reaper",
+        "temperature": 0.25
+      },
+      {
+        "id": "narrator",
+        "name": "Narrator",
+        "about": "British man",
+        "called": "en-gb-own-narrator",
+        "temperature": 0.25
+      },
+      {
+        "id": "stuart",
+        "name": "Stuart",
+        "about": "British man",
+        "called": "en-gb-m2"
+      },
+      {
+        "id": "arthur",
+        "name": "Arthur",
+        "about": "British man",
+        "called": "en-gb-m"
+      },
+      {
+        "id": "oliver",
+        "name": "Oliver",
+        "about": "British man",
+        "called": "en-gb-m3"
+      },
+      {
+        "id": "clara",
+        "name": "Clara",
+        "about": "British woman",
+        "called": "en-gb-f"
+      },
+      {
+        "id": "walter",
+        "name": "Walter",
+        "about": "American man",
+        "called": "en-us-m"
+      },
+      {
+        "id": "dean",
+        "name": "Dean",
+        "about": "American man",
+        "called": "en-us-m2"
+      },
+      {
+        "id": "grace",
+        "name": "Grace",
+        "about": "American woman",
+        "called": "en-us-f"
+      },
+      {
+        "id": "june",
+        "name": "June",
+        "about": "American woman",
+        "called": "en-us-f2"
+      }
+    ],
+    "files": [
+      {
+        "path": "assets/en_gb.json.gz",
+        "bytes": 1425942,
+        "sha256": "d428710d59953a0025471750112ba8c60f2e9c355d6127cc3341d49097242a55"
+      },
+      {
+        "path": "assets/en_pos.bin.gz",
+        "bytes": 1217674,
+        "sha256": "bc01b62dbef62ebc5620f0b43671598dd4b2543bba663fc7e4ff4c46a21f5327"
+      },
+      {
+        "path": "assets/en_us.json.gz",
+        "bytes": 1347651,
+        "sha256": "321b89f9cb51f374bee52c06d29a12af8bace6319266568d37c61185163f99b0"
+      },
+      {
+        "path": "assets/fr_ipa.json.gz",
+        "bytes": 1087353,
+        "sha256": "48d90776a0cbcf27e947a4a48f24c73117ae3a2aba37d53ea1568740a9e3dae9"
+      },
+      {
+        "path": "config.json",
+        "bytes": 1687,
+        "sha256": "315296e750449ce832c087687698a7d61ffd7b29407d9e45d9b91c1812931cdf"
+      },
+      {
+        "path": "frontend-pin.json",
+        "bytes": 22034,
+        "sha256": "a3079a793bba5eaf3c02d3e2b0283503d0d7a0dc83861bd37286e7e7d1cd40b1"
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 151480484,
+        "sha256": "67bc4bab4f51d418e4252bb4cdacfe4f68e52df6de38977519cc12731d7d869c"
+      },
+      {
+        "path": "tokenizer-v5.json",
+        "bytes": 961201,
+        "sha256": "631b948cc618319785a833f1d210b2d4c4278e7a2690cc0d559578e771036b46"
+      },
+      {
+        "path": "voices/presets/en-gb-f.safetensors",
+        "bytes": 8608,
+        "sha256": "a751f195ef83bce4785d766a00def0a60134a8dc4699115de21ad01098ae3497"
+      },
+      {
+        "path": "voices/presets/en-gb-m.safetensors",
+        "bytes": 8608,
+        "sha256": "4c4d727291d330dc415f79d0b247a0d00ca6677477eb75eb9fc30677f5159f1f"
+      },
+      {
+        "path": "voices/presets/en-gb-m2.safetensors",
+        "bytes": 8608,
+        "sha256": "151a3a720d9350896836b28ef1ecafd3e61956b8bc072d43d31fbe1b6c9925b1"
+      },
+      {
+        "path": "voices/presets/en-gb-m3.safetensors",
+        "bytes": 6296,
+        "sha256": "bf5104d9a2a7984f06797330b73848f049da648324b34b21afc5704e338b7d2c"
+      },
+      {
+        "path": "voices/presets/en-us-f.safetensors",
+        "bytes": 8608,
+        "sha256": "be449ded6dae9556589dde9accdc56328596982e68df619246ee73a526fd2989"
+      },
+      {
+        "path": "voices/presets/en-us-f2.safetensors",
+        "bytes": 8616,
+        "sha256": "b47676c4fb205cb32ae8b869f8787d30d54c2ded50cd62e2a0730eb6b257ab5a"
+      },
+      {
+        "path": "voices/presets/en-us-m.safetensors",
+        "bytes": 7112,
+        "sha256": "c6087d75fbc9541d9a7697be533c83bc1f32cb2960104d879ecab9a6cdc207f5"
+      },
+      {
+        "path": "voices/presets/en-us-m2.safetensors",
+        "bytes": 8616,
+        "sha256": "602350dde103ab48ba053445220bbbf92c23f1a3854cf4f312ee56c93b738247"
+      },
+      {
+        "path": "voices/presets/fr.safetensors",
+        "bytes": 8056,
+        "sha256": "a58e1569d61615b6ee6ae48aa056803d665b25b8410e0bbcf7aaa403a100d006"
+      },
+      {
+        "path": "voices/voices.json",
+        "bytes": 19620,
+        "sha256": "59790571d77d2a0755769f8ffa9c86dd56fbc0e2f5da89b153944ced31081058"
+      }
+    ]
+  },
   "pocket": {
     "label": "Pocket",
     "about": "Warm and relaxed.",

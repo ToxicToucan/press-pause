@@ -76,6 +76,14 @@ voices = [
     item("Kokoro-82M", "hexgrad, converted to Core ML by Matt Mireles, Apache License 2.0", apache),
     item("Phonon 31M", "Gradium, Apache License 2.0", apache),
     item("Pocket TTS", "Kyutai, converted to Core ML by FluidInference, CC BY 4.0", by),
+    item("Pokka Mini", "bgub, Apache License 2.0", apache),
+    item(
+        "Pokka's voices",
+        "Clara, Arthur, Dean and June from the CSTR VCTK Corpus, University of Edinburgh. Oliver from Hi-Fi TTS, "
+        "Evelina Bakhturina and others. Walter from LibriSpeech, Vassil Panayotov and others, enhanced by Kyutai. "
+        "All CC BY 4.0. Stuart and Grace are CC0. Reaper and Narrator are Press Pause's own",
+        by,
+    ),
     item(
         "Pocket's voices",
         "Vera, Charles, Paul and Eve from the CSTR VCTK Corpus, University of Edinburgh, CC BY 4.0. "
@@ -127,16 +135,23 @@ for name in sorted(names):
         elif name.startswith("@react-native/"):
             license += ", copyright Meta Platforms, Inc. and affiliates"
     packages.append(item(name, license or "Its own license", text))
-# The library that runs Phonon is one finished file, made from all of these.
-phonon = [
-    item(part["name"], ", ".join(filter(None, [part["authors"], part["license"]])), text_of(part["text"]) if part["text"] else mit)
-    for part in json.loads((root / "scripts/licenses/phonon-core.json").read_text())
-]
+
+
+# The libraries that run Phonon and Pokka are finished files, each made from all of these.
+def parts_of(library):
+    return [
+        item(part["name"], ", ".join(filter(None, [part["authors"], part["license"]])), text_of(part["text"]) if part["text"] else mit)
+        for part in json.loads((root / f"scripts/licenses/{library}.json").read_text())
+    ]
+
+
+phonon, pokka = parts_of("phonon-core"), parts_of("pokka")
 packages.sort(key=lambda p: p["name"].lstrip("@{").lower())
 groups = [
     {"title": "Letters and emoji", "items": letters},
     {"title": "Voices", "items": voices},
     {"title": "Inside Phonon", "items": phonon},
+    {"title": "Inside Pokka", "items": pokka},
     {"title": "Theme colors", "items": colors},
     {"title": "Code", "items": packages},
 ]

@@ -39,7 +39,11 @@ const appPages = [
     words: 'settings voice memos scripts photos album microphone dictation talk',
   },
   { path: '/other-apps', label: 'Other apps', words: 'excel steam playnite obsidian import export' },
-  { path: '/voice', label: "Listen's voice", words: 'settings read aloud speed sound names' },
+  {
+    path: '/voice',
+    label: "Listen's voice",
+    words: 'settings read aloud speed skip sound names british american reaper',
+  },
   {
     path: '/scripts',
     label: 'Scripts',

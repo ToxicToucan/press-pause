@@ -25,12 +25,32 @@ struct Line {
   var pieces: [Piece] = []
 }
 
+/// What a voice made of a line. `timing` is only there for one that knows how long each of its sounds takes. For
+/// each piece it has the sample where the piece starts, how many numbers follow, and those: the time each sound
+/// takes, with one more at both ends, in steps of 600 samples.
+struct Spoken {
+  var samples: [Float] = []
+  var timing: [Int32]?
+
+  /// As `speakSounds` in src/state/listen/kokoro-and-pocket.ts reads it: how many numbers the timing has, the
+  /// timing, and then the sound. All of them have 4 bytes.
+  var data: Data {
+    var all = Data()
+    if let timing {
+      [Int32(timing.count)].withUnsafeBytes { all.append(contentsOf: $0) }
+      timing.withUnsafeBytes { all.append(contentsOf: $0) }
+    }
+    samples.withUnsafeBytes { all.append(contentsOf: $0) }
+    return all
+  }
+}
+
 /// A voice that is open. Its sound has 24,000 samples a second.
 protocol OpenVoice: AnyObject {
   /// Makes the version for this phone, with as little memory as it can.
   static func prepare(_ folder: URL) async throws
   init(_ folder: URL) async throws
-  func say(_ line: Line, until ending: Ending) async throws -> [Float]
+  func say(_ line: Line, until ending: Ending) async throws -> Spoken
   func close() async
 }
 
@@ -61,7 +81,7 @@ final class Voices: @unchecked Sendable {
       let voice = try await room.voice(kind(of: engine), in: folder)
       if ending.isAsked { return nil }
       let sound = try await voice.say(line, until: ending)
-      return ending.isAsked ? nil : sound.withUnsafeBytes { Data($0) }
+      return ending.isAsked ? nil : sound.data
     }
   }
 

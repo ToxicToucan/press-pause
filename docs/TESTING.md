@@ -348,6 +348,18 @@ Our own build only. Expo Go keeps the phone's voice.
 10. Tap Remove under one voice. The other one, or the phone's voice, reads the next recap.
 11. After listening, use the microphone in a text box. It still types what you say.
 
+### M3-143, Reaper, the lit word and skips
+
+Our own build only.
+
+1. In Options, open the voice for Listen. Tap the speaker beside Reaper to hear a sample, then tap Reaper. It downloads 158 MB. Listen to a recap with it. Note how long it stays quiet first, and if there are gaps.
+2. Watch the word that is lit. It keeps to the voice at 1× and at 2×. Do the same with Kokoro, Phonon and the phone's own voice.
+3. Pause in the middle of a long line and go on. It starts with the word it stopped at.
+4. Lock the phone while Reaper reads. It goes on, and the lock screen shows how far along it is.
+5. Pick 15 under Skips. The buttons in the app and on the lock screen go 15 seconds.
+6. Star another voice and take one off. Favorites on top changes, also after closing the app.
+7. Write a note with "$3.50", "Mar 3", "17/20" and "lvl 12", and listen to it.
+
 ### M3-34, multiple playthroughs
 
 Save a full backup first.

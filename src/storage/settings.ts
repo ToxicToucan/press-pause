@@ -45,6 +45,8 @@ const settings = {
   listenMode: 'here',
   voice: 'here',
   voiceSpeed: 'here',
+  listenSkip: 'here',
+  favoriteVoices: 'here',
   voiceOffer: 'here',
   sayAs: 'everywhere',
   buzz: 'here',

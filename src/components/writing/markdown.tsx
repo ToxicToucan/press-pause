@@ -1,6 +1,6 @@
 /** Shows what the player wrote with its headings, lists and links. */
 
-import { Fragment } from 'react';
+import { Fragment, useMemo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -11,7 +11,9 @@ import {
   type MarkdownLine,
   type Style,
 } from '@/domain/writing/markdown';
+import { wordPlaces, type Stretch } from '@/domain/listen/word-places';
 import type { Line } from '@/domain/writing/reading';
+import { useLitWord } from '@/state/listen/lit-word';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
@@ -81,6 +83,43 @@ function piecesOf(lines: MarkdownLine[]): Piece[] {
 
 const isWhole = ({ style }: Piece) => style === null;
 
+type NowProps = {
+  text: string;
+  line: Line;
+  /** The letters of it that are drawn. */
+  shown: Stretch[];
+  children: (lit: Stretch | null) => ReactNode;
+};
+
+/** The sentence that is being said. It is drawn again for each word, and the rest of the page isn't. */
+function LitSentence({ text, line, shown, children }: NowProps) {
+  const word = useLitWord();
+  const ends = shown.map(({ from, to }) => `${from}-${to}`).join();
+  const places = useMemo(
+    () =>
+      wordPlaces(
+        text,
+        ends.split(',').map((pair) => {
+          const [from, to] = pair.split('-').map(Number);
+          return { from, to };
+        }),
+        line.text,
+      ),
+    [text, ends, line.text],
+  );
+  return children(word === null ? null : (places[word] ?? null));
+}
+
+/** Cuts the pieces where the word begins and ends that is being said. */
+function cutAt(pieces: Piece[], lit: Stretch | null): Piece[] {
+  if (!lit) return pieces;
+  return pieces.flatMap((piece) => {
+    const cuts = [lit.from, lit.to].filter((at) => at > piece.from && at < piece.to);
+    const ends = [piece.from, ...cuts, piece.to];
+    return ends.slice(1).map((to, at) => ({ ...piece, from: ends[at], to }));
+  });
+}
+
 /** What the player wrote, with its Markdown drawn instead of shown. Every word is there, never cut short. */
 export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ...taps }: Props) {
   const { onLink, isKnown, onUrl, onTick, onWords } = taps;
@@ -118,7 +157,7 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
             to: Math.min(piece.to, line.to),
           }));
         const isNow = line.id === now;
-        return (
+        const sentence = (lit: Stretch | null) => (
           <Text
             key={line.id}
             testID={isNow ? 'line-now' : undefined}
@@ -127,11 +166,18 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
             }
             suppressHighlighting={!onSentence}
             style={isNow && styles.now}>
-            {inside.every(isWhole)
+            {inside.every(isWhole) && !lit
               ? inside.map((piece) => text.slice(piece.from, piece.to)).join('')
-              : inside.map(({ from: start, to: stop, style }) => {
+              : cutAt(inside, lit).map(({ from: start, to: stop, style }) => {
                   const words = text.slice(start, stop);
-                  if (!style) return words;
+                  const isLit = lit !== null && start >= lit.from && stop <= lit.to;
+                  if (!style && !isLit) return words;
+                  if (!style)
+                    return (
+                      <Text key={start} testID="word-now" style={styles.lit}>
+                        {words}
+                      </Text>
+                    );
                   const { link, url } = style;
                   const open = link ? onLink && (() => onLink(link)) : url && onUrl && (() => onUrl(url));
                   return (
@@ -139,12 +185,19 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
                       key={start}
                       accessibilityRole={open ? 'link' : undefined}
                       onPress={onSentence ? undefined : open || undefined}
-                      style={[...lookOf(style), isNow && styles.nowInside]}>
+                      testID={isLit ? 'word-now' : undefined}
+                      style={[...lookOf(style), isNow && styles.nowInside, isLit && styles.lit]}>
                       {words}
                     </Text>
                   );
                 })}
           </Text>
+        );
+        if (!isNow) return sentence(null);
+        return (
+          <LitSentence key={line.id} text={text} line={line} shown={inside}>
+            {sentence}
+          </LitSentence>
         );
       });
   };
@@ -273,6 +326,12 @@ const makeStyles = ({ colors, type }: Theme) =>
       color: colors.onSelected,
       backgroundColor: colors.selected,
       textShadowColor: colors.onSelected,
+    },
+    // The other way around than the sentence, and as wide, so no line breaks anew while it moves on.
+    lit: {
+      color: colors.selected,
+      backgroundColor: colors.onSelected,
+      textShadowColor: colors.selected,
     },
     gap: { height: Math.round(type.body.lineHeight / 2) },
     heading: { paddingTop: space.sm },

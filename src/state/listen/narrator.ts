@@ -10,10 +10,17 @@ import { AppState } from 'react-native';
 import { isDesktop } from '@/config/desktop';
 import { isAndroid } from '@/config/phone';
 import type { Statement } from '@/domain/listen/narration';
-import { jump, letterSeconds, skipSeconds, usualLetterSeconds, wordStart } from '@/domain/listen/skip';
+import {
+  jump,
+  letterSeconds,
+  longestPause,
+  skipSeconds,
+  usualLetterSeconds,
+  wordStart,
+} from '@/domain/listen/skip';
+import { letterOf, speechOf, wordAt, type Speech as Said } from '@/domain/listen/speech';
 import {
   androidVoices,
-  toSpeech,
   usualLanguage,
   voiceSpeeds,
   type PhoneVoice,
@@ -24,11 +31,14 @@ import { whenPutAway } from '@/state/when-put-away';
 import { hushSounds } from '@/state/sounds';
 import { withTimeout } from '@/state/with-timeout';
 
+import { lightWith } from './lit-word';
 import { listenControls, lockScreenTitles, type ListenCommand, type LockScreenTitle } from './lock-screen';
 import {
   changeDownloadedSpeed,
   downloadedPlace,
   downloadedSpeaker,
+  downloadedWord,
+  downloadedWordStart,
   hushDownloadedVoice,
   longestWait,
   putVoiceAway,
@@ -83,6 +93,8 @@ type Speaker = {
   say: (text: string, events?: Events, next?: string, from?: number) => void;
   /** Seconds at normal speed. A guess for the phone's voice, and for what a downloaded one hasn't made yet. */
   lengthOf: (text: string) => number;
+  /** The same, but quick, for adding up a whole page: what wasn't said yet is only counted by its letters. */
+  aboutLengthOf: (text: string) => number;
 };
 
 /** The one in use. It can change while a line is read. */
@@ -97,9 +109,31 @@ let phoneAt: number | null = null;
 let phoneLetter = usualLetterSeconds;
 /** Goes up with each line, so a late word of an old one doesn't count. */
 let phoneLine = 0;
+/** Whether it said which word it is at. Some voices of Android never do. */
+let phoneTells = false;
 
 /** Seconds into the line that is being said. */
 const placeNow = () => (phoneAt === null ? downloadedPlace() : phoneAt * phoneLetter);
+
+/** The line as it is said right now, or as it was when it was paused. */
+let saying: Said | null = null;
+/** The word it was at when it was paused. It stays lit until the voice goes on. */
+let held: number | null = null;
+
+/** The word of the line on the page that is being said. Null when the voice doesn't tell. */
+function wordOnPage(): number | null {
+  if (!saying) return null;
+  if (held !== null) return held;
+  const word = phoneAt === null ? downloadedWord() : phoneTells ? wordAt(saying.text, phoneAt) : null;
+  return word === null ? null : (saying.from[word] ?? null);
+}
+lightWith(wordOnPage);
+
+/** Seconds into the line where the word begins that is being said, so going on says it whole. */
+function startOfWordNow(): number {
+  if (phoneAt === null) return downloadedWordStart();
+  return saying ? letterOf(saying.text, wordAt(saying.text, phoneAt)) * phoneLetter : 0;
+}
 
 /** Talks from the start of the word that comes after so many seconds, and keeps track of where it is. */
 function sayOnPhone(words: string, options: Speech.SpeechOptions, events: Events, seconds: number) {
@@ -107,6 +141,7 @@ function sayOnPhone(words: string, options: Speech.SpeechOptions, events: Events
   let first: { letter: number; time: number } | null = null;
   phoneSpoke = true;
   phoneAt = start;
+  phoneTells = false;
   const mine = ++phoneLine;
   Speech.speak(words.slice(start), {
     ...options,
@@ -116,6 +151,7 @@ function sayOnPhone(words: string, options: Speech.SpeechOptions, events: Events
     onBoundary: ({ charIndex }: { charIndex: number }) => {
       if (mine !== phoneLine) return;
       phoneAt = start + charIndex;
+      phoneTells = true;
       const now = { letter: phoneAt, time: Date.now() };
       first ??= now;
       phoneLetter = letterSeconds(phoneLetter, first, now, voiceSpeeds[speedNow].times);
@@ -145,19 +181,33 @@ async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Speaker 
     (isDesktop || isAndroid ? voices?.find(({ language }) => language === usualLanguage) : undefined) ??
     (isDesktop ? voices?.[0] : undefined);
   const options = { language: voice?.language ?? usualLanguage, voice: voice?.id };
+  const isEnglish = options.language.startsWith('en');
+  /** Kept, because the length of a line is asked for again and again. */
+  const known = new Map<string, Said>();
+  const toSpeech = (text: string): Said => {
+    const speech = known.get(text) ?? speechOf(text, sayAs, isEnglish);
+    known.set(text, speech);
+    return speech;
+  };
+  const lengthOf = (text: string) => {
+    const words = toSpeech(text).text;
+    return downloaded?.canSay(words) ? downloaded.lengthOf(words) : words.length * phoneLetter;
+  };
   return {
     say: (text, events = {}, next, from = 0) => {
-      const words = toSpeech(text, sayAs);
+      const speech = toSpeech(text);
+      const words = speech.text;
+      saying = speech;
+      held = null;
       // The phone's voice steps in for other alphabets, and when the downloaded one fails.
       const onPhone = () => (isSilent ? events.onError?.() : sayOnPhone(words, options, events, from));
       if (!downloaded?.canSay(words)) return onPhone();
       phoneAt = null;
-      downloaded.say(words, { ...events, onError: onPhone }, next && toSpeech(next, sayAs), from);
+      downloaded.say(words, { ...events, onError: onPhone }, next && toSpeech(next).text, from);
     },
-    lengthOf: (text) => {
-      const words = toSpeech(text, sayAs);
-      return downloaded?.canSay(words) ? downloaded.lengthOf(words) : words.length * phoneLetter;
-    },
+    lengthOf,
+    aboutLengthOf: (text) =>
+      known.has(text) ? lengthOf(text) : text.length * (downloaded ? usualLetterSeconds : phoneLetter),
   };
 }
 
@@ -170,6 +220,7 @@ async function hush(isJump = false) {
 
 /** Quiet, and off the lock screen. */
 async function end() {
+  saying = null;
   await hush();
   await listenControls?.stopped().catch(() => undefined);
 }
@@ -199,9 +250,18 @@ const patience = (text: string) => (2 * longestWait(text) + 5) * 1000;
 
 /**
  * Where it is: the line, and the seconds into it as it was started or paused. `goesOnAt` is where it starts
- * again after a pause.
+ * again after a pause, and `pausedAt` when that began. A jump meanwhile sets the place by itself, however long
+ * the pause gets.
  */
-const atStart = { index: 0, seconds: 0, goesOnAt: 0, isOn: false, isPlaying: false, isTalking: false };
+const atStart = {
+  index: 0,
+  seconds: 0,
+  goesOnAt: 0,
+  pausedAt: null as number | null,
+  isOn: false,
+  isPlaying: false,
+  isTalking: false,
+};
 
 /** Before the voice begins, it is where it was asked to start, so quick taps add up. */
 const secondsIn = ({ isTalking, seconds }: typeof atStart) => (isTalking ? placeNow() : seconds);
@@ -224,6 +284,15 @@ export function useNarrator(
   const voice = useRef<Speaker | null>(null);
   // Each start gets a number, so a late answer from an old one is ignored.
   const run = useRef(0);
+  /** How far it is and how long all of it takes, in seconds at normal speed, for the lock screen. */
+  const progress = () => {
+    const lengths = statements.map(
+      ({ text }) => voice.current?.aboutLengthOf(text) ?? text.length * usualLetterSeconds,
+    );
+    const sum = (some: number[]) => some.reduce((all, one) => all + one, 0);
+    const { index: line } = now.current;
+    return [sum(lengths.slice(0, line)) + secondsIn(now.current), sum(lengths)] as const;
+  };
   const words = statements.map(({ id, text }) => `${id} ${text}`).join('\n');
 
   const stop = useCallback(() => {
@@ -256,6 +325,7 @@ export function useNarrator(
     const mine = ++run.current;
     const isCurrent = () => run.current === mine;
     setState('playing');
+    saying = null;
     setPreparing(true);
     setIndex(from);
     now.current = { ...atStart, index: from, isOn: true, isPlaying: true, seconds };
@@ -286,6 +356,9 @@ export function useNarrator(
             if (!isCurrent()) return;
             now.current.isTalking = true;
             setPreparing(false);
+            // How long the line is turned out a little different from what was guessed.
+            const { times } = voiceSpeeds[speedNow];
+            void listenControls?.moved(...progress(), times).catch(() => undefined);
           },
           onDone: () => {
             clearTimeout(tooLong);
@@ -308,7 +381,12 @@ export function useNarrator(
       voice.current = speech;
       // Without the lock screen it still reads, as long as the app is open.
       if (listenControls) {
-        await withTimeout(5, 'The lock screen', listenControls.playing(title)).catch(() => undefined);
+        const { times } = voiceSpeeds[speed];
+        const playing = async () => {
+          await listenControls!.setSkip(choice.skip);
+          await listenControls!.playing(title, ...progress(), times);
+        };
+        await withTimeout(5, 'The lock screen', playing()).catch(() => undefined);
       }
       say(from, speech, seconds);
     } catch {
@@ -316,16 +394,29 @@ export function useNarrator(
     }
   };
 
-  const pause = useCallback(() => {
+  const pauseNow = () => {
     setState((before) => (before === 'playing' ? 'paused' : before));
+    const { isTalking } = now.current;
     const seconds = secondsIn(now.current);
-    now.current = { ...now.current, isPlaying: false, isTalking: false, seconds, goesOnAt: 0 };
-    // Going on starts the sentence again, so there is nothing to keep. iOS would go on by itself after a call
-    // if the sentence were only paused.
+    held = wordOnPage();
+    now.current = {
+      ...now.current,
+      isPlaying: false,
+      isTalking: false,
+      seconds,
+      goesOnAt: isTalking ? startOfWordNow() : seconds,
+      pausedAt: Date.now(),
+    };
+    // Going on says the line anew from that word. iOS would go on by itself after a call if it were only paused.
     run.current += 1;
     void hush();
-    void listenControls?.paused(title).catch(() => undefined);
-  }, [title]);
+    void listenControls?.paused(title, ...progress()).catch(() => undefined);
+  };
+  const latestPause = useRef(pauseNow);
+  useEffect(() => {
+    latestPause.current = pauseNow;
+  });
+  const pause = useCallback(() => latestPause.current(), []);
 
   /** By this many seconds. While it is paused it stays paused, and goes on from there. */
   const skip = (by: number) => {
@@ -340,26 +431,36 @@ export function useNarrator(
     } else if (isPlaying) {
       void speak(to.index, { seconds: to.seconds, isJump: true, speed: speedNow });
     } else {
-      now.current = { ...now.current, ...to, goesOnAt: to.seconds };
+      now.current = { ...now.current, ...to, goesOnAt: to.seconds, pausedAt: null };
+      // No word is lit until it goes on, because the page can't tell which one it will be.
+      saying = null;
       setIndex(to.index);
+      void listenControls?.paused(title, ...progress()).catch(() => undefined);
     }
   };
   /**
-   * From the start of the sentence it stopped in, which is easier to follow than half of it, or from where a
-   * jump went meanwhile.
+   * From the word it stopped at. After a long pause it is the start of the sentence, which is easier to follow
+   * than half of it. A jump meanwhile counts more than either.
    */
-  const resume = () => void speak(now.current.index, { seconds: now.current.goesOnAt });
+  const resume = () => {
+    const { index: line, goesOnAt, pausedAt } = now.current;
+    const isLongAgo = pausedAt !== null && Date.now() - pausedAt > longestPause;
+    void speak(line, { seconds: isLongAgo ? 0 : goesOnAt });
+  };
 
   /** Keeps its place. The phone's own voice can only change by saying the line again. */
   const changeSpeed = (speed: VoiceSpeed) => {
     speedNow = speed;
     const isDone = changeDownloadedSpeed(voiceSpeeds[speed].times);
-    if (now.current.isPlaying && !isDone) void speak(now.current.index, { speed });
+    if (!now.current.isPlaying) return;
+    if (!isDone) void speak(now.current.index, { speed });
+    else void listenControls?.moved(...progress(), voiceSpeeds[speed].times).catch(() => undefined);
   };
 
+  const by = choice?.skip ?? skipSeconds;
   const obey = (command: ListenCommand) => {
-    if (command === 'forward') skip(skipSeconds);
-    else if (command === 'back') skip(-skipSeconds);
+    if (command === 'forward') skip(by);
+    else if (command === 'back') skip(-by);
     else if (command === 'pause' || (command === 'toggle' && now.current.isPlaying)) pause();
     else if (!now.current.isPlaying) resume();
   };
@@ -394,8 +495,8 @@ export function useNarrator(
     playFrom: (at: number) => void speak(at),
     pause,
     resume,
-    back: () => skip(-skipSeconds),
-    forward: () => skip(skipSeconds),
+    back: () => skip(-by),
+    forward: () => skip(by),
     changeSpeed,
     stop,
   };

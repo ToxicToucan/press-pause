@@ -5,13 +5,18 @@ import { letterSounds } from '@/domain/listen/letter-sounds';
 import {
   canReadAloud,
   numberWords,
-  readAloud,
+  readAloud as readWords,
   spellNumbers,
   type Dictionary,
+  type Sound,
 } from '@/domain/listen/read-aloud';
 import { downloadedVoice, packIds, toVoiceId, voicePacks } from '@/domain/listen/voice-packs';
-import { toVoiceNumbers, writeWord } from '@/domain/listen/voice-sounds';
+import { toVoicePieces, writeWord, type SoundStyle } from '@/domain/listen/voice-sounds';
 import { toWav } from '@/domain/basics/wav';
+
+const readAloud = (text: string, from: Dictionary) => readWords(text.split(/\s+/), from);
+const toVoiceNumbers = (sounds: Sound[], style: SoundStyle) =>
+  toVoicePieces(sounds, style).map(({ numbers }) => numbers);
 
 // The real files that ship in the app.
 const words = readFileSync('assets/voices/words.txt', 'utf8');
@@ -85,8 +90,8 @@ it('says small words lightly, and "the" and "to" by what follows', () => {
 
 it('never starts with a pause or doubles one', () => {
   expect(readAloud('... Well,, (yes)!', dictionary).filter((sound) => 'mark' in sound)).toEqual([
-    { mark: ',' },
-    { mark: '!' },
+    { mark: ',', word: 1 },
+    { mark: '!', word: 2 },
   ]);
 });
 
@@ -111,7 +116,7 @@ it('knows every sound the dictionary has, for both kinds of speakers', () => {
     for (const style of ['kokoro', 'british'] as const) {
       const written = writeWord([phone], style);
       expect(written).not.toBe('');
-      expect(toVoiceNumbers([{ phones: [phone] }], style)[0]).toHaveLength(written.length);
+      expect(toVoiceNumbers([{ phones: [phone], word: 0 }], style)[0]).toHaveLength(written.length);
     }
   }
 });
@@ -120,7 +125,7 @@ it('gives Kokoro its own numbers for the sounds it writes in capitals', () => {
   // From the config.json of hexgrad/Kokoro-82M. A wrong one is a word that sounds wrong, such as "gut" for "gate".
   const own = { EY: 24, AY: 25, OW: 31, AW: 39, OY: 41 };
   for (const [phone, number] of Object.entries(own))
-    expect(toVoiceNumbers([{ phones: [`${phone}0`] }], 'kokoro')).toEqual([[number]]);
+    expect(toVoiceNumbers([{ phones: [`${phone}0`], word: 0 }], 'kokoro')).toEqual([[number]]);
 });
 
 const british = (text: string) =>
@@ -154,7 +159,7 @@ it('has a number for every sound of the British way, for the whole dictionary', 
   for (const phone of phones) {
     const written = writeWord([phone], 'british');
     expect(written).not.toBe('');
-    expect(toVoiceNumbers([{ phones: [phone] }], 'british').flat()).toHaveLength(written.length);
+    expect(toVoiceNumbers([{ phones: [phone], word: 0 }], 'british').flat()).toHaveLength(written.length);
   }
 });
 
@@ -172,9 +177,9 @@ it('breaks a long note into parts without losing anything', () => {
 });
 
 it('never gives Kokoro more than it takes, also for a word without an end and many marks', () => {
-  const word = { phones: Array.from({ length: 300 }, () => 'M') };
-  const marks = Array.from({ length: 300 }, () => ({ mark: '…' }));
-  const parts = toVoiceNumbers([{ phones: ['AH0'] }, ...marks, word, ...marks], 'kokoro');
+  const word = { phones: Array.from({ length: 300 }, () => 'M'), word: 0 };
+  const marks = Array.from({ length: 300 }, () => ({ mark: '…', word: 0 }));
+  const parts = toVoiceNumbers([{ phones: ['AH0'], word: 0 }, ...marks, word, ...marks], 'kokoro');
   expect(Math.max(...parts.map(({ length }) => length))).toBe(126);
   expect(parts.flat().filter((number) => number === 55)).toHaveLength(300);
 });

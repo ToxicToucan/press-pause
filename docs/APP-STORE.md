@@ -241,6 +241,8 @@ Use made-up games and covers we drew ourselves. A real game's cover needs permis
 - [x] iPad: `supportsTablet` is false, because nobody has tested it on one. An iPad can still run it as an iPhone app. iPad support can be added after launch, but not taken away. Apple says iPhone Duo [doesn't need it](https://developer.apple.com/forums/thread/847945).
 - [ ] The privacy and support links open for someone who is signed out.
 - [ ] Run `scripts/credits.py`, so Options, About, Credits lists every package.
+- [ ] The list of English words in Pokka's download has an origin that is clear, or it is swapped for the app's own list, or Pokka waits. It comes from Misaki, which says Apache 2.0 but not where its words are from.
+- [ ] Apple takes a build with Pokka, which is a framework of its own inside the app.
 - [ ] Every open line in `docs/TESTING.md` is checked on a real iPhone, with VoiceOver and with large text.
 - [ ] The build is made with Mitch's signing, and has the same bundle ID.
 - [ ] A backup from the last test build opens in it, following the steps above.

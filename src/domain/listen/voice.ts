@@ -14,6 +14,7 @@ export const voiceSpeeds = {
   normal: { label: '1×', spoken: 'normal', times: 1, phoneRate: 1 },
   quicker: { label: '1.25×', spoken: 'one and a quarter', times: 1.25, phoneRate: 1.09 },
   fast: { label: '1.5×', spoken: 'one and a half', times: 1.5, phoneRate: 1.17 },
+  faster: { label: '1.75×', spoken: 'one and three quarters', times: 1.75, phoneRate: 1.24 },
   fastest: { label: '2×', spoken: 'double', times: 2, phoneRate: 1.31 },
 } as const;
 export type VoiceSpeed = keyof typeof voiceSpeeds;
@@ -21,7 +22,13 @@ export type VoiceSpeed = keyof typeof voiceSpeeds;
 /** How a word is written, and how to say it. It changes the sound only. */
 export type SayAs = { word: string; say: string };
 
-export type VoiceChoice = { voiceId: string | null; speed: VoiceSpeed; sayAs: SayAs[] };
+export type VoiceChoice = {
+  voiceId: string | null;
+  speed: VoiceSpeed;
+  sayAs: SayAs[];
+  /** Seconds that back and forward go. */
+  skip: number;
+};
 
 export const toVoiceSpeed = (saved: string | null): VoiceSpeed =>
   saved !== null && Object.hasOwn(voiceSpeeds, saved) ? (saved as VoiceSpeed) : 'normal';
@@ -58,11 +65,14 @@ export const withoutSayAs = (list: SayAs[], word: string): SayAs[] =>
 const continuesWord = (char: string | undefined) =>
   char !== undefined && (char.toLowerCase() !== char.toUpperCase() || /\d/.test(char));
 
-/** What the voice gets in place of the text. Whole words only, and the longest name wins. */
-export function toSpeech(text: string, list: SayAs[]): string {
+/** A stretch of the text, and what to say in its place when it is a name from the list. */
+type SpokenPart = { text: string; instead?: string };
+
+/** The text cut at the names of the list. Whole words only, and the longest name wins. */
+export function spokenParts(text: string, list: SayAs[]): SpokenPart[] {
   const from = text.normalize('NFC');
   const longestFirst = [...list].sort((a, b) => b.word.length - a.word.length);
-  let spoken = '';
+  const parts: SpokenPart[] = [];
   let at = 0;
   while (at < from.length) {
     const found = longestFirst.find(({ word }) => {
@@ -73,10 +83,15 @@ export function toSpeech(text: string, list: SayAs[]): string {
         !(continuesWord(word.at(-1)) && continuesWord(from[end]))
       );
     });
-    spoken += found ? found.say : from[at];
-    at += found ? found.word.length : 1;
+    const size = found ? found.word.length : 1;
+    const piece = from.slice(at, at + size);
+    const last = parts.at(-1);
+    if (found) parts.push({ text: piece, instead: found.say });
+    else if (last && last.instead === undefined) last.text += piece;
+    else parts.push({ text: piece });
+    at += size;
   }
-  return spoken;
+  return parts;
 }
 
 const accents: Record<string, string> = {

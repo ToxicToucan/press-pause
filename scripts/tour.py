@@ -748,7 +748,7 @@ class Ears:
 def saved_settings():
     file = app_folder() / "Documents/SQLite/journal.db"
     with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as db:
-        return dict(db.execute("SELECT key, value FROM settings WHERE key LIKE 'voice%'"))
+        return dict(db.execute("SELECT key, value FROM settings WHERE key LIKE 'voice%' OR key LIKE 'listen%'"))
 
 
 def where_it_waits():
@@ -818,6 +818,8 @@ def jump_in_sound(name):
         time.sleep(4)
     assert playing(), f"it is not reading. On screen: {[label for label, _ in elements()][:30]}"
     tap("Pause")
+    # The word it stopped at stays lit.
+    shot(f"23-word-{name.lower()}")
     tap("Back 5 seconds")
     tap("Forward 5 seconds")
     tap("Back 5 seconds")
@@ -862,6 +864,17 @@ def download(name, seconds):
     print(f"  {name} was there after {time.time() - begun:.0f} s", flush=True)
 
 
+def pick_voice(name, group):
+    """Opens the group a voice is in, if it isn't open, and taps the voice."""
+    if not find(f"{name}, "):
+        # The clock of the phone takes a tap on what lies under it.
+        while middle(expect(f"{group}, "))[1] < 90:
+            ui("swipe", "--duration", 0.4, 372, 260, 372, 500)
+            time.sleep(0.6)
+        tap(f"{group}, ")
+    tap(f"{name}, ")
+
+
 def better_voices():
     """Gets each voice from where the app gets it, and has it read the recap to the end."""
     link("game/id-1/listen?play=yes", "Want a better voice?")
@@ -886,13 +899,28 @@ def better_voices():
 
     spoke["Kokoro"] = hear("Kokoro", play)
     timed["Kokoro"] = time_voice("Kokoro")
-    tap("Emma, British woman")
+    pick_voice("Emma", "British women")
     link("game/id-1/listen?play=yes", "Full recap")
     spoke["Kokoro, British"] = hear("Kokoro British", play)
     link("voice", "Better voices")
     tap("Remove Kokoro")
     tap("Remove Phonon")
     expect("Download Phonon")
+    # A tap on a voice that isn't here yet gets it. Reaper is one of the favorites, which are open.
+    scroll_to("Reaper, British man. Tap to download")
+    shot("23-voice-list")
+    tap("Reaper, British man. Tap to download")
+    expect("Remove Pokka", 300)
+    link("game/id-1/listen?play=yes", "Full recap")
+    spoke["Reaper"] = hear("Reaper", play)
+    jump_in_sound("Reaper")
+    timed["Pokka"] = time_voice("Pokka")
+    pick_voice("Clara", "British women")
+    link("game/id-1/listen?play=yes", "Full recap")
+    spoke["Clara"] = hear("Clara", play)
+    link("voice", "Better voices")
+    tap("Remove Pokka")
+    expect("Download Pokka")
     download("Pocket", 400)
     link("game/id-1/listen?play=yes", "Full recap")
     spoke["Pocket"] = hear("Pocket", play)

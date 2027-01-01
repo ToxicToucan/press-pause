@@ -15,7 +15,7 @@ final class Pocket: OpenVoice {
     try await pocket.initialize()
   }
 
-  func say(_ line: Line, until ending: Ending) async throws -> [Float] {
+  func say(_ line: Line, until ending: Ending) async throws -> Spoken {
     // The same words then always sound the same.
     let session = try await pocket.makeSession(voice: line.speaker, seed: 0)
     session.enqueue(line.text)
@@ -28,7 +28,7 @@ final class Pocket: OpenVoice {
       }
       sound += frame.samples
     }
-    return sound
+    return Spoken(samples: sound)
   }
 
   func close() async {}

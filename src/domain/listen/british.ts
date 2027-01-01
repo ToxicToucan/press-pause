@@ -172,4 +172,5 @@ export const britishDictionary = ({ find, guess }: Dictionary): Dictionary => ({
     return phones && toBritish(word, phones);
   },
   guess: (word) => toBritish(word, guess(word)),
+  turn: toBritish,
 });
