@@ -818,6 +818,8 @@ def jump_in_sound(name):
         time.sleep(4)
     assert playing(), f"it is not reading. On screen: {[label for label, _ in elements()][:30]}"
     tap("Pause")
+    # The word it stopped at stays lit.
+    shot(f"23-word-{name.lower()}")
     tap("Back 5 seconds")
     tap("Forward 5 seconds")
     tap("Back 5 seconds")
