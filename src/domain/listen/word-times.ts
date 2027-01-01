@@ -1,5 +1,7 @@
 /** When each word of a line is said. */
 
+import { to16Bits } from '@/domain/basics/wav';
+
 import { britishDictionary } from './british';
 import { readAloud, type Dictionary } from './read-aloud';
 import { wordAt } from './speech';
@@ -52,6 +54,8 @@ export function guessTimes(
   isBritish: boolean,
 ): WordTime[] {
   const sounds = readAloud(words, isBritish ? britishDictionary(dictionary) : dictionary);
-  const loud = Int16Array.from(samples, (value) => Math.max(-1, Math.min(1, value)) * 32_767);
-  return placeWords(expectedOf(words.length, sounds), loud).map(({ from }, word) => ({ word, at: from }));
+  return placeWords(expectedOf(words.length, sounds), to16Bits(samples)).map(({ from }, word) => ({
+    word,
+    at: from,
+  }));
 }

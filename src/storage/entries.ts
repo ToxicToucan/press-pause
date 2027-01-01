@@ -574,21 +574,23 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     );
 
   /** Deletes an entry or brings it back. The row itself stays. */
+  /** Inside a transaction that is open already. */
+  async function setDeletedIn(sql: Sql, id: string, deleted: boolean): Promise<void> {
+    const at = now().toISOString();
+    const row = await sql.first<{ parent_id: string | null }>(
+      'SELECT parent_id FROM entries WHERE id = ?',
+      id,
+    );
+    await sql.run(
+      'UPDATE entries SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+      deleted ? at : null,
+      at,
+      id,
+    );
+    await followSteps(sql, row?.parent_id ?? null);
+  }
   const setDeleted = (id: string, deleted: boolean): Promise<void> =>
-    db.transaction(async (sql) => {
-      const at = now().toISOString();
-      const row = await sql.first<{ parent_id: string | null }>(
-        'SELECT parent_id FROM entries WHERE id = ?',
-        id,
-      );
-      await sql.run(
-        'UPDATE entries SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
-        deleted ? at : null,
-        at,
-        id,
-      );
-      await followSteps(sql, row?.parent_id ?? null);
-    });
+    db.transaction((sql) => setDeletedIn(sql, id, deleted));
 
   /**
    * Trip of a note, stop 3 of 7: it becomes a row in the table `entries`. `sql` belongs to a transaction
@@ -998,6 +1000,8 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       }),
 
     remove: (id: string) => setDeleted(id, true),
+    /** The same as a part of a bigger save. */
+    removeIn: (sql: Sql, id: string) => setDeletedIn(sql, id, true),
     restore: (id: string) => setDeleted(id, false),
   };
 }

@@ -1,4 +1,5 @@
 import * as Speech from 'expo-speech';
+import { AppState } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { voiceSpeeds } from '@/domain/listen/voice';
@@ -387,12 +388,26 @@ it('lights up the word that is said, and goes on from it after a pause', async (
     seconds: 8,
     times: text.split(' ').map((_, word) => ({ word, at: word })),
   }));
+  const listen = jest.spyOn(AppState, 'addEventListener');
+  // The first line is ready at once, and the second one takes a moment.
+  const quick = mockMake.getMockImplementation()!;
+  let ready = () => undefined as void;
+  const wait = new Promise<void>((resolve) => (ready = resolve));
+  mockMake.mockImplementation(async (line: { text: string }) => {
+    if (line.text !== 'To do.') await wait;
+    return quick(line);
+  });
   const view = await openListen(['Pay $3.50 now']);
   await waitFor(() => expect(mockPlayers).toHaveLength(1));
+  const now = () => screen.queryByTestId('word-now')?.props.children;
+  mockPlayers[0].currentTime = 1.5;
   await act(async () => mockPlayers[0].finish());
+  // The voice is still at the second word of the line before, and that says nothing about this one.
+  await act(async () => jest.advanceTimersByTime(120));
+  expect(now()).toBeUndefined();
+  await act(async () => ready());
   await waitFor(() => expect(mockPlayers).toHaveLength(2));
   expect(made().at(-1)).toBe('Pay 3 dollars and 50 cents now.');
-  const now = () => screen.queryByTestId('word-now')?.props.children;
   await waitFor(() => expect(now()).toBe('Pay'));
   mockPlayers[1].currentTime = 3.5;
   // The page shows what was written, whatever is said for it.
@@ -402,6 +417,9 @@ it('lights up the word that is said, and goes on from it after a pause', async (
 
   await press('Pause');
   expect(now()).toBe('now.');
+  // Leaving the app pauses it too, and that must not move the place.
+  await act(async () => listen.mock.calls.forEach(([, changed]) => changed('background')));
+  await act(async () => listen.mock.calls.forEach(([, changed]) => changed('active')));
   await press('Go on');
   await waitFor(() => expect(mockPlayers).toHaveLength(3));
   // Two of the eight seconds are left, and a moment so the word isn't cut.

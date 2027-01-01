@@ -75,7 +75,7 @@ For Kokoro the app turns text into sounds itself: `read-aloud.ts` spells out num
 
 ## While the phone is locked
 
-`modules/listen-controls` keeps Listen going while the phone is locked. The lock screen only ever says Recap, or Journal for a page that is read (`lockScreenTitles`), and how far along it is. Both modules are missing in Expo Go and tests, so the app has to work without them.
+`modules/listen-controls` keeps Listen going while the phone is locked. The lock screen only ever says Recap, or Journal for a page that is read (`lockScreenTitles`), and how far along it is. Both modules are missing in Expo Go and tests, so the app has to work without them. The phone's sound is started and stopped in a line of its own there, never on the main queue, because iOS can take a while for it and the screen would stand still.
 
 ## The voice test app
 

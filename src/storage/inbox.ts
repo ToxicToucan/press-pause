@@ -77,10 +77,11 @@ export function createInboxRepository(db: Database, { now, newId }: RecordTools,
       }),
 
     /** Takes the entry away again and puts the thought back. */
-    undoMove: async (id: string, entryId: string): Promise<void> => {
-      await entries.remove(entryId);
-      await db.transaction((sql) => change(sql, id, 'entry_id', null));
-    },
+    undoMove: (id: string, entryId: string): Promise<void> =>
+      db.transaction(async (sql) => {
+        await entries.removeIn(sql, entryId);
+        await change(sql, id, 'entry_id', null);
+      }),
 
     remove: (id: string) => db.transaction((sql) => change(sql, id, 'deleted_at', now().toISOString())),
     restore: (id: string) => db.transaction((sql) => change(sql, id, 'deleted_at', null)),
