@@ -103,3 +103,24 @@ it('finds pages by the start of a word, and only with enough letters', () => {
   expect(findPages('a')).toEqual([]);
   expect(findPages('zelda')).toEqual([]);
 });
+
+it.each([
+  ['themes', '/colors'],
+  ['colours', '/colors'],
+  ['dark mode', '/colors'],
+  ['fonts', '/look'],
+  ['turn off the sounds', '/look'],
+  ['voices', '/voice'],
+  ['how do i back up', '/backup'],
+  ['passwords', '/lock'],
+  ['recover', '/deleted'],
+  ['to do', '/to-dos'],
+  ['privacy', '/privacy'],
+  ['licenses', '/credits'],
+])('finds "%s" in everyday words', (typed, page) => {
+  expect(findPages(typed).map(({ path: found }) => found)).toContain(page);
+});
+
+it('shows no pages for words that only go around others', () => {
+  for (const typed of ['how do i', 'turn off', 'turn off the']) expect(findPages(typed)).toEqual([]);
+});
