@@ -1,7 +1,7 @@
 /** What every page in Notepad mode has around it. */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import type { SharedDocument } from '@/domain/writing/document';
 import { toggleTask } from '@/domain/writing/markdown';
@@ -18,6 +18,7 @@ import { openUrl } from '@/components/writing/links-in-text';
 import { MarkdownText, type MarkdownTaps } from '@/components/writing/markdown';
 import { Menu, type MenuItem } from '@/components/ui/menu';
 import { NoteEditor, useShowKeyboard, type Editor } from '@/components/writing/note-editor';
+import { PageScroll } from '@/components/page/page-scroll';
 import { Passages, ReadingHelp, useReading } from '@/components/read/reading';
 import { ShareAs, withoutHidden } from '@/components/sharing/share-as';
 import { usePageBottom } from '@/components/ui/undo';
@@ -171,6 +172,9 @@ export function PageFrame({
   const [isSharing, setIsSharing] = useState(false);
   const editor = useRef<Editor>(null);
   const raiseKeys = useShowKeyboard();
+  const scroller = useRef<ScrollViewInstance>(null);
+  const offset = useRef(0);
+  const scroll = useMemo(() => ({ scroller, place: () => offset.current, lock: () => undefined }), []);
   // Reading all of it again at every letter would hold up the next one.
   const words = isWriting ? nothingToRead : read(text);
   const reading = useReading(words);
@@ -297,53 +301,62 @@ export function PageFrame({
           </View>
         </>
       ) : (
-        <ScrollView style={styles.fill} contentContainerStyle={[styles.page, { paddingBottom: bottom }]}>
-          <ReadingHelp reader={reader} />
-          {notice}
-          {title && (
-            <View style={styles.title}>
-              <AppText variant="cardTitle" style={styles.name}>
-                {title}
-              </AppText>
-              {titleNote && <AppText variant="small">{titleNote(text)}</AppText>}
+        <ScrollView
+          ref={scroller}
+          onScroll={({ nativeEvent }) => {
+            offset.current = nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={32}
+          style={styles.fill}
+          contentContainerStyle={[styles.page, { paddingBottom: bottom }]}>
+          <PageScroll value={scroll}>
+            <ReadingHelp reader={reader} />
+            {notice}
+            {title && (
+              <View style={styles.title}>
+                <AppText variant="cardTitle" style={styles.name}>
+                  {title}
+                </AppText>
+                {titleNote && <AppText variant="small">{titleNote(text)}</AppText>}
+              </View>
+            )}
+            <View style={styles.words}>
+              {mark}
+              <View style={styles.text}>
+                {main ? (
+                  <MarkdownText
+                    text={text}
+                    lines={main.lines}
+                    now={now}
+                    isCode={isCode}
+                    isLarge={isCode}
+                    onSentence={
+                      reader.isOn
+                        ? ({ id }) => {
+                            const at = words.statements.findIndex((statement) => statement.id === id);
+                            if (at >= 0) reader.playFrom(at);
+                          }
+                        : undefined
+                    }
+                    onWords={canWrite ? startAt : undefined}
+                    onTick={canWrite ? tick : undefined}
+                    {...links}
+                  />
+                ) : null}
+              </View>
             </View>
-          )}
-          <View style={styles.words}>
-            {mark}
-            <View style={styles.text}>
-              {main ? (
-                <MarkdownText
-                  text={text}
-                  lines={main.lines}
-                  now={now}
-                  isCode={isCode}
-                  isLarge={isCode}
-                  onSentence={
-                    reader.isOn
-                      ? ({ id }) => {
-                          const at = words.statements.findIndex((statement) => statement.id === id);
-                          if (at >= 0) reader.playFrom(at);
-                        }
-                      : undefined
-                  }
-                  onWords={canWrite ? startAt : undefined}
-                  onTick={canWrite ? tick : undefined}
-                  {...links}
-                />
-              ) : null}
-            </View>
-          </View>
-          {canWrite && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={text.trim() ? 'Write more' : 'Write'}
-              onPress={() => startAt(text.length)}
-              style={styles.more}>
-              {!text.trim() && <AppText tone="textMuted">{hint}</AppText>}
-            </Pressable>
-          )}
-          <Passages {...reading} passages={others} gameId={gameId ?? ''} links={links} />
-          {children}
+            {canWrite && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={text.trim() ? 'Write more' : 'Write'}
+                onPress={() => startAt(text.length)}
+                style={styles.more}>
+                {!text.trim() && <AppText tone="textMuted">{hint}</AppText>}
+              </Pressable>
+            )}
+            <Passages {...reading} passages={others} gameId={gameId ?? ''} links={links} />
+            {children}
+          </PageScroll>
         </ScrollView>
       )}
       {canListen && isOn && (

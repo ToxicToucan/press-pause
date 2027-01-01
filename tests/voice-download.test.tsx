@@ -581,9 +581,7 @@ it('gets the voice that was tapped, and keeps the stars', async () => {
   });
   const view = await renderRouter('./src/app', { initialUrl: '/voice' });
   // It has a star from the start, so it is on top.
-  await fireEvent.press(
-    await screen.findByRole('radio', { name: 'Reaper, British man. Tap to download, 158 MB' }),
-  );
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Reaper, British man. 158 MB download' }));
   const reaper = await screen.findByRole('radio', { name: 'Reaper, British man' });
   await waitFor(async () => expect(await saved('voice')).toBe('pokka:reaper'));
   await waitFor(() => expect(reaper.props.accessibilityState).toMatchObject({ checked: true }));

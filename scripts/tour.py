@@ -907,9 +907,9 @@ def better_voices():
     tap("Remove Phonon")
     expect("Download Phonon")
     # A tap on a voice that isn't here yet gets it. Reaper is one of the favorites, which are open.
-    scroll_to("Reaper, British man. Tap to download")
+    scroll_to("Reaper, British man. 158 MB download")
     shot("23-voice-list")
-    tap("Reaper, British man. Tap to download")
+    tap("Reaper, British man. 158 MB download")
     expect("Remove Pokka", 300)
     link("game/id-1/listen?play=yes", "Full recap")
     spoke["Reaper"] = hear("Reaper", play)

@@ -1,7 +1,7 @@
 /** Shows what the player wrote with its headings, lists and links. */
 
-import { Fragment, useMemo, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { Fragment, useMemo, useRef, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import {
@@ -16,6 +16,7 @@ import type { Line } from '@/domain/writing/reading';
 import { useLitWord } from '@/state/listen/lit-word';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
+import { useFollowLine } from '@/components/listen/follow-line';
 import { AppText } from '@/components/ui/app-text';
 
 /** What a tap on the words does. Each part that is left out does nothing. */
@@ -137,6 +138,20 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
     ...(style.link && isKnown && !isKnown(style.link) ? [styles.unknown] : []),
   ];
 
+  // The page follows the voice. A sentence has no place of its own on the screen, so its letters say about where
+  // in its block it is.
+  const said = useRef<ViewInstance>(null);
+  const line = lines.find(({ id }) => id === now);
+  const blocks = useMemo(() => (isCode ? [] : toBlocks(text)), [isCode, text]);
+  const around = isCode
+    ? { from: 0, to: text.length }
+    : blocks
+        .map(({ lines: some }) => ({ from: some[0].from, to: some.at(-1)!.to }))
+        .findLast(({ from, to }) => line && from <= line.from && line.from < to);
+  const partOf = (at: number) =>
+    around ? Math.min(1, (at - around.from) / Math.max(1, around.to - around.from)) : 0;
+  useFollowLine(said, line?.id, line && { from: partOf(line.from), to: partOf(line.to) });
+
   /** The end of a sentence, without the spaces and line breaks after it. */
   const endOf = ({ from, shown }: Line) => from + shown.trimEnd().length;
 
@@ -204,19 +219,24 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
 
   if (isCode) {
     return (
-      <AppText variant={isLarge ? 'cardTitle' : 'body'} accessibilityRole="text" selectable={!onWords}>
+      <AppText
+        ref={said}
+        variant={isLarge ? 'cardTitle' : 'body'}
+        accessibilityRole="text"
+        selectable={!onWords}>
         {draw([{ from: 0, to: text.length, style: null }], text.length)}
       </AppText>
     );
   }
 
   // Each kind of block has its own way to be drawn. What isn't named is a paragraph.
-  return toBlocks(text).map(({ kind, lines: some }) => {
+  return blocks.map(({ kind, lines: some }) => {
     const [{ from, to, level, done, words }] = some;
     const pieces = piecesOf(some);
     const end = some.at(-1)!.to;
     const inside = draw(pieces, end);
     const key = from;
+    const ref = around?.from === from ? said : undefined;
     switch (kind) {
       case 'fence':
         return <Fragment key={key} />;
@@ -226,6 +246,7 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
         return (
           <AppText
             key={key}
+            ref={ref}
             variant={level === 1 ? 'cardTitle' : 'label'}
             tone={level === 2 ? 'link' : 'text'}
             style={from > 0 && styles.heading}
@@ -235,13 +256,13 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
         );
       case 'code':
         return (
-          <View key={key} style={styles.block}>
+          <View key={key} ref={ref} style={styles.block}>
             <AppText selectable={!onWords}>{inside}</AppText>
           </View>
         );
       case 'quote':
         return (
-          <View key={key} style={styles.quote}>
+          <View key={key} ref={ref} style={styles.quote}>
             <AppText tone="textMuted" selectable={!onWords}>
               {inside}
             </AppText>
@@ -251,7 +272,7 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
       case 'bullet':
       case 'number':
         return (
-          <View key={key} style={[styles.item, { marginLeft: level * space.lg }]}>
+          <View key={key} ref={ref} style={[styles.item, { marginLeft: level * space.lg }]}>
             {kind === 'task' ? (
               <Pressable
                 accessibilityRole="checkbox"
@@ -287,7 +308,7 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
         return some.every((line) => line.to === line.from) ? (
           <View key={key} style={{ height: some.length * styles.gap.height }} />
         ) : (
-          <AppText key={key} accessibilityRole="text" selectable={!onWords}>
+          <AppText key={key} ref={ref} accessibilityRole="text" selectable={!onWords}>
             {inside}
           </AppText>
         );

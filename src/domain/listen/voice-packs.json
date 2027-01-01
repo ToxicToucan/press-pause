@@ -1,7 +1,7 @@
 {
   "phonon": {
     "label": "Phonon",
-    "about": "Lively and natural. Gets itself ready once, after the download.",
+    "about": "Lively and natural. Needs a moment to set up after the download.",
     "style": null,
     "url": "https://github.com/gradium-ai/xn-ptts/releases/download/v0.10.2/phonon-31m-en-coreml.zip",
     "bytes": 95743095,
@@ -122,7 +122,7 @@
   },
   "kokoro": {
     "label": "Kokoro",
-    "about": "Calm and clear. Gets itself ready once, after the download.",
+    "about": "Calm and clear. Needs a moment to set up after the download.",
     "style": "kokoro",
     "url": "https://huggingface.co/mattmireles/kokoro-coreml/resolve/034f7741bf938fd6b4b9c75c22bc72cd795f908a/coreml/",
     "bytes": 168372115,

@@ -1,8 +1,8 @@
 /** Listen: the recap, read aloud. */
 
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useRef } from 'react';
+import { Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 
 import { leavePage } from '@/components/page/leave-page';
 import { thisDevice } from '@/config/desktop';
@@ -13,6 +13,7 @@ import { Chip, Chips } from '@/components/ui/chip';
 import { Panel } from '@/components/page/panel';
 import { PlayButtons, ReadingSpeed, ReadingTrouble, useReadAloud } from '@/components/listen/read-aloud';
 import { Screen } from '@/components/page/screen';
+import { useFollowLine } from '@/components/listen/follow-line';
 import { VoiceOffer } from '@/components/listen/voice-offer';
 import { openSource } from '@/components/session/recap';
 import { listenModes, narrate, type ListenMode, type Statement } from '@/domain/listen/narration';
@@ -56,37 +57,52 @@ export default function ListenScreen() {
     reader.stop();
     openSource(id, source);
   };
+  const canListen = !asksForVoice && statements.length > 0 && state !== 'unavailable';
   return (
-    <Screen>
-      <BackLink onPress={() => leavePage(openGamePage)} />
-      <View>
-        <AppText variant="screenTitle">Listen</AppText>
-        <AppText variant="small">{game.title}</AppText>
-      </View>
-      <Chips accessibilityRole="radiogroup">
-        {(Object.keys(listenModes) as ListenMode[]).map((name) => (
-          <Chip
-            key={name}
-            role="radio"
-            label={listenModes[name]}
-            selected={name === mode}
-            onPress={() => void settings.set('listenMode', name)}
-          />
-        ))}
-      </Chips>
-      {asksForVoice && statements.length > 0 && <VoiceOffer />}
-      {!asksForVoice && statements.length > 0 && state !== 'unavailable' && (
-        <PlayButtons reader={reader} label="Play" />
+    <Screen
+      top={
+        <>
+          <BackLink onPress={() => leavePage(openGamePage)} />
+          <View>
+            <AppText variant="screenTitle">Listen</AppText>
+            <AppText variant="small">{game.title}</AppText>
+          </View>
+          <Chips accessibilityRole="radiogroup">
+            {(Object.keys(listenModes) as ListenMode[]).map((name) => (
+              <Chip
+                key={name}
+                role="radio"
+                label={listenModes[name]}
+                selected={name === mode}
+                onPress={() => void settings.set('listenMode', name)}
+              />
+            ))}
+          </Chips>
+          {asksForVoice && statements.length > 0 && <VoiceOffer />}
+        </>
+      }
+      // The page follows the voice, so Pause stays in sight.
+      tabs={
+        canListen
+          ? (pinned) => (
+              <View style={pinned && styles.pinned}>
+                <PlayButtons reader={reader} label="Play" />
+              </View>
+            )
+          : undefined
+      }>
+      {canListen && <ReadingSpeed reader={reader} />}
+      {/* The question about a better voice leads to the same page. */}
+      {!asksForVoice && (
+        <Button
+          label="Voice, speed and names"
+          kind="quiet"
+          onPress={() => {
+            reader.stop();
+            router.push('/voice');
+          }}
+        />
       )}
-      {!asksForVoice && statements.length > 0 && state !== 'unavailable' && <ReadingSpeed reader={reader} />}
-      <Button
-        label="Voice, speed and names"
-        kind="quiet"
-        onPress={() => {
-          reader.stop();
-          router.push('/voice');
-        }}
-      />
       <ReadingTrouble reader={reader} />
       <Panel main label={listenModes[mode]}>
         {statements.length === 0 && (
@@ -102,7 +118,11 @@ export default function ListenScreen() {
           const isNow = isOn && at === index;
           if (!statement.source) {
             return (
-              <AppText key={statement.id} variant="small" accessibilityRole="header">
+              <AppText
+                key={statement.id}
+                variant="small"
+                tone={isNow ? 'link' : undefined}
+                accessibilityRole="header">
                 {statement.text.replace(/\.$/, '')}
               </AppText>
             );
@@ -114,14 +134,18 @@ export default function ListenScreen() {
               accessibilityHint="Opens it"
               onPress={() => open(statement)}
               style={({ pressed }) => [styles.line, isNow && styles.now, pressed && styles.pressed]}>
-              {isNow ? <SaidLine text={statement.text} /> : <AppText>{statement.text}</AppText>}
+              {isNow ? (
+                <SaidLine id={statement.id} text={statement.text} />
+              ) : (
+                <AppText>{statement.text}</AppText>
+              )}
             </Pressable>
           );
         })}
       </Panel>
       <AppText variant="small">
-        Your {thisDevice} reads it by itself, so it works offline and nothing is sent anywhere. Hidden parts
-        are left out.{' '}
+        Your {thisDevice} reads this itself, so it works offline and nothing is sent. Hidden parts are left
+        out.{' '}
         {listenControls
           ? 'It goes on while the phone is locked, where the controls only say “Recap”. A call or taking off headphones pauses it.'
           : 'It pauses when you leave the app.'}
@@ -131,15 +155,17 @@ export default function ListenScreen() {
 }
 
 /** The line that is being said, with the word it is at. Only this is drawn again for each word. */
-function SaidLine({ text }: { text: string }) {
+function SaidLine({ id, text }: { id: string; text: string }) {
   const styles = useStyles(makeStyles);
+  const view = useRef<ViewInstance>(null);
+  useFollowLine(view, id);
   const lit = useLitWord();
   const parts = text.split(/(\s+)/);
   // Words and the spaces between them take turns.
   const at = lit === null ? -1 : lit * 2;
-  if (!parts[at]) return <AppText>{text}</AppText>;
+  if (!parts[at]) return <AppText ref={view}>{text}</AppText>;
   return (
-    <AppText accessibilityLabel={text}>
+    <AppText ref={view} accessibilityLabel={text}>
       {parts.slice(0, at).join('')}
       <Text testID="word-now" style={styles.word}>
         {parts[at]}
@@ -162,4 +188,5 @@ const makeStyles = ({ colors }: Theme) =>
     now: { borderColor: colors.accent, backgroundColor: colors.header },
     word: { color: colors.onSelected, backgroundColor: colors.selected },
     pressed: { opacity: 0.6 },
+    pinned: { paddingVertical: space.sm },
   });

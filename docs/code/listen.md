@@ -65,6 +65,10 @@ The word that is said is lit on the page. `narrator.ts` knows the time of each w
 
 `tests/word-times.test.ts` and `tests/word-light.test.ts` check it.
 
+## The page follows the voice
+
+A page that is read aloud scrolls by itself, so the line that is said stays in sight with lines before and after it. `useFollowLine` in `follow-line.ts` does it for the Listen page, for notes and in Notepad mode, and `scrollToFollow` in `boxes.ts` decides how far. It moves only once a line gets close to the end of the page, and waits while a finger moves the page. When the player scrolls away from the line, the page stays where they are, and follows again once the line is back in sight. A sentence inside a paragraph has no place of its own on the screen, so its letters say about where it is. The play buttons stay on top, through `tabs` of `Screen`.
+
 ## From text to sounds
 
 For Kokoro the app turns text into sounds itself: `read-aloud.ts` spells out numbers, `voice-sounds.ts` looks words up, and `letter-sounds.ts` guesses the rest, so no name is skipped. It takes at most 126 sounds at a time, and a speaker has a style for each length, in `assets/voices`. Never add espeak, its word lists, or a package that has them. They are GPL.

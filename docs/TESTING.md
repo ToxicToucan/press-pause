@@ -359,6 +359,8 @@ Our own build only.
 5. Pick 15 under Skips. The buttons in the app and on the lock screen go 15 seconds.
 6. Star another voice and take one off. Favorites on top changes, also after closing the app.
 7. Write a note with "$3.50", "Mar 3", "17/20" and "lvl 12", and listen to it.
+8. Play the full recap, or a long note, and keep your hands off. The page moves by itself, so the line that is said stays in sight, and Pause stays on top. Scroll somewhere else with a finger: the page stays there. Scroll back to the lit line: it goes along again.
+9. Open a menu, such as the three dots of a game, and pull it down a little: it comes back. Pull it further, or tap beside it: it closes. In a large writing box, pull the small arrow on top down: the box goes back to its page with everything you typed.
 
 ### M3-34, multiple playthroughs
 
