@@ -2325,15 +2325,17 @@ def a_very_large_backup():
         shutil.copy(file, aside)
     try:
         with sqlite3.connect(folder / "journal.db") as db:
-            db.row_factory = sqlite3.Row
-            photo = dict(db.execute("SELECT * FROM photos WHERE deleted_at IS NULL LIMIT 1").fetchone())
+            game, run = db.execute("SELECT game_id, id FROM playthroughs WHERE is_current = 1 LIMIT 1").fetchone()
+            day = "2026-12-01T12:00:00.000Z"
             for number in range(90):
-                made = photo | {"id": f"large-{number}", "picture_id": f"large-picture-{number}"}
-                marks = ", ".join("?" * len(made))
-                db.execute(f"INSERT INTO photos ({', '.join(made)}) VALUES ({marks})", list(made.values()))
+                picture = f"large-picture-{number}"
+                db.execute(
+                    "INSERT INTO photos (id, game_id, playthrough_id, picture_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    (f"large-{number}", game, run, picture, day, day),
+                )
                 db.execute(
                     "INSERT INTO pictures (id, data, width, height, created_at) VALUES (?, ?, 40, 30, ?)",
-                    (made["picture_id"], chr(65 + number % 26) * 3_000_000, photo["created_at"]),
+                    (picture, chr(65 + number % 26) * 3_000_000, day),
                 )
         launch()
         pictures = "SELECT id, length(data) AS size, substr(data, 1, 1) AS start FROM pictures ORDER BY id"
