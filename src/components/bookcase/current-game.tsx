@@ -8,6 +8,7 @@ import { describeDay } from '@/domain/basics/dates';
 import type { Game } from '@/domain/games/game';
 import { layStand, type StandLayout } from '@/domain/shelves/stand';
 import { useConsoleJokes } from '@/state/preferences';
+import { useToday } from '@/state/today';
 import { borderWidth, space, useTheme } from '@/theme';
 
 import { Button } from '@/components/ui/button';
@@ -174,6 +175,7 @@ type OnStandProps = Pick<Props, 'ref' | 'console' | 'onMenu'> & {
 
 /** The box on the stand, with its console and monitor. */
 function OnStand({ ref, game, layout, width, console, onPlay, onMenu }: OnStandProps) {
+  const now = useToday();
   const jokes = useConsoleJokes();
   const looks = useLooks(game);
   const size = sizeOfBox(game, width, jokes);
@@ -209,7 +211,7 @@ function OnStand({ ref, game, layout, width, console, onPlay, onMenu }: OnStandP
         ? 'Paused'
         : 'Playing'
       : game.lastPlayedAt
-        ? describeDay(game.lastPlayedAt)
+        ? describeDay(game.lastPlayedAt, now)
         : 'Ready';
   return (
     <View ref={setPlace} collapsable={false} style={{ width: layout.width, height: layout.height }}>

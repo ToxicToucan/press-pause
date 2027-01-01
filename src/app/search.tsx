@@ -31,6 +31,7 @@ import { lately, search, type RecordKind, type SearchHit } from '@/domain/journa
 import { useGames, useSearchRecords } from '@/state/records';
 import { hasLookup } from '@/state/lookup';
 import { canSync } from '@/state/sync/sync';
+import { useToday } from '@/state/today';
 
 const sections: [RecordKind, string][] = [
   ['game', 'Games'],
@@ -98,6 +99,7 @@ export default function SearchScreen() {
   const { game: gameId, pad } = useLocalSearchParams<{ game?: string; pad?: 'yes' }>();
   const records = useSearchRecords();
   const games = useGames();
+  const now = useToday();
   const [typed, setTyped] = useState('');
   const [onlyThis, setOnlyThis] = useState(Boolean(gameId));
   /** Showing more of one kind, and how many. */
@@ -110,7 +112,7 @@ export default function SearchScreen() {
   /** What a game is on and where it stands, or which game the rest belongs to. */
   const detailOf = ({ kind, id, gameId: of }: SearchHit) => {
     const game = kind === 'game' ? gameOf(id) : undefined;
-    if (game) return describeGame(game);
+    if (game) return describeGame(game, now);
     return onlyThis && gameId ? null : titleOf(of);
   };
   const thisGame = titleOf(gameId ?? null);
@@ -155,7 +157,7 @@ export default function SearchScreen() {
               <LinkRow
                 key={hit.id}
                 label={hit.title}
-                about={[names[hit.kind], detailOf(hit), describeDay(hit.at)].filter(Boolean).join(' · ')}
+                about={[names[hit.kind], detailOf(hit), describeDay(hit.at, now)].filter(Boolean).join(' · ')}
                 onPress={() => (pad && openInNotepad(hit)) || open(hit)}
               />
             ))}

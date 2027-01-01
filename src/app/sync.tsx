@@ -33,16 +33,18 @@ import {
   useSync,
   whyNot,
 } from '@/state/sync/sync';
+import { useToday } from '@/state/today';
 import { space } from '@/theme';
 
-const sayTime = (at: string) => {
-  const day = describeDay(at);
+const sayTime = (at: string, now: Date) => {
+  const day = describeDay(at, now);
   const time = new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   return `${day.toLowerCase()} at ${time}`;
 };
 
 /** How the sync is doing. After a backup was restored it asks which journal counts. */
 function Status() {
+  const now = useToday();
   const journal = useJournal();
   const state = useSync();
   const { message, isWorking, run } = useAsyncAction((error) => whyNot(error, 'other'));
@@ -76,7 +78,7 @@ function Status() {
       </Panel>
     );
   }
-  const { text, isProblem } = saySync(state, sayTime);
+  const { text, isProblem } = saySync(state, (at) => sayTime(at, now));
   return (
     <Panel main label="Sync is on">
       <AppText tone={isProblem ? 'danger' : undefined} accessibilityLiveRegion="polite">

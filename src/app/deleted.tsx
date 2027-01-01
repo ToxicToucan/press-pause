@@ -20,6 +20,7 @@ import { trashKinds, type TrashItem } from '@/domain/journal/trash';
 import { eraseWithFiles } from '@/state/files/erase';
 import { useJournal } from '@/state/journal-context';
 import { useTrash } from '@/state/records';
+import { useToday } from '@/state/today';
 import { space } from '@/theme';
 
 const shownAtFirst = 20;
@@ -32,6 +33,7 @@ export default function DeletedScreen() {
   const journal = useJournal();
   const { trash } = journal;
   const deleted = useTrash();
+  const now = useToday();
   const { saving, problem, run } = useSave();
   /** What the player still has to confirm: one of them, or 'all'. */
   const [asking, setAsking] = useState<string | null>(null);
@@ -83,7 +85,7 @@ export default function DeletedScreen() {
                   {[
                     trashKinds[item.kind],
                     item.gameTitle,
-                    `deleted ${describeDay(item.deletedAt).toLowerCase()}`,
+                    `deleted ${describeDay(item.deletedAt, now).toLowerCase()}`,
                   ]
                     .filter(Boolean)
                     .join(' · ')}

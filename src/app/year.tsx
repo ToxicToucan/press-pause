@@ -23,6 +23,7 @@ import { describeYearPicture, yearPicture } from '@/domain/pictures/year-picture
 import { useJournal } from '@/state/journal-context';
 import { useYearLeftOut } from '@/state/preferences';
 import { usePlayedDays, usePlayedYears } from '@/state/records';
+import { useToday } from '@/state/today';
 
 /** A look back at one year, with a picture of it to share. The player picks what is on the picture. */
 export default function YearScreen() {
@@ -30,6 +31,7 @@ export default function YearScreen() {
   const year = Number(params.year) || new Date().getFullYear();
   const { settings } = useJournal();
   const played = usePlayedYears();
+  const now = useToday();
   const days = usePlayedDays();
   const choices = useYearLeftOut();
   const list = played?.years.get(year) ?? [];
@@ -54,7 +56,7 @@ export default function YearScreen() {
   const { saving, problem, run } = useSave();
   if (!played || !days || !choices) return <Screen />;
 
-  const { favorites, firstBeaten, longest, busiest, goingOn } = lookBack(list, year);
+  const { favorites, firstBeaten, longest, busiest, goingOn } = lookBack(list, year, now);
   // With time for only one game there is nothing to compare it with.
   const most = time.most.length > 1 && time.most[0].minutes > time.most[1].minutes ? time.most[0] : null;
   const rows = cut(list);

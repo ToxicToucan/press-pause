@@ -22,6 +22,7 @@ import type { Session } from '@/domain/sessions/session';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useEntries, useGame, useGoings, useSessions } from '@/state/records';
+import { useToday } from '@/state/today';
 
 /** `going` is null until the player changes it. The id is made once, so nothing is added twice. */
 type Draft = { id: string; did: string; going: GoingDetails | null };
@@ -63,6 +64,7 @@ type Props = {
 
 /** What was done and where to go next. Both can be left empty. */
 function GoingForm({ game, session, start, draft, ...props }: Props) {
+  const today = useToday();
   const { id: gameId, title } = game;
   const { sessions, goings } = useJournal();
   const offerUndo = useUndo();
@@ -121,7 +123,7 @@ function GoingForm({ game, session, start, draft, ...props }: Props) {
   return (
     <FormScreen title={title} onCancel={cancel} save={{ problem, disabled: saving, onPress: save }}>
       <Panel label="What did you do?" note="If you like">
-        {before ? <AppText variant="small">{`${describeWhen(session)}: ${before}`}</AppText> : null}
+        {before ? <AppText variant="small">{`${describeWhen(session, today)}: ${before}`}</AppText> : null}
         <Field
           label={before ? 'Anything since then?' : 'In your own words'}
           placeholder="Found a door behind the falls"

@@ -20,6 +20,7 @@ import { parseRating, type Rating } from '@/domain/games/score';
 import { useLayouts } from '@/state/preferences';
 import { useGames } from '@/state/records';
 import { hasLookup } from '@/state/lookup';
+import { useToday } from '@/state/today';
 import { space, useStyles, type Theme } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -57,6 +58,7 @@ type Props = {
 export function GameForm({ heading, game, description, onCancel, onSave }: Props) {
   const styles = useStyles(makeStyles);
   const games = useGames();
+  const now = useToday();
   // Every field has its own state, filled with the game when it is changed and empty for a new one.
   const [title, setTitle] = useState(game?.title ?? '');
   const [officialTitle, setOfficialTitle] = useState(game?.officialTitle ?? '');
@@ -171,11 +173,11 @@ export function GameForm({ heading, game, description, onCancel, onSave }: Props
               <Pressable
                 key={twin.id}
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${twin.title}, ${describeGame(twin)}`}
+                accessibilityLabel={`Open ${twin.title}, ${describeGame(twin, now)}`}
                 onPress={() => openGame(twin.id)}
                 style={styles.twin}>
                 <AppText bold>{twin.title}</AppText>
-                <AppText variant="small">{describeGame(twin)}</AppText>
+                <AppText variant="small">{describeGame(twin, now)}</AppText>
               </Pressable>
             ))}
           </View>

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { formatDate, today } from '@/domain/basics/dates';
 import { tryDay } from '@/domain/basics/day-words';
+import { useToday } from '@/state/today';
 import { space } from '@/theme';
 
 import { Chip, Chips } from '@/components/ui/chip';
@@ -22,9 +23,9 @@ type Props = {
 
 /** A day, tapped or written the way the player likes. It says back which day that is. */
 export function DayField({ label, value, onChange, coarse, none }: Props) {
-  const now = new Date();
+  const now = useToday();
   const yesterday = today(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
-  const day = tryDay(value, { coarse });
+  const day = tryDay(value, { coarse, now });
   const choices = [
     ['Today', today(now)],
     ['Yesterday', yesterday],

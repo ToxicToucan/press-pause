@@ -32,6 +32,7 @@ import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/file
 import { useDraftKeeper } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useHiddenCount, useLastBackup } from '@/state/records';
+import { useToday } from '@/state/today';
 import type { BackupPreview, SafetyCopies } from '@/storage/backup';
 import { readableCopy } from '@/storage/readable-copy';
 
@@ -129,6 +130,7 @@ export default function BackupScreen() {
   const [working, setWorking] = useState(false);
   /** The page was opened with a file, from Files or a share sheet. */
   const [cameIn, setCameIn] = useState(false);
+  const now = useToday();
   const [isDone, setIsDone] = useState(false);
   const busy = useRef(false);
 
@@ -325,7 +327,7 @@ export default function BackupScreen() {
         </>
       }>
       <AppText>The file is whole. This is what is in it.</AppText>
-      <Row label="Made" value={describeDay(chosen.preview.createdAt)} />
+      <Row label="Made" value={describeDay(chosen.preview.createdAt, now)} />
       <Row label="Games" value={String(chosen.preview.games)} />
       <Row label="Notes and to-dos" value={String(chosen.preview.entries)} />
       <Row label="Stopping points" value={String(chosen.preview.sessions)} />
@@ -369,7 +371,7 @@ export default function BackupScreen() {
           <Button label="Save backup file" disabled={working} onPress={save} />
           {/* iOS doesn't say whether it was kept somewhere, so neither does this. */}
           {lastBackup !== undefined && (
-            <Row label="Last file made" value={lastBackup ? describeDay(lastBackup) : 'None yet'} />
+            <Row label="Last file made" value={lastBackup ? describeDay(lastBackup, now) : 'None yet'} />
           )}
           <AppText variant="small">
             PDFs of manuals and guides are not in it. Keep those files somewhere too.

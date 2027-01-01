@@ -28,12 +28,14 @@ import {
 import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useDescription, useGames } from '@/state/records';
+import { useToday } from '@/state/today';
 import { space } from '@/theme';
 
 /** Picks a game by chance, from the ones the player still wants to get to. */
 export default function PickScreen() {
   const { games: journal } = useJournal();
   const games = useGames();
+  const now = useToday();
   const { source } = useLocalSearchParams<{ source?: string }>();
   const [rules, setRules] = useState<PickRules>({
     ...anyGame,
@@ -76,13 +78,13 @@ export default function PickScreen() {
             </View>
             <View style={styles.words}>
               <AppText variant="cardTitle">{picked.title}</AppText>
-              <AppText variant="small">{describeGame(picked)}</AppText>
+              <AppText variant="small">{describeGame(picked, now)}</AppText>
               {Boolean(about) && (
                 <AppText variant="small" tone="text" numberOfLines={5}>
                   {about}
                 </AppText>
               )}
-              {reasonsFor(picked).map((reason) => (
+              {reasonsFor(picked, now).map((reason) => (
                 <AppText key={reason}>{reason}</AppText>
               ))}
             </View>

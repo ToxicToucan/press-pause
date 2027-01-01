@@ -14,6 +14,7 @@ import {
   type TimelineDay,
   type TimelineLink,
 } from '@/domain/games/timeline';
+import { useToday } from '@/state/today';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { AppText, InsideWindow } from '@/components/ui/app-text';
 import { Thumbnail } from '@/components/pictures/photo-list';
@@ -98,6 +99,7 @@ type Props = {
 
 /** One day of a timeline: when it was, how long was played, and what happened in the order it did. */
 export const Day = memo(function Day({ gameId, day, gap, isCurrent, isFirst, onPlace }: Props) {
+  const now = useToday();
   const styles = useStyles(makeStyles);
   const [isOpen, setIsOpen] = useState(false);
   const { shown, more } = isOpen ? { shown: day.moments, more: 0 } : foldDay(day.moments);
@@ -114,7 +116,7 @@ export const Day = memo(function Day({ gameId, day, gap, isCurrent, isFirst, onP
         </View>
       )}
       <OnLine
-        name={nameDay(day.day)}
+        name={nameDay(day.day, now)}
         side={day.minutes > 0 && <AppText variant="small">{describePlayTime(day.minutes)}</AppText>}
         isFirst={isFirst && !gap}
         isCurrent={isCurrent}>
@@ -124,7 +126,7 @@ export const Day = memo(function Day({ gameId, day, gap, isCurrent, isFirst, onP
         {more > 0 && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Show ${more} more notes of ${nameDay(day.day)}`}
+            accessibilityLabel={`Show ${more} more notes of ${nameDay(day.day, now)}`}
             onPress={() => setIsOpen(true)}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
             <AppText variant="control" tone="link">

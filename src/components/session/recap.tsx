@@ -10,6 +10,7 @@ import { didLabel, goingLabel, type Going } from '@/domain/sessions/going';
 import { didSections, type RecapLine, type RecapSection } from '@/domain/sessions/recap';
 import { useJournal } from '@/state/journal-context';
 import { useEntries } from '@/state/records';
+import { useToday } from '@/state/today';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { CheckRow } from '@/components/ui/check-row';
@@ -175,8 +176,9 @@ function Section({ gameId, section, isPlain }: SectionProps) {
 
 /** One line of the recap. A tap opens what it is about. */
 function Line({ gameId, line }: { gameId: string; line: RecapLine }) {
+  const now = useToday();
   const styles = useStyles(makeStyles);
-  const day = line.source.kind === 'entry' ? describeDay(line.at) : null;
+  const day = line.source.kind === 'entry' ? describeDay(line.at, now) : null;
   const about = [line.count, day].filter(Boolean).join(' · ');
   return (
     <Pressable

@@ -17,12 +17,14 @@ import { textDocument } from '@/domain/writing/document';
 import { nothingToRead, readTexts } from '@/domain/writing/reading';
 import { useJournal } from '@/state/journal-context';
 import { useInbox } from '@/state/records';
+import { useToday } from '@/state/today';
 
 /** A note that has no game yet: read it, hear it, change it, or give it a game. */
 export default function UnfiledScreen() {
   const { note: id, play } = useLocalSearchParams<{ note: string; play?: string }>();
   const { inbox } = useJournal();
   const notes = useInbox();
+  const now = useToday();
   const note = notes && (notes.find((item) => item.id === id) ?? null);
   const [isMoving, setIsMoving] = useState(false);
   const words = note ? readTexts([['text', null, note.text]]) : nothingToRead;
@@ -41,7 +43,7 @@ export default function UnfiledScreen() {
         <GoneNotice text="This is no longer here. It may have a game now." />
       ) : (
         <>
-          <Panel main label="Note" note={describeDay(note.createdAt)}>
+          <Panel main label="Note" note={describeDay(note.createdAt, now)}>
             <Passages {...reading} passages={words.passages} />
           </Panel>
           <Button label="Move to a game" kind="outline" onPress={() => setIsMoving(true)} />

@@ -7,6 +7,7 @@ import { describeYear, yearToLookBackOn } from '@/domain/games/year';
 import { useJournal } from '@/state/journal-context';
 import { useYearChoices } from '@/state/preferences';
 import { usePlayedYears } from '@/state/records';
+import { useToday } from '@/state/today';
 import { space } from '@/theme';
 
 import { AppText, InsideWindow } from '@/components/ui/app-text';
@@ -19,7 +20,7 @@ const fewCovers = 5;
 
 /** On Home as the year ends, until it is put away. Nothing is there for the rest of the year. */
 export function YearOnHome() {
-  const year = yearToLookBackOn();
+  const year = yearToLookBackOn(useToday());
   return year === null ? null : <YearBox year={year} />;
 }
 
