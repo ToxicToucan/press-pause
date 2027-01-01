@@ -1,5 +1,6 @@
 /** Stopping points: what the player wrote when they stopped, and what's next. */
 
+import { GoneError } from '@/domain/basics/errors';
 import { parseSessionDetails, type Session, type SessionDetails } from '@/domain/sessions/session';
 
 import type { Database, Sql } from './database';
@@ -79,7 +80,7 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
 
   const mustRead = async (sql: Sql, id: string): Promise<Session> => {
     const row = await sql.first<SessionRow>(`${selectSessions} AND sessions.id = ?`, id);
-    if (!row) throw new Error('This session is no longer in the journal.');
+    if (!row) throw new GoneError('session');
     return toSession(row);
   };
 

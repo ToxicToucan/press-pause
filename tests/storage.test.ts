@@ -152,7 +152,7 @@ describe('playthroughs', () => {
 
   it('refuses a game that does not exist', async () => {
     const journal = await open();
-    await expect(journal.games.ensurePlaythrough('missing')).rejects.toThrow('no longer');
+    await expect(journal.games.ensurePlaythrough('missing')).rejects.toThrow('This game was deleted');
     await journal.close();
   });
 });

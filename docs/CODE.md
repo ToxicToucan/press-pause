@@ -114,6 +114,7 @@ For jobs that come up again and again there is one tool. Use it, also when it wo
 | Read something from the journal | `useGame`, `useEntries` and the others, or `useJournalQuery` | `state/records.ts`, `state/journal-query.ts` |
 | Read or change a setting | A hook from `preferences.ts`, and `useSwitchSetting` | `state/preferences.ts`, `components/ui` |
 | Save from a form, with "Saving" and what went wrong | `useSave` | `components/page/form-screen.tsx` |
+| Say why something can't be saved | `ValidationError`, or `GoneError` when it was deleted meanwhile. Any other error shows "try again" | `domain/basics/errors.ts` |
 | Do something slow on a page, such as making a file | `useAsyncAction` | `components/page` |
 | Offer Undo | `useUndo` | `components/ui/undo.tsx` |
 | Say a day in words, such as "Yesterday" | `describeDay` with `useToday`, or the words stay when the app is left open overnight | `domain/basics/dates.ts`, `state/today.ts` |
