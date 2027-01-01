@@ -1050,6 +1050,51 @@ def following_the_voice():
     tap("Stop")
 
 
+def pulling_down():
+    """Pulls a menu and the writing box down in several ways, and says which of them closed it."""
+
+    def pull(name, label, start, end, seconds):
+        x, y = middle(expect(label))
+        ui("swipe", "--duration", seconds, x, y + start, x, y + end)
+        time.sleep(1.5)
+        left = find(label)
+        print(f"{name}: {'still there' if left else 'closed'}, was at {y}, now {left and middle(left)}", flush=True)
+        return left is None
+
+    def menu():
+        link("game/id-1", "More for Lantern Hollow")
+        if not find("Edit details"):
+            tap("More for Lantern Hollow")
+        expect("Edit details")
+
+    for name, start, end, seconds in (
+        ("from the gap, quick", -150, 0, 0.4),
+        ("from the gap, slow", -150, 0, 1.5),
+        ("from Cancel", 0, 150, 1),
+        ("from the title", -220, -60, 1),
+    ):
+        menu()
+        pull(name, "Cancel", start, end, seconds)
+    menu()
+    x, y = middle(expect("Cancel"))
+    moving = subprocess.Popen(["idb", "ui", "swipe", "--duration", "6", *map(str, (x, y - 150, x, y)), "--udid", udid])
+    time.sleep(4)
+    shot("22-pulling")
+    moving.wait(60)
+    for name, seconds in (("box, quick", 0.4), ("box, slow", 1.5)):
+        link("game/id-1/write", "Back to the page")
+        pull(name, "Back to the page", 0, 200, seconds)
+    link("game/id-1/read?about=notepad", "Listen")
+    for _ in range(3):
+        tap("Listen")
+        began = time.time()
+        for _ in range(12):
+            print(round(time.time() - began, 1), [name[:25] for name, _ in elements()][:14], flush=True)
+            time.sleep(1)
+        if find("Stop"):
+            tap("Stop")
+
+
 def a_whole_session():
     # The timer check leaves one open, but it may not have run.
     if not journal("SELECT * FROM sittings WHERE game_id = 'id-1' AND ended_at IS NULL"):
@@ -4111,6 +4156,7 @@ check("A whole session", a_whole_session)
 check("Better voices", better_voices)
 check("Listen", listening)
 check("Reading a note", reading_a_note)
+check("Pulling down", pulling_down)
 check("Following the voice", following_the_voice)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)
