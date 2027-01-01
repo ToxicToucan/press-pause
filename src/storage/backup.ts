@@ -1,6 +1,7 @@
 /**
  * Writes the whole journal as one JSON file and puts such a file back. A restore replaces
- * everything, so it is checked first and the old journal is kept in a safety copy.
+ * everything, so it is checked first and the old journal is kept in a safety copy. A journal with too many
+ * pictures for that gets the file in large-backup.ts, which holds the same text and each picture beside it.
  */
 
 import { NewerJournalError, ValidationError } from '@/domain/basics/errors';
@@ -18,6 +19,7 @@ import {
   type Table,
 } from './backup-check';
 import type { Database, Sql, SqlValue } from './database';
+import { readLarge, writeLarge, type LargeFile, type PictureData, type PutPicture } from './large-backup';
 import type { RecordTools } from './record-tools';
 import {
   changesFromStates,
@@ -33,6 +35,11 @@ import {
 const formatName = 'game-journal-backup';
 /** Version 2 adds the hashes. */
 const formatVersion = 2;
+/** A large one. Its picture rows have a SHA-256 where the picture was. */
+const largeVersion = 3;
+
+/** A backup to read: its text, or the file when it is a large one. */
+export type BackupSource = string | LargeFile;
 
 type BackupTools = Pick<RecordTools, 'now' | 'digest'>;
 
@@ -73,7 +80,7 @@ const isRow = (value: unknown): value is Row =>
   );
 
 /** Checks everything that can be checked without touching the journal. */
-export function parseBackup(text: string): Backup {
+export function parseBackup(text: string, newest = formatVersion): Backup {
   let file: unknown;
   try {
     file = JSON.parse(text);
@@ -83,7 +90,7 @@ export function parseBackup(text: string): Backup {
   if (!isRecord(file) || file.format !== formatName) throw damaged();
   const { formatVersion: version, schema, createdAt, counts, hashes, flaws, drafts, tables: found } = file;
   if (typeof version !== 'number' || typeof schema !== 'number') throw damaged();
-  if (version > formatVersion || schema > latestSchemaVersion) {
+  if (version > newest || schema > latestSchemaVersion) {
     throw new NewerJournalError('This backup was made by a newer version of the app. Update the app first.');
   }
   if (!Number.isInteger(version) || version < 1) throw damaged();
@@ -155,8 +162,12 @@ function withRatings(backup: Backup): Backup {
 }
 
 /** Finds a change anywhere in the file, down to one letter or one dot of a photo. */
-async function openBackup(text: string, digest: RecordTools['digest']): Promise<Backup> {
-  const backup = parseBackup(text);
+async function openBackup(
+  text: string,
+  digest: RecordTools['digest'],
+  newest = formatVersion,
+): Promise<Backup> {
+  const backup = parseBackup(text, newest);
   const { hashes, drafts } = backup;
   if (backup.formatVersion < 2) return withRatings(backup);
   for (const table of tables) {
@@ -166,6 +177,32 @@ async function openBackup(text: string, digest: RecordTools['digest']): Promise<
   }
   if (drafts && hashes?.[draftsName] !== (await digest(JSON.stringify(drafts)))) throw damaged();
   return withRatings(backup);
+}
+
+/**
+ * Opens a backup of either kind for as long as `work` takes. `dataOf` gives the picture of a row. In a
+ * large one it is read and checked at that moment, so pictures nobody asked for are not checked yet.
+ */
+async function withBackup<T>(
+  source: BackupSource,
+  digest: RecordTools['digest'],
+  work: (backup: Backup, dataOf: PictureData) => Promise<T>,
+): Promise<T> {
+  if (typeof source === 'string') {
+    return work(await openBackup(source, digest), async (row) => row.data);
+  }
+  return readLarge(source, damaged, async (body, pictures) => {
+    const backup = await openBackup(body, digest, largeVersion);
+    // A picture too many would be lost without a word.
+    if (backup.formatVersion !== largeVersion || backup.tables.pictures.length !== pictures.count) {
+      throw damaged();
+    }
+    return work(backup, async (row) => {
+      const data = await pictures.find(row.id);
+      if ((await digest(data)) !== row.data) throw damaged();
+      return data;
+    });
+  });
 }
 
 /** Small copies and colors of a picture are worked out again when they are needed. */
@@ -439,31 +476,63 @@ const readDrafts = (sql: Sql) =>
  * How many letters of pictures fit in one backup. The iPhone's JavaScript can't hold a text of more than
  * 268 million letters, and a backup is one text. The rest is room for all the words.
  */
-const mostPictures = 250_000_000;
+export const mostPictures = 250_000_000;
 
-/** Says so before anything is read, because trying again would never help. */
-async function checkRoom(sql: Sql): Promise<void> {
+/** How many letters the pictures of this journal have. Knows it without reading them. */
+async function pictureSize(sql: Sql): Promise<number> {
   const row = await sql.first<{ bytes: number }>(
     'SELECT coalesce(sum(octet_length(data)), 0) AS bytes FROM pictures',
   );
-  const bytes = row?.bytes ?? 0;
-  if (bytes <= mostPictures) return;
+  return row?.bytes ?? 0;
+}
+
+/** Says so before anything is read, because trying again would never help. */
+async function checkRoom(sql: Sql, most: number): Promise<void> {
+  const bytes = await pictureSize(sql);
+  if (bytes <= most) return;
   throw new ValidationError(
-    `One backup file has room for ${describeSize(mostPictures)} of pictures, and this journal has ` +
+    `One backup file has room for ${describeSize(most)} of pictures, and this journal has ` +
       `${describeSize(bytes)}. Delete some large ones in Options, under Photos, and then forever in Deleted.`,
   );
 }
 
-/** Everything as of one moment. Includes deleted records, which can still be brought back. */
-async function readAll(sql: Sql, { now, digest }: BackupTools, withDrafts = false): Promise<Backup> {
+/** The rows of the pictures with a SHA-256 in place of each picture, which goes to `put`. One at a time. */
+async function readPictures(
+  sql: Sql,
+  columns: string[],
+  digest: RecordTools['digest'],
+  put: PutPicture,
+): Promise<Row[]> {
+  const rows = await sql.all<Row>(
+    `SELECT ${columns.filter((name) => name !== 'data').join(', ')} FROM pictures ORDER BY rowid`,
+  );
+  for (const row of rows) {
+    const { data } = (await sql.first<{ data: string }>('SELECT data FROM pictures WHERE id = ?', row.id))!;
+    await put(row.id, data);
+    row.data = await digest(data);
+  }
+  return rows;
+}
+
+/**
+ * Everything as of one moment. Includes deleted records, which can still be brought back. With `put` it is
+ * for a large backup, and the pictures go there.
+ */
+async function readAll(
+  sql: Sql,
+  { now, digest }: BackupTools,
+  { withDrafts = false, put }: { withDrafts?: boolean; put?: PutPicture } = {},
+): Promise<Backup> {
   const rows = {} as Rows;
   const counts: Record<string, number> = {};
   const hashes: Record<string, string> = {};
   const createdAt = now().toISOString();
-  await checkRoom(sql);
   for (const table of tables) {
     const columns = (await columnsOf(sql, table)).map(({ name }) => name);
-    rows[table] = await sql.all<Row>(`SELECT ${columns.join(', ')} FROM ${table} ORDER BY rowid`);
+    rows[table] =
+      put && table === 'pictures'
+        ? await readPictures(sql, columns, digest, put)
+        : await sql.all<Row>(`SELECT ${columns.join(', ')} FROM ${table} ORDER BY rowid`);
     counts[table] = rows[table].length;
     hashes[table] = await digest(JSON.stringify(rows[table]));
   }
@@ -475,7 +544,7 @@ async function readAll(sql: Sql, { now, digest }: BackupTools, withDrafts = fals
   const { missing, mixed } = flawsIn(rows);
   return {
     format: formatName,
-    formatVersion,
+    formatVersion: put ? largeVersion : formatVersion,
     schema: latestSchemaVersion,
     createdAt,
     counts,
@@ -487,7 +556,7 @@ async function readAll(sql: Sql, { now, digest }: BackupTools, withDrafts = fals
 }
 
 /** Empties every table and fills it from the backup. */
-async function replaceAll(sql: Sql, backup: Backup): Promise<void> {
+async function replaceAll(sql: Sql, backup: Backup, dataOf: PictureData): Promise<void> {
   await checkColumns(sql, backup);
   // To-dos can point at discoveries that come later in the file.
   await sql.exec('PRAGMA defer_foreign_keys = ON');
@@ -502,7 +571,9 @@ async function replaceAll(sql: Sql, backup: Backup): Promise<void> {
       const columns = Object.keys(row);
       await sql.run(
         `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
-        ...columns.map((name) => row[name]),
+        ...(await Promise.all(
+          columns.map((name) => (table === 'pictures' && name === 'data' ? dataOf(row) : row[name])),
+        )),
       );
     }
   }
@@ -537,10 +608,17 @@ export type SafetyCopies = {
   promote: (name: string) => Promise<void>;
   /** Fine when it isn't there. */
   drop: (name: string) => void | Promise<void>;
+  /** The same for a journal that only fits in a large file. Missing where those can't be made. */
+  large?: {
+    /** `write` fills the new file. */
+    stage: (write: (file: LargeFile) => Promise<void>) => Promise<string>;
+    /** One that was staged, also after it took the place of the earlier one. */
+    read: (name: string) => LargeFile;
+  };
 };
 
 /** Making a backup, checking one, restoring it and undoing that. */
-export function createBackupRepository(db: Database, tools: BackupTools) {
+export function createBackupRepository(db: Database, tools: BackupTools, most = mostPictures) {
   /**
    * Finishes what a restore began with its copy. Until the restored journal is saved, the earlier copy
    * is the only way back to what it holds, so it is replaced only after that. The app can stop at any
@@ -558,16 +636,34 @@ export function createBackupRepository(db: Database, tools: BackupTools) {
     if (row) await db.quietTransaction((sql) => sql.run('DELETE FROM drafts WHERE key = ?', copyKey));
   }
 
+  /** Fills a large file with the journal as it is in this transaction. */
+  const fill = (sql: Sql, file: LargeFile, withDrafts: boolean) =>
+    writeLarge(file, async (put) => JSON.stringify(await readAll(sql, tools, { withDrafts, put })));
+
+  /** SQLite refuses values the journal could never hold, and then it is the file that is wrong. */
+  const explain = (error: unknown) =>
+    /constraint|datatype|cannot store/i.test(String(error)) ? damaged() : error;
+
   return {
+    /** True when the pictures are too many for `create`, so that only `createLarge` has room for them. */
+    isLarge: (): Promise<boolean> => db.read(async (sql) => (await pictureSize(sql)) > most),
+
     /** The whole journal as text, ready to save as a file. */
     create: (): Promise<string> =>
-      db.quietTransaction(async (sql) => JSON.stringify(await readAll(sql, tools))),
+      db.quietTransaction(async (sql) => {
+        await checkRoom(sql, most);
+        return JSON.stringify(await readAll(sql, tools));
+      }),
+
+    /** The whole journal in a large file, which has to be new. */
+    createLarge: (file: LargeFile): Promise<void> => db.quietTransaction((sql) => fill(sql, file, false)),
 
     /** Checks the whole file and says what restoring it would change. Changes nothing. */
-    preview: async (text: string): Promise<BackupPreview> => {
-      const backup = await openBackup(text, tools.digest);
-      return db.read((sql) => compare(sql, backup));
-    },
+    preview: (source: BackupSource): Promise<BackupPreview> =>
+      withBackup(source, tools.digest, async (backup, dataOf) => {
+        for (const row of backup.tables.pictures) await dataOf(row);
+        return db.read((sql) => compare(sql, backup));
+      }),
 
     settle,
 
@@ -576,33 +672,52 @@ export function createBackupRepository(db: Database, tools: BackupTools) {
      * with what was half written, so that can be undone. `copies` keeps that somewhere safe as well,
      * and nothing is replaced if it can't.
      */
-    async restore(text: string, copies?: SafetyCopies): Promise<string> {
-      const backup = await openBackup(text, tools.digest);
-      if (copies) await settle(copies);
+    async restore(source: BackupSource, copies?: SafetyCopies): Promise<BackupSource> {
       try {
-        const before = await db.transaction(async (sql) => {
-          const old = JSON.stringify(await readAll(sql, tools, true));
-          await replaceAll(sql, backup);
-          if (copies) {
-            // Last, so a file that turns out not to fit never gets this far.
-            const name = await copies.stage(old);
-            await sql.run(
-              'INSERT INTO drafts (key, body, updated_at) VALUES (?, ?, ?)',
-              copyKey,
-              name,
-              tools.now().toISOString(),
-            );
-          }
-          return old;
+        const before = await withBackup(source, tools.digest, async (backup, dataOf) => {
+          if (copies) await settle(copies);
+          return db.transaction(async (sql): Promise<BackupSource> => {
+            const large = (await pictureSize(sql)) > most ? copies?.large : undefined;
+            if (!large) await checkRoom(sql, most);
+            let old: BackupSource;
+            let name: string | undefined;
+            if (large) {
+              name = await large.stage((file) => fill(sql, file, true));
+              old = large.read(name);
+            } else old = JSON.stringify(await readAll(sql, tools, { withDrafts: true }));
+            await replaceAll(sql, backup, dataOf);
+            if (copies) {
+              // Last, so a file that turns out not to fit never gets this far. A large one has to come
+              // first, because it is never whole in memory. If the rest fails, it is dropped below.
+              name ??= await copies.stage(String(old));
+              await sql.run(
+                'INSERT INTO drafts (key, body, updated_at) VALUES (?, ?, ?)',
+                copyKey,
+                name,
+                tools.now().toISOString(),
+              );
+            }
+            return old;
+          });
         });
         // The journal is restored by now. A copy that can't take its place yet does so the next time.
+        // Only once the source is closed, because it can be the earlier copy itself.
         if (copies) await settle(copies).catch(() => undefined);
         return before;
       } catch (error) {
         if (copies) await settle(copies).catch(() => undefined);
-        // SQLite refuses values the journal could never hold.
-        if (/constraint|datatype|cannot store/i.test(String(error))) throw damaged();
-        throw error;
+        throw explain(error);
+      }
+    },
+
+    /** Undoes a restore with what it returned. The journal that goes is the one from the backup, so it isn't kept. */
+    async putBack(source: BackupSource): Promise<void> {
+      try {
+        await withBackup(source, tools.digest, (backup, dataOf) =>
+          db.transaction((sql) => replaceAll(sql, backup, dataOf)),
+        );
+      } catch (error) {
+        throw explain(error);
       }
     },
   };

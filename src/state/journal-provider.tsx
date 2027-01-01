@@ -9,7 +9,7 @@ import { useEffect, useState, type PropsWithChildren, type ReactNode } from 'rea
 
 import { fingerprint } from '@/state/files/fingerprint';
 import { autoCopies } from '@/state/files/auto-copies';
-import { safetyCopies } from '@/state/files/backup-files';
+import { dropOpened, safetyCopies } from '@/state/files/backup-files';
 import { followVault } from '@/state/files/vault';
 import { followSync } from '@/state/sync/sync';
 import { dropOldVoices } from '@/state/listen/voice-files';
@@ -33,6 +33,7 @@ const openOnDevice = async () => {
   // The app may have stopped in the middle of a restore. The journal is whole either way.
   await journal.backup.settle(safetyCopies).catch(() => undefined);
   try {
+    dropOpened();
     dropOldVoices();
   } catch {
     // They are in the cache, so iOS clears them.

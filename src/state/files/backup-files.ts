@@ -2,23 +2,28 @@
 
 import { randomUUID } from 'expo-crypto';
 import { getDocumentAsync } from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
+import { File, FileMode, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 
+import { ValidationError } from '@/domain/basics/errors';
 import { fingerprint } from '@/state/files/fingerprint';
-import type { SafetyCopies } from '@/storage/backup';
+import type { BackupSource, SafetyCopies } from '@/storage/backup';
+import { openFile } from '@/storage/expo-driver';
+import { startsLikeLarge, type LargeFile } from '@/storage/large-backup';
 
 import { dropSoon, placeToShare } from './shared-file';
 
 const kinds = {
   json: { mimeType: 'application/json', UTI: 'public.json' },
+  /** A large backup. iOS knows it from `UTExportedTypeDeclarations` in app.json. */
+  journalbackup: { mimeType: 'application/octet-stream', UTI: 'com.toxictoucan.gamejournal.backup' },
 };
 
 /**
  * Opens the share sheet. The player picks where the file goes, and nothing is sent before that. False when
  * no file was made after all. The share sheet doesn't say that, but the window for it on a PC does.
  */
-export async function shareFile(name: string, kind: keyof typeof kinds, text: string): Promise<boolean> {
+export async function shareFile(name: string, kind: 'json', text: string): Promise<boolean> {
   const file = placeToShare(`${name}.${kind}`);
   await file.write(text);
   try {
@@ -27,6 +32,62 @@ export async function shareFile(name: string, kind: keyof typeof kinds, text: st
   } finally {
     dropSoon(file);
   }
+}
+
+/**
+ * SQLite wants a folder and a name, and the files have addresses. It would make an empty file where one was
+ * deleted meanwhile, so only a new one may be missing.
+ */
+const largeAt = (file: File, isNew = false): LargeFile => ({
+  open: async () => {
+    if (!isNew && !file.exists) throw new ValidationError(`That backup isn't on this phone any more.`);
+    const path = decodeURIComponent(file.uri.replace(/^file:\/\//, ''));
+    const end = path.lastIndexOf('/');
+    return openFile(path.slice(end + 1), path.slice(0, end));
+  },
+});
+
+/** The same for a large backup, which `write` puts in the file. Null on a device that can't. */
+export const shareLarge:
+  ((name: string, write: (file: LargeFile) => Promise<void>) => Promise<boolean>) | null = async (
+  name,
+  write,
+) => {
+  const file = placeToShare(`${name}.journalbackup`);
+  try {
+    await write(largeAt(file, true));
+    await shareAsync(file.uri, kinds.journalbackup);
+    return true;
+  } finally {
+    dropSoon(file);
+  }
+};
+
+/** A large backup that was opened. It stays while the player looks at it, and there is only one. */
+const openedLarge = () => new File(Paths.cache, 'opened.journalbackup');
+
+/** Lets go of that one. Fine when there is none. */
+export function dropOpened(): void {
+  const file = openedLarge();
+  if (file.exists) file.delete();
+}
+
+/** Looks at how the file begins, because its name can be anything by now. */
+async function isLarge(file: File): Promise<boolean> {
+  const handle = file.open(FileMode.ReadOnly);
+  try {
+    return startsLikeLarge(await handle.readBytes(16));
+  } finally {
+    handle.close();
+  }
+}
+
+/** What is in the file, whichever kind of backup it is. The file itself can go after this. */
+export async function readBackup(file: File): Promise<BackupSource> {
+  if (!(await isLarge(file))) return file.text();
+  dropOpened();
+  await file.copy(openedLarge());
+  return largeAt(openedLarge());
 }
 
 /** Opens the share sheet for a PNG, given in base64. */
@@ -41,19 +102,22 @@ export async function sharePicture(name: string, data: string): Promise<void> {
 }
 
 /** Null when the player closes the picker. */
-export async function pickBackupFile(): Promise<string | null> {
+export async function pickBackupFile(): Promise<BackupSource | null> {
   // Any type, because some cloud drives forget what a file is.
   const picked = await getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
   if (picked.canceled) return null;
   const file = new File(picked.assets[0].uri);
   try {
-    return await file.text();
+    return await readBackup(file);
   } finally {
     if (file.exists) file.delete();
   }
 }
 
-/** The journal as it was before the last restore, kept in the app until the player drops it. */
+/**
+ * The journal as it was before the last restore, kept in the app until the player drops it. A large one has
+ * the same name, so that there is never a question which of two is the newer.
+ */
 const safetyCopy = () => new File(Paths.document, 'before-restore.json');
 /** One that a restore is still making. Each has a name of its own, so none is ever written over. */
 const stagedName = /^before-restore\.[\w-]+\.json$/;
@@ -81,11 +145,32 @@ export const safetyCopies: SafetyCopies = {
     const file = new File(Paths.document, name);
     if (file.exists) file.delete();
   },
+  large: {
+    stage: async (write) => {
+      const file = new File(Paths.document, `before-restore.${randomUUID()}.json`);
+      try {
+        // SQLite says so when the phone is full, and has it on the disk before it is done.
+        await write(largeAt(file, true));
+      } catch (error) {
+        if (file.exists) file.delete();
+        throw error;
+      }
+      return file.name;
+    },
+    read: (name) => ({
+      open: async () => {
+        const staged = new File(Paths.document, name);
+        return largeAt(staged.exists ? staged : safetyCopy()).open();
+      },
+    }),
+  },
 };
 
-export const readSafetyCopy = async (): Promise<string | null> => {
+export const readSafetyCopy = async (): Promise<BackupSource | null> => {
   const file = safetyCopy();
-  return file.exists ? file.text() : null;
+  if (!file.exists) return null;
+  // It stays where it is, so it needs no copy.
+  return (await isLarge(file)) ? largeAt(file) : file.text();
 };
 
 export const hasSafetyCopy = () => safetyCopy().exists;

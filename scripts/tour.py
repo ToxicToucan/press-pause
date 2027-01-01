@@ -2316,6 +2316,65 @@ def restoring_from_files():
     shot("35-game-after")
 
 
+def a_very_large_backup():
+    """Over 250 MB of pictures don't fit in one text, so the backup is another kind of file. iOS has to know it too."""
+    folder = app_folder() / "Documents/SQLite"
+    aside = Path(tempfile.mkdtemp())
+    simctl("terminate", bundle)
+    for file in folder.glob("journal.db*"):
+        shutil.copy(file, aside)
+    try:
+        with sqlite3.connect(folder / "journal.db") as db:
+            game, run = db.execute("SELECT game_id, id FROM playthroughs WHERE is_current = 1 LIMIT 1").fetchone()
+            day = "2026-12-01T12:00:00.000Z"
+            for number in range(90):
+                picture = f"large-picture-{number}"
+                db.execute(
+                    "INSERT INTO photos (id, game_id, playthrough_id, picture_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    (f"large-{number}", game, run, picture, day, day),
+                )
+                db.execute(
+                    "INSERT INTO pictures (id, data, width, height, created_at) VALUES (?, ?, 40, 30, ?)",
+                    (picture, chr(65 + number % 26) * 3_000_000, day),
+                )
+        launch()
+        pictures = "SELECT id, length(data) AS size, substr(data, 1, 1) AS start FROM pictures ORDER BY id"
+        before = journal(pictures)
+        link("backup", "Save backup file")
+        began = time.time()
+        tap("Save backup file")
+        cache = app_folder() / "Library/Caches"
+        for _ in range(120):
+            # SQLite keeps its notes beside the file until all of it is saved.
+            made = list(cache.rglob("*.journalbackup"))
+            if made and not list(cache.rglob("*.journalbackup-journal")):
+                break
+            time.sleep(1)
+        print("the large file:", [(file.name, file.stat().st_size) for file in made], round(time.time() - began), "s")
+        assert made, "no large file was made"
+        time.sleep(6)
+        shot("35-large-sheet")
+        ui("tap", 71, 437)  # The app's icon, as in the check above.
+        time.sleep(3)
+        expect("The file is whole", 120)
+        shot("35-large-opened")
+        began = time.time()
+        tap("Replace my journal" if find("Replace my journal") else "Restore this backup")
+        expect("Done. Your journal is now", 240)
+        print("restored in", round(time.time() - began), "s")
+        assert journal(pictures) == before, "the pictures are not the same"
+        kept = app_folder() / "Documents/before-restore.json"
+        assert kept.open("rb").read(15) == b"SQLite format 3", "the replaced journal was not kept as a large file"
+        shot("35-large-restored")
+    finally:
+        simctl("terminate", bundle)
+        for file in folder.glob("journal.db*"):
+            file.unlink()
+        for file in aside.iterdir():
+            shutil.copy(file, folder)
+        launch()
+
+
 def pick_from_the_share_sheet(name, spots):
     """Taps Press Pause in a share sheet that is open. iOS may not list what is in it, so `spots` says where it sits."""
     # The first sheet after a start stays empty for a while on a slow Mac.
@@ -4189,6 +4248,7 @@ check("Sync", syncing)
 check("Report a problem", report_a_problem)
 check("Copies on the phone", copies_on_the_phone)
 check("Restoring from Files", restoring_from_files)
+check("A very large backup", a_very_large_backup)
 check("A page from Safari", a_page_from_safari)
 check("A picture from another app", a_picture_from_another_app)
 check("A picture while busy", a_picture_while_busy)

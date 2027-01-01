@@ -546,6 +546,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 3. It says that it matches your journal. Tap Cancel.
 4. Do the same with a file from Export to Excel. The app shows what an import would change.
 5. Try Choose a backup file too. If nothing happens after Open, the page says how to do it from Files.
+6. Only with a journal of more than 250 MB of pictures, such as a test journal: the file ends in `.journalbackup`. Share it to Press Pause in the same way and restore it. All pictures show. Note how long saving and restoring took.
 
 ### M3-82, sharing into the app
 

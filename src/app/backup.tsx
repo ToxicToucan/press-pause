@@ -21,19 +21,22 @@ import { describeDay } from '@/domain/basics/dates';
 import { textDocument } from '@/domain/writing/document';
 import { NewerJournalError, ValidationError } from '@/domain/basics/errors';
 import {
+  dropOpened,
   dropSafetyCopy,
   hasSafetyCopy,
   pickBackupFile,
+  readBackup,
   readSafetyCopy,
   safetyCopies,
   shareFile,
+  shareLarge,
 } from '@/state/files/backup-files';
 import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/files/opened-files';
 import { useDraftKeeper } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useHiddenCount, useLastBackup } from '@/state/records';
 import { useToday } from '@/state/today';
-import type { BackupPreview, SafetyCopies } from '@/storage/backup';
+import type { BackupPreview, BackupSource } from '@/storage/backup';
 import { readableCopy } from '@/storage/readable-copy';
 
 /** Shown in the window whose button was tapped, or it could be out of sight. */
@@ -53,7 +56,7 @@ const onlyAdds = ({ goes, getsOlder, getsNewer, showsAgain, hidesAgain, hasDraft
   !goes && !getsOlder && !getsNewer && !showsAgain && !hidesAgain && !hasDrafts;
 
 /** The backup of a page that was left before its button was tapped, for "Go back to it". */
-let leftBehind: string | null = null;
+let leftBehind: BackupSource | null = null;
 
 /** What restoring would do to the journal as it is now. */
 function Changes({ preview }: { preview: BackupPreview }) {
@@ -124,7 +127,7 @@ export default function BackupScreen() {
   const offerUndo = useUndo();
   const [message, setMessage] = useState<Message | null>(null);
   const [place, setPlace] = useState<Place>('save');
-  const [chosen, setChosen] = useState<{ text: string; preview: BackupPreview } | null>(null);
+  const [chosen, setChosen] = useState<{ source: BackupSource; preview: BackupPreview } | null>(null);
   const [hasEarlier, setHasEarlier] = useState(hasSafetyCopy);
   const [isSharing, setIsSharing] = useState(false);
   const [working, setWorking] = useState(false);
@@ -163,7 +166,11 @@ export default function BackupScreen() {
         const before = await settings.get('lastBackup');
         try {
           await settings.set('lastBackup', new Date().toISOString());
-          const isMade = await shareFile(`journal-backup-${today()}`, 'json', await backup.create());
+          const name = `journal-backup-${today()}`;
+          const isMade =
+            shareLarge && (await backup.isLarge())
+              ? await shareLarge(name, backup.createLarge)
+              : await shareFile(name, 'json', await backup.create());
           if (!isMade) await settings.set('lastBackup', before ?? '');
         } catch (error) {
           await settings.set('lastBackup', before ?? '');
@@ -179,32 +186,33 @@ export default function BackupScreen() {
       'restore',
       async () => {
         setChosen(null);
-        const text = await pickBackupFile();
-        if (text === null) return { text: nothingPicked };
-        setChosen({ text, preview: await backup.preview(text) });
+        const source = await pickBackupFile();
+        if (source === null) return { text: nothingPicked };
+        setChosen({ source, preview: await backup.preview(source) });
         return null;
       },
       "That file couldn't be opened. Your journal hasn't changed.",
     );
 
   /** What was typed just now belongs to the journal that goes, so it is saved with it first. */
-  async function replace(text: string, copies?: SafetyCopies): Promise<string> {
+  async function replace<T>(work: () => Promise<T>): Promise<T> {
     await drafts.settle();
-    const before = await backup.restore(text, copies);
+    const result = await work();
     drafts.startOver();
-    return before;
+    return result;
   }
 
-  const restore = (text: string) =>
+  const restore = (source: BackupSource) =>
     run(
       'restore',
       async () => {
-        const before = await replace(text, safetyCopies);
+        const before = await replace(() => backup.restore(source, safetyCopies));
+        dropOpened();
         setChosen(null);
         setIsDone(true);
         setHasEarlier(true);
         offerUndo('Restored the backup', async () => {
-          await replace(before);
+          await replace(() => backup.putBack(before));
           setIsDone(false);
         });
         return null;
@@ -213,13 +221,13 @@ export default function BackupScreen() {
     );
 
   // The same steps as for a file, for a copy the app made by itself.
-  const chooseCopy = (read: () => Promise<string>) =>
+  const chooseCopy = (read: () => Promise<BackupSource>) =>
     run(
       'restore',
       async () => {
         setChosen(null);
-        const text = await read();
-        setChosen({ text, preview: await backup.preview(text) });
+        const source = await read();
+        setChosen({ source, preview: await backup.preview(source) });
         return null;
       },
       "That copy couldn't be opened. Your journal hasn't changed.",
@@ -232,8 +240,8 @@ export default function BackupScreen() {
       'restore',
       async () => {
         setChosen(null);
-        const text = await readOpened(name, (file) => file.text());
-        setChosen({ text, preview: await backup.preview(text) });
+        const source = await readOpened(name, readBackup);
+        setChosen({ source, preview: await backup.preview(source) });
         return null;
       },
       "That file couldn't be opened. Your journal hasn't changed.",
@@ -242,19 +250,19 @@ export default function BackupScreen() {
 
   // After "Go back to it": the file that was picked before is opened again.
   const takeUp = useEffectEvent(async () => {
-    const text = leftBehind;
-    if (text === null) return;
+    const source = leftBehind;
+    if (source === null) return;
     leftBehind = null;
-    await chooseCopy(async () => text);
+    await chooseCopy(async () => source);
   });
   // Home looks as if the backup was empty when its button was missed, so say what happened.
   const leave = useEffectEvent(() => {
     if (!chosen || chosen.preview.isSame || working) return;
-    const { text } = chosen;
+    const { source } = chosen;
     offerUndo(
       'The backup isn’t restored yet',
       async () => {
-        leftBehind = text;
+        leftBehind = source;
         router.push('/backup');
       },
       'Go back to it',
@@ -270,8 +278,8 @@ export default function BackupScreen() {
       'restore',
       async () => {
         await backup.settle(safetyCopies);
-        const text = await readSafetyCopy();
-        if (text !== null) setChosen({ text, preview: await backup.preview(text) });
+        const source = await readSafetyCopy();
+        if (source !== null) setChosen({ source, preview: await backup.preview(source) });
         return null;
       },
       "That copy couldn't be opened. Your journal hasn't changed.",
@@ -321,7 +329,7 @@ export default function BackupScreen() {
           <Button
             label={onlyAdds(chosen.preview) ? 'Restore this backup' : 'Replace my journal'}
             disabled={working}
-            onPress={() => restore(chosen.text)}
+            onPress={() => restore(chosen.source)}
           />
           <Button label="Cancel" kind="quiet" disabled={working} onPress={close} />
         </>

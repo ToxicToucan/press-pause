@@ -555,7 +555,7 @@ it('keeps half-written text with the journal it belongs to, and out of files tha
   expect(await journal.backup.preview(shared)).toMatchObject({ isSame: true, hasDrafts: true });
 
   // The game in the file has the same ID, and still doesn't get words that aren't its own.
-  const before = await journal.backup.restore(shared, files.copies);
+  const before = String(await journal.backup.restore(shared, files.copies));
   expect(await journal.drafts.get(key)).toBeNull();
   expect(await journal.drafts.get('inbox')).toBeNull();
   await journal.drafts.set('inbox', 'Written after the restore');
