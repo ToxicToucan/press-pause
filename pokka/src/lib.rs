@@ -1,6 +1,7 @@
 //! Pokka for an iPhone app: opens the voice, says a text piece by piece and tells when each word is
 //! heard. `pokka.h` is the same for Swift and C.
 
+mod alone;
 mod finish;
 
 use std::ffi::{c_char, c_void, CStr};
@@ -115,6 +116,9 @@ mod cores {
     pub fn hurry() {}
 }
 
+/// How often a short word is tried. The last time it is said by itself, and only its start is kept.
+const ATTEMPTS: usize = 7;
+
 /// One sentence or a few short ones, which Pokka says in one go.
 struct Piece {
     tokens: Vec<u32>,
@@ -183,6 +187,70 @@ impl Pokka {
         mut sound: impl FnMut(&[f32]) -> bool,
         mut words: impl FnMut(&[PokkaWord], usize, bool),
     ) -> Result<(), String> {
+        if alone::needs_company(text) {
+            for attempt in 0..ATTEMPTS {
+                let mut is_wanted = true;
+                let found = self.say_alone(speaker, text, temperature, attempt, || {
+                    is_wanted = sound(&[]);
+                    is_wanted
+                })?;
+                if !is_wanted {
+                    return Ok(());
+                }
+                if let Some(word) = found {
+                    words(&alone::times(text, word.len()), 0, true);
+                    sound(&word);
+                    return Ok(());
+                }
+            }
+        }
+        self.say_line(speaker, &alone::ended(text), temperature, 0, sound, words)
+    }
+
+    /// One try at a short word, inside a sentence. Nothing when it can't be told apart from the rest.
+    fn say_alone(
+        &self,
+        speaker: &str,
+        text: &str,
+        temperature: f32,
+        attempt: usize,
+        mut is_wanted: impl FnMut() -> bool,
+    ) -> Result<Option<Vec<f32>>, String> {
+        let language = speaker.split('-').next().unwrap_or("en");
+        let is_last = attempt + 1 == ATTEMPTS;
+        let sentence = if is_last {
+            alone::ended(text)
+        } else {
+            alone::in_company(text, language, attempt)
+        };
+        let mut whole: Vec<f32> = Vec::new();
+        self.say_line(
+            speaker,
+            &sentence,
+            temperature,
+            attempt as u64 * 1000,
+            |part| {
+                whole.extend_from_slice(part);
+                is_wanted()
+            },
+            |_, _, _| (),
+        )?;
+        Ok(if is_last {
+            Some(alone::first_part(&whole, text))
+        } else {
+            alone::cut(&whole, text)
+        })
+    }
+
+    fn say_line(
+        &self,
+        speaker: &str,
+        text: &str,
+        temperature: f32,
+        luck: u64,
+        mut sound: impl FnMut(&[f32]) -> bool,
+        mut words: impl FnMut(&[PokkaWord], usize, bool),
+    ) -> Result<(), String> {
         // The name starts with the language, and English is said in two ways.
         let language = speaker.split('-').next().unwrap_or("en");
         let variety = match language {
@@ -209,7 +277,7 @@ impl Pokka {
                 min_steps_before_eos: defaults.min_steps_before_eos,
                 max_steps: default_chunk_max_steps(piece.tokens.len()),
                 chunk_frames: 4,
-                seed: 470 + index as u64,
+                seed: 470 + luck + index as u64,
             };
             // Where the voice looks in the text while it talks says which word it is at.
             let (mut capture, live) = AttentionCapture::for_live_words(

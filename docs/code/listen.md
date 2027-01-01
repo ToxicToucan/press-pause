@@ -30,6 +30,8 @@ Reaper and Narrator are Mitch's own voices. They are small files in `assets/voic
 
 Pokka reads whole lines and guesses the time of a word at first, then says it exactly at the end of each sentence.
 
+Pokka learned from sentences, so after a single short word, or a heading such as "Chapter 1", it goes on with words of its own. `pokka/src/alone.rs` says such a word inside a short sentence and keeps only the word, and gives a line without an end mark a full stop.
+
 Its list of English words is in the download, not in this repo. It comes from Misaki, and where Misaki has it from isn't clear. `docs/APP-STORE.md` has that as something to settle before the app is sold.
 
 ## Kokoro and Pocket
