@@ -31,8 +31,18 @@ const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frida
 const startsOne = (names: string[], word: string) =>
   word.length < 3 ? -1 : names.findIndex((name) => name.startsWith(word));
 
+const weekdayAt = (word: string) => startsOne(weekdays, word);
+
 const daysAgo = (now: Date, days: number) =>
   today(new Date(now.getFullYear(), now.getMonth(), now.getDate() - days));
+
+/** "Saturday, Dec 24" and "on Dec 24" say no more than "Dec 24". A weekday by itself stays. */
+function onlyDate(text: string): string {
+  const [first, ...rest] = text.replace(/^on /, '').split(' ');
+  return rest.length > 0 && weekdayAt(first) >= 0 && /\d/.test(text)
+    ? rest.join(' ')
+    : [first, ...rest].join(' ');
+}
 
 const pad = (part: number) => String(part).padStart(2, '0');
 
@@ -74,7 +84,7 @@ function read(
   if (text === 'yesterday') return daysAgo(now, 1);
   const ago = /^(\d{1,3}|a) (day|week)s? ago$/.exec(text);
   if (ago) return daysAgo(now, (ago[1] === 'a' ? 1 : Number(ago[1])) * (ago[2] === 'week' ? 7 : 1));
-  const weekday = startsOne(weekdays, text.replace(/^(last|on) /, ''));
+  const weekday = weekdayAt(text.replace(/^last /, ''));
   // On a Monday, "Monday" is a week ago, or it would have been "today".
   if (weekday >= 0) return daysAgo(now, ((now.getDay() - weekday + 6) % 7) + 1);
 
@@ -123,7 +133,7 @@ export function readDay(typed: string, options: Options = {}): string | null {
     .replace(/\s+/g, ' ')
     .trim();
   if (!text) return null;
-  const found = read(text, options);
+  const found = read(onlyDate(text), options);
   if (found) return found;
   throw new ValidationError(
     options.coarse

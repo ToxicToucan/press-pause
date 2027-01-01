@@ -16,6 +16,10 @@ it.each([
   ['December 24th, 2025', '2025-12-24'],
   ['the 24th of December 2025', '2025-12-24'],
   ['24 dec. 2025', '2025-12-24'],
+  ['Thursday, Dec 24', '2026-12-24'],
+  ['on 24 December', '2026-12-24'],
+  ['Thu 12/24', '2026-12-24'],
+  ['on Friday', '2026-12-25'],
   // Not here yet this year, so it was last year.
   ['Dec 31', '2025-12-31'],
   ['Feb 29', '2024-02-29'],
