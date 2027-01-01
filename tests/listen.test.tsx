@@ -96,6 +96,10 @@ it('shows the words when the phone has no voice', async () => {
   expect(await screen.findByText(/can't read aloud right now/)).toBeTruthy();
   expect(screen.getByText('Light the lamp.')).toBeTruthy();
   expect(speak).not.toHaveBeenCalled();
+  // The voice can be there a moment later.
+  await press('Try again');
+  await waitFor(() => expect(speak).toHaveBeenCalled());
+  expect(screen.queryByText(/can't read aloud right now/)).toBeNull();
 });
 
 it('O: uses the voice, speed and names that were picked, and leaves the notes alone', async () => {

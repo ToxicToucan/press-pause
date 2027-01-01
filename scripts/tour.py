@@ -1014,22 +1014,7 @@ def reading_a_note():
 
 
 def following_the_voice():
-    """A long note scrolls by itself while it is read, and menus and the writing box close with a pull down."""
-    link("game/id-1", "More for Lantern Hollow")
-    tap("More for Lantern Hollow")
-    x, y = middle(expect("Cancel"))
-    shot("22-pull-menu")
-    drag((x, y - 120), (x, y - 95))
-    assert find("Cancel"), "a short pull closed the menu"
-    ui("swipe", "--duration", 0.4, x, y - 150, x, y)
-    time.sleep(1)
-    assert not find("Cancel"), "a pull down did not close the menu"
-    link("game/id-1/write", "Back to the page")
-    x, y = middle(expect("Back to the page"))
-    ui("swipe", "--duration", 0.4, x, y, x, y + 200)
-    time.sleep(1.5)
-    shot("22-pull-sheet")
-    assert not find("Back to the page"), "a pull down did not put the writing box back"
+    """A long note scrolls by itself while it is read."""
     with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db", timeout=20) as db:
         words = "\n\n".join(f"Part {n}. The mill comes first, then the docks. Stay off the wet boards." for n in range(1, 31))
         db.execute("UPDATE library_entries SET notes = ? WHERE game_id = 'id-1'", (words,))
@@ -1051,15 +1036,13 @@ def following_the_voice():
 
 
 def pulling_down():
-    """Pulls a menu and the writing box down in several ways, and says which of them closed it."""
+    """Menus and the writing box close with a pull down, wherever it starts. A short one leaves them open."""
 
-    def pull(name, label, start, end, seconds):
+    def pull(label, start, end, seconds=0.5):
         x, y = middle(expect(label))
         ui("swipe", "--duration", seconds, x, y + start, x, y + end)
         time.sleep(1.5)
-        left = find(label)
-        print(f"{name}: {'still there' if left else 'closed'}, was at {y}, now {left and middle(left)}", flush=True)
-        return left is None
+        return find(label) is None
 
     def menu():
         for _ in range(4):  # A slow Mac can miss the link.
@@ -1073,31 +1056,16 @@ def pulling_down():
                 link("game/id-1", "Choose tabs")
         expect("Edit details")
 
-    for name, start, end, seconds in (
-        ("from the gap, quick", -150, 0, 0.4),
-        ("from the gap, slow", -150, 0, 1.5),
-        ("from Cancel", 0, 150, 1),
-        ("from the title", -220, -60, 1),
-    ):
-        menu()
-        pull(name, "Cancel", start, end, seconds)
     menu()
-    x, y = middle(expect("Cancel"))
-    moving = subprocess.Popen(["idb", "ui", "swipe", "--duration", "6", *map(str, (x, y - 150, x, y)), "--udid", udid])
-    time.sleep(4)
-    shot("22-pulling")
-    moving.wait(60)
+    shot("22-pull-menu")
+    assert not pull("Cancel", -120, -95, 1), "a short pull closed the menu"
+    # iOS gives a touch between the buttons to nobody, unless the menu takes it at once.
+    for place, start, end in (("between its buttons", -150, 0), ("on a button", 0, 150), ("under its title", -220, -60)):
+        menu()
+        assert pull("Cancel", start, end), f"a pull down that began {place} did not close the menu"
     link("game/id-1/write", "Back to the page")
-    pull("box", "Back to the page", 0, 200, 0.4)
-    link("game/id-1/read?about=notepad", "Listen")
-    for _ in range(3):
-        tap("Listen")
-        began = time.time()
-        for _ in range(12):
-            print(round(time.time() - began, 1), [name[:25] for name, _ in elements()][:14], flush=True)
-            time.sleep(1)
-        if find("Stop"):
-            tap("Stop")
+    shot("22-pull-sheet")
+    assert pull("Back to the page", 0, 200), "a pull down did not put the writing box back"
 
 
 def a_whole_session():

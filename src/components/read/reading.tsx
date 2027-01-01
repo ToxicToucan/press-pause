@@ -45,8 +45,8 @@ type BarProps = {
 
 /** A small speaker, Edit and Share, in the same place on every page about something the player wrote. */
 function ReadBar({ reader, statements, onEdit, editLabel = 'Edit', onShare, pinned }: BarProps) {
-  const { state, isOn, stop, listen } = reader;
-  const canListen = statements.length > 0 && state !== 'unavailable';
+  const { isOn, stop, listen } = reader;
+  const canListen = statements.length > 0;
   if (!canListen && !onEdit && !onShare) return null;
   return (
     <View style={[styles.bar, pinned && styles.pinned]}>

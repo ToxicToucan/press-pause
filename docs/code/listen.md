@@ -77,6 +77,10 @@ For Kokoro the app turns text into sounds itself: `read-aloud.ts` spells out num
 
 `modules/listen-controls` keeps Listen going while the phone is locked. The lock screen only ever says Recap, or Journal for a page that is read (`lockScreenTitles`), and how far along it is. Both modules are missing in Expo Go and tests, so the app has to work without them. The phone's sound is started and stopped in a line of its own there, never on the main queue, because iOS can take a while for it and the screen would stand still.
 
+## When no voice answers
+
+The page says so and keeps its button: Try again on the Listen page, the speaker elsewhere. A voice can be busy for a moment, so never hide the way to start it.
+
 ## The voice test app
 
 `tools/voice-test` is a small app of its own that times voices for Listen on a real iPhone, with its own app ID. It never ships with Press Pause. The `voice-test` label builds it.
