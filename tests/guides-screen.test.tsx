@@ -214,6 +214,9 @@ it('adds a manual from a PDF, and lets go of the file when it is deleted for goo
   await press('+ Manual');
   await press('Pick a PDF');
   expect((await screen.findByLabelText('Name')).props.value).toBe('Lantern manual');
+  // A browser can't get to a file in the app.
+  expect(screen.getByRole('checkbox', { name: 'Guide' })).toBeTruthy();
+  expect(screen.queryByRole('checkbox', { name: 'Wiki' })).toBeNull();
   await press('Save');
   await screen.findByRole('button', { name: 'Full page, Lantern manual' });
   const [saved] = await linksOf(id);

@@ -26,6 +26,7 @@ import {
   linkKinds,
   parseLink,
   parseUrl,
+  pdfKinds,
   webSearch,
   type Link,
   type LinkKind,
@@ -236,9 +237,9 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
       <Panel label="Details">
         <Choices
           label="What it is"
-          options={linkKinds}
+          options={pdfIn(draft.url) ? (pdfKinds as typeof linkKinds) : linkKinds}
           value={draft.kind}
-          onChange={(kind) => change({ kind: kind ?? 'wiki' })}
+          onChange={(kind) => change({ kind: kind ?? (pdfIn(draft.url) ? draft.kind : 'wiki') })}
         />
         <Field
           label={pdfIn(draft.url) ? 'Name' : "Name, if the site's own name isn't enough"}

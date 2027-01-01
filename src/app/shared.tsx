@@ -20,7 +20,7 @@ import { mainTabs } from '@/config/main-tabs';
 import { blankEntry } from '@/domain/journal/entry';
 import { ValidationError } from '@/domain/basics/errors';
 import type { Game } from '@/domain/games/game';
-import { isGuide, linkKinds, parseLink, type LinkKind } from '@/domain/journal/link';
+import { isGuide, linkKinds, parseLink, pdfKinds, type LinkKind } from '@/domain/journal/link';
 import { pdfIn } from '@/domain/journal/link-address';
 import { wholeGame } from '@/domain/pictures/photo';
 import { describeSharedIn, kindOfLink, type SharedIn } from '@/domain/files/shared-in';
@@ -335,8 +335,6 @@ const boxes = {
   text: 'Note',
 } as const;
 const kinds = { pictures: 'Photo', link: 'Link', pdf: 'PDF', text: 'Note' } as const;
-/** What a PDF can be. A link has more. */
-const pdfKinds = { manual: linkKinds.manual, guide: linkKinds.guide };
 
 /** The last step: a few words about it, what kind of thing it is, and Save. */
 function Details({ shared, game, start, onDraft, onChangeGame, onSaved }: DetailsProps) {
