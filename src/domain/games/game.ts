@@ -246,12 +246,18 @@ export const parseCopy = (input: Partial<CopyDetails>): CopyDetails => ({
   store: parseOptional(input.store, 'store', maxDetailLength),
 });
 
-/** The title without anything a file name can't have. */
-export const fileName = (title: string) =>
-  title
-    .replace(/[\\/:*?"<>|\s]+/g, ' ')
-    .trim()
-    .slice(0, 60) || 'Game';
+/** The title without anything a file name can't have. Cut by whole letters, or half an emoji could be left. */
+export const fileName = (title: string, otherwise = 'Game') =>
+  Array.from(
+    title
+      .replace(/[\\/:*?"<>|\s]+/g, ' ')
+      // A dot in front hides a file, and ".hack" is a real game.
+      .replace(/^[.\s]+/, '')
+      .trim(),
+  )
+    .slice(0, 60)
+    .join('')
+    .trim() || otherwise;
 
 export const describeCopy = ({ platform, region, releaseYear, ownership, format, store }: CopyDetails) =>
   [platform, format && formats[format], store, ownership && ownerships[ownership], region, releaseYear]

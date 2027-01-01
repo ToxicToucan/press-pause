@@ -6,6 +6,7 @@ import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 
 import { ValidationError } from '@/domain/basics/errors';
+import { fileName } from '@/domain/games/game';
 import { pdfAddressOf, pdfIn } from '@/domain/journal/link-address';
 import { notPdf, startsLikePdf, titleOfFile } from '@/domain/files/pdf';
 
@@ -92,7 +93,7 @@ export async function coverOfPdf(url: string): Promise<string | null> {
 export async function sharePdf(url: string, name: string): Promise<void> {
   const from = await findPdf(url);
   if (!from) return;
-  const copy = placeToShare(`${name.replace(/[/\\:]+/g, ' ').trim() || 'Guide'}.pdf`);
+  const copy = placeToShare(`${fileName(name, 'Guide')}.pdf`);
   await new File(from).copy(copy);
   try {
     await shareAsync(copy.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
