@@ -12,7 +12,7 @@ import {
   type SharedDocument,
 } from '@/domain/writing/document';
 
-import { dropSoon } from './shared-file';
+import { dropSoon, placeToShare } from './shared-file';
 
 const types = {
   pdf: { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' },
@@ -25,8 +25,7 @@ const margin = 54;
 
 /** Writes the file that is shared. */
 async function writeFile(document: SharedDocument, kind: DocumentKind): Promise<File> {
-  const file = new File(Paths.cache, `${document.name}.${kind}`);
-  if (file.exists) file.delete();
+  const file = placeToShare(`${document.name}.${kind}`);
   if (kind === 'pdf') {
     // iOS prints it on the phone, under a name that says nothing.
     const { uri } = await printToFileAsync({

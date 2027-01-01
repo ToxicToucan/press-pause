@@ -19,6 +19,18 @@ jest.mock('expo-crypto', () => ({
   ...jest.requireActual('expo-crypto'),
   randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
 }));
+// The box that goes into the console would open the game's page, and this stays on Home.
+jest.mock('@/components/bookcase/console-play', () => ({
+  useConsolePlay: () => ({
+    wanted: null,
+    isBusy: false,
+    isIn: () => false,
+    isOn: false,
+    isLidUp: false,
+    play: () => undefined,
+    layer: null,
+  }),
+}));
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 
 /** All that one can see of the shelves: what is on them, in which order, and how it stands. */
@@ -97,9 +109,12 @@ it.each(Array.from({ length: seeds }, (_, index) => first + index))(
       const group = some(games);
       const onStand = games.find(({ playState }) => playState === 'playing');
       if (kind < 0.1 && onStand) {
-        const next = pick(['playing', 'onHold'] as const);
+        const next = pick(['playing', 'onHold', 'upNext'] as const);
         log.push(`${onStand.title} stand > ${next}`);
         host!.onDrop({ game: onStand, from: 'stand', to: next, spot: null });
+      } else if (kind < 0.2) {
+        log.push(`${game.title} ${from} > stand`);
+        host!.onDrop({ game, from, to: 'stand', spot: null });
       } else if (kind < 0.7) {
         log.push(`${game.title} ${from} > ${to} ${JSON.stringify({ spot, pose, apart })}`);
         host!.onDrop({ game, from, to, spot, apart, pose });

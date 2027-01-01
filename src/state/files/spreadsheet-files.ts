@@ -1,15 +1,14 @@
 /** Excel files on the phone: sharing one and picking one. */
 
 import { getDocumentAsync } from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 
-import { dropSoon } from './shared-file';
+import { dropSoon, placeToShare } from './shared-file';
 
 /** Opens the share sheet for an Excel file. The player picks where it goes. */
 export async function shareSpreadsheet(name: string, bytes: Uint8Array): Promise<void> {
-  const file = new File(Paths.cache, `${name}.xlsx`);
-  if (file.exists) file.delete();
+  const file = placeToShare(`${name}.xlsx`);
   await file.write(bytes);
   try {
     await shareAsync(file.uri, {

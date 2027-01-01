@@ -306,3 +306,32 @@ it('starts a counter and a checklist over, and undo brings all of it back', asyn
   expect((await journal.entries.find(list.id))!.steps).toEqual(half.steps);
   await journal.close();
 });
+
+it('takes a tick on a step back with the day it was done before, and that of its list', async () => {
+  let today = '2027-01-01T12:00:00.000Z';
+  const journal = await openJournal(openNodeDriver(path()), { ...fakeTools(), now: () => new Date(today) });
+  const { id: gameId } = await journal.games.add({ title: 'Test Quest' });
+  const step = (text: string) => ({ id: null, text, optional: false });
+  const { id, steps } = await journal.entries.add({
+    gameId,
+    kind: 'todo',
+    text: 'Three bells',
+    steps: [step('Red'), step('Blue')],
+    counter: { ...noCounter, autoFinish: true },
+  });
+  for (const one of steps) await journal.entries.setDone(one.id, true);
+  const finished = (await journal.entries.find(id))!;
+  expect(finished.doneAt).toBe(today);
+
+  today = '2027-01-09T12:00:00.000Z';
+  const takeBack = await journal.entries.tickStep(steps[0].id, false);
+  expect((await journal.entries.find(id))!.doneAt).toBeNull();
+  await takeBack();
+  const after = (await journal.entries.find(id))!;
+  expect([after.doneAt, after.finishedItself, after.steps]).toEqual([
+    finished.doneAt,
+    finished.finishedItself,
+    finished.steps,
+  ]);
+  await journal.close();
+});
