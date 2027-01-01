@@ -3243,7 +3243,10 @@ def look_at_the_back(title):
         put_it_back()
         link("", "Search your journal")
         # The last one with that name is on a shelf. The first can be on the stand.
-        ui("tap", *clear_of_heading(f"{title}, "))
+        x, y = clear_of_heading(f"{title}, ")
+        if y < 240:  # Still under the heading, where a tap would open Favorites.
+            continue
+        ui("tap", x, y)
         if not wait_for("Flip it to the back of the box", 3):
             continue
         tap("Flip it to the back of the box")
@@ -3264,7 +3267,9 @@ def change_state(title, state):
     """Changes how far along a game is, with the icon on the back of its box."""
     look_at_the_back(title)
     tap("Status, ")
+    shot("28-state-menu")
     tap(state)
+    shot("28-state-changed")
 
 
 def has_stand(is_on):
@@ -3454,6 +3459,7 @@ def current_game():
     if state() != "playing":
         change_state(title, "Playing")
         put_it_back()
+        shot("29-put-back")
         link("", "Search your journal")
     for _ in range(3):
         ui("swipe", "--duration", 0.3, 372, 300, 372, 600)
