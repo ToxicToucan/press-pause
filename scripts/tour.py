@@ -3264,7 +3264,9 @@ def change_state(title, state):
     """Changes how far along a game is, with the icon on the back of its box."""
     look_at_the_back(title)
     tap("Status, ")
+    shot("28-state-menu")
     tap(state)
+    shot("28-state-changed")
 
 
 def has_stand(is_on):
@@ -3454,6 +3456,7 @@ def current_game():
     if state() != "playing":
         change_state(title, "Playing")
         put_it_back()
+        shot("29-put-back")
         link("", "Search your journal")
     for _ in range(3):
         ui("swipe", "--duration", 0.3, 372, 300, 372, 600)
