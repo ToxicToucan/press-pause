@@ -27,6 +27,7 @@ import { filterGames, findGames, isLargeLibrary, moveBy, sortGames, upNext } fro
 import { buzz } from '@/state/haptics';
 import { useJournal } from '@/state/journal-context';
 import { useGames } from '@/state/records';
+import { useToday } from '@/state/today';
 import { space, useTheme } from '@/theme';
 
 const shownAtFirst = 8;
@@ -35,6 +36,7 @@ const shownAtFirst = 8;
 export default function UpNextScreen() {
   const { games: journal } = useJournal();
   const games = useGames();
+  const now = useToday();
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
   const [typed, setTyped] = useState('');
@@ -173,7 +175,7 @@ export default function UpNextScreen() {
             <View key={game.id} style={styles.row}>
               <View style={styles.name}>
                 <AppText>{game.title}</AppText>
-                <AppText variant="small">{describeGame(game)}</AppText>
+                <AppText variant="small">{describeGame(game, now)}</AppText>
               </View>
               <Button
                 label="+"

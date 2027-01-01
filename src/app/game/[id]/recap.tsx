@@ -16,6 +16,7 @@ import { describeDay } from '@/domain/basics/dates';
 import { openTimeline, updateGoing } from '@/components/journal/game-routes';
 import { buildRecap } from '@/domain/sessions/recap';
 import { useEntries, useGame, useGoings, usePlaces, useSessions } from '@/state/records';
+import { useToday } from '@/state/today';
 
 /** The recap on a page of its own: the last session, where to go next, and the sessions before. */
 export default function RecapScreen() {
@@ -25,6 +26,7 @@ export default function RecapScreen() {
   const entries = useEntries(id);
   const places = usePlaces(id);
   const goings = useGoings(id);
+  const now = useToday();
   const openGamePage = () => router.navigate({ pathname: '/game/[id]', params: { id } });
   if (!game || !sessions || !places || !entries || !goings) return <Screen />;
 
@@ -54,7 +56,7 @@ export default function RecapScreen() {
         <Panel
           main={Boolean(session)}
           label={session ? 'Your notes' : 'So far'}
-          note={latest ? describeDay(latest.playedAt) : undefined}>
+          note={latest ? describeDay(latest.playedAt, now) : undefined}>
           <RecapLines gameId={id} sections={sections} going={going} />
           <Button label="Update" kind="outline" small onPress={() => updateGoing(id)} />
           <ListenButton onPress={() => openListen(id)} />

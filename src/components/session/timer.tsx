@@ -16,6 +16,7 @@ import {
 import { describePlayTime } from '@/domain/sessions/session';
 import { useTimed } from '@/state/preferences';
 import { usePlayTime } from '@/state/records';
+import { useToday } from '@/state/today';
 import { borderWidth, space, useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
@@ -100,10 +101,11 @@ export function TotalTime({
   tone?: 'onBackground';
 }) {
   const session = useSessionClock(gameId);
+  const now = useToday();
   if (!session?.hasTime) return null;
   const words =
     last && session.state === 'none'
-      ? `${session.total} · last played ${describeDay(last).toLowerCase()}`
+      ? `${session.total} · last played ${describeDay(last, now).toLowerCase()}`
       : `${session.total} played`;
   return (
     <Pressable

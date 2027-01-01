@@ -19,6 +19,7 @@ import { signOfStory, type GameEvent } from '@/domain/journal/event';
 import { describePlayTime } from '@/domain/sessions/session';
 import { titleOf } from '@/domain/writing/markdown';
 import { buzz } from '@/state/haptics';
+import { useToday } from '@/state/today';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { openRead } from '@/components/journal/game-routes';
@@ -88,6 +89,7 @@ type LineProps<T extends Stop> = {
 
 /** Only draws the columns near the ones in view, so years of days stay light. */
 function Sideways<T extends Stop>(props: LineProps<T>) {
+  const now = useToday();
   const { stops, current, onCurrent, sayOpen, onOpen, icon, words, handle } = props;
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
@@ -240,7 +242,7 @@ function Sideways<T extends Stop>(props: LineProps<T>) {
                   {onOpen ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={sayOpen && `${nameDay(stop.id)}. ${sayOpen}`}
+                      accessibilityLabel={sayOpen && `${nameDay(stop.id, now)}. ${sayOpen}`}
                       onPress={() => onOpen(stop.id)}
                       style={({ pressed }) => [
                         styles.sign,
@@ -302,6 +304,7 @@ type DaysProps = {
 
 /** What the player did, from left to right. The line has the color of how the game stood. */
 export function SidewaysDays({ gameId, days, shown, breaks, current, onCurrent, onOpen, handle }: DaysProps) {
+  const now = useToday();
   const styles = useStyles(makeStyles);
   const { colors, status } = useTheme();
   // Every day becomes a stop on the line, with the color of the play state the game had then.
@@ -336,7 +339,7 @@ export function SidewaysDays({ gameId, days, shown, breaks, current, onCurrent, 
       words={({ id, minutes, shown: main, more }) => (
         <>
           <AppText variant="small" numberOfLines={1}>
-            {[nameDay(id), minutes > 0 && describePlayTime(minutes)].filter(Boolean).join(', ')}
+            {[nameDay(id, now), minutes > 0 && describePlayTime(minutes)].filter(Boolean).join(', ')}
           </AppText>
           {main.map((moment) => (
             <MomentLine key={moment.id} gameId={gameId} moment={moment} />
@@ -344,7 +347,7 @@ export function SidewaysDays({ gameId, days, shown, breaks, current, onCurrent, 
           {more > 0 && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${more} more on ${nameDay(id)}`}
+              accessibilityLabel={`${more} more on ${nameDay(id, now)}`}
               onPress={() => onOpen(id)}
               style={({ pressed }) => [styles.moment, pressed && styles.pressed]}>
               <AppText variant="control" tone="link">

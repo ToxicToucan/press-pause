@@ -39,6 +39,7 @@ import {
   useTrash,
   useUndescribed,
 } from '@/state/records';
+import { useToday } from '@/state/today';
 import { addSampleGame } from '@/storage/sample';
 import { choiceName } from '@/theme';
 
@@ -54,6 +55,7 @@ export default function MoreScreen() {
   const games = useGames();
   const deleted = useTrash();
   const lastBackup = useLastBackup();
+  const now = useToday();
   const syncs = useSyncLink();
   const kept = useKeptCount();
   const room = usePhotoRoom();
@@ -172,7 +174,9 @@ export default function MoreScreen() {
             <View>
               <LinkRow
                 label="Backup and restore"
-                about={lastBackup ? `Last file made ${describeDay(lastBackup).toLowerCase()}` : undefined}
+                about={
+                  lastBackup ? `Last file made ${describeDay(lastBackup, now).toLowerCase()}` : undefined
+                }
                 onPress={() => router.push('/backup')}
               />
               {canSync && (

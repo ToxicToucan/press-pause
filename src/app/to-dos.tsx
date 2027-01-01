@@ -22,14 +22,15 @@ import { firstTodos, groupTodos } from '@/domain/games/todos';
 import { isMotionReduced } from '@/state/haptics';
 import { useNowPicked } from '@/state/preferences';
 import { useGames, useOpenSessions, useRunningGame, useTodos } from '@/state/records';
+import { useToday } from '@/state/today';
 
 /** More boxes than this would make it one long list after all. */
 const gamesAtFirst = 6;
 /** Long enough to see what was ticked. */
 const staysMs = 600;
 
-const describeWaiting = ({ playState, lastPlayedAt }: Game) =>
-  `${playStates[playState]}${lastPlayedAt ? `, last played ${describeDay(lastPlayedAt).toLowerCase()}` : ''}`;
+const describeWaiting = ({ playState, lastPlayedAt }: Game, now: Date) =>
+  `${playStates[playState]}${lastPlayedAt ? `, last played ${describeDay(lastPlayedAt, now).toLowerCase()}` : ''}`;
 
 /** A few to-dos of each game being played. The other games can wait in a box that starts shut. */
 export default function TodosScreen() {
@@ -44,6 +45,7 @@ export default function TodosScreen() {
 
 /** The to-dos of every game: those being played each in a box, and the others together below. */
 function Todos({ todos, games, playing }: { todos: Entry[]; games: Game[]; playing: Game[] }) {
+  const now = useToday();
   const { failed, toggle, count, swipes, hold, menu } = useEntryActions(todos);
   /** Ticked a moment ago, so no longer among the open ones. */
   const [leaving, setLeaving] = useState<Entry[]>([]);
@@ -109,7 +111,7 @@ function Todos({ todos, games, playing }: { todos: Entry[]; games: Game[]; playi
         <WaitingGames
           groups={cutWaiting.shown}
           first={first}
-          describe={describeWaiting}
+          describe={(game) => describeWaiting(game, now)}
           mark={({ playState }) => <StatusTag state={playState} />}
           {...actions}
         />

@@ -14,7 +14,7 @@ const roughly = (days: number): [count: number, unit: string] =>
       : [Math.round(days / 365), 'year'];
 
 /** "7 weeks", for a break. Null while it isn't a long one. */
-export function describeBreak(since: string, now = new Date()): string | null {
+export function describeBreak(since: string, now: Date): string | null {
   const days = daysSince(since, now);
   if (days < longBreak) return null;
   return roughly(days).join(' ') + 's';
@@ -24,8 +24,8 @@ export function describeBreak(since: string, now = new Date()): string | null {
 const daysSince = (instant: string, now: Date) =>
   Math.round((startOfDay(now).getTime() - startOfDay(new Date(instant)).getTime()) / 86_400_000);
 
-/** Counts calendar days on this phone, so 11 PM last night is "Yesterday". */
-export function describeDay(instant: string, now = new Date()): string {
+/** Counts calendar days on this phone, so 11 PM last night is "Yesterday". On a page `now` is `useToday()`. */
+export function describeDay(instant: string, now: Date): string {
   const days = daysSince(instant, now);
   if (days <= 0) return 'Today';
   if (days === 1) return 'Yesterday';

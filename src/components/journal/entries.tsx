@@ -24,6 +24,7 @@ import { discoveryTypes } from '@/domain/journal/entry-kinds';
 import { canSolve, groupOf } from '@/domain/journal/note-categories';
 import { titleOf, toWords } from '@/domain/writing/markdown';
 import type { Person } from '@/domain/world/person';
+import { useToday } from '@/state/today';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -224,7 +225,7 @@ export function EntryRow({
   const sketches = useSketchCount(entry);
   // An empty line between two paragraphs would take one of the few there are.
   const words = wordsOf(entry).replace(/\n\s*\n/g, '\n');
-  const written = describeDay(entry.createdAt);
+  const written = describeDay(entry.createdAt, useToday());
   const about = [
     gameTitle,
     entry.pinned && !gameTitle && 'Pinned',

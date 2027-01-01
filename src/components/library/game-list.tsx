@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import type { Game } from '@/domain/games/game';
 import { findGames, isLargeLibrary } from '@/domain/games/library';
+import { useToday } from '@/state/today';
 import { space } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,7 @@ type Props = {
 /** Games to pick one from. A large library has a box on top to find it by name. */
 export function GameList({ games, atFirst = games, shownAtFirst, autoFocus, onPick }: Props) {
   const [typed, setTyped] = useState('');
+  const now = useToday();
   // Typing stays quick while a large library is looked through.
   const words = useDeferredValue(typed);
   const more = useShowMore(shownAtFirst);
@@ -58,7 +60,7 @@ export function GameList({ games, atFirst = games, shownAtFirst, autoFocus, onPi
           <LinkRow
             key={game.id}
             label={game.title}
-            about={describeGame(game)}
+            about={describeGame(game, now)}
             onPress={() => onPick(game.id)}
           />
         ))}

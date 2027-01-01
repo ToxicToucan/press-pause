@@ -37,6 +37,7 @@ import {
 } from '@/state/records';
 import { alsoInAlbum } from '@/state/pictures/photo-album';
 import { pickPhoto, usePhoto } from '@/state/pictures/photos';
+import { useToday } from '@/state/today';
 import { borderWidth, keyDepth, keyDown, keyUp, space, useTheme } from '@/theme';
 import { inkOn } from '@/theme/ink';
 
@@ -214,6 +215,7 @@ export function BoxBack({
 }: Props) {
   const { id, title } = game;
   const whole = useJournal();
+  const now = useToday();
   const sessions = useSessions(id);
   const entries = useEntries(id);
   const goings = useGoings(id);
@@ -271,7 +273,7 @@ export function BoxBack({
     ...(game.genre ? [['Type', genres[game.genre]] as [string, string]] : []),
     ...(game.players ? [['Players', game.players] as [string, string]] : []),
     ['Played', game.playMinutes > 0 ? describeShortTime(game.playMinutes) : 'Not yet'],
-    ...(game.lastPlayedAt ? [['Last', describeDay(game.lastPlayedAt)] as [string, string]] : []),
+    ...(game.lastPlayedAt ? [['Last', describeDay(game.lastPlayedAt, now)] as [string, string]] : []),
     // Until then a bar says it, further down.
     ...(game.overall === 100 && !game.hidesProgress ? [['Done', '100%'] as [string, string]] : []),
     // A wide back has them to tap.

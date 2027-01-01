@@ -16,6 +16,7 @@ import type { Person } from '@/domain/world/person';
 import { placePath, type Place } from '@/domain/world/place';
 import { readEntry } from '@/domain/writing/reading';
 import { useEntries, useNoteSketches, useOwnTabs, usePeople, usePlaces } from '@/state/records';
+import { useToday } from '@/state/today';
 import { printColors } from '@/theme/sketch-ink';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,7 @@ import { ReadRecord, type ReadProps } from './read-record';
 /** A note or a to-do, with everything it is linked to. */
 export function ReadEntry({ game, record: id, ...props }: ReadProps) {
   const all = useEntries(game.id);
+  const now = useToday();
   const people = usePeople(game.id);
   const places = usePlaces(game.id);
   const tabs = useOwnTabs(game.id);
@@ -65,7 +67,7 @@ export function ReadEntry({ game, record: id, ...props }: ReadProps) {
       onEdit={() => writeEntry({ id: game.id, entry: id })}>
       {(entry, reading, isWhole) => (
         <>
-          <Panel main label={nameOfKind(entry, tabs!)} note={describeDay(entry.createdAt)}>
+          <Panel main label={nameOfKind(entry, tabs!)} note={describeDay(entry.createdAt, now)}>
             {actions.failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
             <View style={{ flexDirection: 'row' }}>
               {entry.kind === 'todo' && (

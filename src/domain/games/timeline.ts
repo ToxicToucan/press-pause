@@ -532,7 +532,7 @@ export function monthsOn(days: TimelineDay[], most: number): { label: string; at
 }
 
 /** "Sat, Dec 19", with the year when it isn't this one. */
-export function nameDay(day: string, now = new Date()): string {
+export function nameDay(day: string, now: Date): string {
   const date = noon(day);
   if (day.length === 4) return day;
   if (!isWholeDay(day)) return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });

@@ -34,10 +34,11 @@ import {
 import { useJournal } from '@/state/journal-context';
 import { useYearChoices } from '@/state/preferences';
 import { useGames, usePlayedDays, usePlayedYears, useSampleGame } from '@/state/records';
+import { useToday } from '@/state/today';
 import { space } from '@/theme';
 
 /** The year to start on: this one, or the newest with games in it. Null when there is none. */
-const firstYear = (years: PlayedYears, now = new Date().getFullYear()) =>
+const firstYear = (years: PlayedYears, now: number) =>
   years.has(now) ? now : ([...years.keys()].at(0) ?? null);
 
 /** The games of a year, month by month or as a list, and what the whole journal adds up to. */
@@ -45,15 +46,15 @@ export default function YearsScreen() {
   const params = useLocalSearchParams<{ year?: string }>();
   const { settings } = useJournal();
   const played = usePlayedYears();
+  const thisYear = useToday().getFullYear();
   const choices = useYearChoices();
   /** Null is all time. */
   const [picked, setPicked] = useState<number | null | undefined>(Number(params.year) || undefined);
   if (!played || !choices) return <Screen />;
 
   const { years } = played;
-  const thisYear = new Date().getFullYear();
   // A year whose last game was taken out has nothing to show.
-  const year = picked === undefined || (picked && !years.has(picked)) ? firstYear(years) : picked;
+  const year = picked === undefined || (picked && !years.has(picked)) ? firstYear(years, thisYear) : picked;
   const { isList } = choices;
   const top = (
     <>

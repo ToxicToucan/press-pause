@@ -37,6 +37,7 @@ import {
   useSessions,
   useThoughts,
 } from '@/state/records';
+import { useToday } from '@/state/today';
 import type { NoteRef } from '@/storage/scripts';
 
 const groups = {
@@ -68,6 +69,7 @@ function useChoices(id: string): Choice[] | null {
   const entries = useEntries(id);
   const tabs = useOwnTabs(id);
   const thoughts = useThoughts(id);
+  const now = useToday();
   const sessions = useSessions(id);
   const photos = usePhotos(id);
   const people = usePeople(id);
@@ -94,7 +96,7 @@ function useChoices(id: string): Choice[] | null {
         source: 'entry',
         sourceId: entry.id,
         label: entry.discoveryType === 'code' ? entry.text : titleOf(entry.text),
-        about: `${nameOfKind(entry, tabs)}, ${describeDay(entry.createdAt).toLowerCase()}`,
+        about: `${nameOfKind(entry, tabs)}, ${describeDay(entry.createdAt, now).toLowerCase()}`,
         words: [entry.text, entry.details].filter(Boolean).join(' '),
       })),
     ...review,
@@ -117,7 +119,7 @@ function useChoices(id: string): Choice[] | null {
           source: 'session',
           sourceId: session.id,
           label: titleOf(said[0]),
-          about: `Session, ${describeDay(session.playedAt).toLowerCase()}`,
+          about: `Session, ${describeDay(session.playedAt, now).toLowerCase()}`,
           words: sessionTexts.map((part) => session[part] ?? '').join(' '),
         },
       ];

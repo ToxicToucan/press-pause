@@ -116,6 +116,7 @@ For jobs that come up again and again there is one tool. Use it, also when it wo
 | Save from a form, with "Saving" and what went wrong | `useSave` | `components/page/form-screen.tsx` |
 | Do something slow on a page, such as making a file | `useAsyncAction` | `components/page` |
 | Offer Undo | `useUndo` | `components/ui/undo.tsx` |
+| Say a day in words, such as "Yesterday" | `describeDay` with `useToday`, or the words stay when the app is left open overnight | `domain/basics/dates.ts`, `state/today.ts` |
 | Keep what is being typed | `useDraft`, and `useCancel` for the Cancel button | `state/drafts.ts`, `components/page` |
 | Ask before something hidden shows | `useRevealed` and `HiddenGate` | `state/records.ts`, `components/journal/spoilers.tsx` |
 | Leave a page | `leavePage`, or `leaveToGame` for the pages of a game | `components/page/leave-page.ts` |
@@ -193,7 +194,7 @@ Then run `npm run format` and `npm run check`. Before changing one part of the a
 - **Deleting only marks a row**, so Undo always works.
 - **Text and hidden parts.** `storage` takes out what the player hid before a page gets it, so a page can't give it away by mistake.
 - **`make…`, `to…`, `parse…`, `use…`.** `to…` turns one thing into another. `parse…` checks what was typed and complains in words the player can read. `use…` is a hook: it only works inside a component.
-- **A page shows what it was given.** The builds go through the React Compiler, which keeps what a hook or a page worked out until something it uses changes. So use the value `useSyncExternalStore` returns, and never read the same thing again from a variable outside. The tests run the compiled code too, set in `jest.config.js`.
+- **A page shows what it was given.** The builds go through the React Compiler, which keeps what a hook or a page worked out until something it uses changes. So use the value `useSyncExternalStore` returns, and never read the same thing again from a variable outside. The clock is outside as well: words about days take `now` from `useToday()`. The tests run the compiled code too, set in `jest.config.js`.
 
 ## Words
 
