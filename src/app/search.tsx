@@ -9,6 +9,7 @@ import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
+import { openGuide } from '@/components/guides/guide-routes';
 import { Chip, Chips } from '@/components/ui/chip';
 import { Field } from '@/components/writing/field';
 import { describeGame, openGame } from '@/components/library/game-card';
@@ -74,7 +75,7 @@ function openInNotepad({ kind, id, gameId }: SearchHit): boolean {
 }
 
 /** Opens what was found on its own page. Each kind of thing has another one. */
-function open({ kind, id, gameId, texts }: SearchHit) {
+function open({ kind, id, gameId, texts, isGuide }: SearchHit) {
   if (kind === 'collection') return router.push({ pathname: '/collection', params: { id } });
   if (kind === 'thought') return openUnfiled(id);
   if (!gameId) return;
@@ -90,6 +91,7 @@ function open({ kind, id, gameId, texts }: SearchHit) {
   else if (kind === 'review') openRead({ id: gameId, thought: id });
   else if (kind === 'script') openPart(gameId, id);
   else if (kind === 'session') openRead({ id: gameId, session: id });
+  else if (isGuide) openGuide(gameId, id);
   else if (texts[0]) void openBrowserAsync(texts[0]).catch(() => undefined);
   else router.push({ pathname: '/game/[id]/link', params: { id: gameId, link: id } });
 }

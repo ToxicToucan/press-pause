@@ -115,3 +115,9 @@ it('gives the PDF of a website a name that its form takes', () => {
   const link = { kind: 'guide', url: 'https://example.com', label, language: '', start: '' } as const;
   expect(parseLink(link).label).toBe(label);
 });
+
+it('keeps the start of a video that is a manual, and asks for none in a PDF', () => {
+  const typed = { kind: 'manual', label: '', language: '', start: '1:30' } as const;
+  expect(parseLink({ ...typed, url: 'https://youtu.be/dQw4w9WgXcQ' }).start).toBe(90);
+  expect(parseLink({ ...typed, url: `pdf:${'ab'.repeat(32)}`, start: 'soon' }).start).toBeNull();
+});

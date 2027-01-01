@@ -8,6 +8,8 @@ import { describeStart, type ReadingPlace } from './reading-place';
 export { describeStart, siteOf };
 
 export const linkKinds = { manual: 'Manual', guide: 'Guide', wiki: 'Wiki', video: 'Video' } as const;
+/** What a PDF can be. The others open in a browser, which can't get to a file in the app. */
+export const pdfKinds = { manual: linkKinds.manual, guide: linkKinds.guide };
 export type LinkKind = keyof typeof linkKinds;
 
 /** These are read in the app and keep the player's place. A YouTube video can be one too. */
@@ -76,6 +78,10 @@ export function parseStart(typed: string): number | null {
   return seconds || null;
 }
 
+/** Whether a link can begin at a time of its own. A PDF and a wiki have none. */
+const startsAt = ({ kind, url }: { kind: LinkKind; url: string }) =>
+  (kind === 'video' || isGuide({ kind })) && !pdfIn(url.trim());
+
 /** Checks what was typed on the form of a link. */
 export function parseLink(input: {
   kind: LinkKind;
@@ -94,7 +100,7 @@ export function parseLink(input: {
     url: parseUrl(input.url),
     label: label || null,
     language: language || null,
-    start: input.kind === 'video' || input.kind === 'guide' ? parseStart(input.start) : null,
+    start: startsAt(input) ? parseStart(input.start) : null,
   };
 }
 

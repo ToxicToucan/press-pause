@@ -65,7 +65,6 @@ export async function putBack(id: string): Promise<void> {
 export function takeShareLink(link: string): boolean {
   // Android gives the address in the other app. modules/share-in has the file already.
   if (takePdf(link) || link.startsWith('content://')) {
-    // The same file can come again, and then it isn't the one that was put away.
     return ask();
   }
   const found = /^\w+:\/\/\/?shared\/?(?:\?([^#]*))?$/.exec(link);
