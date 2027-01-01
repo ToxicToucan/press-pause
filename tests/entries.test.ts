@@ -113,7 +113,7 @@ it('deletes a game with its notes, and restores both after a restart', async () 
   expect(await first.games.list()).toEqual([]);
   expect(await first.entries.list(game.id)).toEqual([]);
   await expect(first.entries.add({ gameId: game.id, kind: 'note', text: 'Late' })).rejects.toThrow(
-    'no longer',
+    'This game was deleted',
   );
   await first.close();
 
@@ -176,5 +176,18 @@ it('reads what is pinned with as many queries for forty games as for two', async
   expect(many.pinned.map(({ text, place, steps }) => [text, place, steps.map((step) => step.text)])).toEqual(
     expected,
   );
+  await journal.close();
+});
+
+it('says that something was deleted when it is saved after that, and keeps the journal as it was', async () => {
+  const journal = await open();
+  const game = await journal.games.add({ title: 'Lantern Hollow' });
+  const { id, ...note } = await journal.entries.add({ gameId: game.id, kind: 'note', text: 'A bell rang' });
+  await journal.entries.remove(id);
+  await expect(journal.entries.edit(id, { ...note, text: 'Two bells' })).rejects.toThrow(
+    'This note or to-do was deleted',
+  );
+  await journal.entries.restore(id);
+  expect(texts(await journal.entries.list(game.id))).toEqual(['A bell rang']);
   await journal.close();
 });

@@ -1,5 +1,6 @@
 /** Notes written before saying which game they belong to. They wait on the Notes page. */
 
+import { ValidationError } from '@/domain/basics/errors';
 import { parseEntryText, type EntryDetails } from '@/domain/journal/entry';
 import type { EntryKind } from '@/domain/journal/entry-kinds';
 
@@ -70,7 +71,10 @@ export function createInboxRepository(db: Database, { now, newId }: RecordTools,
           `SELECT text FROM thoughts WHERE id = ? AND ${waiting}`,
           id,
         );
-        if (!thought) throw new Error('This note is no longer here.');
+        if (!thought)
+          throw new ValidationError(
+            'This note is no longer here. It may be in a game already, or in Deleted.',
+          );
         const entry = await entries.addIn(sql, { ...filing, gameId, text: thought.text });
         await change(sql, id, 'entry_id', entry.id);
         return entry.id;

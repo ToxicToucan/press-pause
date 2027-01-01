@@ -28,12 +28,12 @@ const explain: Record<DictationProblem, string> = {
   denied: isDesktop
     ? `${appInfo.name} can't use the microphone. You can allow it in Windows Settings, under Privacy & security, Microphone.`
     : `${appInfo.name} can't use the microphone. You can allow it in the ${phoneName}'s Settings.`,
-  missing: "I can't find a microphone. Plug one in and try again.",
+  missing: 'No microphone was found. Plug one in and try again.',
   unavailable: isAndroid
     ? "This phone can't type up speech without sending it away. The microphone on your keyboard may work."
     : `Your ${isDesktop ? 'PC' : 'iPhone'} can't type up speech right now. You can still type.`,
   interrupted: 'Something else needed the microphone. Tap it to go on.',
-  silence: "I didn't hear anything. Tap the microphone to try again.",
+  silence: 'Nothing was heard. Tap the microphone to try again.',
 };
 
 type Options = {

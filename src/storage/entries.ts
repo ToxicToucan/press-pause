@@ -23,7 +23,7 @@ import { discoveryTypes, type DiscoveryType, type EntryKind } from '@/domain/jou
 import type { Filing } from '@/domain/journal/note-categories';
 import { toClues, toStage } from '@/domain/journal/clues';
 import { wholeGame } from '@/domain/pictures/photo';
-import { ValidationError } from '@/domain/basics/errors';
+import { GoneError, ValidationError } from '@/domain/basics/errors';
 import { titleOf } from '@/domain/writing/markdown';
 import { readList } from '@/domain/world/person';
 import { placePath } from '@/domain/world/place';
@@ -288,7 +288,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
 
   const mustRead = async (sql: Sql, id: string): Promise<Entry> => {
     const entry = await read(sql, id);
-    if (!entry) throw new Error('This entry is no longer in the journal.');
+    if (!entry) throw new GoneError('note or to-do');
     return entry;
   };
 
@@ -657,7 +657,10 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     for (const photo of input.photos ?? []) {
       await insertPhoto(sql, tools, gameId, { ...wholeGame, entryId: id }, photo);
     }
-    return mustRead(sql, id);
+    const entry = await read(sql, id);
+    // It was written a moment ago, so only its game can be gone. The transaction takes the row back out.
+    if (!entry) throw new GoneError('game');
+    return entry;
   }
 
   const markGoal = (sql: Sql, id: string, at: string | null) =>

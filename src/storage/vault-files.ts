@@ -1,7 +1,7 @@
 /** For notes kept in Obsidian: marks of what the app and the folder last agreed on. Never the words. */
 
 import { blankEntry, parseEntryText } from '@/domain/journal/entry';
-import { ValidationError } from '@/domain/basics/errors';
+import { GoneError, ValidationError } from '@/domain/basics/errors';
 import { titleOf } from '@/domain/writing/markdown';
 import type { PageRef } from '@/domain/writing/notepad';
 import { blankPerson } from '@/domain/world/person';
@@ -207,7 +207,8 @@ export function createKeptFileRepository(
           return page;
         });
       } catch (error) {
-        if (error instanceof ValidationError) return null;
+        // A game deleted meanwhile says nothing about the file, so that one is tried again later.
+        if (error instanceof ValidationError && !(error instanceof GoneError)) return null;
         throw error;
       }
     },

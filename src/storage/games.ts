@@ -26,6 +26,7 @@ import {
   type Priority,
   type GamePictures,
 } from '@/domain/games/game';
+import { GoneError } from '@/domain/basics/errors';
 import { toKind } from '@/domain/games/kinds';
 import {
   applyLayout,
@@ -245,7 +246,7 @@ export async function ensurePlaythrough(
      ORDER BY editions.created_at, editions.id LIMIT 1`,
     gameId,
   );
-  if (!edition) throw new Error('This game is no longer in the library.');
+  if (!edition) throw new GoneError('game');
 
   const at = now().toISOString();
   // The same ID on every device, or two that write about a new game at once would each start a playthrough
@@ -311,7 +312,7 @@ export function gameWriter(tools: RecordTools) {
 
   const mustRead = async (sql: Sql, id: string): Promise<Game> => {
     const game = await read(sql, id);
-    if (!game) throw new Error('This game is no longer in the library.');
+    if (!game) throw new GoneError('game');
     return game;
   };
 
