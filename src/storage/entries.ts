@@ -518,6 +518,17 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     }
   }
 
+  type Ticked = { id: string; done_at: string | null; finished_itself: number };
+  /** Sets when something was done, exactly as it is given. */
+  const tick = (sql: Sql, { id, done_at, finished_itself }: Ticked) =>
+    sql.run(
+      'UPDATE entries SET done_at = ?, finished_itself = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+      done_at,
+      finished_itself,
+      now().toISOString(),
+      id,
+    );
+
   /** Finishes a checklist with its last step, or reopens it, when the player asked for that. */
   async function followSteps(sql: Sql, id: string | null) {
     const list = id && (await read(sql, id));
@@ -817,6 +828,35 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         return mustShow(sql, id);
       }),
 
+    /**
+     * Ticks a step of a checklist or opens it again. Returns what takes it back, with the days on which the
+     * step and its list were done before.
+     */
+    tickStep: async (id: string, done: boolean): Promise<() => Promise<void>> => {
+      const readTicks = (sql: Sql, parentId: string | null) =>
+        sql.all<Ticked>('SELECT id, done_at, finished_itself FROM entries WHERE id IN (?, ?)', id, parentId);
+      const { parentId, before } = await db.transaction(async (sql) => {
+        const step = await mustRead(sql, id);
+        const ticks = await readTicks(sql, step.parentId);
+        await saveProgress(sql, id, {
+          ...step,
+          doneAt: done ? now().toISOString() : null,
+          finishedItself: false,
+        });
+        await followSteps(sql, step.parentId);
+        return { parentId: step.parentId, before: ticks };
+      });
+      return () =>
+        db.transaction(async (sql) => {
+          for (const one of before) if (one.id === id) await tick(sql, one);
+          await followSteps(sql, parentId);
+          // Only the day goes back. Whether the list is done now follows from its steps.
+          const list = before.find((one) => one.id === parentId);
+          const after = (await readTicks(sql, parentId)).find((one) => one.id === parentId);
+          if (list?.done_at && after?.done_at && after.done_at !== list.done_at) await tick(sql, list);
+        });
+    },
+
     /** Adds to the count, never below 0. Fast taps all count, because each one reads the latest. */
     addToCount: (id: string, amount: number): Promise<{ before: Entry; after: Entry }> =>
       db.transaction(async (sql) => {
@@ -836,16 +876,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
      * reminders that can come again. To-dos that a reminder added stay. Returns what takes it back.
      */
     startOver: async (id: string): Promise<() => Promise<void>> => {
-      type Ticked = { id: string; done_at: string | null; finished_itself: number };
       type Reached = { id: string; reached_at: string | null; todo_id: string | null };
-      const tick = (sql: Sql, step: Ticked) =>
-        sql.run(
-          'UPDATE entries SET done_at = ?, finished_itself = ?, updated_at = ?, version = version + 1 WHERE id = ?',
-          step.done_at,
-          step.finished_itself,
-          now().toISOString(),
-          step.id,
-        );
       const reach = (sql: Sql, reminder: Reached) =>
         sql.run(
           'UPDATE reminders SET reached_at = ?, todo_id = ?, updated_at = ?, version = version + 1 WHERE id = ?',

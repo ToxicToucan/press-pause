@@ -117,6 +117,7 @@ For jobs that come up again and again there is one tool. Use it, also when it wo
 | Do something slow on a page, such as making a file | `useAsyncAction` | `components/page` |
 | Offer Undo | `useUndo` | `components/ui/undo.tsx` |
 | Say a day in words, such as "Yesterday" | `describeDay` with `useToday`, or the words stay when the app is left open overnight | `domain/basics/dates.ts`, `state/today.ts` |
+| Share a file | `placeToShare`, then `dropSoon` | `state/files/shared-file.ts` |
 | Keep what is being typed | `useDraft`, and `useCancel` for the Cancel button | `state/drafts.ts`, `components/page` |
 | Ask before something hidden shows | `useRevealed` and `HiddenGate` | `state/records.ts`, `components/journal/spoilers.tsx` |
 | Leave a page | `leavePage`, or `leaveToGame` for the pages of a game | `components/page/leave-page.ts` |

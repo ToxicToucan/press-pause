@@ -9,7 +9,7 @@ import { ValidationError } from '@/domain/basics/errors';
 import { pdfAddressOf, pdfIn } from '@/domain/journal/link-address';
 import { notPdf, startsLikePdf, titleOfFile } from '@/domain/files/pdf';
 
-import { dropSoon } from './shared-file';
+import { dropSoon, placeToShare } from './shared-file';
 
 declare class PdfPages extends NativeModule {
   /** Draws the first page as a small picture. */
@@ -92,8 +92,7 @@ export async function coverOfPdf(url: string): Promise<string | null> {
 export async function sharePdf(url: string, name: string): Promise<void> {
   const from = await findPdf(url);
   if (!from) return;
-  const copy = new File(Paths.cache, `${name.replace(/[/\\:]+/g, ' ').trim() || 'Guide'}.pdf`);
-  if (copy.exists) copy.delete();
+  const copy = placeToShare(`${name.replace(/[/\\:]+/g, ' ').trim() || 'Guide'}.pdf`);
   await new File(from).copy(copy);
   try {
     await shareAsync(copy.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });

@@ -195,12 +195,19 @@ function homeMoves(home: Home): Host {
     if (to === 'upNext') {
       const line = queue.map((one) => one.id);
       const next = spot ? placeId(line, id, spot) : [...line.filter((one) => one !== id), id];
-      if (next.join() === line.join()) return offerStandBack();
+      if (next.join() === line.join()) {
+        if (from !== 'stand' || picked?.id !== id) return offerStandBack();
+        return offer(`${title} is off the stand`, async () => {
+          standBack?.();
+          await standAgain(true);
+        });
+      }
       attempt(
         () => journal.saveQueue(next),
         () =>
           offer(line.includes(id) ? `Moved ${title}` : `Added ${title} to Up next`, async () => {
             standBack?.();
+            if (from === 'stand') await standAgain(false);
             await journal.saveQueue(line);
           }),
       );
