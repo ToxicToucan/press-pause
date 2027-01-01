@@ -1062,9 +1062,15 @@ def pulling_down():
         return left is None
 
     def menu():
-        link("game/id-1", "More for Lantern Hollow")
-        if not find("Edit details"):
-            tap("More for Lantern Hollow")
+        for _ in range(4):  # A slow Mac can miss the link.
+            on = elements()
+            if find("Edit details", on):
+                return
+            if find("Choose tabs", on):
+                tap("More for Lantern Hollow")
+                time.sleep(2)
+            else:
+                link("game/id-1", "Choose tabs")
         expect("Edit details")
 
     for name, start, end, seconds in (
