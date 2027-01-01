@@ -31,13 +31,12 @@ export async function shareFile(name: string, kind: keyof typeof kinds, text: st
 
 /** Opens the share sheet for a PNG, given in base64. */
 export async function sharePicture(name: string, data: string): Promise<void> {
-  const file = new File(Paths.cache, `${name}.png`);
-  if (file.exists) file.delete();
+  const file = placeToShare(`${name}.png`);
   await file.write(data, { encoding: 'base64' });
   try {
     await shareAsync(file.uri, { mimeType: 'image/png', UTI: 'public.png' });
   } finally {
-    if (file.exists) file.delete();
+    dropSoon(file);
   }
 }
 

@@ -272,3 +272,16 @@ describe('the pages of a PDF', () => {
     ['alone', { width: 669, height: 951 }],
   ])('lays the controls out for %s', (room, size) => expect(readingRoomFor(size)).toBe(room));
 });
+
+it('opens a manual that was found with Search inside the app', async () => {
+  await aGame(guide('manual', mockPdf, 'The booklet'));
+  const app = await renderRouter('./src/app', { initialUrl: '/search' });
+  const box = await screen.findByLabelText('Search your journal');
+  // Part of the name its file has in the app, which nobody typed.
+  await fireEvent.changeText(box, 'cdcd');
+  expect(await screen.findByText('Nothing with those words.')).toBeTruthy();
+  await fireEvent.changeText(box, 'booklet');
+  await press(/^The booklet/);
+  await waitFor(() => expect(screen).toHavePathname(expect.stringMatching(/\/guide$/)));
+  await app.unmount();
+});

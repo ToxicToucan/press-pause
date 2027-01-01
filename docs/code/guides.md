@@ -1,6 +1,6 @@
 # Manuals and guides
 
-- A manual or a guide is a row in `links` with `kind` `guide`, and `is_manual` for a manual, because that table came first and only takes the kinds of its time. `src/storage/links.ts` turns the two into the kinds the app knows. So hiding, search, playthroughs, Deleted and backups work the same as for any link.
+- A manual or a guide is a row in `links` with `kind` `guide`, and `is_manual` for a manual, because that table came first and only takes the kinds of its time. `src/storage/links.ts` turns the two into the kinds the app knows. So hiding, search, playthroughs, Deleted and backups work the same as for any link. Search opens one on its own page in the app, and never shows or finds the address of a PDF.
 - The Guides box has only those about the whole game. One about a character or a place is on that page, and opens the same way.
 - Mitch laid out the box: a drop-down for the kind, a window that shows what is being read, and More for the others. The guide read last comes first, then manuals. Nothing loads before a tap, or every visit to a game would call a website.
 - Mitch thought about splitting manuals and guides. `guidesOf`, `typeOfGuide` and `manualOf` in `src/domain/journal/link.ts` are the only places that know how they belong together.
