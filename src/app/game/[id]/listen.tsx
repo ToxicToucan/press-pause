@@ -1,7 +1,7 @@
 /** Listen: the recap, read aloud. */
 
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 
 import { leavePage } from '@/components/page/leave-page';
@@ -11,7 +11,13 @@ import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
 import { Panel } from '@/components/page/panel';
-import { PlayButtons, ReadingSpeed, ReadingTrouble, useReadAloud } from '@/components/listen/read-aloud';
+import {
+  PlayButtons,
+  ReadingSpeed,
+  ReadingTrouble,
+  SpeedButton,
+  useReadAloud,
+} from '@/components/listen/read-aloud';
 import { Screen } from '@/components/page/screen';
 import { useFollowLine } from '@/components/listen/follow-line';
 import { VoiceOffer } from '@/components/listen/voice-offer';
@@ -48,6 +54,7 @@ export default function ListenScreen() {
   // Listen was tapped to get here, so it starts by itself, once.
   const reader = useReadAloud(statements, play === 'yes');
   const { index, isOn, asksForVoice } = reader;
+  const [picksSpeed, setPicksSpeed] = useState(false);
 
   const openGamePage = () => router.navigate({ pathname: '/game/[id]', params: { id } });
   if (!game || !sessions || !entries || !places || !goings || !mode || !reader.voice) return <Screen />;
@@ -91,18 +98,23 @@ export default function ListenScreen() {
             )
           : undefined
       }>
-      {canListen && <ReadingSpeed reader={reader} />}
-      {/* The question about a better voice leads to the same page. */}
+      {/* One row, so more of the words show. The question about a better voice leads to the same page. */}
       {!asksForVoice && (
-        <Button
-          label="Voice, speed and names"
-          kind="quiet"
-          onPress={() => {
-            reader.stop();
-            router.push('/voice');
-          }}
-        />
+        <View style={styles.settings}>
+          {canListen && <SpeedButton reader={reader} onPress={() => setPicksSpeed(!picksSpeed)} />}
+          <View style={styles.voice}>
+            <Button
+              label="Voice and names"
+              kind="quiet"
+              onPress={() => {
+                reader.stop();
+                router.push('/voice');
+              }}
+            />
+          </View>
+        </View>
       )}
+      {canListen && picksSpeed && <ReadingSpeed reader={reader} />}
       <ReadingTrouble reader={reader} />
       <Panel main label={listenModes[mode]}>
         {statements.length === 0 && (
@@ -189,4 +201,6 @@ const makeStyles = ({ colors }: Theme) =>
     word: { color: colors.onSelected, backgroundColor: colors.selected },
     pressed: { opacity: 0.6 },
     pinned: { paddingVertical: space.sm },
+    settings: { flexDirection: 'row', gap: space.sm },
+    voice: { flex: 1 },
   });

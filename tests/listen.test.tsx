@@ -34,6 +34,8 @@ beforeEach(() => {
 
 const press = async (name: string | RegExp) =>
   fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
+/** The speeds of the Listen page are behind one button. */
+const showSpeeds = () => press(/^Change the speed/);
 
 async function openListen() {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
@@ -80,6 +82,8 @@ it('stays quiet when the speed changes after Stop, or after the words changed', 
   await openListen();
   await waitFor(() => expect(said()).toHaveLength(1));
   await press('Stop');
+  expect(screen.queryByRole('radio', { name: 'Speed, one and a half' })).toBeNull();
+  await showSpeeds();
   await fireEvent.press(await screen.findByRole('radio', { name: 'Speed, one and a half' }));
   await press('Play');
   await waitFor(() => expect(said()).toHaveLength(2));
@@ -135,6 +139,7 @@ it('O: uses the voice, speed and names that were picked, and leaves the notes al
 
   // Another speed says the same line again, and doesn't go back to the start.
   const before = speak.mock.calls.length;
+  await showSpeeds();
   await fireEvent.press((await screen.findAllByRole('radio', { name: 'Speed, double' })).at(-1)!);
   await waitFor(() => expect(speak).toHaveBeenCalledTimes(before + 1));
   expect(speak.mock.calls.at(-1)?.[0]).toBe('Find Nicks.');

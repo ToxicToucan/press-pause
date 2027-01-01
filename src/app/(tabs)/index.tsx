@@ -318,7 +318,7 @@ function Home() {
     poseOn: (shelf, id) => (shelf === 'stand' || !poses ? 'cover' : poses.of(shelf)(id)),
     rowOn: (shelf) =>
       shelf === 'upNext' ? upNext(games ?? []) : shown.filter(({ playState }) => playState === shelf),
-    onMenu: menu.open,
+    onMenu: menu.openFromBack,
     onTurned: (shelf, { id, title }, pose) => {
       if (!poses || shelf === 'stand') return;
       const was = poses.of(shelf)(id);

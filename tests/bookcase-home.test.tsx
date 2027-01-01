@@ -348,6 +348,12 @@ it('takes the box away with its game, and Undo puts it on the shelf', async () =
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   await summary('Tidewatch');
   await fireEvent.press(await screen.findByRole('button', { name: 'More for Tidewatch' }));
+  // Only what isn't on the back already.
+  for (const name of ['Recap', 'Start session', 'Collections', 'Share', 'Archive'])
+    expect(screen.getByRole('button', { name, includeHiddenElements: true })).toBeTruthy();
+  for (const name of ['Open', '+ Note'])
+    expect(screen.queryByRole('button', { name, includeHiddenElements: true })).toBeNull();
+  expect(screen.queryByRole('radio', { name: 'Playing', includeHiddenElements: true })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Delete', includeHiddenElements: true }));
   await screen.findByText('Deleted Tidewatch');
   expect(screen.queryByTestId('up-close')).toBeNull();

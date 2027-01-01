@@ -2759,8 +2759,7 @@ def main_page():
     """Home with the library in it: another game in front, the shelves above, and Undo that covers nothing."""
     # Switching takes two games that are being played.
     for title in ("Lantern Hollow (sample)", "Night Ferry"):
-        open_menu(title)
-        tap("Playing")
+        change_state(title, "Playing")
     # Holding a cover far down scrolled the page.
     for _ in range(3):
         ui("swipe", "--duration", 0.3, 150, 300, 150, 640)
@@ -3261,6 +3260,13 @@ def open_menu(title):
     expect("Months played")
 
 
+def change_state(title, state):
+    """Changes how far along a game is, with the icon on the back of its box."""
+    look_at_the_back(title)
+    tap("Status, ")
+    tap(state)
+
+
 def has_stand(is_on):
     """Shows or hides the shelf of the current game, which is on until the player hides it."""
     simctl("terminate", bundle)
@@ -3446,8 +3452,7 @@ def current_game():
     link("", "Search your journal")
     put_year_away()
     if state() != "playing":
-        open_menu(title)
-        tap("Playing")
+        change_state(title, "Playing")
         put_it_back()
         link("", "Search your journal")
     for _ in range(3):
@@ -3962,8 +3967,10 @@ def long_press():
     open_menu("Lantern Hollow (sample)")
     shot("26-long-press")
     # Tapping it would ask for the microphone, which nobody can answer here.
-    expect("Voice memo for Lantern Hollow (sample)")
-    tap("On hold")
+    expect("Voice memo")
+    assert not find("On hold"), "the menu repeats what is on the back"
+    tap("Cancel")
+    change_state("Lantern Hollow (sample)", "On hold")
     expect("Lantern Hollow (sample): On hold")
     state = journal("SELECT play_state FROM library_entries WHERE game_id = 'id-1'")[0]["play_state"]
     assert state == "onHold", f"the status is {state}"
