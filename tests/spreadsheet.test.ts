@@ -416,6 +416,18 @@ it('saves all of an import or none of it', async () => {
   expect(await journal.games.list()).toEqual([]);
 });
 
+it('reads the games of a journal with more notes than it reads rows', async () => {
+  const column = (title: string) => ({ title, kind: 'text' as const, width: 20 });
+  const notes = Array.from({ length: 6_000 }, (_, i) => [`Note ${i}`]);
+  const games = { name: gamesSheet, columns: [column('Title')], rows: [['Dune']] };
+  const plan = await preview(
+    writeWorkbook([games, { name: 'Notes', columns: [column('Note')], rows: notes }]),
+  );
+  expect(plan.added.map(({ values }) => values.title)).toEqual(['Dune']);
+  // That many games are still too many.
+  await expect(preview(writeWorkbook([{ ...games, rows: notes }]))).rejects.toThrow(/too big/);
+});
+
 it('refuses files it can’t read, in words the player can use', async () => {
   const bomb = zipSync({ 'xl/workbook.xml': new Uint8Array(101_000_000) });
   for (const [file, words] of [
