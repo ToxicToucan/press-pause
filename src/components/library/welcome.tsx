@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button';
 import { appInfo } from '@/config/app-info';
 import { space } from '@/theme';
 
+import { StepButtons } from './home-history';
+
 export const addGame = () => router.push('/add-game');
 
 /** Home before there is a game. */
@@ -18,6 +20,8 @@ export function Welcome() {
   const startTour = useStartTour();
   return (
     <Screen>
+      {/* The last game can be deleted by mistake too. */}
+      <StepButtons isApart />
       <View style={{ flex: 1, justifyContent: 'center', gap: space.lg }}>
         <PauseMark height={80} />
         <AppText variant="screenTitle">{appInfo.tagline}</AppText>
