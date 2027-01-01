@@ -192,7 +192,7 @@ export function PageFrame({
     moveCursor({ start: at, end: at });
     setIsWriting(true);
   };
-  const canListen = !isWriting && words.statements.length > 0 && reader.state !== 'unavailable';
+  const canListen = !isWriting && words.statements.length > 0;
   // The reader is a new object after each drawing. Whether it is on is what the button outside shows.
   const latest = useRef(reader);
   useEffect(() => {

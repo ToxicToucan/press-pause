@@ -56,7 +56,7 @@ A question that has to be answered before something large happens, such as resto
 
 ## Closing what came up
 
-A tap beside a `Menu` closes it, and so does pulling it down. The large writing box goes back down with a pull on its arrow. Both use `usePullDown` in `motion.tsx`, which lets buttons and anything that is dragged inside go first. A menu that is taller than the screen scrolls instead. A `PopUp` stays, because its question needs an answer.
+A tap beside a `Menu` closes it, and so does pulling it down. The large writing box goes back down with a pull on its arrow. Both use `usePullDown` in `motion.tsx`, which lets buttons and anything that is dragged inside go first. It also takes a touch between the buttons from the start, because iOS gives such a touch to nobody later on. A menu that is taller than the screen scrolls instead. A `PopUp` stays, because its question needs an answer.
 
 ## Sheets that hold still
 

@@ -47,7 +47,7 @@ export default function ListenScreen() {
   );
   // Listen was tapped to get here, so it starts by itself, once.
   const reader = useReadAloud(statements, play === 'yes');
-  const { state, index, isOn, asksForVoice } = reader;
+  const { index, isOn, asksForVoice } = reader;
 
   const openGamePage = () => router.navigate({ pathname: '/game/[id]', params: { id } });
   if (!game || !sessions || !entries || !places || !goings || !mode || !reader.voice) return <Screen />;
@@ -57,7 +57,7 @@ export default function ListenScreen() {
     reader.stop();
     openSource(id, source);
   };
-  const canListen = !asksForVoice && statements.length > 0 && state !== 'unavailable';
+  const canListen = !asksForVoice && statements.length > 0;
   return (
     <Screen
       top={

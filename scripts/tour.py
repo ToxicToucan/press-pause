@@ -1014,22 +1014,7 @@ def reading_a_note():
 
 
 def following_the_voice():
-    """A long note scrolls by itself while it is read, and menus and the writing box close with a pull down."""
-    link("game/id-1", "More for Lantern Hollow")
-    tap("More for Lantern Hollow")
-    x, y = middle(expect("Cancel"))
-    shot("22-pull-menu")
-    drag((x, y - 120), (x, y - 95))
-    assert find("Cancel"), "a short pull closed the menu"
-    ui("swipe", "--duration", 0.4, x, y - 150, x, y)
-    time.sleep(1)
-    assert not find("Cancel"), "a pull down did not close the menu"
-    link("game/id-1/write", "Back to the page")
-    x, y = middle(expect("Back to the page"))
-    ui("swipe", "--duration", 0.4, x, y, x, y + 200)
-    time.sleep(1.5)
-    shot("22-pull-sheet")
-    assert not find("Back to the page"), "a pull down did not put the writing box back"
+    """A long note scrolls by itself while it is read."""
     with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db", timeout=20) as db:
         words = "\n\n".join(f"Part {n}. The mill comes first, then the docks. Stay off the wet boards." for n in range(1, 31))
         db.execute("UPDATE library_entries SET notes = ? WHERE game_id = 'id-1'", (words,))
@@ -1048,6 +1033,39 @@ def following_the_voice():
     assert moved, "the page never went along with the voice"
     assert expect("Back 5 seconds")["y"] < 120, "the buttons of Listen are not on top"
     tap("Stop")
+
+
+def pulling_down():
+    """Menus and the writing box close with a pull down, wherever it starts. A short one leaves them open."""
+
+    def pull(label, start, end, seconds=0.5):
+        x, y = middle(expect(label))
+        ui("swipe", "--duration", seconds, x, y + start, x, y + end)
+        time.sleep(1.5)
+        return find(label) is None
+
+    def menu():
+        for _ in range(4):  # A slow Mac can miss the link.
+            on = elements()
+            if find("Edit details", on):
+                return
+            if find("Choose tabs", on):
+                tap("More for Lantern Hollow")
+                time.sleep(2)
+            else:
+                link("game/id-1", "Choose tabs")
+        expect("Edit details")
+
+    menu()
+    shot("22-pull-menu")
+    assert not pull("Cancel", -120, -95, 1), "a short pull closed the menu"
+    # iOS gives a touch between the buttons to nobody, unless the menu takes it at once.
+    for place, start, end in (("between its buttons", -150, 0), ("on a button", 0, 150), ("under its title", -220, -60)):
+        menu()
+        assert pull("Cancel", start, end), f"a pull down that began {place} did not close the menu"
+    link("game/id-1/write", "Back to the page")
+    shot("22-pull-sheet")
+    assert pull("Back to the page", 0, 200), "a pull down did not put the writing box back"
 
 
 def a_whole_session():
@@ -4111,6 +4129,7 @@ check("A whole session", a_whole_session)
 check("Better voices", better_voices)
 check("Listen", listening)
 check("Reading a note", reading_a_note)
+check("Pulling down", pulling_down)
 check("Following the voice", following_the_voice)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)

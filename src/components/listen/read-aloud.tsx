@@ -66,6 +66,14 @@ type ButtonProps = {
   label: string;
 };
 
+/** What the button says while nothing is said. */
+const startWords: Partial<Record<ReadAloud['state'], string>> = {
+  paused: 'Go on',
+  finished: 'Play again',
+  // A voice can be busy or still be on its way, so this isn't the end of it.
+  unavailable: 'Try again',
+};
+
 /** Starts, pauses and goes on. `label` is what it says before the first time. */
 function PlayButton({ reader, label }: ButtonProps) {
   const { state, pause, resume, listen } = reader;
@@ -74,7 +82,7 @@ function PlayButton({ reader, label }: ButtonProps) {
   }
   return (
     <Button
-      label={state === 'paused' ? 'Go on' : state === 'finished' ? 'Play again' : label}
+      label={startWords[state] ?? label}
       icon={(color) => <StartMark height={16} color={color} />}
       onPress={state === 'paused' ? resume : listen}
     />
