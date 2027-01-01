@@ -20,7 +20,8 @@ type Job = { isWanted: boolean; sound: Promise<Sound | null> };
 
 /** Changes with everything that is said and with every stop, so an old line never starts talking. */
 let turn = 0;
-let playing: { player: AudioPlayer; file: LineFile; from: number; times: WordTime[] } | null = null;
+let playing: { player: AudioPlayer; file: LineFile; from: number; times: WordTime[]; turn: number } | null =
+  null;
 /** The next line is made while this one plays, so there is no gap between them. */
 const jobs = new Map<string, Job>();
 /** What was made lately, the newest last. Going back a few seconds would have to wait for it otherwise. */
@@ -41,9 +42,12 @@ export function changeDownloadedSpeed(times: number): boolean {
 /** Seconds into the line that is being said. */
 export const downloadedPlace = (): number => (playing ? playing.from + (playing.player.currentTime || 0) : 0);
 
-/** Which word of its text the voice is at. Null while nothing plays, and for a voice that can't tell. */
+/**
+ * Which word of its text the voice is at. Null while nothing plays, and for a voice that can't tell. The line
+ * before stays in `playing` until the next one is ready, and its words say nothing about that one.
+ */
 export const downloadedWord = (): number | null =>
-  playing && isSaying ? wordNow(playing.times, downloadedPlace()) : null;
+  playing && isSaying && playing.turn === turn ? wordNow(playing.times, downloadedPlace()) : null;
 
 /** Where to go on so that the word it is at is heard whole. */
 export const downloadedWordStart = (): number =>
@@ -184,7 +188,7 @@ export function downloadedSpeaker(voiceId: string | null): DownloadedSpeaker | n
           // The last line goes only once this one plays. With none left, iOS would end the sound, also for a locked phone.
           const before = playing;
           const player = createAudioPlayer({ uri: file.uri }, { keepAudioSessionActive: true });
-          playing = { player, file, from: Math.min(from, sound.seconds), times: sound.times };
+          playing = { player, file, from: Math.min(from, sound.seconds), times: sound.times, turn: mine };
           let done = false;
           player.addListener('playbackStatusUpdate', ({ didJustFinish }) => {
             if (!didJustFinish || done || playing?.player !== player) return;

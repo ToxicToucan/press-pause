@@ -395,6 +395,8 @@ export function useNarrator(
   };
 
   const pauseNow = () => {
+    // A call pauses it, and so can headphones a moment later. The place from the first time is the right one.
+    if (!now.current.isPlaying) return;
     setState((before) => (before === 'playing' ? 'paused' : before));
     const { isTalking } = now.current;
     const seconds = secondsIn(now.current);
