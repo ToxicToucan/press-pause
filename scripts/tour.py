@@ -865,6 +865,10 @@ def download(name, seconds):
 def pick_voice(name, group):
     """Opens the group a voice is in, if it isn't open, and taps the voice."""
     if not find(f"{name}, "):
+        # The clock of the phone takes a tap on what lies under it.
+        while middle(expect(f"{group}, "))[1] < 90:
+            ui("swipe", "--duration", 0.4, 372, 260, 372, 500)
+            time.sleep(0.6)
         tap(f"{group}, ")
     tap(f"{name}, ")
 
