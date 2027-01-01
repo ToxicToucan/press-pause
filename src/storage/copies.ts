@@ -3,7 +3,7 @@
  * saved, so they are stored once for all copies.
  */
 
-import { createBackupRepository } from './backup';
+import { createBackupRepository, mostPictures, type BackupSource } from './backup';
 import { Database, type Sql, type SqlDriver } from './database';
 import type { RecordTools } from './record-tools';
 import { migrate } from './migrations';
@@ -12,6 +12,8 @@ import { migrate } from './migrations';
 export const copiesKept = 5;
 
 const indexFile = 'index.db';
+/** A copy as a large backup, while the player looks at it. */
+const largeFile = 'reading-large.db';
 /** Small enough that other work gets its turn in between. */
 const picturesAtOnce = 10;
 /** What changes here isn't worth a copy of its own. */
@@ -104,7 +106,7 @@ async function countOf(sql: Sql, table: 'games' | 'entries'): Promise<number> {
  * Copies of the whole journal that the app makes by itself and keeps on the phone. They copy the
  * tables as they are, whatever their format, so one can be made before an update changes them.
  */
-export function createCopyKeeper(files: CopyFiles, tools: Tools) {
+export function createCopyKeeper(files: CopyFiles, tools: Tools, most = mostPictures) {
   // One thing at a time, or two copies could be made for one day.
   let queue: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
@@ -260,11 +262,15 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools) {
         if (last && dayOf(new Date(last.madeAt)) === dayOf(tools.now())) return false;
         return make('day');
       }),
-    /** The copy as a backup file, brought up to today's format. The copy itself stays as it is. */
-    read: ({ id, madeAt }: Pick<JournalCopy, 'id' | 'madeAt'>): Promise<string> =>
+    /**
+     * The copy as a backup, brought up to today's format. The copy itself stays as it is. A large one is a
+     * file that stays until the next one is read.
+     */
+    read: ({ id, madeAt }: Pick<JournalCopy, 'id' | 'madeAt'>): Promise<BackupSource> =>
       inTurn(async () => {
         const working = 'reading.db';
         await files.remove(working);
+        await files.remove(largeFile);
         const source = await files.open(fileOf(id));
         try {
           await source.run('VACUUM INTO ?', [files.path(working)]);
@@ -284,16 +290,25 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools) {
             await sql.exec('DETACH DATABASE kept');
           });
           await migrate(db);
-          return await createBackupRepository(db, {
-            digest: tools.digest,
-            now: () => new Date(madeAt),
-          }).create();
+          const backup = createBackupRepository(
+            db,
+            { digest: tools.digest, now: () => new Date(madeAt) },
+            most,
+          );
+          if (!(await backup.isLarge())) return await backup.create();
+          const large = { open: () => files.open(largeFile) };
+          await backup.createLarge(large);
+          return large;
         } finally {
           await db.close();
           await files.remove(working);
         }
       }),
-    clear: () => inTurn(async () => drop((await list()).map(({ id }) => id))),
+    clear: () =>
+      inTurn(async () => {
+        await files.remove(largeFile);
+        await drop((await list()).map(({ id }) => id));
+      }),
   };
 }
 

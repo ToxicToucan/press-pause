@@ -73,6 +73,12 @@ it.each(Array.from({ length: seeds }, (_, index) => first + index))(
         const other = await openJournal(openNodeDriver(`${path()}-${round}`), tools);
         await other.backup.restore(backup);
         expect(await see(other)).toEqual(seen);
+        // The same as the other kind of file, which a journal with very many pictures gets.
+        const large = { open: async () => openNodeDriver(`${path()}-${round}-large`) };
+        await journal.backup.createLarge(large);
+        expect(await other.backup.preview(large)).toMatchObject({ isSame: true });
+        await other.backup.putBack(large);
+        expect(await see(other)).toEqual(seen);
         await other.close();
       }
     } catch (error) {

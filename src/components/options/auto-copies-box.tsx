@@ -7,6 +7,7 @@ import { thisDevice } from '@/config/desktop';
 import { describeDay } from '@/domain/basics/dates';
 import { autoCopies } from '@/state/files/auto-copies';
 import { useToday } from '@/state/today';
+import type { BackupSource } from '@/storage/backup';
 import { copiesKept, type CopyReason, type JournalCopy } from '@/storage/copies';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -37,7 +38,7 @@ export function AutoCopiesBox({
   onPick,
 }: {
   disabled: boolean;
-  onPick: (read: () => Promise<string>) => void;
+  onPick: (read: () => Promise<BackupSource>) => void;
 }) {
   const [copies, setCopies] = useState<JournalCopy[] | null>(null);
   const now = useToday();

@@ -4,7 +4,9 @@ import { randomUUID } from 'expo-crypto';
 import { getDocumentAsync } from 'expo-document-picker';
 
 import { desktop } from '@/config/desktop';
-import type { SafetyCopies } from '@/storage/backup';
+import { ValidationError } from '@/domain/basics/errors';
+import type { BackupSource, SafetyCopies } from '@/storage/backup';
+import { startsLikeLarge, type LargeFile } from '@/storage/large-backup';
 
 import { saveFile } from './save-file';
 
@@ -17,10 +19,23 @@ export async function sharePicture(name: string, data: string): Promise<void> {
   await saveFile(`${name}.png`, 'image/png', [bytes]);
 }
 
-export async function pickBackupFile(): Promise<string | null> {
+/** Only a phone makes and opens large backups for now. */
+export const shareLarge:
+  ((name: string, write: (file: LargeFile) => Promise<void>) => Promise<boolean>) | null = null;
+export const dropOpened = (): void => undefined;
+
+/** What is in the file. */
+export async function readBackup(file: Blob): Promise<BackupSource> {
+  if (startsLikeLarge(new Uint8Array(await file.slice(0, 16).arrayBuffer()))) {
+    throw new ValidationError('This is a large backup, and only the app on a phone can open those.');
+  }
+  return file.text();
+}
+
+export async function pickBackupFile(): Promise<BackupSource | null> {
   const picked = await getDocumentAsync({ type: '*/*' });
-  if (picked.canceled) return null;
-  return (await picked.assets[0].file?.text()) ?? null;
+  const file = picked.canceled ? null : picked.assets[0].file;
+  return file ? readBackup(file) : null;
 }
 
 /** The names on a PC. They are checked in `desktop/app/src/files.rs`, which also reads the copy back. */

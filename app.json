@@ -18,12 +18,20 @@
       "infoPlist": {
         "NSFaceIDUsageDescription": "Opens your journal, if you turn on the lock.",
         "LSSupportsOpeningDocumentsInPlace": false,
+        "UTExportedTypeDeclarations": [
+          {
+            "UTTypeIdentifier": "com.toxictoucan.gamejournal.backup",
+            "UTTypeDescription": "Large journal backup",
+            "UTTypeConformsTo": ["public.data"],
+            "UTTypeTagSpecification": { "public.filename-extension": ["journalbackup"] }
+          }
+        ],
         "CFBundleDocumentTypes": [
           {
             "CFBundleTypeName": "Backup",
             "CFBundleTypeRole": "Viewer",
             "LSHandlerRank": "Alternate",
-            "LSItemContentTypes": ["public.json"]
+            "LSItemContentTypes": ["public.json", "com.toxictoucan.gamejournal.backup"]
           },
           {
             "CFBundleTypeName": "Spreadsheet",

@@ -17,7 +17,13 @@ import { openNodeDriver } from './node-driver';
 const path = useTemporaryJournalPath();
 const otherPath = useTemporaryJournalPath();
 const mockOpen = jest.fn();
-jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
+jest.mock('@/storage/expo-driver', () => ({
+  openExpoDriver: () => mockOpen(),
+  openFile: async (name: string, folder: string) =>
+    jest.requireActual('./node-driver').openNodeDriver(`${folder}/${name}`),
+}));
+const mockShare = jest.fn(async (_address: string) => undefined);
+jest.mock('expo-sharing', () => ({ shareAsync: (address: string) => mockShare(address) }));
 jest.mock('expo-crypto', () => ({
   randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
   CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
@@ -25,6 +31,7 @@ jest.mock('expo-crypto', () => ({
     jest.requireActual('node:crypto').createHash('sha256').update(text).digest('hex'),
 }));
 jest.mock('expo-file-system', () => ({
+  FileMode: { ReadOnly: 'r' },
   Paths: {
     document: {
       toString: () => 'documents',
@@ -57,6 +64,15 @@ jest.mock('expo-file-system', () => ({
       return jest.requireActual('node:fs').existsSync(this.path);
     }
     text = async () => jest.requireActual('node:fs').readFileSync(this.path, 'utf8');
+    get uri() {
+      return `file://${this.path}`;
+    }
+    open = () => ({
+      readBytes: async (count: number) =>
+        new Uint8Array(jest.requireActual('node:fs').readFileSync(this.path).subarray(0, count)),
+      close: () => undefined,
+    });
+    copy = async (to: { path: string }) => jest.requireActual('node:fs').copyFileSync(this.path, to.path);
     bytes = async () => new Uint8Array(jest.requireActual('node:fs').readFileSync(this.path));
     digest = async () =>
       jest
@@ -88,6 +104,7 @@ it('finds the page for a file, and leaves every other address alone', () => {
   const types = appJson.expo.ios.infoPlist.CFBundleDocumentTypes.flatMap((type) => type.LSItemContentTypes);
   expect(types).toEqual([
     'public.json',
+    'com.toxictoucan.gamejournal.backup',
     'org.openxmlformats.spreadsheetml.sheet',
     'public.comma-separated-values-text',
     'com.adobe.pdf',
@@ -118,6 +135,54 @@ it('restores a backup from a file, from start to finish', async () => {
   rmSync(join(tmpdir(), 'documents-before-restore.json'));
   await screen.unmount();
 });
+
+it('restores a journal with more pictures than fit in one text, and takes it back', async () => {
+  const old = await openJournal(openNodeDriver(otherPath()), fakeTools());
+  const { id } = await old.games.add({ title: 'Glass Orchard' });
+  await old.games.setPhoto(id, 'cover', { data: 'QUJD', width: 3, height: 4 });
+  const large = inbox('large.journalbackup');
+  rmSync(large, { force: true });
+  await old.backup.createLarge({ open: async () => openNodeDriver(large) });
+  await old.close();
+  const now = await openJournal(openNodeDriver(path()), fakeTools('new'));
+  const { id: tidewatch } = await now.games.add({ title: 'Tidewatch' });
+  await now.games.setPhoto(tidewatch, 'cover', { data: 'QUJD', width: 3, height: 4 });
+  await now.close();
+  // Made in the database, so the test itself never holds it.
+  const driver = openNodeDriver(path());
+  await driver.run("UPDATE pictures SET data = printf('%.*c', 251000000, 'A')", []);
+  await driver.close();
+  mockOpen.mockImplementation(async () => openNodeDriver(path()));
+
+  // Saving it makes a large file too, without anyone having to choose.
+  await renderRouter('./src/app', { initialUrl: '/backup' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Save backup file' }));
+  await waitFor(() => expect(mockShare).toHaveBeenCalled(), { timeout: 20_000 });
+  const [address] = mockShare.mock.lastCall!;
+  expect(address).toMatch(/journal-backup-[\d-]+\.journalbackup$/);
+  await screen.findByText('Today');
+  const saved = openNodeDriver(address.slice('file://'.length));
+  expect(await saved.all('SELECT length(data) AS size FROM pictures', [])).toEqual([{ size: 251_000_000 }]);
+  await saved.close();
+  await screen.unmount();
+  rmSync(address.slice('file://'.length));
+
+  await renderRouter('./src/app', { initialUrl: '/backup?opened=large.journalbackup' });
+  await fireEvent.press(
+    await screen.findByRole('button', { name: 'Replace my journal' }, { timeout: 20_000 }),
+  );
+  await screen.findByText('Done. Your journal is now the one from the backup.', {}, { timeout: 20_000 });
+  expect(existsSync(large)).toBe(false);
+  expect(existsSync(join(tmpdir(), 'cache-opened.journalbackup'))).toBe(false);
+  await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+  await waitFor(() => expect(screen.queryByText(/^Done. Your journal/)).toBeNull(), { timeout: 20_000 });
+  await screen.unmount();
+  const after = await openJournal(openNodeDriver(path()), fakeTools('after'));
+  expect((await after.games.list()).map(({ title }) => title)).toEqual(['Tidewatch']);
+  expect(await after.backup.isLarge()).toBe(true);
+  await after.close();
+  rmSync(join(tmpdir(), 'documents-before-restore.json'));
+}, 60_000);
 
 it('says what a restore shows and leaves behind, and Undo brings back what was half written', async () => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());

@@ -84,7 +84,7 @@ The identifier in `desktop/app/tauri.conf.json` and `use_https_scheme` in `main.
 
 ## Not there yet
 
-- Sync with the phone, until its server is set up and `syncUrl` is filled in. A backup from the phone can be restored on the PC.
+- Sync with the phone, until its server is set up and `syncUrl` is filled in. A backup from the phone can be restored on the PC, except a large one (`.journalbackup`).
 - The voices Kokoro and Pocket, talking in other languages than English, and voice memos from a shortcut.
 - Markdown that shows its looks while typing. It shows them in a saved note.
 - A signature, so Windows warns before the first start. A certificate costs money.

@@ -10,6 +10,7 @@ const mockOpen = jest.fn();
 const mockShare = jest.fn(async (..._file: string[]) => true);
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('@/state/files/backup-files', () => ({
+  dropOpened: () => undefined,
   hasSafetyCopy: () => false,
   safetyCopies: { staged: () => [] },
   shareFile: (...file: string[]) => mockShare(...file),

@@ -108,7 +108,7 @@ it('brings back everything in a copy, photos too, and stores each photo once', a
 
   const added = await journal.games.add({ title: 'Glass Orchard' });
   const [copy] = await copies.list();
-  const text = await copies.read(copy);
+  const text = String(await copies.read(copy));
   expect(JSON.parse(text).tables).toEqual(before.tables);
   expect(JSON.parse(text).createdAt).toBe(copy.madeAt);
   expect((await journal.backup.preview(text)).gamesThatGo).toEqual(['Glass Orchard']);
@@ -168,7 +168,7 @@ it('never makes a save wait, and holds the journal as it was when it began', asy
   expect(saves).toBe(1);
   const [copy] = await copies.list();
   expect(copy.games).toBe(1);
-  expect(JSON.parse(await copies.read(copy)).counts.games).toBe(1);
+  expect(JSON.parse(String(await copies.read(copy))).counts.games).toBe(1);
   await journal.close();
 });
 
@@ -198,6 +198,6 @@ it('keeps the older copies when the same journal is copied again and again', asy
   expect(list.map(({ games }) => games)).toEqual([3, 2, 1]);
   expect(list[0].reason).toBe('asked');
   expect(files()).toHaveLength(3);
-  expect(JSON.parse(await copies.read(list[0])).tables.games).toHaveLength(3);
+  expect(JSON.parse(String(await copies.read(list[0]))).tables.games).toHaveLength(3);
   await journal.close();
 });

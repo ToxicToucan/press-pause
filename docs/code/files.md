@@ -6,7 +6,11 @@ Read this before changing how the journal leaves the app or comes back.
 
 A backup is one JSON file of table rows, in `src/storage/backup.ts`. Add every new table to its list. Drafts stay out. Each table has a SHA-256, and the replaced journal is kept in `before-restore.json`. That copy is written under a new name, checked, and takes the old one's place only after the restore is saved. A marker in `drafts` lets the next start finish that. Only this copy holds drafts, for Undo. `backup-check.ts` finds rows that point at nothing.
 
-One backup holds at most 250 MB of pictures (`mostPictures`), because the iPhone's JavaScript can't hold a text much longer than that. Above it, saving says so and names both sizes. That is roughly a thousand covers from the lookup. The app's own copies have no such limit, but opening one as a backup does. To get past it, a backup has to be written and read in pieces, which is a new format.
+One text holds at most 250 MB of pictures (`mostPictures`), because the iPhone's JavaScript can't hold a text much longer than that. That is roughly a thousand covers from the lookup. Below it, a backup is the same JSON file as always.
+
+Above it, the phone makes a large backup by itself, `.journalbackup`, in `src/storage/large-backup.ts`. It is an SQLite file with the same text in `backup` and each picture in a row of `pictures`. In the text a picture's `data` is its SHA-256, so a picture that is missing, changed or switched is refused. Pictures go through memory one at a time. It is one file and not several, so no part can get lost or mixed up. The app tells the two kinds apart by how a file begins, never by its name, and the kept copy is always `before-restore.json`, whichever kind it is. iOS knows the kind from `UTExportedTypeDeclarations` in `app.json`.
+
+An app from before this says that a large backup is damaged. The PC and the browser neither make nor open one yet. They say so, and which journals are too large.
 
 A backup lists the `flaws` its journal already had, so the player's own backup is never refused. Every table of the file's own format has to be there.
 
