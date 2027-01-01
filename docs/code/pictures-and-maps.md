@@ -6,6 +6,8 @@ Read this before changing photos, covers, maps, drawings in notes, reading a pic
 
 Photos are base64 JPEG rows in `pictures`, so they save and back up with everything else. `games.cover` and `games.banner` hold a code such as `photo:<id>@x,y,zoom`. See `src/domain/pictures/picture.ts`. Never fetch search results in the app: "Search web" opens a browser, and the player copies and pastes. From a note it goes through `/game/[id]/web-search`, which shows the words before a tap sends them.
 
+In SQL, `pictureIn` gives the ID in such a code. Something new that holds a picture has to be added to `unusedPicture` in `games.ts`, or its picture is thrown away at the next start, and to `readStored` in `photos.ts`.
+
 `wordsToSearch` makes them from the note without its hidden parts, never from what Show once reveals.
 
 A new note can have photos before it is saved. `new-photos.tsx` keeps them in a draft of their own, `photos/<form>`, and `entries.add` saves them in the same transaction as the note. In Quick add they need a game, because a note without one has no page to show them. `AddRow` is the row of small buttons there, for whatever else can go with a note.

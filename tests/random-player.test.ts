@@ -3,6 +3,9 @@ import { readGlance } from '@/state/glance';
 import { openJournal, type Journal } from '@/storage/journal';
 import { obsidianExport } from '@/storage/obsidian';
 import { createSpreadsheet } from '@/storage/spreadsheet';
+import { unusedPicture } from '@/storage/games';
+import { photoIdOf } from '@/domain/pictures/picture';
+import type { SqlDriver } from '@/storage/database';
 
 import { digest, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';
@@ -17,6 +20,23 @@ async function send(journal: Journal) {
     excel: readWorkbook(await createSpreadsheet(journal)),
     widget: await readGlance(journal),
     trash: await journal.trash.list(),
+  };
+}
+
+/** The pictures the next start would throw away, and those that nothing points at when each code is read here. */
+async function loosePictures(driver: SqlDriver) {
+  const ids = async (sql: string) => (await driver.all<{ id: string }>(sql, [])).map(({ id }) => id);
+  const codes = await ids(
+    `SELECT cover AS id FROM games UNION SELECT banner FROM games UNION SELECT spine FROM games
+     UNION SELECT portrait FROM people`,
+  );
+  const used = new Set<string | null>([
+    ...codes.map(photoIdOf),
+    ...(await ids('SELECT picture_id AS id FROM photos UNION SELECT picture_id FROM maps')),
+  ]);
+  return {
+    dropped: await ids(`SELECT id FROM pictures WHERE ${unusedPicture} ORDER BY id`),
+    unused: (await ids('SELECT id FROM pictures ORDER BY id')).filter((id) => !used.has(id)),
   };
 }
 
@@ -39,6 +59,8 @@ it.each(Array.from({ length: seeds }, (_, index) => first + index))(
       for (let round = 0; round < 8; round++) {
         for (let step = 0; step < 40; step++) await player.step();
         expect(await driver.all('PRAGMA foreign_key_check', [])).toEqual([]);
+        const { dropped, unused } = await loosePictures(driver);
+        expect(dropped).toEqual(unused);
 
         const seen = await see(journal);
         const everything = JSON.stringify([seen, await send(journal)]);

@@ -5,6 +5,7 @@
 
 import { NewerJournalError, ValidationError } from '@/domain/basics/errors';
 import { toParts } from '@/domain/journal/hidden';
+import { describeSize } from '@/domain/pictures/photo';
 
 import {
   firstSchema,
@@ -434,12 +435,32 @@ const copyKey = 'restore/copy';
 const readDrafts = (sql: Sql) =>
   sql.all<Row>('SELECT key, body, updated_at FROM drafts WHERE key <> ? ORDER BY key', copyKey);
 
+/**
+ * How many letters of pictures fit in one backup. The iPhone's JavaScript can't hold a text of more than
+ * 268 million letters, and a backup is one text. The rest is room for all the words.
+ */
+const mostPictures = 250_000_000;
+
+/** Says so before anything is read, because trying again would never help. */
+async function checkRoom(sql: Sql): Promise<void> {
+  const row = await sql.first<{ bytes: number }>(
+    'SELECT coalesce(sum(octet_length(data)), 0) AS bytes FROM pictures',
+  );
+  const bytes = row?.bytes ?? 0;
+  if (bytes <= mostPictures) return;
+  throw new ValidationError(
+    `One backup file has room for ${describeSize(mostPictures)} of pictures, and this journal has ` +
+      `${describeSize(bytes)}. Delete some large ones in Options, under Photos, and then forever in Deleted.`,
+  );
+}
+
 /** Everything as of one moment. Includes deleted records, which can still be brought back. */
 async function readAll(sql: Sql, { now, digest }: BackupTools, withDrafts = false): Promise<Backup> {
   const rows = {} as Rows;
   const counts: Record<string, number> = {};
   const hashes: Record<string, string> = {};
   const createdAt = now().toISOString();
+  await checkRoom(sql);
   for (const table of tables) {
     const columns = (await columnsOf(sql, table)).map(({ name }) => name);
     rows[table] = await sql.all<Row>(`SELECT ${columns.join(', ')} FROM ${table} ORDER BY rowid`);

@@ -5,7 +5,7 @@ import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipula
 import { getImageAsync } from 'expo-clipboard';
 import { launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync } from 'expo-image-picker';
 import { openBrowserAsync } from 'expo-web-browser';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { ValidationError } from '@/domain/basics/errors';
 import {
@@ -120,10 +120,14 @@ export function usePhoto(code: string | null, size: PhotoSize = 'full'): ShownPh
   const journal = useJournal();
   const id = photoIdOf(code);
   const [loaded, setLoaded] = useState<{ id: string; photo: Loaded | null }>();
+  // Held on to while it is shown, because others can push it out of `kept` meanwhile.
+  const ready = useMemo(() => (id ? kept[size].get(id) : undefined), [id, size]);
   useEffect(() => {
-    if (!id || isKept(id, size)) return;
+    if (!id || ready) return;
     let stopped = false;
-    load(journal, id, size)
+    // Someone else can have read it since this was drawn, such as `useReadyPhotos`.
+    const reading = Promise.resolve(kept[size].get(id) ?? load(journal, id, size));
+    reading
       .catch(() => null)
       .then((photo) => {
         if (photo) keep(id, size, photo);
@@ -132,9 +136,9 @@ export function usePhoto(code: string | null, size: PhotoSize = 'full'): ShownPh
     return () => {
       stopped = true;
     };
-  }, [journal, id, size]);
+  }, [journal, id, size, ready]);
   if (!id) return null;
-  const photo = kept[size].get(id) ?? (loaded?.id === id ? loaded.photo : undefined);
+  const photo = ready ?? (loaded?.id === id ? loaded.photo : undefined);
   return photo && { ...photo, crop: cropOf(code), fitting: fittingOf(code) };
 }
 

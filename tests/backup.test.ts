@@ -601,3 +601,19 @@ it('brings many photos back to the last dot', async () => {
   await journal.close();
   await other.close();
 });
+
+it('says that the pictures are too many for one file, before it reads them', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  // Made in the database, so the test itself never holds it.
+  await journal.games.setPhoto(id, 'cover', { data: 'QUJD', width: 3, height: 4 });
+  await journal.close();
+  const driver = openNodeDriver(path());
+  await driver.run("UPDATE pictures SET data = printf('%.*c', 251000000, 'A')", []);
+  await driver.close();
+  const full = await openJournal(openNodeDriver(path()), fakeTools());
+  await expect(full.backup.create()).rejects.toThrow(
+    'room for 250.0 MB of pictures, and this journal has 251.0 MB',
+  );
+  await full.close();
+});
