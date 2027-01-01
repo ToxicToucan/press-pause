@@ -87,6 +87,9 @@ it.each(Array.from({ length: seeds }, (_, index) => firstSeed + index))(
     const [a, b] = devices;
     try {
       for (let round = 0; round < 8; round++) {
+        const copies = (await a.driver.all<{ name: string }>('SELECT name FROM maps', [])).flatMap(
+          ({ name }) => (name.endsWith('(other version)') ? [name] : []),
+        );
         for (const { player } of devices) for (let step = 0; step < 15; step++) await player.step();
         // What happened elsewhere meanwhile can take away what an Undo is about.
         for (const { player } of devices) player.forgetUndo();
@@ -114,6 +117,8 @@ it.each(Array.from({ length: seeds }, (_, index) => firstSeed + index))(
         // A word that both devices had before may have been replaced. One that only one had is new or on purpose.
         for (const [index, words] of before.entries()) {
           const lost = [...words.keys()].filter((word) => !after.has(word) && !known.has(word));
+          // Of a note that someone deleted for good only the newest words are kept, not how it once began.
+          if (lost.length && (await onlyFirstWords(lost, words, a.driver))) continue;
           if (lost.length)
             throw new Error(
               `Device ${index} lost ${lost.map((word) => words.get(word)).join(', ')} in round ${round}`,
@@ -124,7 +129,9 @@ it.each(Array.from({ length: seeds }, (_, index) => firstSeed + index))(
         const seen = JSON.stringify(await see(a.journal));
         for (const { player } of devices) {
           for (const { text, about } of await player.secrets()) {
-            if (seen.includes(text)) throw new Error(`Leaks ${about}`);
+            // A copy from an earlier round is a map of its own by now, and hiding the other one leaves it.
+            const isCopied = copies.some((name) => name.startsWith(text));
+            if (!isCopied && seen.includes(text)) throw new Error(`Leaks ${about}`);
           }
         }
         expect(JSON.stringify(server.dump())).not.toMatch(/word[a-z]*\d+x/);
@@ -159,4 +166,23 @@ async function wordsIn(driver: ReturnType<typeof openNodeDriver>): Promise<Map<s
     }
   }
   return words;
+}
+
+/** Whether these words were only in the first version of notes that are gone, and their newest words are kept. */
+async function onlyFirstWords(
+  lost: string[],
+  words: Map<string, string>,
+  driver: ReturnType<typeof openNodeDriver>,
+): Promise<boolean> {
+  for (const word of lost) {
+    const [table, ...json] = (words.get(word) ?? '').split(' ');
+    if (table !== 'entries') return false;
+    const { id, original_text: original, ...rest } = JSON.parse(json.join(' ')) as Record<string, unknown>;
+    const isFirst = String(original).includes(word) && !JSON.stringify(rest).includes(word);
+    const kept = await driver.all("SELECT 1 FROM kept_versions WHERE record_id = ? AND part = 'text'", [
+      String(id),
+    ]);
+    if (!isFirst || kept.length === 0) return false;
+  }
+  return true;
 }

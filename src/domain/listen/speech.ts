@@ -13,13 +13,8 @@ const spaces = /\s/;
 export const wordsOf = (text: string): string[] => text.split(/\s+/).filter(Boolean);
 
 /** Which word of a text the letter at `place` is in. A space counts for the word before it. */
-export function wordAt(text: string, place: number): number {
-  let word = -1;
-  for (let at = 0; at <= Math.min(place, text.length - 1); at++) {
-    if (!spaces.test(text[at]) && (at === 0 || spaces.test(text[at - 1]))) word += 1;
-  }
-  return Math.max(0, word);
-}
+export const wordAt = (text: string, place: number): number =>
+  Math.max(0, wordsOf(text.slice(0, place + 1)).length - 1);
 
 /** Where a word begins, as a letter of the text. */
 export const letterOf = (text: string, word: number): number =>

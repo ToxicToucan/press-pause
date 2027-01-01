@@ -1,3 +1,13 @@
+/**
+ * Numbers between -1 and 1 as the ones of 16 bits that sound files have. A line of speech has half a million of
+ * them, so this is a plain loop: with a function for each number the page would stand still for a moment.
+ */
+export function to16Bits(sound: Float32Array): Int16Array {
+  const numbers = new Int16Array(sound.length);
+  for (let at = 0; at < sound.length; at++) numbers[at] = Math.max(-1, Math.min(1, sound[at])) * 32_767;
+  return numbers;
+}
+
 /** A sound file with one channel and 16 bits, from numbers between -1 and 1. */
 export function toWav(parts: Float32Array[], rate: number): Uint8Array {
   const count = parts.reduce((sum, { length }) => sum + length, 0);
@@ -18,10 +28,9 @@ export function toWav(parts: Float32Array[], rate: number): Uint8Array {
   file.setUint32(40, count * 2, true);
   let at = 44;
   for (const part of parts) {
-    for (const value of part) {
-      file.setInt16(at, Math.max(-1, Math.min(1, value)) * 32767, true);
-      at += 2;
-    }
+    // Phones and PCs write the low byte first, as this kind of file does.
+    new Int16Array(file.buffer, at, part.length).set(to16Bits(part));
+    at += part.length * 2;
   }
   return new Uint8Array(file.buffer);
 }

@@ -71,14 +71,18 @@ export function placeWords(words: Expected[], sound: Int16Array): { from: number
         let inside = 0;
         for (let at = before + 1; at < part; at++) inside += parts[at].from - parts[at - 1].to;
         const length = parts[part - 1].to - parts[before].from - inside;
-        for (let first = 0; first < word; first++) {
+        // From one word to ever more of them. Once they are so many that they alone cost more than the best
+        // way so far, even more words can't be better.
+        for (let first = word - 1; first >= 0; first--) {
+          const wanted = (sums[word] - sums[first]) * pace;
+          const off = (length - wanted) ** 2 / (0.01 + wanted * 0.03);
+          if (found && wanted > length && off + inside * 6 > found.cost) break;
           const way = best[first][before];
           if (!way) continue;
-          const wanted = (sums[word] - sums[first]) * pace;
           const missed = pauses[Math.max(first, word - 1)] - pauses[first];
           const cost =
             way.cost +
-            (length - wanted) ** 2 / (0.01 + wanted * 0.03) +
+            off +
             inside * 6 +
             missed * 1 +
             (word < words.length && !words[word - 1].isPause ? 2 : 0);

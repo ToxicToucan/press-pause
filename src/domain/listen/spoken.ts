@@ -62,6 +62,7 @@ const units: Record<string, [string, string]> = {
   secs: ['second', 'seconds'],
   min: ['minute', 'minutes'],
   mins: ['minute', 'minutes'],
+  h: ['hour', 'hours'],
   hr: ['hour', 'hours'],
   hrs: ['hour', 'hours'],
   '°': ['degree', 'degrees'],
@@ -91,6 +92,7 @@ const short: Record<string, string> = {
   'w/o': 'without',
   'and/or': 'and or',
   '24/7': '24 7',
+  '50/50': '50 50',
   '=': 'equals',
   '≈': 'about',
   '+': 'plus',
@@ -142,6 +144,9 @@ const around = /^([("“‘'[]*)(.*?)([)"”’'\],;:.!?…]*)$/su;
 /** The mark that the voice should still hear after a word that was replaced. */
 const heard = (tail: string) => /[.!?…]/.exec(tail)?.[0] ?? /[,;:]/.exec(tail)?.[0] ?? (tail ? ',' : '');
 
+const counted = (unit: string) => (amount: string) => `${amount} ${units[unit][isOne(amount) ? 0 : 1]}`;
+const [hoursWords, minutesWords, secondsWords] = [counted('h'), counted('min'), counted('sec')];
+
 /** One word by itself, without what stands around it. Null when it is said as it is written. */
 function coreWords(core: string): string | null {
   let found: RegExpExecArray | null;
@@ -150,6 +155,17 @@ function coreWords(core: string): string | null {
     return dateWords(Number(found[1]), Number(found[2]), found[3]);
   if ((found = /^(\d{4})-(\d\d)-(\d\d)$/.exec(core)))
     return dateWords(Number(found[2]), Number(found[3]), found[1]);
+  // "31.12.2026", and "1.2.3" for a version, whose dots are no ends of sentences.
+  if ((found = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(core)))
+    return dateWords(Number(found[2]), Number(found[1]), found[3]);
+  if (/^v?\d+(?:\.\d+){2,}$/i.test(core)) return core.replaceAll('.', ' point ');
+  // How long it took, and the shape of a screen. "7:30" has two digits at its end and is a time.
+  if ((found = /^(\d+)h(\d+)(?:m|min)?$/.exec(core)))
+    return `${hoursWords(found[1])} ${minutesWords(found[2])}`;
+  if ((found = /^(\d+)m(\d+)s$/.exec(core))) return `${minutesWords(found[1])} ${secondsWords(found[2])}`;
+  if ((found = /^(\d+):(\d)$/.exec(core))) return `${found[1]} to ${found[2]}`;
+  // "New Game+"
+  if ((found = /^([\p{L}\d]*\p{L})(\+{1,2})$/u.exec(core))) return found[1] + ' plus'.repeat(found[2].length);
   if ((found = /^(?:\+?1-)?(?:\d{3}-)?\d{3}-\d{4}$/.exec(core)))
     return core.replace('+', '').split('-').map(digits).join(', ');
   if ((found = new RegExp(String.raw`^([$€£])(${number})[-–][$€£]?(${number})$`).exec(core)))
@@ -185,8 +201,9 @@ function coreWords(core: string): string | null {
   return null;
 }
 
-/** What comes before the name of a button. */
-const pressing = /^\W*(?:press|hold|tap|push|use|hit|button|release|mash|then|and|or)/i;
+/** What comes before the name of a button, or before a place or a kind that is called by a letter. */
+const pressing =
+  /^\W*(?:press|hold|tap|push|use|hit|button|release|mash|then|and|or|take|turn|click|plan|floor|room|door|area|zone|route|rank|grade|class|type|team|option|part|key|block|vitamin)/i;
 
 /** What is said for each of these words. There are always as many as came in. */
 export function sayWords(words: string[]): string[] {
@@ -240,6 +257,13 @@ export function sayWords(words: string[]): string[] {
       return void (said[at] = `${digits(core)},`);
     if (/^[ap]\.?m$/i.test(core) && /^\d{1,2}(?::\d\d)?$/.test(before[2]))
       return void put(`${core[0].toUpperCase()} M`, tail === '.' && !isLast ? '' : heard(tail));
+
+    // "2h 30m" and "5m 30s" are times, and "30m" by itself is a distance.
+    const minutes = /^(\d+)m$/.exec(core);
+    const isTime = /^\d+h$/.test(before[2]) || /^[("“[]*\d+s\b/.test(words[at + 1] ?? '');
+    if (minutes && isTime) return void put(minutesWords(minutes[1]));
+    const seconds = /^(\d+)s$/.exec(core);
+    if (seconds && /^\d+m$/.test(before[2])) return void put(secondsWords(seconds[1]));
 
     let own = coreWords(core);
     if (own !== null) {

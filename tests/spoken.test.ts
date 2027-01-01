@@ -35,6 +35,11 @@ it.each([
   ['2B is in room 3M, 1.5M away', '2B is in room 3M, 1.5 million away'],
   ['A 4K screen, safe code 451-0451', 'A 4K screen, safe code 4 5 1, 0 4 5 1'],
   ['Add ½ cup, 24/7', 'Add one half cup, 24 7'],
+  ['Played 2h 30m, then 1h5m.', 'Played 2 hours 30 minutes, then 1 hour 5 minutes.'],
+  ['Done in 5m 30s, 30m away', 'Done in 5 minutes 30 seconds, 30 meters away'],
+  ['Patch v1.2.3 of 31.12.2026', 'Patch v1 point 2 point 3 of December 31st 2026'],
+  ['A 50/50 chance in New Game+ at 16:9', 'A 50 50 chance in New Game plus at 16 to 9'],
+  ['Take door B. Then go to Floor C. Now rest.', 'Take door B. Then go to Floor C. Now rest.'],
   ['鍵を探す。', '鍵を探す。'],
 ])('says "%s"', (written, spoken) => {
   expect(speechOf(written, []).text).toBe(spoken);
