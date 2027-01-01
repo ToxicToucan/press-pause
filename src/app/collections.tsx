@@ -88,7 +88,8 @@ export default function CollectionsScreen() {
       <AppText variant="screenTitle">Collections</AppText>
       <Panel main list={collections?.length} label="Your collections">
         <AppText variant="small">
-          Name them anything. A game can be in as many as you like, and they show up under Show on Home.
+          Name them anything. A game can be in as many as you like. Each one is a bookcase on Home, and is in
+          View there, under Show.
         </AppText>
         {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
         {collections?.map((collection, index) => {

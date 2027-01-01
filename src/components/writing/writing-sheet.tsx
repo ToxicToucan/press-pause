@@ -36,6 +36,7 @@ import { useTargets } from '@/components/notepad/link-targets';
 import { FormatBar, type Writes } from './format-bar';
 import { ShrinkIcon } from './mic-icon';
 import { NoteEditor, type Editor } from './note-editor';
+import { usePullDown } from '@/components/touch/motion';
 import { useKeyboardHeight } from './use-keyboard-height';
 import { BackToWords } from './writing-row';
 
@@ -169,6 +170,11 @@ export function WritingSheet({
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it leaves once
   }, [isLeaving]);
+  const pull = usePullDown(
+    (by) => down.set(by),
+    () => down.set(withTiming(0, { duration: 120 })),
+    onShrink,
+  );
   const slide = useAnimatedStyle(() => ({
     transform: [{ translateY: down.get() }],
   }));
@@ -194,15 +200,18 @@ export function WritingSheet({
             slide,
           ]}>
           <InsideWindow value={true}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Back to the page"
-              accessibilityHint="What you typed stays"
-              onPress={onShrink}
-              hitSlop={{ top: 14, bottom: 4 }}
-              style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}>
-              <ShrinkIcon color={colors.textMuted} />
-            </Pressable>
+            {/* It also goes down with a pull. */}
+            <View {...pull}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Back to the page"
+                accessibilityHint="What you typed stays"
+                onPress={onShrink}
+                hitSlop={{ top: 14, bottom: 4 }}
+                style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}>
+                <ShrinkIcon color={colors.textMuted} />
+              </Pressable>
+            </View>
             {row && (
               <HoldContext value={undefined}>
                 <BackToWords value={() => editor.current?.focus()}>

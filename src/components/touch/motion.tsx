@@ -400,6 +400,32 @@ export function SwipeAway({
   );
 }
 
+/**
+ * For something that came up over the page: pulled down far or fast enough, it goes. `moveTo` puts it that far
+ * down while the finger moves, and `back` returns it. Buttons and anything that is dragged inside it go first.
+ */
+export function usePullDown(moveTo: (down: number) => void, back: () => void, onGone: () => void) {
+  const latest = useRef({ moveTo, back, onGone });
+  useEffect(() => {
+    latest.current = { moveTo, back, onGone };
+  });
+  const [handlers] = useState(
+    // eslint-disable-next-line react-hooks/refs -- only read once a finger moves
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, { dx, dy }) => dy > 8 && dy > Math.abs(dx),
+        onPanResponderMove: (_, { dy }) => latest.current.moveTo(Math.max(0, dy)),
+        onPanResponderRelease: (_, { dy, vy }) => {
+          const { distance, speed } = swipeAway;
+          if (dy > 8 && vy > -speed && (dy > distance || vy > speed)) latest.current.onGone();
+          else latest.current.back();
+        },
+        onPanResponderTerminate: () => latest.current.back(),
+      }).panHandlers,
+  );
+  return handlers;
+}
+
 /** Longer than any save takes. */
 const saveTakes = 1000;
 

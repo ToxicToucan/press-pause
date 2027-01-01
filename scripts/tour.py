@@ -907,9 +907,9 @@ def better_voices():
     tap("Remove Phonon")
     expect("Download Phonon")
     # A tap on a voice that isn't here yet gets it. Reaper is one of the favorites, which are open.
-    scroll_to("Reaper, British man. Tap to download")
+    scroll_to("Reaper, British man. 158 MB download")
     shot("23-voice-list")
-    tap("Reaper, British man. Tap to download")
+    tap("Reaper, British man. 158 MB download")
     expect("Remove Pokka", 300)
     link("game/id-1/listen?play=yes", "Full recap")
     spoke["Reaper"] = hear("Reaper", play)
@@ -1011,6 +1011,43 @@ def reading_a_note():
     shot("22-read-controls")
     tap("Stop")
     expect("Listen")
+
+
+def following_the_voice():
+    """A long note scrolls by itself while it is read, and menus and the writing box close with a pull down."""
+    link("game/id-1", "More for Lantern Hollow")
+    tap("More for Lantern Hollow")
+    x, y = middle(expect("Cancel"))
+    shot("22-pull-menu")
+    drag((x, y - 120), (x, y - 95))
+    assert find("Cancel"), "a short pull closed the menu"
+    ui("swipe", "--duration", 0.4, x, y - 150, x, y)
+    time.sleep(1)
+    assert not find("Cancel"), "a pull down did not close the menu"
+    link("game/id-1/write", "Back to the page")
+    x, y = middle(expect("Back to the page"))
+    ui("swipe", "--duration", 0.4, x, y, x, y + 200)
+    time.sleep(1.5)
+    shot("22-pull-sheet")
+    assert not find("Back to the page"), "a pull down did not put the writing box back"
+    with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db", timeout=20) as db:
+        words = "\n\n".join(f"Part {n}. The mill comes first, then the docks. Stay off the wet boards." for n in range(1, 31))
+        db.execute("UPDATE library_entries SET notes = ? WHERE game_id = 'id-1'", (words,))
+    link("game/id-1/read?about=notepad", "Listen")
+    start_reading()
+    if find("This phone can't read aloud"):
+        print("NOT CHECKED: this simulator has no voice.")
+        return
+    expect("Back 5 seconds", 30)
+    end, moved = time.time() + 150, False
+    while time.time() < end and not moved:
+        time.sleep(4)
+        first = find("Part 1. ")
+        moved = first is None or first["y"] < -40
+    shot("22-follows")
+    assert moved, "the page never went along with the voice"
+    assert expect("Back 5 seconds")["y"] < 120, "the buttons of Listen are not on top"
+    tap("Stop")
 
 
 def a_whole_session():
@@ -4073,6 +4110,7 @@ check("A whole session", a_whole_session)
 check("Better voices", better_voices)
 check("Listen", listening)
 check("Reading a note", reading_a_note)
+check("Following the voice", following_the_voice)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)
 check("Player", pixel_player)

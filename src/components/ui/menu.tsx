@@ -1,12 +1,12 @@
 /** The menu that slides up with what can be done to something. */
 
-import { use, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { use, useState, type ReactNode } from 'react';
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { space } from '@/theme';
 import { BoxContext } from '@/components/page/box-context';
-import { SpringIn } from '@/components/touch/motion';
+import { SpringIn, useAnimatedNumber, usePullDown } from '@/components/touch/motion';
 import { PageEnd } from '@/components/page/page-end';
 import { PageScroll } from '@/components/page/page-scroll';
 import { Panel } from '@/components/page/panel';
@@ -33,11 +33,21 @@ type Props = {
   onClose: () => void;
 };
 
-/** A short list of actions over the page. Tapping outside it closes it. */
+/** A short list of actions over the page. A tap outside it closes it, and so does pulling it down. */
 export function Menu({ title, children, items = [], closeLabel = 'Cancel', finds, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const keys = useKeyboardHeight();
   const page = use(PageScroll);
+  // A menu taller than the screen scrolls, and then a finger that moves down is meant for that.
+  const [room, setRoom] = useState(0);
+  const [height, setHeight] = useState(0);
+  const scrolls = height > room + 1;
+  const down = useAnimatedNumber(0);
+  const pull = usePullDown(
+    (by) => down.setValue(by),
+    () => Animated.timing(down, { toValue: 0, duration: 120, useNativeDriver: false }).start(),
+    onClose,
+  );
   return (
     <Modal
       transparent
@@ -58,9 +68,19 @@ export function Menu({ title, children, items = [], closeLabel = 'Cancel', finds
             paddingRight: insets.right + space.lg,
           },
         ]}>
-        <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={styles.menu}>
+        <Animated.View
+          {...(scrolls ? undefined : pull)}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
+          style={[styles.menu, { transform: [{ translateY: down }] }]}>
           {/* Scrolls when large text makes it taller than the screen. */}
-          <ScrollView bounces={false} keyboardShouldPersistTaps="handled" style={styles.scroll}>
+          <ScrollView
+            bounces={false}
+            scrollEnabled={scrolls}
+            onLayout={({ nativeEvent }) => setRoom(nativeEvent.layout.height)}
+            onContentSizeChange={(_, tall) => setHeight(tall)}
+            keyboardShouldPersistTaps="handled"
+            style={styles.scroll}>
             <SpringIn from="small">
               {/* It can be opened from a box, and isn't one. */}
               <BoxContext value={null}>
@@ -94,7 +114,7 @@ export function Menu({ title, children, items = [], closeLabel = 'Cancel', finds
               </BoxContext>
             </SpringIn>
           </ScrollView>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

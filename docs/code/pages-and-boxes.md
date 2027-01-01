@@ -54,6 +54,10 @@ A list to pick one game from is `GameList`, which has a box to find it in once `
 
 A question that has to be answered before something large happens, such as restoring a backup, is a `PopUp` (`pop-up.tsx`): its buttons are always in sight, and a tap beside it does nothing. It is drawn in its page and is no `Modal`, because iOS may not open one while a file picker goes away.
 
+## Closing what came up
+
+A tap beside a `Menu` closes it, and so does pulling it down. The large writing box goes back down with a pull on its arrow. Both use `usePullDown` in `motion.tsx`, which lets buttons and anything that is dragged inside go first. A menu that is taller than the screen scrolls instead. A `PopUp` stays, because its question needs an answer.
+
 ## Sheets that hold still
 
 iOS pulls a sheet down even when a swipe can't close it, and takes the touch from what is dragged on it. `StillSheet` (`modules/still-sheet`) stops that. `Screen` has it while something is held. Put it on any other page of a sheet where a finger drags something.

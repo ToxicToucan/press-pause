@@ -130,16 +130,20 @@ export function Screen({
       {backdrop}
       {view}
       {pinned && tabs && (
-        <View
-          style={[
-            styles.pinned,
-            {
-              paddingTop: insets.top,
-              paddingLeft: space.lg + insets.left,
-              paddingRight: space.lg + insets.right,
-            },
-          ]}>
-          {tabs(true)}
+        <View style={styles.pinned}>
+          {/* As wide as the page under it, or the row would jump to the sides of an open iPhone Duo. */}
+          <View
+            style={[
+              styles.column,
+              {
+                maxWidth: wide ? maxContentWidth : maxReadingWidth,
+                paddingTop: insets.top,
+                paddingLeft: space.lg + insets.left,
+                paddingRight: space.lg + insets.right,
+              },
+            ]}>
+            {tabs(true)}
+          </View>
         </View>
       )}
       <TrashBin bin={bin} />
@@ -154,5 +158,6 @@ const makeStyles = ({ colors }: Theme) =>
     pinned: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.background },
     grow: { flexGrow: 1 },
     body: { flexGrow: 1, overflow: 'hidden' },
+    column: { width: '100%', alignSelf: 'center' },
     content: { flexGrow: 1, width: '100%', alignSelf: 'center', gap: 18 },
   });

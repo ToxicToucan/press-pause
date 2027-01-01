@@ -1,12 +1,17 @@
 /** All text in the app is an `AppText`, so its font, size and color come from one place. */
 
-import { createContext, use } from 'react';
-import { Text, type TextProps } from 'react-native';
+import { createContext, use, type Ref } from 'react';
+import { Text, type TextInstance, type TextProps } from 'react-native';
 
 import { useTheme, type Theme } from '@/theme';
 import { toneFor } from '@/theme/tone';
 
-type Props = TextProps & { variant?: keyof Theme['type']; tone?: keyof Theme['colors']; bold?: boolean };
+type Props = TextProps & {
+  ref?: Ref<TextInstance>;
+  variant?: keyof Theme['type'];
+  tone?: keyof Theme['colors'];
+  bold?: boolean;
+};
 
 /** Windows set this, because text on the desktop itself can need another color. */
 export const InsideWindow = createContext(false);

@@ -25,8 +25,7 @@ import {
 } from '@/state/preferences';
 
 const about: Record<ShelfLook, string> = {
-  shelves:
-    'Games stand in a bookcase. Tap one to hold it up, hold it to move it. Let go, and swipe over it to turn it.',
+  shelves: 'Games stand in a bookcase. Tap one to see it up close. Hold one to move it.',
   simple: 'Covers in rows, without boards.',
 };
 
@@ -99,8 +98,8 @@ export default function ShelvesScreen() {
       {look !== 'simple' && (
         <Panel label="Turning games">
           <AppText variant="small">
-            Hold a game and let go. Then swipe over it: cover, spine, lying down. A game that you put down can
-            show that with a small movement.
+            Hold a game and let go. Then swipe over it to see its cover, its spine, or to lay it down. A small
+            movement can remind you of that:
           </AppText>
           <Chips accessibilityRole="radiogroup">
             {(Object.keys(turnHints) as TurnHints[]).map((one) => (
@@ -114,7 +113,7 @@ export default function ShelvesScreen() {
             ))}
           </Chips>
           <SwitchRow
-            label="Match neighbors"
+            label="Turn to match the games beside it"
             hint="Dropped between two spines, a game stands as a spine too."
             on={matches}
             onChange={(on) => turn('shelfMatches', on)}

@@ -61,8 +61,8 @@ export function VoiceOffer() {
       <Button label="Hear the voices first" kind="outline" onPress={() => router.push('/voice')} />
       <Button label="Not now" kind="quiet" onPress={close} />
       <AppText variant="small">
-        It comes from Hugging Face or GitHub, sites that host such files. Nothing from your journal is sent.
-        You can change voices later under &quot;Voice, speed and names&quot;.
+        The file comes from GitHub or Hugging Face, and nothing from your journal is sent. You can change it
+        later under &quot;Voice, speed and names&quot;.
       </AppText>
     </Panel>
   );

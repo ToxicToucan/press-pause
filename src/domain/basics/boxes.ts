@@ -201,3 +201,24 @@ export function scrollToSee(
   const hidden = box.y + box.height - sight.bottom;
   return Math.max(0, Math.min(hidden, box.y - sight.top));
 }
+
+/** Where something is from top to bottom, on the screen. */
+type Span = { y: number; height: number };
+
+/**
+ * How far a page has to move so the line that is being said is in sight, with lines before and after it. Only
+ * once it gets close to the end, or the page would move for every line. Nothing when the line `before` it was
+ * out of sight, because then the player went to look at something else.
+ */
+export function scrollToFollow(
+  line: Span,
+  before: Span | null,
+  sight: { top: number; bottom: number },
+): number {
+  if (before && (before.y + before.height <= sight.top || before.y >= sight.bottom)) return 0;
+  const room = sight.bottom - sight.top;
+  if (line.y >= sight.top && line.y + line.height <= sight.top + room * 0.75) return 0;
+  // A line that is taller than the page starts at its top.
+  const above = Math.max(0, Math.min(room * 0.25, room - line.height));
+  return line.y - sight.top - above;
+}

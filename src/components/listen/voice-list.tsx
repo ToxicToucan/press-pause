@@ -38,7 +38,7 @@ function waitsFor({ packId }: ListedVoice, state: PackState): string {
   if (state.kind === 'loading') return `Downloading, ${Math.round(state.fraction * 100)}%`;
   if (state.kind === 'preparing') return 'Getting ready, only once';
   const again = state.kind === 'failed' ? "That didn't work. " : '';
-  return `${again}Tap to download, ${megabytes(voicePacks[packId].bytes)}`;
+  return `${again}${megabytes(voicePacks[packId].bytes)} download`;
 }
 
 type Props = { voiceId: string | null; onPick: (voiceId: string) => void };
@@ -65,8 +65,8 @@ export function VoiceList({ voiceId, onPick }: Props) {
   return (
     <Panel label="Better voices">
       <AppText variant="small">
-        They read English, also offline. The speaker plays a sample first, and a star puts a voice on top. For
-        other alphabets, your {thisDevice}&apos;s voice steps in.
+        Tap a name to use that voice, or to download it first. The speaker plays a sample, and a star keeps a
+        voice on top. They read English, and your {thisDevice}&apos;s own voice reads other alphabets.
       </AppText>
       {failed && <AppText tone="danger">That didn&apos;t work. Try again.</AppText>}
       <View accessibilityRole="radiogroup">

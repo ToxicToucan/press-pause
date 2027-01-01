@@ -13,6 +13,7 @@ import {
   placeBox,
   setShown,
   toParts,
+  scrollToFollow,
   scrollToSee,
 } from '@/domain/basics/boxes';
 import { openJournal } from '@/storage/journal';
@@ -527,4 +528,21 @@ it('moves a page only as far as a text box needs to be above the keys', () => {
   // A box taller than the room keeps its start in sight.
   expect(scrollToSee({ y: 200, height: 500 }, sight)).toBe(100);
   expect(scrollToSee({ y: 80, height: 500 }, sight)).toBe(0);
+});
+
+it('follows the line that is said only when it gets close to the end, and leaves a reader who scrolled away', () => {
+  const sight = { top: 100, bottom: 500 };
+  const line = (y: number, height = 40) => ({ y, height });
+  expect(scrollToFollow(line(150), null, sight)).toBe(0);
+  expect(scrollToFollow(line(300), line(250), sight)).toBe(0);
+  // Then it goes up to a quarter of the page, with the lines before it still over it.
+  expect(scrollToFollow(line(390), line(340), sight)).toBe(190);
+  expect(scrollToFollow(line(60), line(110), sight)).toBe(-140);
+  // A line taller than the page starts at its top.
+  expect(scrollToFollow(line(300, 900), line(250), sight)).toBe(200);
+  // The line before was out of sight, so the player is reading something else.
+  expect(scrollToFollow(line(560), line(510), sight)).toBe(0);
+  expect(scrollToFollow(line(40), line(-20), sight)).toBe(0);
+  // The first line is always looked up.
+  expect(scrollToFollow(line(-400), null, sight)).toBe(-600);
 });

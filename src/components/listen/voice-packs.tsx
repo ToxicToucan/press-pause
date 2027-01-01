@@ -25,7 +25,7 @@ export function VoicePacks({ voiceId }: Props) {
   return (
     <Panel label="Downloads">
       <AppText variant="small">
-        Each of these has several of the voices above. After a download they work offline.
+        Each one brings several of the voices above. Once downloaded, they work offline.
       </AppText>
       {offeredPacks.map((id) => (
         <Pack key={id} id={id} isSuggested={id === offeredPacks[0]} voiceId={voiceId} />
