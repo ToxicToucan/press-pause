@@ -132,17 +132,24 @@ export function SmallControls({ reader }: { reader: ReadAloud }) {
         />
         <IconButton icon="skip" note={note} noteFirst label={`Forward ${note} seconds`} onPress={forward} />
         <IconButton icon="stop" label="Stop" onPress={stop} />
-        {voice && (
-          <Button
-            label={voiceSpeeds[voice.speed].label}
-            kind="quiet"
-            accessibilityLabel={`Change the speed, now ${voiceSpeeds[voice.speed].spoken}`}
-            onPress={() => setPicksSpeed(!picksSpeed)}
-          />
-        )}
+        <SpeedButton reader={reader} onPress={() => setPicksSpeed(!picksSpeed)} />
       </View>
       {picksSpeed && <ReadingSpeed reader={reader} />}
     </View>
+  );
+}
+
+/** Says how fast it reads, and opens or closes the choices, so they only take room when they are asked for. */
+export function SpeedButton({ reader: { voice }, onPress }: { reader: ReadAloud; onPress: () => void }) {
+  if (!voice) return null;
+  const { label, spoken } = voiceSpeeds[voice.speed];
+  return (
+    <Button
+      label={label}
+      kind="quiet"
+      accessibilityLabel={`Change the speed, now ${spoken}`}
+      onPress={onPress}
+    />
   );
 }
 

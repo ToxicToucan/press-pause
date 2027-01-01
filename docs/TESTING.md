@@ -181,7 +181,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 13. While it reads, lock the phone. It stops. Unlock it and tap Go on.
 14. Hide a to-do's total, then listen to To-dos. The total isn't said.
 15. With music on, tap Listen. Note whether the music gets quieter, stops or keeps going.
-16. On the Listen page, tap Voice, speed and names under the speeds. Tap a few voices to hear them. Type a name it gets wrong and how to say it. The name in your notes stays the same.
+16. On the Listen page, tap Voice and names beside the speed. Tap a few voices to hear them. Type a name it gets wrong and how to say it. The name in your notes stays the same.
 17. Open a discovery, such as a locked door. Under What you know, pick where it stands, write what it needs, link an item and add a theory. The item now says what it's for. Tick the door as resolved, then open it and write how it turned out. The theory is still there.
 18. Unfold the phone sideways and open a game. Your library is on the left. Tap another game, then fold and unfold. The same game, tab and place on the page are still there. Hide puts the list away and Show list brings it back.
 
@@ -338,11 +338,11 @@ Our own build only. Expo Go keeps the phone's voice.
 
 1. Tap Listen for the first time, on Wi-Fi. It asks if you want a better voice. Tap Phonon. It downloads 96 MB, gets itself ready, then starts reading by itself. Note how long that took. If you had Kitten Micro or Kokoro from an older build, they are gone after the update and Listen asks again.
 2. Note how long it stays quiet before the first sentence, and if there are gaps between sentences.
-3. Tap Voice, speed and names. Under Phonon, tap Test speed. It makes no sound and takes a few seconds. Take a screenshot of what it says.
+3. Tap Voice and names. Under Phonon, tap Test speed. It makes no sound and takes a few seconds. Take a screenshot of what it says.
 4. Download Kokoro on the same page, 168 MB. It gets itself ready once: note how long that takes. Tap its Test speed and take the same screenshot. Then listen to a recap with it.
 5. Do the same with Pocket, 270 MB. If the download breaks, Download goes on where it stopped. Note if there are gaps, if the app closes, and how warm the phone gets. Then try it with the phone locked.
 6. Try the speakers of each voice. Listen to names from your games, a number such as 17/20, and a sequel such as Final Fantasy VII.
-7. While it reads, tap 1.5× and 2×. A downloaded voice speeds up at once. The phone's own voice starts the sentence again. It never goes back to the start. Note which speeds are still clear.
+7. While it reads, tap 1×, then 1.5× and 2×. A downloaded voice speeds up at once. The phone's own voice starts the sentence again. It never goes back to the start. Note which speeds are still clear.
 8. Turn Airplane Mode on and listen again. It still works.
 9. Listen to a long recap, also with the phone locked. Note if it stops, if the phone gets hot or if the app closes.
 10. Tap Remove under one voice. The other one, or the phone's voice, reads the next recap.

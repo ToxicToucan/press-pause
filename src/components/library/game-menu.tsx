@@ -28,6 +28,7 @@ import { MarkChoices, StatusChoices, useMarkChange, useStatusChange } from './st
 /**
  * The actions for a game in a list. Show `menu` on the page and call `open` from each game. On a page
  * about one `year`, its months come first. `onSelect` starts picking several games, with this one picked.
+ * `openFromBack` is for the back of its box, and leaves out what is printed there already.
  */
 export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id: string) => void } = {}) {
   const { games, many } = useJournal();
@@ -41,6 +42,7 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
   const startSession = useStartSession();
   const open = useOpenSessions();
   const [game, setGame] = useState<Game | null>(null);
+  const [isFromBack, setIsFromBack] = useState(false);
   /** The one whose collections are open. */
   const [filing, setFiling] = useState<Game | null>(null);
   const [failed, setFailed] = useState(false);
@@ -69,10 +71,13 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
     const months = { label: 'Months played', onPress: () => openMonths(id, year) };
     return [
       ...(year ? [months] : []),
-      { label: 'Open', onPress: () => openGame(id) },
+      // The back of the box has Play, a quick note, and the play state and marks that go above these.
+      ...(isFromBack ? [] : [{ label: 'Open', onPress: () => openGame(id) }]),
       { label: 'Recap', onPress: () => openRecap(id) },
-      { label: '+ Note', onPress: () => writeEntry({ id, kind: 'note' }) },
+      ...(isFromBack ? [] : [{ label: '+ Note', onPress: () => writeEntry({ id, kind: 'note' }) }]),
       { label: '+ To-do', onPress: () => writeEntry({ id, kind: 'todo' }) },
+      // Elsewhere it stands beside the marks.
+      ...(isFromBack && canDictate ? [{ label: 'Voice memo', onPress: () => startMemo(id) }] : []),
       open?.includes(id)
         ? { label: sessionWords.end, onPress: () => void endSession(id) }
         : { label: sessionWords.start, onPress: () => void startSession(id).catch(() => setFailed(true)) },
@@ -146,17 +151,21 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
     );
   }
 
+  const show = (next: Game, fromBack: boolean) => {
+    setFailed(false);
+    setIsFromBack(fromBack);
+    setGame(next);
+  };
+
   return {
-    open: (next: Game) => {
-      setFailed(false);
-      setGame(next);
-    },
+    open: (next: Game) => show(next, false),
+    openFromBack: (next: Game) => show(next, true),
     failed,
     menu: (
       <>
         {game && (
           <Menu title={game.title} items={itemsFor(game)} onClose={() => setGame(null)}>
-            {choicesFor(game)}
+            {!isFromBack && choicesFor(game)}
           </Menu>
         )}
         {filing && (

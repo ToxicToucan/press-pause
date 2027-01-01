@@ -62,7 +62,7 @@ export function VoiceOffer() {
       <Button label="Not now" kind="quiet" onPress={close} />
       <AppText variant="small">
         The file comes from GitHub or Hugging Face, and nothing from your journal is sent. You can change it
-        later under &quot;Voice, speed and names&quot;.
+        later under &quot;Voice and names&quot;.
       </AppText>
     </Panel>
   );

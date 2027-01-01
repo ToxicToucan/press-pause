@@ -281,6 +281,7 @@ it('downloads, starts by itself with the new voice, and gets the next line ready
 
   // A new speed takes effect in the middle of the line, and nothing is made again.
   const before = mockMake.mock.calls.length;
+  await fireEvent.press(await screen.findByRole('button', { name: /^Change the speed/ }));
   await fireEvent.press(await screen.findByRole('radio', { name: 'Speed, one and a half' }));
   expect(mockPlayers[0].setPlaybackRate).toHaveBeenLastCalledWith(1.5, 'high');
   await waitFor(async () => expect(await saved('voiceSpeed')).toBe('fast'));

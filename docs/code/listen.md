@@ -4,7 +4,7 @@ Read this before changing anything that is read aloud.
 
 ## What Listen says
 
-Listen reads the recap aloud with expo-speech, in `src/state/listen/narrator.ts`. `src/domain/listen/narration.ts` writes the words from `buildRecap` and the same visible entries, never from the database. What is said is always on the page too. Voice, speed and how to say names are settings, read by `src/domain/listen/voice.ts`. They change the sound only. The speed is also on the Listen page and changes while it reads.
+Listen reads the recap aloud with expo-speech, in `src/state/listen/narrator.ts`. `src/domain/listen/narration.ts` writes the words from `buildRecap` and the same visible entries, never from the database. What is said is always on the page too. Voice, speed and how to say names are settings, read by `src/domain/listen/voice.ts`. They change the sound only. The speed is also on the Listen page, behind one button (`SpeedButton`), which Mitch chose so that more of the words show. It changes while it reads.
 
 Back and forward go 5, 10, 15 or 30 seconds, whatever `listenSkip` says, and `skip.ts` works out where that is. After a pause, Listen goes on from the start of the word it stopped at.
 
