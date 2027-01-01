@@ -169,4 +169,8 @@ it.each([pixelText, easyText])('keeps everything inside the window, whatever is 
 it('makes a name a file can have', () => {
   expect(fileName('Who: What / Where?')).toBe('Who What Where');
   expect(fileName('???')).toBe('Game');
+  // A dot in front would hide the file.
+  expect(fileName('.hack//Infection')).toBe('hack Infection');
+  // Half an emoji can't be in a name.
+  expect(fileName(`${'a'.repeat(59)}🎮 and more`)).toBe(`${'a'.repeat(59)}🎮`);
 });

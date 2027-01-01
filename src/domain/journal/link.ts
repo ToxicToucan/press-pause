@@ -110,6 +110,14 @@ export function addressOf({ url, start }: Pick<LinkDetails, 'url' | 'start'>): s
   return address.href;
 }
 
+/** What the PDF of a website is called. It fits in the form of a link, where it can be changed. */
+export const nameOfSaved = (name: string): string => {
+  const end = ', saved';
+  return `${Array.from(name)
+    .slice(0, maxLabelLength - end.length)
+    .join('')}${end}`;
+};
+
 /** The link in Markdown. A PDF is only on the phone, so there is nothing to follow. */
 export const asMarkdown = (link: Pick<LinkDetails, 'label' | 'url' | 'start'>, name = nameOfLink(link)) =>
   pdfIn(link.url)

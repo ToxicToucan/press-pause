@@ -9,9 +9,12 @@ export function startsLikePdf(bytes: Uint8Array): boolean {
 
 /** A name for the page of a game, from the name of a file. Underlines are mostly there instead of spaces. */
 export const titleOfFile = (name: string): string =>
-  name
-    .replace(/\.pdf$/i, '')
-    .replace(/_+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 100);
+  Array.from(
+    name
+      .replace(/\.pdf$/i, '')
+      .replace(/_+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  )
+    .slice(0, 100)
+    .join('');

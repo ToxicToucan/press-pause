@@ -1,14 +1,31 @@
-/** The map each game was left on, until the app closes. */
-const left = new Map<string, string>();
+/** Which map and floor the player looked at last, and the pin they just dropped. Kept until the app closes. */
 
-export const keepLastMap = (gameId: string, map: string) => void left.set(gameId, map);
-export const lastMap = (gameId: string) => left.get(gameId);
+import { useSyncExternalStore } from 'react';
 
-/** The floor each map was left on. Null is all of them. */
-const floors = new Map<string, number | null>();
+import { Listeners } from '@/domain/basics/listeners';
 
-export const keepLastFloor = (map: string, floor: number | null) => void floors.set(map, floor);
-export const lastFloor = (map: string) => floors.get(map);
+const listeners = new Listeners();
+
+/** Remembers something for each game or map, and tells the pages that show it when it changes. */
+function remember<T>() {
+  const left = new Map<string, T>();
+  const find = (id: string) => left.get(id);
+  return {
+    find,
+    keep: (id: string, value: T) => {
+      if (left.has(id) && left.get(id) === value) return;
+      left.set(id, value);
+      listeners.tell();
+    },
+    use: (id: string) => useSyncExternalStore(listeners.add, () => find(id)),
+  };
+}
+
+/** The map each game was left on. */
+export const { keep: keepLastMap, use: useLastMap } = remember<string>();
+
+/** The floor each map was left on. Null is all of them. `lastFloor` is for where a page only starts with it. */
+export const { keep: keepLastFloor, use: useLastFloor, find: lastFloor } = remember<number | null>();
 
 /** A pin that was just dropped, so the map can show it when the player is back there. */
 let dropped: { map: string; pin: string } | null = null;
