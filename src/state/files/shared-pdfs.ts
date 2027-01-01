@@ -28,11 +28,15 @@ type SharedPdf = Extract<SharedIn, { kind: 'pdf' }>;
 /** Everything that waits for a game. */
 export async function readPdfs(): Promise<SharedPdf[]> {
   const place = folder();
-  /** Beside one with the same name that still waits. */
+  const isTaken = (name: string) => new File(place, name).exists || new File(place, `${name}${done}`).exists;
+  /**
+   * Beside one with the same name that still waits, or that the player is done with. Under the name of that
+   * one it would count as done as well, and never show.
+   */
   const spotFor = (name: string) => {
-    let spot = new File(place, name);
-    for (let turn = 2; spot.exists; turn++) spot = new File(place, name.replace(/(\.pdf)$/i, ` ${turn}$1`));
-    return spot;
+    let free = name;
+    for (let turn = 2; isTaken(free); turn++) free = name.replace(/(\.pdf)$/i, ` ${turn}$1`);
+    return new File(place, free);
   };
   const isPdf = (item: File | Directory): item is File => item instanceof File && /\.pdf$/i.test(item.name);
   const came = inbox().exists ? inbox().list().filter(isPdf) : [];
