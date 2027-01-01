@@ -257,6 +257,7 @@ export function GameForm({ heading, game, description, onCancel, onSave }: Props
           <Field
             label="What it’s about"
             lines={5}
+            autoCorrect
             autoCapitalize="sentences"
             value={about.description}
             onChangeText={write('description')}

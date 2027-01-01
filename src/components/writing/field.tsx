@@ -45,7 +45,7 @@ type Props = Omit<ComponentProps<typeof TextInput>, 'style'> & {
   gameId?: string;
   /** A line under a small box that answers what is typed, so it stays above the keys together with the box. */
   note?: string;
-  /** It narrows down the list under it, so the first of that stays above the keys too. */
+  /** It narrows down the list under it. The first of that stays above the keys too, and iOS shows an X to empty it. */
   finds?: boolean;
 } & Pick<PageProps, 'writes' | 'page' | 'savesItself' | 'row'>;
 
@@ -185,6 +185,8 @@ function Box({ label, hideLabel, large, lines, mic, below, note, finds, ...rest 
         {mic && <View style={styles.onLeft}>{mic}</View>}
         <TextInput
           {...input}
+          // The X stays when the keyboard goes, because the list under it is still narrowed down then.
+          clearButtonMode={finds ? 'always' : undefined}
           {...rest}
           onFocus={(event) => {
             setIsTyping(true);

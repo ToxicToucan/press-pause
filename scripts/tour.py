@@ -3964,6 +3964,7 @@ def large_text_and_light():
         ("30-large-notes", "inbox", "Write it down"),
         ("30-large-player", "player", "Change name and look"),
         ("31-large-game", "game/id-1", "Choose tabs"),
+        ("31-large-listen", "game/id-1/listen", "Full recap"),
     ]:
         link(path, label)
         time.sleep(1.5)

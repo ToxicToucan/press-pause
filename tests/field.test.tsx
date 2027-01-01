@@ -52,6 +52,17 @@ it('leaves one line to the Done key', async () => {
   expect(screen.getByLabelText('Note').props.returnKeyType).toBe('done');
 });
 
+it('keeps an X in a box that narrows down a list, and has none in a box to write in', async () => {
+  await render(
+    <>
+      <Field label="Find in Places" finds value="mill" onChangeText={() => {}} />
+      <Field label="Name" value="Mill" onChangeText={() => {}} />
+    </>,
+  );
+  expect(screen.getByLabelText('Find in Places').props.clearButtonMode).toBe('always');
+  expect(screen.getByLabelText('Name').props.clearButtonMode).toBeUndefined();
+});
+
 it('brings the arrow up only once the keyboard is there', async () => {
   jest.useFakeTimers();
   let arrived = () => {};

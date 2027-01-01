@@ -74,7 +74,6 @@ export function NewGames({ games, picked, onPick }: Props) {
           hideLabel
           placeholder="Find a game in this list"
           autoCorrect={false}
-          clearButtonMode="while-editing"
           value={typed}
           onChangeText={setTyped}
         />

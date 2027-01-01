@@ -76,7 +76,6 @@ function PlatformList({ picked, onClose, onPick }: ListProps) {
         hideLabel
         placeholder="Find or type one"
         returnKeyType="done"
-        clearButtonMode="while-editing"
         value={typed}
         onChangeText={setTyped}
       />

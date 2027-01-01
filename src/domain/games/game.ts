@@ -200,13 +200,14 @@ export function parseReleaseYear(input: string): number | null {
   return year;
 }
 
-/** Accepts "47.3", "47,3" and "47.3%". Empty means unknown, which is not the same as 0. */
-export function parsePercent(typed: string): number | null {
+/** Accepts "47.3", "47,3" and "47.3%". Empty means unknown, which is not the same as 0. `name` is the box it was typed in. */
+export function parsePercent(typed: string, name?: string): number | null {
   const text = typed.normalize('NFKC').trim().replace(/\s*%$/, '').replace(',', '.');
   if (!text) return null;
   const value = Number(text);
   if (!/^\d{1,3}(\.\d)?$/.test(text) || value > 100) {
-    throw new ValidationError('Write a number from 0 to 100, such as 47 or 47.3.');
+    const start = name ? `${name} needs` : 'Write';
+    throw new ValidationError(`${start} a number from 0 to 100, such as 47 or 47.3.`);
   }
   return value;
 }
