@@ -138,7 +138,7 @@ function PickList({
             placeholder={find.label}
             autoFocus={startsTyping}
             returnKeyType="search"
-            clearButtonMode="while-editing"
+            clearButtonMode="always"
             value={typed}
             onChangeText={setTyped}
             onFocus={onFinding}

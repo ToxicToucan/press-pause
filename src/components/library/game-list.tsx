@@ -44,7 +44,6 @@ export function GameList({ games, atFirst = games, shownAtFirst, autoFocus, onPi
           placeholder={findGameLabel}
           autoFocus={autoFocus}
           returnKeyType="search"
-          clearButtonMode="while-editing"
           value={typed}
           onChangeText={setTyped}
         />

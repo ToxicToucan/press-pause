@@ -80,8 +80,8 @@ export default function RatingScreen() {
       onCancel={cancel}
       onSave={async ({ story, overall, review, hidesProgress, finishedOn, parts }) => {
         await games.setStatus(id, {
-          story: parsePercent(story),
-          overall: parsePercent(overall),
+          story: parsePercent(story, 'Story'),
+          overall: parsePercent(overall, 'Overall'),
           review: parseReview(review),
           partRatings: parseParts(parts),
           hidesProgress,

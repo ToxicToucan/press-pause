@@ -181,7 +181,7 @@ it('rates in half stars and keeps story and overall percent apart', async () => 
   await press('Change progress and review');
   await type('Story (%)', '147');
   await press('Save');
-  expect(await screen.findByText(/from 0 to 100/)).toBeTruthy();
+  expect(await screen.findByText(/Story needs a number from 0 to 100/)).toBeTruthy();
   await type('Story (%)', '100');
   await type('Overall (%)', '47,3');
   await type('Review', 'Odd and lovely');

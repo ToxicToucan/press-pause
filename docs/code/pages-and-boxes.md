@@ -48,7 +48,7 @@ Messages with Undo sit at the bottom, where Mitch wants them. One that says some
 
 ## Lists to pick a game from
 
-A list to pick one game from is `GameList`, which has a box to find it in once `isLargeLibrary` says so. `findGames` in `library.ts` and `search.ts` both match without signs, through `bare`. Never draw a whole library at once: a list starts short and grows with `useShowMore`. In the row over the words of a text box, `BackToWords` hands the keys back after a pick.
+A list to pick one game from is `GameList`, which has a box to find it in once `isLargeLibrary` says so. `findGames` in `library.ts` and `search.ts` both match without signs, through `bare`. A box that narrows down a list gets `finds` on its `Field`, which keeps the first results above the keys and gives it an X that stays while there are words in it. Never draw a whole library at once: a list starts short and grows with `useShowMore`. In the row over the words of a text box, `BackToWords` hands the keys back after a pick.
 
 ## Questions before something large
 

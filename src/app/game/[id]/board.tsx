@@ -399,11 +399,13 @@ function Tray({ waiting, isEmpty, gameId, onAdd, onClose }: TrayProps) {
   return (
     <Panel main label={isEmpty ? 'An empty board' : 'Add a card'}>
       <AppText>
-        {waiting.length === 0
-          ? 'Everyone is on the board.'
-          : isEmpty
+        {waiting.length > 0
+          ? isEmpty
             ? 'Put your characters on it, then draw strings between them.'
-            : 'Tap who to add.'}
+            : 'Tap who to add.'
+          : isEmpty
+            ? 'Add a character first. Then draw strings between them.'
+            : 'Everyone is on the board.'}
       </AppText>
       {waiting.length > 0 && (
         <ScrollView style={styles.tray} keyboardShouldPersistTaps="handled">

@@ -134,7 +134,7 @@ export default function SearchScreen() {
         hideLabel
         autoFocus
         returnKeyType="search"
-        clearButtonMode="while-editing"
+        clearButtonMode="always"
         placeholder="A game, a name, a place, any word"
         value={typed}
         onChangeText={(text) => {

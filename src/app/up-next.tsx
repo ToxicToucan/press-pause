@@ -156,10 +156,10 @@ export default function UpNextScreen() {
           {(isLargeLibrary(others) || typed !== '') && (
             <Field
               label={findGameLabel}
+              finds
               hideLabel
               placeholder={findGameLabel}
               returnKeyType="search"
-              clearButtonMode="while-editing"
               value={typed}
               onChangeText={setTyped}
             />

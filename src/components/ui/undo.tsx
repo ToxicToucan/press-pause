@@ -228,24 +228,26 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
                       {offer.message}
                     </AppText>
                   )}
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => {
-                      buzz('tick');
-                      undo(offer);
-                    }}
-                    style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-                    <AppText variant="control" tone="onSelected" style={styles.underline}>
-                      {offer.label}
-                    </AppText>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Close this message"
-                    onPress={() => setOffer(null)}
-                    style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
-                    <CloseMark color={colors.onSelected} />
-                  </Pressable>
+                  <View style={styles.buttons}>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => {
+                        buzz('tick');
+                        undo(offer);
+                      }}
+                      style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+                      <AppText variant="control" tone="onSelected" style={styles.underline}>
+                        {offer.label}
+                      </AppText>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Close this message"
+                      onPress={() => setOffer(null)}
+                      style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
+                      <CloseMark color={colors.onSelected} />
+                    </Pressable>
+                  </View>
                 </SpringIn>
               </View>
             </SwipeAway>
@@ -266,7 +268,7 @@ const makeStyles = ({ colors }: Theme) =>
       width: '100%',
       maxWidth: maxReadingWidth,
       flexDirection: 'row',
-      // With large text the button goes under the message.
+      // With large text the buttons go under the message, both together.
       flexWrap: 'wrap',
       alignItems: 'center',
       paddingLeft: space.md,
@@ -274,12 +276,13 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: colors.line,
       backgroundColor: colors.selected,
     },
-    message: { flexGrow: 1, flexShrink: 1, flexBasis: 150, paddingVertical: space.sm },
+    message: { flexGrow: 1, flexShrink: 1, flexBasis: 110, paddingVertical: space.sm },
     // What is drawn takes the whole width, with the buttons under it.
     under: { justifyContent: 'flex-end' },
     body: { flexGrow: 1, flexBasis: '100%', paddingTop: space.md, paddingRight: space.md },
     opens: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md },
     words: { flexShrink: 1 },
+    buttons: { flexDirection: 'row', alignItems: 'center', marginLeft: 'auto' },
     button: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space.md },
     close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
     underline: { textDecorationLine: 'underline' },
