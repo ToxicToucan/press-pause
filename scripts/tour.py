@@ -1087,9 +1087,8 @@ def pulling_down():
     time.sleep(4)
     shot("22-pulling")
     moving.wait(60)
-    for name, seconds in (("box, quick", 0.4), ("box, slow", 1.5)):
-        link("game/id-1/write", "Back to the page")
-        pull(name, "Back to the page", 0, 200, seconds)
+    link("game/id-1/write", "Back to the page")
+    pull("box", "Back to the page", 0, 200, 0.4)
     link("game/id-1/read?about=notepad", "Listen")
     for _ in range(3):
         tap("Listen")

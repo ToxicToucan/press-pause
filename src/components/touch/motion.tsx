@@ -413,6 +413,9 @@ export function usePullDown(moveTo: (down: number) => void, back: () => void, on
     // eslint-disable-next-line react-hooks/refs -- only read once a finger moves
     () =>
       PanResponder.create({
+        // A finger between the buttons is nobody's. iOS doesn't hand that over later, so it is taken at once.
+        onStartShouldSetPanResponder: () => true,
+        // One on a button is that button's until it moves.
         onMoveShouldSetPanResponder: (_, { dx, dy }) => dy > 8 && dy > Math.abs(dx),
         onPanResponderMove: (_, { dy }) => latest.current.moveTo(Math.max(0, dy)),
         onPanResponderRelease: (_, { dy, vy }) => {

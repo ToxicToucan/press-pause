@@ -102,3 +102,18 @@ it('leaves a swipe to the side or up alone', async () => {
     ),
   ).toBe(false);
 });
+
+it('takes a finger that starts between the buttons at once, and leaves a tap there alone', async () => {
+  await render(<Sheet />);
+  const props = screen.getByTestId('sheet').props as Record<string, (event: unknown) => unknown>;
+  expect(props.onStartShouldSetResponder({ nativeEvent: { touches: [{}] } })).toBe(true);
+  await drag(
+    [
+      [100, 100],
+      [100, 109],
+      [100, 109],
+    ],
+    50,
+  );
+  expect(onGone).not.toHaveBeenCalled();
+});
