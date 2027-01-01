@@ -15,6 +15,7 @@ import {
 } from '@/domain/sessions/session';
 import { says, toggleLine, type Happened } from '@/domain/sessions/this-session';
 import { extraQuestions, type ExtraQuestion } from '@/domain/sessions/session-questions';
+import { useToday } from '@/state/today';
 import { space } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -75,8 +76,8 @@ type Props = {
 
 const daysBack = ['Today', 'Yesterday', '2 days ago', '3 days ago'];
 
-function dayBefore(count: number): Date {
-  const day = new Date();
+function dayBefore(count: number, now = new Date()): Date {
+  const day = new Date(now);
   day.setDate(day.getDate() - count);
   return day;
 }
@@ -98,6 +99,7 @@ export function SessionForm({
   onDelete,
   ...props
 }: Props) {
+  const today = useToday();
   const [draft, setDraft] = useState(props.draft);
   // What was typed before the app closed is never behind a button.
   const [isWriting, setIsWriting] = useState(!isBlankSession(props.draft));
@@ -210,7 +212,9 @@ export function SessionForm({
                   key={label}
                   role="radio"
                   label={label}
-                  selected={dayBefore(count).toDateString() === new Date(draft.playedAt).toDateString()}
+                  selected={
+                    dayBefore(count, today).toDateString() === new Date(draft.playedAt).toDateString()
+                  }
                   onPress={() => change({ playedAt: dayBefore(count).toISOString() })}
                 />
               ))}

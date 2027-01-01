@@ -60,7 +60,7 @@ export function pickOne(from: Game[], random: number, last?: string): Game | nul
 }
 
 /** Why this one is in the hat, from what the player saved and nothing else. */
-export function reasonsFor(game: Game, now = new Date()): string[] {
+export function reasonsFor(game: Game, now: Date): string[] {
   const added = describeDay(game.createdAt, now).toLowerCase();
   const played = game.lastPlayedAt && describeDay(game.lastPlayedAt, now).toLowerCase();
   return [

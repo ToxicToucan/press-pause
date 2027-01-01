@@ -24,7 +24,7 @@ import { Menu } from '@/components/ui/menu';
 import { Screen } from '@/components/page/screen';
 import { SlidingText } from '@/components/ui/sliding-text';
 import { openTab } from '@/components/journal/game-routes';
-import { mediumOf, nameOfLink } from '@/domain/journal/link';
+import { mediumOf, nameOfLink, nameOfSaved } from '@/domain/journal/link';
 import { useLinks, useRevealed } from '@/state/records';
 import { borderWidth, space, useTheme } from '@/theme';
 
@@ -67,7 +67,7 @@ export default function GuideScreen() {
       const url = await saveSite(site.address, name);
       const { personId, placeId, entryId } = link;
       // The name of a hidden guide would show on the copy, which isn't hidden.
-      const label = saved.hidden.length > 0 ? 'Saved guide' : `${name}, saved`.slice(0, 200);
+      const label = saved.hidden.length > 0 ? 'Saved guide' : nameOfSaved(name);
       const details = { ...link, url, label, start: null };
       const added = await allLinks.add(id, details, { personId, placeId, entryId }, false);
       offerUndo('Saved as a PDF. Open it', () => allLinks.remove(added), {

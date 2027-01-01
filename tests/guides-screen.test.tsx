@@ -214,6 +214,9 @@ it('adds a manual from a PDF, and lets go of the file when it is deleted for goo
   await press('+ Manual');
   await press('Pick a PDF');
   expect((await screen.findByLabelText('Name')).props.value).toBe('Lantern manual');
+  // A browser can't get to a file in the app.
+  expect(screen.getByRole('checkbox', { name: 'Guide' })).toBeTruthy();
+  expect(screen.queryByRole('checkbox', { name: 'Wiki' })).toBeNull();
   await press('Save');
   await screen.findByRole('button', { name: 'Full page, Lantern manual' });
   const [saved] = await linksOf(id);
@@ -271,4 +274,17 @@ describe('the pages of a PDF', () => {
     ['beside', { width: 951, height: 669 }],
     ['alone', { width: 669, height: 951 }],
   ])('lays the controls out for %s', (room, size) => expect(readingRoomFor(size)).toBe(room));
+});
+
+it('opens a manual that was found with Search inside the app', async () => {
+  await aGame(guide('manual', mockPdf, 'The booklet'));
+  const app = await renderRouter('./src/app', { initialUrl: '/search' });
+  const box = await screen.findByLabelText('Search your journal');
+  // Part of the name its file has in the app, which nobody typed.
+  await fireEvent.changeText(box, 'cdcd');
+  expect(await screen.findByText('Nothing with those words.')).toBeTruthy();
+  await fireEvent.changeText(box, 'booklet');
+  await press(/^The booklet/);
+  await waitFor(() => expect(screen).toHavePathname(expect.stringMatching(/\/guide$/)));
+  await app.unmount();
 });

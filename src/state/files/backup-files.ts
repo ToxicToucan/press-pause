@@ -8,7 +8,7 @@ import { shareAsync } from 'expo-sharing';
 import { fingerprint } from '@/state/files/fingerprint';
 import type { SafetyCopies } from '@/storage/backup';
 
-import { dropSoon } from './shared-file';
+import { dropSoon, placeToShare } from './shared-file';
 
 const kinds = {
   json: { mimeType: 'application/json', UTI: 'public.json' },
@@ -19,8 +19,7 @@ const kinds = {
  * no file was made after all. The share sheet doesn't say that, but the window for it on a PC does.
  */
 export async function shareFile(name: string, kind: keyof typeof kinds, text: string): Promise<boolean> {
-  const file = new File(Paths.cache, `${name}.${kind}`);
-  if (file.exists) file.delete();
+  const file = placeToShare(`${name}.${kind}`);
   await file.write(text);
   try {
     await shareAsync(file.uri, kinds[kind]);
@@ -32,13 +31,12 @@ export async function shareFile(name: string, kind: keyof typeof kinds, text: st
 
 /** Opens the share sheet for a PNG, given in base64. */
 export async function sharePicture(name: string, data: string): Promise<void> {
-  const file = new File(Paths.cache, `${name}.png`);
-  if (file.exists) file.delete();
+  const file = placeToShare(`${name}.png`);
   await file.write(data, { encoding: 'base64' });
   try {
     await shareAsync(file.uri, { mimeType: 'image/png', UTI: 'public.png' });
   } finally {
-    if (file.exists) file.delete();
+    dropSoon(file);
   }
 }
 

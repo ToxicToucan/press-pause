@@ -30,6 +30,7 @@ import {
   useSessions,
   useThoughts,
 } from '@/state/records';
+import { useToday } from '@/state/today';
 import { space, useTheme } from '@/theme';
 import { writeAchievement } from '@/components/journal/achievements';
 import { AppText } from '@/components/ui/app-text';
@@ -62,6 +63,7 @@ const byId = <T extends { id: string }>(list: T[] | undefined, id: string) =>
 export function ReadSession({ record: id, ...props }: ReadProps) {
   const { game } = props;
   const { sessions } = useJournal();
+  const now = useToday();
   const entries = useEntries(game.id);
   const saved = byId(useSessions(game.id), id);
   return (
@@ -82,7 +84,7 @@ export function ReadSession({ record: id, ...props }: ReadProps) {
         const goals = entries!.filter((entry) => session.goalIds.includes(entry.id));
         return (
           <>
-            <Panel main label="Session" note={describeWhen(session)}>
+            <Panel main label="Session" note={describeWhen(session, now)}>
               <Passages gameId={game.id} {...reading} />
               {reading.passages.length === 0 && (
                 <AppText tone="textMuted">

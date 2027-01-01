@@ -32,6 +32,7 @@ import { useJournal } from '@/state/journal-context';
 import { useGames, useInbox } from '@/state/records';
 import { useShortcut } from '@/state/shortcuts';
 import { play } from '@/state/sounds';
+import { useToday } from '@/state/today';
 import type { Thought } from '@/storage/inbox';
 import { space } from '@/theme';
 
@@ -106,6 +107,7 @@ type Props = {
 
 /** The box to write a note in, with the notes that have no game yet under it. */
 function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave }: Props) {
+  const now = useToday();
   const journal = useJournal();
   const { inbox, entries, ownTabs } = journal;
   const { photos } = newPhotos;
@@ -268,7 +270,7 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
                 <LinkRow
                   key={thought.id}
                   label={toWords(thought.text)}
-                  about={describeDay(thought.createdAt)}
+                  about={describeDay(thought.createdAt, now)}
                   onPress={() => openUnfiled(thought.id)}
                 />
               ))}

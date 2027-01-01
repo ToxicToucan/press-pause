@@ -9,6 +9,7 @@ import { buildRecap, didIn, didSections } from '@/domain/sessions/recap';
 import { useJournal } from '@/state/journal-context';
 import { useRecapOpen } from '@/state/preferences';
 import { useEntries, useGoings, useSessions } from '@/state/records';
+import { useToday } from '@/state/today';
 import { space, useTheme } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { useHold } from '@/components/page/box-context';
@@ -38,6 +39,7 @@ export function RecapBox({ gameId }: { gameId: string }) {
   const entries = useEntries(gameId);
   const goings = useGoings(gameId);
   const saved = useRecapOpen();
+  const now = useToday();
   // Opens at once, without waiting for the save.
   const [picked, setPicked] = useState<boolean | null>(null);
   if (!sessions || !entries || !goings || saved === undefined) return null;
@@ -68,7 +70,7 @@ export function RecapBox({ gameId }: { gameId: string }) {
       lined
       label="Recap"
       // Open, the half about what they did says when.
-      note={latest && !(isOpen && latest === session) ? describeWhen(latest) : undefined}
+      note={latest && !(isOpen && latest === session) ? describeWhen(latest, now) : undefined}
       fold={{ isOpen, onToggle }}
       menu={[
         { label: 'Listen', onPress: () => openListen(gameId) },
@@ -83,7 +85,7 @@ export function RecapBox({ gameId }: { gameId: string }) {
             gameId={gameId}
             sections={sections}
             going={going}
-            when={session ? describeWhen(session) : undefined}
+            when={session ? describeWhen(session, now) : undefined}
           />
           {session && sections.length === 0 && <AppText>{did}</AppText>}
           {goals.length > 0 && <AppText variant="small">{goals.join('\n')}</AppText>}

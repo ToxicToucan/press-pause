@@ -134,10 +134,8 @@ export function useEntryActions(
 
   const toggleStep = ({ id, text, doneAt }: Step) =>
     attempt(async () => {
-      await journal.setDone(id, !doneAt);
-      offerUndo(`${doneAt ? 'Opened again' : 'Finished'} “${shorten(text)}”`, async () => {
-        await journal.setDone(id, Boolean(doneAt));
-      });
+      const takeBack = await journal.tickStep(id, !doneAt);
+      offerUndo(`${doneAt ? 'Opened again' : 'Finished'} “${shorten(text)}”`, takeBack);
     });
 
   const orderSteps = ({ id, steps }: Entry, order: string[], { text }: Step) =>

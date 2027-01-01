@@ -5,6 +5,7 @@
 
 import { nameWhenHidden, type HideableKind } from '@/domain/journal/hidden';
 import { siteOf } from '@/domain/journal/link';
+import { pdfIn } from '@/domain/journal/link-address';
 import { readList } from '@/domain/world/person';
 import { placePath, type Place } from '@/domain/world/place';
 import type { SearchRecord } from '@/domain/journal/search';
@@ -120,7 +121,20 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
       for (const [column, part] of Object.entries(partOf[kind] ?? {})) {
         if (hider.hides(kind as HideableKind, id, part)) row[column] = null;
       }
-      const { id: _, game_id: gameId, title, at, place_id: placeId, what, label, list: __, ...texts } = row;
+      const {
+        id: _,
+        game_id: gameId,
+        title,
+        at,
+        place_id: placeId,
+        what,
+        label,
+        list: __,
+        is_guide: isGuide,
+        ...texts
+      } = row;
+      // What stands for the file of a PDF is no words, and short ones would be found in it by chance.
+      if (kind === 'link' && texts.url && pdfIn(texts.url)) texts.url = 'PDF';
       const words = Object.values(texts);
       records.push({
         kind,
@@ -140,6 +154,7 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
             : []),
         ],
         ...(row.list && { isStep: true }),
+        ...(isGuide && { isGuide: true }),
       });
     }
   };
@@ -228,7 +243,8 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
   );
   await add(
     'link',
-    `SELECT links.id, links.game_id, links.label AS title, ${label('link', 'links')}, links.updated_at AS at, links.url
+    `SELECT links.id, links.game_id, links.label AS title, ${label('link', 'links')}, links.updated_at AS at, links.url,
+       links.kind = 'guide' AS is_guide
      FROM links JOIN games ON games.id = links.game_id AND games.deleted_at IS NULL
      WHERE links.deleted_at IS NULL AND ${inCurrentRun('links')}`,
   );

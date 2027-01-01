@@ -270,14 +270,29 @@ export async function ensurePlaythrough(
   return playthrough;
 }
 
-/** True for a picture no game, person, photo or map points at. Deleted ones still count, because they can come back. */
+/**
+ * The picture in a code such as "photo:1f0c@0.5,0.25,1.5", and NULL for a built-in one. The same as
+ * `photoIdOf`, in SQL. Looking a picture up by its ID is quick, where trying every picture on every game
+ * took seconds with a thousand of each.
+ */
+export const pictureIn = (code: string) =>
+  `CASE WHEN substr(${code}, 1, 6) = 'photo:' THEN substr(${code}, 7, instr(${code} || '@', '@') - 7) END`;
+
+/**
+ * True for a picture no game, person, photo or map points at. Deleted ones still count, because they can
+ * come back. The list is made once for all pictures. It can't have a NULL in it, or nothing would be unused.
+ */
 export const unusedPicture = `
-  NOT EXISTS (
-    SELECT 1 FROM games WHERE instr(games.cover, pictures.id) > 0 OR instr(games.banner, pictures.id) > 0
-      OR instr(games.spine, pictures.id) > 0
-  ) AND NOT EXISTS (SELECT 1 FROM people WHERE instr(people.portrait, pictures.id) > 0)
-  AND NOT EXISTS (SELECT 1 FROM photos WHERE photos.picture_id = pictures.id)
-  AND NOT EXISTS (SELECT 1 FROM maps WHERE maps.picture_id = pictures.id)`;
+  pictures.id NOT IN (
+    SELECT used.id FROM (
+      SELECT ${pictureIn('cover')} AS id FROM games
+      UNION ALL SELECT ${pictureIn('banner')} FROM games
+      UNION ALL SELECT ${pictureIn('spine')} FROM games
+      UNION ALL SELECT ${pictureIn('portrait')} FROM people
+      UNION ALL SELECT picture_id FROM photos
+      UNION ALL SELECT picture_id FROM maps
+    ) AS used WHERE used.id IS NOT NULL
+  )`;
 
 /** Drops pictures nothing uses any more, such as an earlier cover. Run it before anything can be undone. */
 export const cleanUpPhotos = (db: Database): Promise<void> =>

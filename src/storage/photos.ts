@@ -7,7 +7,7 @@ import type { GamePhoto, PhotoOwner, StoredPicture } from '@/domain/pictures/pho
 import type { Photo } from '@/domain/pictures/picture';
 
 import type { Database, Sql } from './database';
-import { unusedPicture } from './games';
+import { pictureIn, unusedPicture } from './games';
 import type { RecordTools } from './record-tools';
 import { currentRunOf, inCurrentRun, notInDeletedRun } from './run-sql';
 import { readHider } from './hidden';
@@ -104,12 +104,12 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
   const none = 'NULL AS photo_id, NULL AS person_id, NULL AS map_id, NULL AS words, NULL AS kind';
   const rows = await sql.all<UseRow>(
     [
-      usesAs('cover', 'JOIN games', 'instr(games.cover, pictures.id) > 0', none),
-      usesAs('banner', 'JOIN games', 'instr(games.banner, pictures.id) > 0', none),
-      usesAs('spine', 'JOIN games', 'instr(games.spine, pictures.id) > 0', none),
+      usesAs('cover', 'JOIN games', `pictures.id = ${pictureIn('games.cover')}`, none),
+      usesAs('banner', 'JOIN games', `pictures.id = ${pictureIn('games.banner')}`, none),
+      usesAs('spine', 'JOIN games', `pictures.id = ${pictureIn('games.spine')}`, none),
       usesAs(
         'portrait',
-        'JOIN people ON instr(people.portrait, pictures.id) > 0 JOIN games ON games.id = people.game_id',
+        `JOIN people ON pictures.id = ${pictureIn('people.portrait')} JOIN games ON games.id = people.game_id`,
         'people.deleted_at IS NULL',
         'NULL AS photo_id, people.id AS person_id, NULL AS map_id, people.name AS words, people.kind AS kind',
         'people',

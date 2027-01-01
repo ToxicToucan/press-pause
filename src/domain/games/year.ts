@@ -258,7 +258,7 @@ type LookBack = {
 const fewFavorites = 3;
 
 /** What a year was like, from nothing but the player's own list. */
-export function lookBack(list: GameYear[], year: number, now = new Date()): LookBack {
+export function lookBack(list: GameYear[], year: number, now: Date): LookBack {
   const beaten = list
     .filter(({ beatenIn }) => beatenIn.length > 0)
     .map(({ game, beatenIn }) => ({ game, month: beatenIn[0] }))
@@ -288,7 +288,7 @@ export function lookBack(list: GameYear[], year: number, now = new Date()): Look
 }
 
 /** The year that Home looks back on: from December 26 through January. Null for the rest of the year. */
-export function yearToLookBackOn(now = new Date()): number | null {
+export function yearToLookBackOn(now: Date): number | null {
   if (now.getMonth() === 11 && now.getDate() >= 26) return now.getFullYear();
   return now.getMonth() === 0 ? now.getFullYear() - 1 : null;
 }

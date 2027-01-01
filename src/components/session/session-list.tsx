@@ -9,6 +9,7 @@ import { goingLabel, nextOf } from '@/domain/sessions/going';
 import { titleOf, toWords } from '@/domain/writing/markdown';
 import { describePlayTime, type Session } from '@/domain/sessions/session';
 import { useEntries } from '@/state/records';
+import { useToday } from '@/state/today';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
@@ -66,8 +67,8 @@ export const describeGoals = (session: Session, entries: Entry[]) =>
     .map(({ text, doneAt }) => `Goal${doneAt ? ', done' : ''}: ${titleOf(text)}`);
 
 /** Such as "Today · 45 min". */
-export const describeWhen = ({ playedAt, minutes }: Session) =>
-  [describeDay(playedAt), minutes && describePlayTime(minutes)].filter(Boolean).join(' · ');
+export const describeWhen = ({ playedAt, minutes }: Session, now: Date) =>
+  [describeDay(playedAt, now), minutes && describePlayTime(minutes)].filter(Boolean).join(' · ');
 
 type RowProps = {
   session: Session;
@@ -81,7 +82,7 @@ type RowProps = {
 function SessionRow({ session, next, goalLines, first }: RowProps) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
-  const about = describeWhen(session);
+  const about = describeWhen(session, useToday());
   const hold = useHold();
   const [main, ...rest] = [
     session.notes,

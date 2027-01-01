@@ -213,6 +213,9 @@ export class Player {
       if (entry.counter.count !== null && this.dice_.roll() < 0.5) {
         const { before } = await this.journal.entries.addToCount(entry.id, 1);
         this.undo = () => this.journal.entries.putBack(entry.id, before);
+      } else if (entry.steps.length > 0 && this.dice_.roll() < 0.6) {
+        const step = this.dice_.pick(entry.steps);
+        this.undo = await this.journal.entries.tickStep(step.id, !step.doneAt);
       } else await this.journal.entries.setDone(entry.id, !entry.doneAt);
     },
     startOver: async () => {

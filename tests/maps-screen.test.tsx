@@ -1,4 +1,5 @@
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { blankEntry, relatedOpenEntries } from '@/domain/journal/entry';
 import { isExplored } from '@/domain/maps/fog';
@@ -605,4 +606,27 @@ it('fills in the place when a note is written from its pin, and leaves other pin
   const [note] = await after.entries.list(gameId);
   expect(note).toMatchObject({ text: 'The wheel turns backwards', place: 'Mill', sourceId: null });
   await after.close();
+});
+
+it('shows the map and floor the player was on last, back on the page of the game', async () => {
+  const { journal, gameId } = await start();
+  const house = await journal.maps.add(gameId, 'House', sheet);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}?tab=place` });
+  await press('Town, 1 pin');
+  await layOut();
+  await fireEvent.press((await screen.findAllByRole('radio', { name: 'House' })).at(-1)!);
+  await waitFor(() => expect(app.getSearchParams().map).toBe(house));
+  await act(async () => router.back());
+  expect(await screen.findByRole('button', { name: 'House' })).toBeTruthy();
+
+  // Picked in the box before, another map picked on its page still wins.
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Town' }));
+  await press('Town, 1 pin');
+  await layOut();
+  await fireEvent.press((await screen.findAllByRole('radio', { name: 'House' })).at(-1)!);
+  await waitFor(() => expect(app.getSearchParams().map).toBe(house));
+  await act(async () => router.back());
+  expect(await screen.findByRole('button', { name: 'House' })).toBeTruthy();
+  app.unmount();
 });

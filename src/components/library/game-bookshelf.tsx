@@ -34,6 +34,7 @@ import { isMotionReduced } from '@/state/haptics';
 import { isRightClick } from '@/state/mouse';
 import { useConsoleJokes, useShelfGlow } from '@/state/preferences';
 import { usePhoto } from '@/state/pictures/photos';
+import { useToday } from '@/state/today';
 import { useTheme } from '@/theme';
 import { boxColors } from '@/theme/box-colors';
 import { AppText } from '@/components/ui/app-text';
@@ -194,6 +195,7 @@ export const ShelvedGame = memo(function ShelvedGame({
   onTap,
   onMenu,
 }: BoxProps) {
+  const now = useToday();
   const looks = useLooks(game);
   const wood = useWood();
   const say = useSayRating();
@@ -236,7 +238,7 @@ export const ShelvedGame = memo(function ShelvedGame({
         <>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={[game.title, describeGame(game), game.rating && say(game.rating)]
+            accessibilityLabel={[game.title, describeGame(game, now), game.rating && say(game.rating)]
               .filter(Boolean)
               .join(', ')}
             accessibilityHint={selecting ? undefined : 'Holds up its box, to play it or read its back'}

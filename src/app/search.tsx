@@ -9,6 +9,7 @@ import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
+import { openGuide } from '@/components/guides/guide-routes';
 import { Chip, Chips } from '@/components/ui/chip';
 import { Field } from '@/components/writing/field';
 import { describeGame, openGame } from '@/components/library/game-card';
@@ -31,6 +32,7 @@ import { lately, search, type RecordKind, type SearchHit } from '@/domain/journa
 import { useGames, useSearchRecords } from '@/state/records';
 import { hasLookup } from '@/state/lookup';
 import { canSync } from '@/state/sync/sync';
+import { useToday } from '@/state/today';
 
 const sections: [RecordKind, string][] = [
   ['game', 'Games'],
@@ -73,7 +75,7 @@ function openInNotepad({ kind, id, gameId }: SearchHit): boolean {
 }
 
 /** Opens what was found on its own page. Each kind of thing has another one. */
-function open({ kind, id, gameId, texts }: SearchHit) {
+function open({ kind, id, gameId, texts, isGuide }: SearchHit) {
   if (kind === 'collection') return router.push({ pathname: '/collection', params: { id } });
   if (kind === 'thought') return openUnfiled(id);
   if (!gameId) return;
@@ -89,6 +91,7 @@ function open({ kind, id, gameId, texts }: SearchHit) {
   else if (kind === 'review') openRead({ id: gameId, thought: id });
   else if (kind === 'script') openPart(gameId, id);
   else if (kind === 'session') openRead({ id: gameId, session: id });
+  else if (isGuide) openGuide(gameId, id);
   else if (texts[0]) void openBrowserAsync(texts[0]).catch(() => undefined);
   else router.push({ pathname: '/game/[id]/link', params: { id: gameId, link: id } });
 }
@@ -98,6 +101,7 @@ export default function SearchScreen() {
   const { game: gameId, pad } = useLocalSearchParams<{ game?: string; pad?: 'yes' }>();
   const records = useSearchRecords();
   const games = useGames();
+  const now = useToday();
   const [typed, setTyped] = useState('');
   const [onlyThis, setOnlyThis] = useState(Boolean(gameId));
   /** Showing more of one kind, and how many. */
@@ -110,7 +114,7 @@ export default function SearchScreen() {
   /** What a game is on and where it stands, or which game the rest belongs to. */
   const detailOf = ({ kind, id, gameId: of }: SearchHit) => {
     const game = kind === 'game' ? gameOf(id) : undefined;
-    if (game) return describeGame(game);
+    if (game) return describeGame(game, now);
     return onlyThis && gameId ? null : titleOf(of);
   };
   const thisGame = titleOf(gameId ?? null);
@@ -155,7 +159,7 @@ export default function SearchScreen() {
               <LinkRow
                 key={hit.id}
                 label={hit.title}
-                about={[names[hit.kind], detailOf(hit), describeDay(hit.at)].filter(Boolean).join(' · ')}
+                about={[names[hit.kind], detailOf(hit), describeDay(hit.at, now)].filter(Boolean).join(' · ')}
                 onPress={() => (pad && openInNotepad(hit)) || open(hit)}
               />
             ))}

@@ -102,7 +102,7 @@ it('puts Beaten on the day the player gave, also when that is only a month', asy
   await games.setStatus(id, { finishedOn: '2026-04' });
   expect(await told()).toEqual(['2026-03-02: Added to your journal | Started playing', '2026-04: Beaten']);
   expect(breaksIn(await read())).toEqual([]);
-  expect(nameDay('2026-04')).toBe('April 2026');
+  expect(nameDay('2026-04', new Date())).toBe('April 2026');
 });
 
 it('never shows what is hidden', async () => {

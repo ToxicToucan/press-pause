@@ -36,6 +36,8 @@ export type SearchRecord = {
   at: string;
   /** One line of a checklist, which the list already stands for. */
   isStep?: true;
+  /** A link to a manual or a guide, which is read in the app. */
+  isGuide?: true;
 };
 
 export type SearchHit = SearchRecord & {

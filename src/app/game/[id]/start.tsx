@@ -46,6 +46,7 @@ import {
   usePlayTime,
   useSessions,
 } from '@/state/records';
+import { useToday } from '@/state/today';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { maxReadingWidth, useScreenInsets } from '@/theme/layout';
 
@@ -64,6 +65,7 @@ export default function StartScreen() {
   const time = usePlayTime(id);
   const people = usePeople(id);
   const start = useStartSession();
+  const now = useToday();
   const { entries: journal } = useJournal();
   const draft = useDraft<GoalPlan>(`back/${id}`);
   const close = () => leaveToGame(id);
@@ -77,11 +79,11 @@ export default function StartScreen() {
     .map(({ playedAt }) => playedAt)
     .sort()
     .at(-1);
-  const away = lastPlayed ? describeBreak(lastPlayed) : null;
+  const away = lastPlayed ? describeBreak(lastPlayed, now) : null;
   const since = away
     ? `It's been ${away}.`
     : lastPlayed
-      ? `You last played ${describeDay(lastPlayed).toLowerCase()}.`
+      ? `You last played ${describeDay(lastPlayed, now).toLowerCase()}.`
       : 'You haven’t written about a session yet.';
   const earlier = sessions.filter((one) => one.id !== session?.id && one.id !== latest?.id);
   const isOpen = Boolean(time.sitting);

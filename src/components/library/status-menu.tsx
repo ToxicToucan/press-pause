@@ -9,6 +9,7 @@ import { stateOf } from '@/domain/games/kinds';
 import { countFinished } from '@/domain/app/player';
 import { useJournal } from '@/state/journal-context';
 import { useStateHistory } from '@/state/records';
+import { useToday } from '@/state/today';
 import { space } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { Chip, Chips } from '@/components/ui/chip';
@@ -200,6 +201,7 @@ const shownStates = 6;
 /** How its play state changed, newest first. */
 function StateHistory({ gameId }: { gameId: string }) {
   const changes = useStateHistory(gameId);
+  const now = useToday();
   if (!changes || changes.length === 0) return null;
   return (
     <View>
@@ -210,11 +212,11 @@ function StateHistory({ gameId }: { gameId: string }) {
         <View
           key={id}
           accessible
-          accessibilityLabel={`${playStates[state]}, ${describeDay(at)}`}
+          accessibilityLabel={`${playStates[state]}, ${describeDay(at, now)}`}
           style={styles.change}>
           <StatusTag state={state} size={20} />
           <AppText style={styles.state}>{playStates[state]}</AppText>
-          <AppText variant="small">{describeDay(at)}</AppText>
+          <AppText variant="small">{describeDay(at, now)}</AppText>
         </View>
       ))}
     </View>

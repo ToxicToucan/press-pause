@@ -46,7 +46,7 @@ export function useStartSession() {
     if (!game) return true;
     const { paused } = result;
     const also = paused ? `. Paused ${paused.title}` : '';
-    const away = !goals && game.lastPlayedAt ? describeBreak(game.lastPlayedAt) : null;
+    const away = !goals && game.lastPlayedAt ? describeBreak(game.lastPlayedAt, new Date()) : null;
     const catchUp = async () => openWelcomeBack(id);
     // A game that was put aside is being played again.
     if (game.playState === 'onHold') {

@@ -15,6 +15,7 @@ import {
   type TimelineDay,
 } from '@/domain/games/timeline';
 import { describePlayTime } from '@/domain/sessions/session';
+import { useToday } from '@/state/today';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from '@/components/ui/app-text';
@@ -67,6 +68,7 @@ type Props = {
  * milestones above them. A finger that slides along it takes the page along.
  */
 export function TimelineStrip({ days, shown, current, isHeld, onHold, onDay }: Props) {
+  const today = useToday();
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const box = useRef<ViewInstance>(null);
@@ -119,7 +121,7 @@ export function TimelineStrip({ days, shown, current, isHeld, onHold, onDay }: P
           accessibilityRole="adjustable"
           accessibilityLabel="Days"
           accessibilityHint="Goes to another day"
-          accessibilityValue={{ text: now ? describeDayShort(now) : '' }}
+          accessibilityValue={{ text: now ? describeDayShort(now, today) : '' }}
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={({ nativeEvent }) => step(nativeEvent.actionName === 'increment' ? 1 : -1)}
           onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
@@ -185,7 +187,7 @@ export function TimelineStrip({ days, shown, current, isHeld, onHold, onDay }: P
             ]}>
             <View style={styles.bubble}>
               <AppText variant="label" tone="onAccent" accessibilityRole="text" maxFontSizeMultiplier={1.2}>
-                {describeDayShort(now)}
+                {describeDayShort(now, today)}
               </AppText>
             </View>
           </View>
@@ -195,8 +197,8 @@ export function TimelineStrip({ days, shown, current, isHeld, onHold, onDay }: P
   );
 }
 
-const describeDayShort = ({ day, minutes }: TimelineDay) =>
-  [nameDay(day), minutes > 0 && describePlayTime(minutes)].filter(Boolean).join(' · ');
+const describeDayShort = ({ day, minutes }: TimelineDay, today: Date) =>
+  [nameDay(day, today), minutes > 0 && describePlayTime(minutes)].filter(Boolean).join(' · ');
 
 /** A small sign on the strip, such as the day the game was beaten. */
 function SmallMark({ mark }: StripMark) {

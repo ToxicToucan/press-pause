@@ -2,6 +2,7 @@ import {
   addressOf,
   describeStart,
   nameOfLink,
+  nameOfSaved,
   parseLink,
   parseStart,
   parseUrl,
@@ -106,4 +107,17 @@ it('keeps a link to a character through a restart and a backup', async () => {
   await again.backup.restore(backup);
   expect(await again.links.list(id)).toEqual(saved);
   await again.close();
+});
+
+it('gives the PDF of a website a name that its form takes', () => {
+  expect(nameOfSaved('Maps')).toBe('Maps, saved');
+  const label = nameOfSaved('🗺'.repeat(100));
+  const link = { kind: 'guide', url: 'https://example.com', label, language: '', start: '' } as const;
+  expect(parseLink(link).label).toBe(label);
+});
+
+it('keeps the start of a video that is a manual, and asks for none in a PDF', () => {
+  const typed = { kind: 'manual', label: '', language: '', start: '1:30' } as const;
+  expect(parseLink({ ...typed, url: 'https://youtu.be/dQw4w9WgXcQ' }).start).toBe(90);
+  expect(parseLink({ ...typed, url: `pdf:${'ab'.repeat(32)}`, start: 'soon' }).start).toBeNull();
 });

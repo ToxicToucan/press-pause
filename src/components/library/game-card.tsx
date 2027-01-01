@@ -10,6 +10,7 @@ import { shortPlatform } from '@/domain/games/platform';
 import { describeStars, starsOf } from '@/domain/games/score';
 import { describePlayTime } from '@/domain/sessions/session';
 import { useCoverGlow } from '@/state/preferences';
+import { useToday } from '@/state/today';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useLargeText } from '@/theme/layout';
 import { AppText, InsideWindow } from '@/components/ui/app-text';
@@ -27,14 +28,14 @@ export const openGame = (id: string, from?: 'box') =>
   router.push({ pathname: '/game/[id]', params: { id, from } });
 
 /** Tells two games with the same title apart, and says where each one stands. */
-export function describeGame(game: Game): string {
+export function describeGame(game: Game, now: Date): string {
   const facts = [
     game.platform,
     game.region,
     game.releaseYear,
     game.playState !== 'notStarted' && stateOf(game),
   ].filter(Boolean);
-  return facts.length > 0 ? facts.join(' · ') : `Added ${describeDay(game.createdAt).toLowerCase()}`;
+  return facts.length > 0 ? facts.join(' · ') : `Added ${describeDay(game.createdAt, now).toLowerCase()}`;
 }
 
 export const menuActions = [{ name: 'menu', label: 'More actions' }];
@@ -163,6 +164,7 @@ function SystemAndYear({ system, year }: { system: string | null; year: number |
 
 /** A game as its cover, with a line under it. */
 export function GameCard({ game, titleLines, shared, onShelf, ...holding }: Props) {
+  const now = useToday();
   const { caption } = useTheme();
   const say = useSayRating();
   const selecting = useSelecting(game.id);
@@ -172,7 +174,7 @@ export function GameCard({ game, titleLines, shared, onShelf, ...holding }: Prop
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[game.title, describeGame(game), game.rating && say(game.rating)]
+      accessibilityLabel={[game.title, describeGame(game, now), game.rating && say(game.rating)]
         .filter(Boolean)
         .join(', ')}
       accessibilityHint={selecting ? undefined : 'Opens this game'}
@@ -203,6 +205,7 @@ const systemAndYear = ({ platform, releaseYear }: Game) =>
 
 /** One game of the list view. The facts are always in the same places, so a long list reads at a glance. */
 export function GameRow({ game, holds, ...holding }: { game: Game; holds?: boolean } & Holding) {
+  const now = useToday();
   const styles = useStyles(makeStyles);
   const isLarge = useLargeText();
   const fill = useGlow(game);
@@ -210,7 +213,7 @@ export function GameRow({ game, holds, ...holding }: { game: Game; holds?: boole
   const isStill = holds || selecting !== null;
   const progress = game.overall !== null && !game.hidesProgress && `${game.overall}%`;
   const time = game.playMinutes > 0 && describePlayTime(roughMinutes(game.playMinutes));
-  const lastPlayed = game.lastPlayedAt && describeDay(game.lastPlayedAt);
+  const lastPlayed = game.lastPlayedAt && describeDay(game.lastPlayedAt, now);
   // What VoiceOver says about the row, all of it in one go.
   const said = [
     game.title,

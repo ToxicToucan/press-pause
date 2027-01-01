@@ -6,7 +6,7 @@ import { Animated, Pressable, View } from 'react-native';
 import { floorOf, floorsOn, nameFloor } from '@/domain/maps/floors';
 import { pinsOn, type GameMap, type PinTarget } from '@/domain/maps/map';
 import { useMaps, usePlaces } from '@/state/records';
-import { keepLastMap, lastFloor, lastMap } from '@/state/last-map';
+import { keepLastMap, useLastFloor, useLastMap } from '@/state/last-map';
 import { AppText } from '@/components/ui/app-text';
 import { useHold } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
@@ -28,12 +28,9 @@ type BoxProps = { gameId: string };
 /** The map in view: the one picked last, the one the player is on, or the first. */
 function useShownMap(gameId: string) {
   const maps = useMaps(gameId);
-  const [picked, setPicked] = useState<string>();
-  const wanted = picked ?? lastMap(gameId) ?? maps?.find(({ here }) => here)?.id;
-  const onPick = (id: string) => {
-    keepLastMap(gameId, id);
-    setPicked(id);
-  };
+  const last = useLastMap(gameId);
+  const wanted = last ?? maps?.find(({ here }) => here)?.id;
+  const onPick = (id: string) => keepLastMap(gameId, id);
   return { maps, map: maps?.find(({ id }) => id === wanted) ?? maps?.[0], onPick };
 }
 
@@ -90,6 +87,7 @@ type PanelProps = {
 function MapsPanel({ map, others, onPick, children }: PanelProps) {
   const { gameId } = map;
   const find = usePinFacts(gameId);
+  const lastFloor = useLastFloor(map.id);
   const [showsMenu, setShowsMenu] = useState(false);
   const actions = useMapActions(map);
   // In a box that can be moved, holding lifts the box, and holding on opens its menu.
@@ -97,7 +95,7 @@ function MapsPanel({ map, others, onPick, children }: PanelProps) {
   const held = useShakeThenHold(() => setShowsMenu(true));
   if (!find) return null;
   const pins = find(map.pins);
-  const floor = map.here ? floorOf(map.here) : (lastFloor(map.id) ?? null);
+  const floor = map.here ? floorOf(map.here) : (lastFloor ?? null);
   return (
     <Panel
       label="Maps"

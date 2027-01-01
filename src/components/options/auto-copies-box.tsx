@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { thisDevice } from '@/config/desktop';
 import { describeDay } from '@/domain/basics/dates';
 import { autoCopies } from '@/state/files/auto-copies';
+import { useToday } from '@/state/today';
 import { copiesKept, type CopyReason, type JournalCopy } from '@/storage/copies';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -23,8 +24,8 @@ const clock = (instant: string) =>
   new Date(instant).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
 /** What a copy is called in the list. */
-const describeCopy = ({ madeAt, reason, games, entries }: JournalCopy) => ({
-  label: `${describeDay(madeAt)}, ${clock(madeAt)}`,
+const describeCopy = ({ madeAt, reason, games, entries }: JournalCopy, now: Date) => ({
+  label: `${describeDay(madeAt, now)}, ${clock(madeAt)}`,
   about: `${reasons[reason]}. ${games === 1 ? '1 game' : `${games} games`}, ${
     entries === 1 ? '1 note' : `${entries} notes`
   }`,
@@ -39,6 +40,7 @@ export function AutoCopiesBox({
   onPick: (read: () => Promise<string>) => void;
 }) {
   const [copies, setCopies] = useState<JournalCopy[] | null>(null);
+  const now = useToday();
   const [asking, setAsking] = useState(false);
   const [working, setWorking] = useState(false);
   const [problem, setProblem] = useState('');
@@ -81,7 +83,7 @@ export function AutoCopiesBox({
           {copies.map((copy) => (
             <LinkRow
               key={copy.id}
-              {...describeCopy(copy)}
+              {...describeCopy(copy, now)}
               onPress={() => {
                 const keeper = autoCopies();
                 if (!off && keeper) onPick(() => keeper.read(copy));
