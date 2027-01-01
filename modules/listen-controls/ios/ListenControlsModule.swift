@@ -5,6 +5,10 @@ import MediaPlayer
 /// Puts Listen on the lock screen and passes on what the player taps there or on headphones.
 /// It never gets the words or the game: the title is the same for everything.
 public final class ListenControlsModule: Module {
+  /// Starting and stopping the phone's sound can take iOS a while, and the screen must not stand still for it.
+  /// So that happens in this line, one after another. Only what is in it may touch `silence`.
+  private let sound = DispatchQueue(label: "listen-controls.sound", qos: .userInitiated)
+  /// What the lock screen shows belongs to the main queue, and so does everything here but `silence`.
   private var targets: [(command: MPRemoteCommand, target: Any)] = []
   private var observers: [NSObjectProtocol] = []
   /// iOS puts an app to sleep in the short gap between two sentences when nothing plays, so silence does.
@@ -28,23 +32,27 @@ public final class ListenControlsModule: Module {
         self.silence?.numberOfLoops = -1
       }
       self.silence?.play()
-      self.listen()
-      self.title = title
-      self.show(done: done, all: all, speed: speed, isPlaying: true)
-    }.runOnQueue(.main)
+      DispatchQueue.main.async {
+        self.listen()
+        self.title = title
+        self.show(done: done, all: all, speed: speed, isPlaying: true)
+      }
+    }.runOnQueue(sound)
 
     /// It is at another place now, or as fast as it wasn't before.
     AsyncFunction("moved") { (done: Double, all: Double, speed: Double) in
       guard self.silence != nil else { return }
-      self.show(done: done, all: all, speed: speed, isPlaying: true)
-    }.runOnQueue(.main)
+      DispatchQueue.main.async { self.show(done: done, all: all, speed: speed, isPlaying: true) }
+    }.runOnQueue(sound)
 
     AsyncFunction("paused") { (title: String, done: Double, all: Double) in
       guard self.silence != nil else { return }
       self.silence?.pause()
-      self.title = title
-      self.show(done: done, all: all, speed: 1, isPlaying: false)
-    }.runOnQueue(.main)
+      DispatchQueue.main.async {
+        self.title = title
+        self.show(done: done, all: all, speed: 1, isPlaying: false)
+      }
+    }.runOnQueue(sound)
 
     /// How far one tap on the arrows goes.
     AsyncFunction("setSkip") { (seconds: Int) in
@@ -54,10 +62,10 @@ public final class ListenControlsModule: Module {
 
     AsyncFunction("stopped") {
       self.end()
-    }.runOnQueue(.main)
+    }.runOnQueue(sound)
 
     OnDestroy {
-      DispatchQueue.main.async { self.end() }
+      self.sound.async { self.end() }
     }
   }
 
@@ -131,19 +139,23 @@ public final class ListenControlsModule: Module {
     sendEvent("onCommand", ["command": command])
   }
 
-  /// Gives everything back, so other apps can play again.
+  /// Gives everything back, so other apps can play again. Runs in `sound`.
   private func end() {
     guard silence != nil else { return }
     silence?.stop()
     silence = nil
+    DispatchQueue.main.async { self.clearLockScreen() }
+    // Lets music that was playing go on.
+    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+  }
+
+  private func clearLockScreen() {
     targets.forEach { $0.command.removeTarget($0.target) }
     targets = []
     observers.forEach { NotificationCenter.default.removeObserver($0) }
     observers = []
     MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     MPNowPlayingInfoCenter.default().playbackState = .stopped
-    // Lets music that was playing go on.
-    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
   }
 
   /// A WAV file: 8,000 samples of 16 bits, all zero.

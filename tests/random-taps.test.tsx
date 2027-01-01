@@ -104,7 +104,10 @@ it.each(Array.from({ length: seeds }, (_, index) => first + index))(
     await settle(8);
     for (let step = 0; step < steps; step++) {
       const fields = screen.queryAllByDisplayValue(/^[^]*$/).filter((one) => one.props.editable !== false);
-      const taps = roles.flatMap((role) => screen.queryAllByRole(role));
+      // Share waits for a picture of the page, which only a real screen can draw.
+      const taps = roles
+        .flatMap((role) => screen.queryAllByRole(role))
+        .filter((one) => textOf(one).trim() !== 'Share');
       if (fields.length > 0 && roll() < 0.3) {
         const field = pick(fields);
         const text = pick([
