@@ -66,7 +66,7 @@ YOURS
 • Back up everything to one file, whenever you like.
 
 LOOKS LIKE AN OLD COMPUTER
-• Seventeen themes, from beige plastic to midnight, in light and dark.
+• Nineteen themes, from beige plastic to midnight, in light and dark.
 ```
 
 ## Links

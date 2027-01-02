@@ -6,6 +6,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 - `docs/BRIEF.md` is the product brief and the only record of task status. Read sections 1 to 5 before coding.
 - `docs/PLAN.md` has the build order and the open decisions.
+- `docs/IDEAS.md` has ideas that are proposed and not approved. Never build one before Mitch picks it.
 - `docs/research/COMPETITORS.md` covers similar apps. Read it before building a feature they already have, and add what you learn. Never say an app was tested when only its website was read.
 - `docs/research/SOURCES.md` is the current list of references, grouped by topic with task IDs. Check it when starting a task. `SUPPLIED-RESEARCH.md` is the older, longer ChatGPT version. The brief and plan win where they differ.
 
@@ -91,6 +92,7 @@ These hold everywhere:
 - The App Store's app can't install over the sideloaded one, and deleting that deletes the journal. Never tell Mitch to switch before a backup was restored in a second copy and compared. The steps are in `docs/APP-STORE.md`.
 - App Store title "Press Pause – Game Journal", subtitle "Video Game Tracker & Backlog". Both are provisional.
 - One retro layout, called Desktop. Themes change colors and how edges are drawn: raised buttons in most (`keys`), bevels in Ninety-Eight, heavy lines in Poster. `docs/design/THEMES.md` has the rules and `docs/design/themes.json` has every color. The default is Beige in light mode and Midnight in dark mode. Do not bring back large rounded buttons or gradient covers. The logo is `docs/images/logo.svg`.
+- Listen goes on while the phone is locked, but never test that, plan it or ask for it. Mitch wants no more time spent on it.
 - No recruited testers or player studies. Mitch uses the builds, and we fix what gets in the way.
 
 ## Rules
