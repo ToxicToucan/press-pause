@@ -92,9 +92,9 @@ function PartForm({ gameId, heading, part, script, ideas, start, draft, onClose 
       await draft.clear();
       onClose();
     });
-  const disabled = saving || !title.trim();
+  const why = !title.trim() && 'Give it a name first.';
   return (
-    <FormScreen title={heading} onCancel={cancel} save={{ problem, disabled, onPress: save }}>
+    <FormScreen title={heading} onCancel={cancel} save={{ problem, disabled: saving, why, onPress: save }}>
       <Panel main label={script ? 'Rename script' : part ? 'Rename part' : 'New part'}>
         <Field
           label={script ? 'What is this script called?' : 'What is this part called?'}
@@ -122,7 +122,7 @@ function PartForm({ gameId, heading, part, script, ideas, start, draft, onClose 
           </>
         )}
         <Problem text={problem} />
-        <Button label="Save" disabled={disabled} onPress={save} />
+        <Button label="Save" disabled={saving} why={why} onPress={save} />
       </Panel>
     </FormScreen>
   );

@@ -93,7 +93,12 @@ function PlaceForm({ heading, page, isNew, start, parents, onDraft, onCancel, on
     <FormScreen
       title={heading}
       onCancel={onCancel}
-      save={{ problem, disabled: saving || !details.name.trim(), onPress: () => run(() => onSave(details)) }}>
+      save={{
+        problem,
+        disabled: saving,
+        why: !details.name.trim() && 'Give the place a name first.',
+        onPress: () => run(() => onSave(details)),
+      }}>
       <Panel main label={isNew ? 'New place' : 'Place'}>
         <Field
           label="Name"
@@ -132,7 +137,8 @@ function PlaceForm({ heading, page, isNew, start, parents, onDraft, onCancel, on
         <Problem text={problem} />
         <Button
           label="Save"
-          disabled={saving || !details.name.trim()}
+          disabled={saving}
+          why={!details.name.trim() && 'Give the place a name first.'}
           onPress={() => run(() => onSave(details))}
         />
       </Panel>

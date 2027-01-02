@@ -23,6 +23,11 @@ import type { Journal } from '@/storage/journal';
 import { toThemeChoice } from '@/theme';
 import { useJournalQuery, useKept, useLooksOf } from './journal-query';
 
+const savedBackupPdfs = async (journal: Journal) => (await journal.settings.get('backupPdfs')) !== 'off';
+
+/** Whether a backup takes the PDFs of manuals and guides along. */
+export const useBackupPdfs = () => useKept(savedBackupPdfs);
+
 const savedYearChoices = async ({ settings }: Journal) => ({
   isList: (await settings.get('yearView')) === 'list',
   /** The year whose box was put away on Home. */

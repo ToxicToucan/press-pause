@@ -210,6 +210,8 @@ For the reviewer, use all of Notes for Apple's reviewer. In a build without the 
 
 ## Moving Mitch's journal to the store's app
 
+The app has these steps on a page: Options, Backup and restore, Move to the TestFlight app. Change both together.
+
 The sideloaded app is signed by another team, so iOS doesn't update it to the one from TestFlight or the App Store. The old one has to be deleted first, and **deleting it deletes the journal**. So, in this order:
 
 1. Install the newest sideloaded build over the old one, and save a full backup to Files. Keep a second copy somewhere else, such as on the PC.

@@ -186,8 +186,12 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
   // A note without a game has no page for them.
   // Nothing written, still saving, or photos without a game to put them in: Save has to wait.
   const needsGame = photos.length > 0 && !game;
-  const disabled = saving || isEmpty || needsGame;
-  useShortcut('save', isFocused && !disabled ? () => void save() : null);
+  const why = needsGame
+    ? games.length > 0
+      ? 'Pick a game for the photo first.'
+      : 'Add a game for the photo first.'
+    : isEmpty && 'Write something first.';
+  useShortcut('save', isFocused && !saving && !why ? () => void save() : null);
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       <Screen>
@@ -221,7 +225,8 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
                 filing={filing}
                 onChange={pickFiling}
                 save={{
-                  disabled,
+                  disabled: saving,
+                  why,
                   onPress: () => {
                     // The message with Undo is on the page.
                     shrink();
@@ -261,7 +266,7 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
             </AppText>
           )}
           <Problem text={problem} />
-          <Button label="Save" disabled={disabled} onPress={() => void save()} />
+          <Button label="Save" disabled={saving} why={why} onPress={() => void save()} />
         </Panel>
         {thoughts.length > 0 && (
           <Panel label="No game yet" note={String(thoughts.length)}>

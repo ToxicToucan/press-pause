@@ -7,6 +7,7 @@
 import { createAchievementRepository, type AchievementRepository } from './achievements';
 import { createEventRepository, type EventRepository } from './events';
 import { createBackupRepository, type BackupRepository } from './backup';
+import type { PdfFiles } from './backup-pdfs';
 import { createCollectionRepository, type CollectionRepository } from './collections';
 import { Database, type SqlDriver } from './database';
 import { createDraftRepository, type DraftRepository } from './drafts';
@@ -91,11 +92,15 @@ export type Journal = {
   close: () => Promise<void>;
 };
 
-/** `beforeUpdate` runs when the journal is about to get a new format. If it fails, the journal still opens. */
+/**
+ * `beforeUpdate` runs when the journal is about to get a new format. If it fails, the journal still opens.
+ * `pdfs` are the files of manuals and guides, which a backup can take along.
+ */
 export async function openJournal(
   driver: SqlDriver,
   tools: RecordTools,
   beforeUpdate?: () => Promise<unknown>,
+  pdfs: PdfFiles | null = null,
 ): Promise<Journal> {
   const db = new Database(driver);
   try {
@@ -156,7 +161,7 @@ export async function openJournal(
     keptFiles: createKeptFileRepository(db, tools, { entries, people, places, inbox }),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),
-    backup: createBackupRepository(db, tools),
+    backup: createBackupRepository(db, tools, undefined, pdfs),
     sync: createSyncRepository(db, tools),
     onChange: (listener) => db.onChange(listener),
     together: (work) => db.together(work),

@@ -2,7 +2,17 @@
 
 import { Pressable, StyleSheet } from 'react-native';
 
-import { borderWidth, keyDepth, keyDown, keyUp, space, useStyles, useTheme, type Theme } from '@/theme';
+import {
+  borderWidth,
+  keyDepth,
+  keyDown,
+  keyOff,
+  keyUp,
+  space,
+  useStyles,
+  useTheme,
+  type Theme,
+} from '@/theme';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import type { TabIcon } from '@/components/tabs/tab-icons';
 
@@ -24,7 +34,7 @@ export function IconButton({ icon, label, hint, note, noteFirst, disabled, onPre
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const words = note && (
-    <AppText variant="control" tone="onSurfaceRaised">
+    <AppText variant="control" tone={disabled ? 'textMuted' : 'onSurfaceRaised'}>
       {note}
     </AppText>
   );
@@ -45,7 +55,7 @@ export function IconButton({ icon, label, hint, note, noteFirst, disabled, onPre
         pressed && styles.pressed,
       ]}>
       {noteFirst && words}
-      <TabGlyph name={icon} color={colors.onSurfaceRaised} />
+      <TabGlyph name={icon} color={colors[disabled ? 'textMuted' : 'onSurfaceRaised']} />
       {!noteFirst && words}
     </Pressable>
   );
@@ -63,6 +73,6 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surfaceRaised,
     },
     wide: { width: 'auto', flexDirection: 'row', gap: space.sm, paddingHorizontal: space.sm },
-    disabled: { opacity: 0.45 },
+    disabled: keyOff(theme),
     pressed: { opacity: 0.6, ...keyDown(theme, keyDepth) },
   });

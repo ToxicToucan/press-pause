@@ -250,7 +250,8 @@ export function SessionForm({
   const rest = extraQuestions.filter((question) => !asked.includes(question));
   const saveIt = {
     problem,
-    disabled: saving || (isBlankSession(draft) && !isTimeOnly && !onSkip),
+    disabled: saving,
+    why: isBlankSession(draft) && !isTimeOnly && !onSkip && 'Write or pick something first.',
     // Nothing here has to be filled in.
     onPress: onSkip && isBlankSession(draft) ? noNotes : () => void save(),
   };
@@ -289,7 +290,12 @@ export function SessionForm({
         />
       </Panel>
       <Problem text={problem} />
-      <Button label={saving ? 'Saving' : 'Save'} disabled={saveIt.disabled} onPress={saveIt.onPress} />
+      <Button
+        label={saving ? 'Saving' : 'Save'}
+        disabled={saveIt.disabled}
+        why={saveIt.why}
+        onPress={saveIt.onPress}
+      />
 
       {rest.length > 0 && (
         <View style={styles.group}>

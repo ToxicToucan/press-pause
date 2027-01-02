@@ -185,7 +185,7 @@ Reveal once, remember for this run, and hide again should be separate choices. U
 | M4 | 12 | Connect authorized services one at a time without exposing private notes. |
 | M5 | 13 | Validate demand for more platforms, cloud and paid services. |
 
-On 2 January 2027, 21 tasks are verified, 47 are ready for review, 51 are in progress and 24 are planned. All verified ones are in M0 to M2.
+On 2 January 2027, 21 tasks are verified, 47 are ready for review, 56 are in progress and 23 are planned. All verified ones are in M0 to M2.
 
 **Ideas that wait for the owner** are in `docs/IDEAS.md`, with the numbers P1 to P66. They are proposed and not approved. Build none of them before the owner picks it. Then give it a task here, or add it to the task named there, and say so on its line.
 
@@ -889,6 +889,30 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Tap Reaper before anything is downloaded and listen to a long recap. Watch the lit word with each voice, at 1× and 2×. Pause in a long line and go on. Star a voice and take one off. Change the skip.
   - **Evidence** — 2026-12-31 · Jest · tests/spoken.test.ts, tests/word-times.test.ts, tests/word-light.test.ts, tests/voice-download.test.tsx, tests/lock-screen.test.tsx, tests/read-aloud.test.ts · The list, the skips and the lit word seen in a browser at 390 points, with a pretend voice · 2027-01-01 · Reaper, Clara, Phonon, Kokoro and Pocket read a recap on the iPhone 17 simulator, with the word Reaper said lit (run 53068774493) · 2027-01-01 · The next line no longer starts with the lit word of the one before, a second pause keeps the place, lengths of time and versions are said right, and the phone’s sound starts away from the main queue · Left: a real iPhone, with VoiceOver there, and where the word list of Pokka comes from
 
+- [~] **M3-144 · A backup that saves itself, with PDFs**
+  - **Needs** — M1-69, M1-24
+  - **Build** — The player picks a folder once, in iCloud Drive or on the iPhone. Once a day, when something changed, a fresh backup goes there by itself. The folder keeps the newest three, and only files the app named itself ever go. Trouble with the folder shows on the page and in Options. A backup can take the PDFs of manuals and guides along, as a switch with their size, on by default. A restore brings back those that are missing and never deletes one. Journal format 43 stays.
+  - **Verify** — Pick a folder in iCloud Drive. A file is there a moment later, and one more the next day after a change. Move the folder away: Options says so. Save a backup with a PDF manual, delete that game for good, and restore: the PDF opens.
+  - **Evidence** — 2027-01-02 · Jest · tests/folder-backup.test.ts, tests/large-backup.test.ts · Once a day, three kept, a copy that is cut short, a folder that is gone, and PDFs there and back · Left: the folder picker and iCloud on a real iPhone, where iOS may keep folders from a sideloaded app
+
+- [~] **M3-145 · Checking a backup, and moving to the TestFlight app**
+  - **Needs** — M3-144
+  - **Build** — Check a backup file reads all of a file, says whether it is whole and whether it matches, and counts games, notes, stopping points, characters, places, maps, photos and PDFs beside those on the device. It changes nothing. Restoring shows the same counts. In the owner’s copies, one page goes through the move: save, check, try in a second app, compare, and only then switch.
+  - **Verify** — Check a file right after saving it, and again after a note. Check a damaged one. Open the move page in two copies of the app and compare the numbers.
+  - **Evidence** — 2027-01-02 · Jest · tests/check-backup.test.tsx · A file that matches, one that is older, a damaged one, and the page for the move · Left: a real iPhone, and the move itself
+
+- [~] **M3-146 · The next step first, and buttons that say why**
+  - **Needs** — M1-16, M1-73
+  - **Build** — In Recap, where you were going is above what you did. Sessions without a word or a goal get no line of their own, only a count that leads to the timeline. A button that can’t be used yet is flat with a dashed edge and readable words, and says what is missing under it. In the bar on top and over the keyboard it says so when it is tapped.
+  - **Verify** — Open Recap on a game you put down. Open + Note, + To-do, a character, a place and Quick add without typing, and look at Save. Scroll a long form and tap the Save on top.
+  - **Evidence** — 2027-01-02 · Jest · tests/quick-returns.test.tsx · Left: a real iPhone, with VoiceOver and with every theme
+
+- [~] **M3-147 · A page that asks what works**
+  - **Needs** — M3-79
+  - **Build** — In the owner’s copies only, Options has Does it work? with what was never confirmed on a real iPhone. Each thing has one line on how to try it, and Works and Doesn’t keys. Doesn’t has room for a line. All answers are copied or sent as one message with the version and the build. The workflow for the App Store leaves it out of a build for sale.
+  - **Verify** — Answer a few, close the app and open it again. Copy the answers and paste them somewhere.
+  - **Evidence** — 2027-01-02 · Jest · tests/check-backup.test.tsx, tests/quick-returns.test.tsx · Left: a real iPhone
+
 - [~] **M3-105 · Small sounds**
   - **Needs** — M1-73
   - **Build** — Small sounds for handling things. Picking up is cloth, making room a card, putting down a tap on wood, turning a game a page that flips, opening and shutting leather, and saving a note a card. Ticking something is a pencil, and what goes in the trash bin lands with a soft thump. One switch turns them off. None play in silent mode, over Listen or while the microphone listens, and music from other apps goes on.
@@ -901,11 +925,11 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Resume after a cold launch. Verify seek position against timed audio. Changing visibility invalidates stale audio. Confirm the retrospective never crosses into a blind replay.
   - **Evidence** — Pending
 
-- [ ] **M3-43 · Apple shortcuts and hands-free controls**
+- [~] **M3-43 · Apple shortcuts and hands-free controls**
   - **Needs** — M2-26, M2-27, M2-62
   - **Build** — Expose capture, end session and recap through optional App Intents, Shortcuts, Siri, widgets and Action Button where supported. Retain in-app equivalents.
   - **Verify** — Test device lock, unspecified active game and denied permissions. A locked screen never reads a private recap without user intent and authorization.
-  - **Evidence** — Pending
+  - **Evidence** — 2027-01-02 · Jest · tests/quick-returns.test.tsx · Read My Recap, Add a Note, Start My Timer, Pause My Timer and End My Session, for the game being played. All of them wait for the lock, and say so when no game is being played · Left: Siri, Shortcuts and the Action button on a real iPhone, and whether Siri mistakes the name for “press pause”
 
 - [ ] **M3-65 · Siri and device validation**
   - **Needs** — M3-43
@@ -1491,3 +1515,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2027-01-01 | The back of a box and its ⋯ no longer say the same | The owner thought the back of the box was the settings menu, and its ⋯ did repeat most of it. That menu now has only what isn't on the back: Recap, + To-do, Voice memo, the session, Select, Collections, Share, Months played, Archive and Delete. The list keeps the full menu, because it has no back. On the Listen page the speeds are behind one button beside Voice and names, so more of the words show. Both were agreed to by the owner after pictures. The storage format did not change. | On the iPhone, tap ⋯ on the back of a box, and change the speed on the Listen page. |
 | 2027-01-02 | A review of the whole app, and 66 ideas | The owner asked for an overview of both apps and a long list of ideas, and to check and add to the roadmap. docs/IDEAS.md has the ideas as proposed, not approved. M5-53 and M5-54 are in progress now, because Android and Windows are built. The counts here, docs/PLAN.md, the README and the store text say what is true today. No code changed. Nothing was checked on an iPhone. | The owner picks ideas by number. |
 | 2027-01-02 | No more testing of sound on a locked phone | The owner finds it a waste of time. Listen still goes on while the phone is locked, but nobody tests it, plans it or asks for it again. It is out of the steps in docs/TESTING.md and out of what M2-62, M3-88, M3-101 and M3-143 still need. | None. |
+| 2027-01-02 | Safe backups and quick returns | The owner picked P1 to P4, P9, P10, P46 and P55. Added M3-144 to M3-147 and started M3-43. Backups have a new format, 4, only when PDFs are in them, and an older app says that such a file is from a newer version. The journal’s own format stays 43. The folder and what it remembers belong to one phone, so they are in no backup. Alter Vox uses the same Swift for its folder. “Add a note” from Siri opens the voice memo, because that is the fastest way to say something. Left out: reading the recap without opening the app, because Siri would need the journal outside of it. Automatic copies on Android and the PC, because this folder is an iPhone one. No player confirmed any of it yet. | Pick a backup folder on the iPhone, then answer the page Does it work? |

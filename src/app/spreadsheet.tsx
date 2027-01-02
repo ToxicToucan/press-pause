@@ -229,7 +229,8 @@ export default function SpreadsheetScreen() {
           {chosen && !doesNothing && (
             <Button
               label="Bring these games in"
-              disabled={working || chosen.added.length + chosen.changed.length === 0}
+              disabled={working}
+              why={chosen.added.length + chosen.changed.length === 0 && 'Tick a game first.'}
               onPress={() => apply(chosen)}
             />
           )}

@@ -143,7 +143,12 @@ export function GameForm({ heading, game, description, onCancel, onSave }: Props
     <FormScreen
       title=""
       onCancel={onCancel}
-      save={{ problem, disabled: saving || !title.trim(), onPress: save }}>
+      save={{
+        problem,
+        disabled: saving,
+        why: !title.trim() && 'Give the game a title first.',
+        onPress: save,
+      }}>
       <AppText variant="screenTitle">{heading}</AppText>
       <Panel main label="Title">
         <Field
@@ -183,7 +188,12 @@ export function GameForm({ heading, game, description, onCancel, onSave }: Props
           </View>
         )}
         {hasLookup && <GameLookup words={title.trim()} onPick={pick} />}
-        <Button label={saving ? 'Saving' : 'Save'} disabled={saving || !title.trim()} onPress={save} />
+        <Button
+          label={saving ? 'Saving' : 'Save'}
+          disabled={saving}
+          why={!title.trim() && 'Give the game a title first.'}
+          onPress={save}
+        />
       </Panel>
 
       {!game && (
@@ -284,7 +294,12 @@ export function GameForm({ heading, game, description, onCancel, onSave }: Props
               setProblem(null);
             }}
           />
-          <SaveBelow problem={problem} disabled={saving || !title.trim()} onPress={save} />
+          <SaveBelow
+            problem={problem}
+            disabled={saving}
+            why={!title.trim() && 'Give the game a title first.'}
+            onPress={save}
+          />
         </Panel>
       ) : (
         <Button label="More details" kind="quiet" onPress={() => setShowMore(true)} />

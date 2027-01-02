@@ -188,7 +188,7 @@ function ConnectionForm(props: Props) {
     <FormScreen
       title={heading}
       onCancel={onCancel}
-      save={{ problem, disabled: saving || !hasBoth, onPress: save }}>
+      save={{ problem, disabled: saving, why: !hasBoth && 'Pick both sides first.', onPress: save }}>
       <Panel main label={saved ? 'Connection' : 'New connection'}>
         {picksEnds ? (
           <>
@@ -243,7 +243,7 @@ function ConnectionForm(props: Props) {
           </AppText>
         )}
         <Problem text={problem} />
-        <Button label="Save" disabled={saving || !hasBoth} onPress={save} />
+        <Button label="Save" disabled={saving} why={!hasBoth && 'Pick both sides first.'} onPress={save} />
       </Panel>
 
       {showMore ? (
@@ -289,7 +289,12 @@ function ConnectionForm(props: Props) {
             value={draft.notes ?? ''}
             onChangeText={(notes) => change({ notes })}
           />
-          <SaveBelow problem={problem} disabled={saving || !hasBoth} onPress={save} />
+          <SaveBelow
+            problem={problem}
+            disabled={saving}
+            why={!hasBoth && 'Pick both sides first.'}
+            onPress={save}
+          />
         </Panel>
       ) : (
         <Button label="Add an arrow, proof and more" kind="quiet" onPress={() => setShowMore(true)} />

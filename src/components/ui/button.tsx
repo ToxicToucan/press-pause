@@ -8,6 +8,7 @@ import {
   edges,
   keyDepth,
   keyDown,
+  keyOff,
   keyUp,
   space,
   useStyles,
@@ -21,6 +22,10 @@ import { AppText } from './app-text';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
+  /** What has to be done first, when that is why it can't be used. It is off then, and says so under it. */
+  why?: string | false | null;
+  /** Gets the reason when it is tapped, where there is no room for a line under it. */
+  onWhy?: (why: string) => void;
   /** `outline` is for a main action beside another one that is filled in. */
   kind?: 'primary' | 'outline' | 'quiet';
   /** For a few buttons side by side. */
@@ -50,20 +55,27 @@ export function Button({
   icon,
   badge,
   largest,
-  disabled,
+  disabled: isBusy,
+  why,
+  onWhy,
   ...rest
 }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const hold = useHold();
-  const tone = kind === 'primary' ? 'onAccent' : 'onSurfaceRaised';
-  return (
+  const isOff = Boolean(isBusy) || Boolean(why);
+  const tone = isOff ? 'textMuted' : kind === 'primary' ? 'onAccent' : 'onSurfaceRaised';
+  // While it is busy there is nothing to explain.
+  const reason = !isBusy && why ? why : null;
+  const key = (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: Boolean(disabled) }}
-      disabled={disabled}
+      accessibilityState={{ disabled: isOff }}
+      disabled={isOff && !(reason && onWhy)}
       onLongPress={hold}
       {...rest}
+      {...(reason && { accessibilityHint: reason })}
+      {...(reason && onWhy && { onPress: () => onWhy(reason), onLongPress: undefined })}
       style={({ pressed }) => [
         styles.button,
         styles[kind],
@@ -71,8 +83,8 @@ export function Button({
         tall && styles.tall,
         fills && styles.fills,
         over !== undefined && styles.stacked,
-        disabled && styles.dimmed,
-        pressed && styles.pressed,
+        isOff && styles.off,
+        pressed && !isOff && styles.pressed,
       ]}>
       {over}
       {icon?.(colors[tone])}
@@ -90,6 +102,18 @@ export function Button({
         </View>
       )}
     </Pressable>
+  );
+  if (why === undefined) return key;
+  return (
+    <>
+      {key}
+      {reason && !onWhy && !small && (
+        // The button says it to VoiceOver already.
+        <AppText variant="small" accessible={false} style={styles.why}>
+          {reason}
+        </AppText>
+      )}
+    </>
   );
 }
 
@@ -110,7 +134,8 @@ const makeStyles = (theme: Theme) =>
     primary: { backgroundColor: theme.colors.accent },
     outline: { backgroundColor: theme.colors.surface, borderColor: theme.colors.accent },
     quiet: { backgroundColor: theme.colors.surfaceRaised },
-    dimmed: { opacity: 0.55 },
+    off: keyOff(theme),
+    why: { textAlign: 'center' },
     // Goes in like a key on an old computer.
     pressed: {
       opacity: 0.8,

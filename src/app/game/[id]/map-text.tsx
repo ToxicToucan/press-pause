@@ -102,7 +102,12 @@ function MapTextForm({ map: { id, drawing }, spot, isDoor, draft, onDraft, onClo
       />
       {isDoor && <AppText variant="small">The door shows under Come back to until it&apos;s open.</AppText>}
       <Problem text={problem} />
-      <Button label="Save" disabled={saving || (!before && !text.trim())} onPress={() => void save()} />
+      <Button
+        label="Save"
+        disabled={saving}
+        why={!before && !text.trim() && 'Write something first.'}
+        onPress={() => void save()}
+      />
     </Panel>
   );
 }

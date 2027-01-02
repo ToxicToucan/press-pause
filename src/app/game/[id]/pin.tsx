@@ -254,7 +254,12 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
           </Chips>
         </View>
         <Problem text={problem} />
-        <Button label="Drop the pin" disabled={saving || !text.trim()} onPress={save} />
+        <Button
+          label="Drop the pin"
+          disabled={saving}
+          why={!text.trim() && 'Give it a name first.'}
+          onPress={save}
+        />
         {offered.length > 0 && (
           <Button label="Back to the list" kind="quiet" onPress={() => change({ isNew: false })} />
         )}

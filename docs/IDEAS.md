@@ -8,10 +8,10 @@ Size: S is a small part of a build, M a feature of its own, L a large project. "
 
 | # | Idea | Size | Status | Advice |
 |---|---|---|---|---|
-| P1 | A backup that saves itself to a folder the player picks once, in iCloud Drive or on the iPhone | M | Approved 2 January 2027 | Next |
-| P2 | PDFs of manuals and guides in the backup, as a choice | M | Approved 2 January 2027 | Next |
-| P3 | Check a backup without restoring it, with its counts beside those on the phone | S | Approved 2 January 2027 | Next |
-| P4 | One page that guides the move from the sideloaded app to the TestFlight one | S | Approved 2 January 2027 | Next |
+| P1 | A backup that saves itself to a folder the player picks once, in iCloud Drive or on the iPhone | M | Built 2 January 2027, M3-144 | Try it on the iPhone |
+| P2 | PDFs of manuals and guides in the backup, as a choice | M | Built 2 January 2027, M3-144 | Try it on the iPhone |
+| P3 | Check a backup without restoring it, with its counts beside those on the phone | S | Built 2 January 2027, M3-145 | Try it on the iPhone |
+| P4 | One page that guides the move from the sideloaded app to the TestFlight one | S | Built 2 January 2027, M3-145 | Try it on the iPhone |
 | P5 | Turn on sync, M5-127 | S | Approved, waits for the owner's Cloudflare step | Soon |
 | P6 | A QR code to add a device, and a list of devices | M | Offered | After P5 |
 | P7 | Older versions of a note | M | Offered | Later |
@@ -21,8 +21,8 @@ Size: S is a small part of a build, M a feature of its own, L a large project. "
 
 | # | Idea | Size | Status | Advice |
 |---|---|---|---|---|
-| P9 | The next step first in Recap, and no empty rows | S | Approved 2 January 2027 | Next |
-| P10 | Siri and the Action button, M3-43. Alter Vox has App Intents to start from | M | Approved 2 January 2027 | Next |
+| P9 | The next step first in Recap, and no empty rows | S | Built 2 January 2027, M3-146 | Try it on the iPhone |
+| P10 | Siri and the Action button, M3-43. Alter Vox has App Intents to start from | M | Built 2 January 2027, M3-43 | Try it on the iPhone |
 | P11 | Buttons in Control Center and on the Lock Screen | M | New | Soon |
 | P12 | A larger widget with to-dos to tick | M | New | Soon |
 | P13 | Reminders the player sets, one notification each, no nagging | S | New | Soon |
@@ -83,7 +83,7 @@ Size: S is a small part of a build, M a feature of its own, L a large project. "
 
 | # | Idea | Size | Status | Advice |
 |---|---|---|---|---|
-| P46 | Buttons that can't be used yet are easier to see and say why | S | Approved 2 January 2027 | Next |
+| P46 | Buttons that can't be used yet are easier to see and say why | S | Built 2 January 2027, M3-146 | Try it on the iPhone |
 | P47 | VoiceOver and large text on a real iPhone, M2-31 | M | On the roadmap | Before sale |
 | P48 | Speed with a large journal on a real iPhone, M2-32 | S | On the roadmap | Before sale |
 | P49 | Other languages | L | New | Later |
@@ -102,7 +102,7 @@ Size: S is a small part of a build, M a feature of its own, L a large project. "
 
 | # | Idea | Size | Status | Advice |
 |---|---|---|---|---|
-| P55 | A page in the owner's copy with what is unproven, and Works and Doesn't keys | S | Approved 2 January 2027 | Next |
+| P55 | A page in the owner's copy with what is unproven, and Works and Doesn't keys | S | Built 2 January 2027, M3-147 | Try it on the iPhone |
 | P56 | Settle the price, and build a free version if that is the choice | M | Waits for the owner | Before sale |
 | P57 | Settle where Pokka's English word list comes from | M | New | Before sale |
 | P58 | Name check, also for the joke names, part of M2-33 | S | On the roadmap | Before sale |

@@ -56,7 +56,8 @@ export function MoveMenu({ note, onClose, onMoved }: Props) {
       <Problem text={problem} />
       <Button
         label="Move"
-        disabled={saving || !game}
+        disabled={saving}
+        why={!game && games.length > 0 && 'Pick a game first.'}
         onPress={() =>
           void run(async () => {
             if (!game) return;

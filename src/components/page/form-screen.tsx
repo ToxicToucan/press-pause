@@ -37,7 +37,13 @@ export function FormTop({ title, cancel = 'Cancel', onCancel, children }: PropsW
   );
 }
 
-type SaveProps = { problem: string | null; disabled: boolean; onPress: () => void };
+/** `why` says what is still missing before it can be saved. `disabled` is for while it saves. */
+export type SaveProps = {
+  problem: string | null;
+  disabled: boolean;
+  why?: string | false | null;
+  onPress: () => void;
+};
 
 /**
  * A page for writing: a way out at the top, and room for the keyboard. Once it scrolls, Cancel and
@@ -51,8 +57,10 @@ export function FormScreen({
   children,
 }: PropsWithChildren<TopProps & { save?: SaveProps }>) {
   const isFocused = useIsFocused();
-  useShortcut('save', isFocused && save && !save.disabled ? save.onPress : null);
+  useShortcut('save', isFocused && save && !save.disabled && !save.why ? save.onPress : null);
   const { colors } = useTheme();
+  // The bar has no room for a line that is always there, so a tap brings it.
+  const [asked, setAsked] = useState(false);
   return (
     <AboveKeyboard style={{ backgroundColor: colors.background }}>
       <Screen
@@ -60,9 +68,18 @@ export function FormScreen({
           pinned ? (
             <View style={styles.bar}>
               <FormTop title={title} cancel={cancel} onCancel={onCancel}>
-                {save && <Button label="Save" small disabled={save.disabled} onPress={save.onPress} />}
+                {save && (
+                  <Button
+                    label="Save"
+                    small
+                    disabled={save.disabled}
+                    why={save.why}
+                    onWhy={() => setAsked(true)}
+                    onPress={save.onPress}
+                  />
+                )}
               </FormTop>
-              <Problem text={save?.problem ?? null} />
+              <Problem text={save?.problem ?? (asked && save?.why ? save.why : null)} />
             </View>
           ) : (
             <FormTop title={title} cancel={cancel} onCancel={onCancel} />

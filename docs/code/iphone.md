@@ -16,6 +16,14 @@ Press Pause in the share sheet of other apps is a second extension, in `modules/
 
 `ShareOpener` looks each time the app comes back and is the only thing that opens `/shared`. `src/domain/files/shared-in.ts` decides whether it is pictures, a link or a note. Its rule for what it takes must leave out backups and Excel files, which open the app by themselves.
 
+## Siri, Shortcuts and the Action button
+
+`modules/app-shortcuts` has two parts. `app/AppShortcuts.swift` has what can be asked for. Xcode only finds that in the app itself, so `plugins/with-app-shortcuts.js` puts it there. Each one leaves a word and the time in UserDefaults and opens the app. `src/state/asked-outside.ts` takes it, waits for the lock and throws away what is older than two minutes, and `SiriOpener` does it. Nothing of the journal goes into the Swift part, so Siri never has any of it. The names are in `src/domain/app/asked-outside.ts` too, for the page `/siri`. Every phrase has to hold the app's name, or iOS ignores it.
+
+## Only in the owner's copies
+
+`isOwnersCopy` in `src/config/app-info.ts` comes from `extra.ownersCopy` in `app.json`. It shows `/move` and `/try-out`, Does it work?. The step `app-store` of `iphone-build.yml` turns it off together with the lookup, so a build for sale has neither. Add what needs a real iPhone to `src/domain/app/try-out.ts`, and take out what was confirmed.
+
 ## The lock
 
 `modules/app-lock` is the lock, off until the player turns it on in Options. Its cover is a native window above everything and goes up as the app leaves, so the app switcher shows it too. It asks for Face ID or Touch ID, and iOS offers the passcode after that. Never add a way to be locked out. The choice is `appLock.isOn` in the phone's UserDefaults, not in the journal, and the widget and live timer read the same key.

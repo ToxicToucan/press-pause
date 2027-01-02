@@ -18,7 +18,7 @@ on:
         options: [build-ipa, publish-ipa, simulator-check, app-store]
         default: build-ipa
       lookup:
-        description: Keep "Look it up" in the App Store build. Needs IGDB's partnership.
+        description: For the owner and invited friends. Keeps "Look it up", which needs IGDB's partnership to be sold, and their own pages.
         type: boolean
         default: false
       commit:
@@ -209,7 +209,7 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
           LOOKUP: ${{ inputs.lookup }}
         run: |
-          node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('app.json'));c.expo.ios.buildNumber=process.env.BUILD_NUMBER;if(process.env.LOOKUP!=='true')c.expo.extra.lookupUrl='';fs.writeFileSync('app.json',JSON.stringify(c,null,2))"
+          node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('app.json'));c.expo.ios.buildNumber=process.env.BUILD_NUMBER;if(process.env.LOOKUP!=='true'){c.expo.extra.lookupUrl='';c.expo.extra.ownersCopy=false}fs.writeFileSync('app.json',JSON.stringify(c,null,2))"
           CI=1 npx expo prebuild --platform ios
       - name: Archive without signing
         run: |

@@ -34,6 +34,16 @@ const lastBackup = (journal: Journal) => journal.settings.get('lastBackup');
 /** When the last backup file was made. Null before the first one. */
 export const useLastBackup = () => useKept(lastBackup);
 
+const pdfRoom = (journal: Journal) => journal.backup.pdfRoom();
+
+/** How many PDFs of manuals and guides are on this device, and how large they are. Null where none are kept. */
+export const usePdfRoom = () => useJournalQuery(pdfRoom);
+
+const journalCounts = (journal: Journal) => journal.backup.counts();
+
+/** How much is in the journal, counted the way a backup is. */
+export const useJournalCounts = () => useJournalQuery(journalCounts);
+
 const syncLink = async (journal: Journal) => (await journal.sync.link()) !== null;
 
 /** Whether this device syncs with others. */
@@ -261,7 +271,7 @@ const lastGame = async (journal: Journal) => {
 export const useLastGame = () => useKept(lastGame);
 
 /** The game that stands beside the console on Home: the one that runs, or else what is played now. */
-const gameOnStand = async (journal: Journal) => {
+export const gameOnStand = async (journal: Journal) => {
   const [all, running, open, picked] = await Promise.all([
     journal.games.list(),
     journal.playTime.running(),

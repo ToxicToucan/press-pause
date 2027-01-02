@@ -52,7 +52,7 @@ type Props = {
   /** The game, where it can't change. */
   title?: string;
   picks: RowPick[];
-  save: { disabled: boolean; onPress: () => void };
+  save: { disabled: boolean; why?: string | false | null; onPress: () => void };
 };
 
 /**
@@ -70,6 +70,7 @@ export function WritingRow({ title, picks, save }: Props) {
     isFinding.current = false;
     setOpenLabel(null);
   };
+  const [asked, setAsked] = useState(false);
   const open = picks.find(({ label }) => label === openLabel);
   return (
     <View style={styles.row}>
@@ -92,8 +93,28 @@ export function WritingRow({ title, picks, save }: Props) {
         />
       ))}
       <View style={styles.save}>
-        <Button label="Save" small largest={largest} disabled={save.disabled} onPress={save.onPress} />
+        <Button
+          label="Save"
+          small
+          largest={largest}
+          disabled={save.disabled}
+          why={save.why}
+          onWhy={() => {
+            close();
+            setAsked(true);
+          }}
+          onPress={save.onPress}
+        />
       </View>
+      {asked && save.why && !open && (
+        <View pointerEvents="none" style={styles.list}>
+          <View style={styles.option}>
+            <AppText variant="small" accessibilityLiveRegion="polite">
+              {save.why}
+            </AppText>
+          </View>
+        </View>
+      )}
       {open && (
         <PickList
           key={open.label}

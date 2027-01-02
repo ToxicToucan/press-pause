@@ -7,7 +7,7 @@ import { shareAsync } from 'expo-sharing';
 
 import { ValidationError } from '@/domain/basics/errors';
 import { fingerprint } from '@/state/files/fingerprint';
-import type { BackupSource, SafetyCopies } from '@/storage/backup';
+import type { BackupRepository, BackupSource, SafetyCopies } from '@/storage/backup';
 import { openFile } from '@/storage/expo-driver';
 import { startsLikeLarge, type LargeFile } from '@/storage/large-backup';
 
@@ -62,6 +62,27 @@ export const shareLarge:
     dropSoon(file);
   }
 };
+
+/** Makes a file of a backup without asking where it goes. `drop` clears it away once it was copied. */
+export async function makeBackupFile(
+  backup: BackupRepository,
+  withPdfs: boolean,
+): Promise<{ uri: string; size: number; ending: keyof typeof kinds; drop: () => void }> {
+  const hasPdfs = withPdfs && ((await backup.pdfRoom())?.count ?? 0) > 0;
+  const ending = hasPdfs || (await backup.isLarge()) ? 'journalbackup' : 'json';
+  const file = placeToShare(`by-itself.${ending}`);
+  const drop = () => {
+    if (file.exists) file.delete();
+  };
+  try {
+    if (ending === 'json') await file.write(await backup.create());
+    else await backup.createLarge(largeAt(file, true), { withPdfs: hasPdfs });
+    return { uri: file.uri, size: file.size ?? 0, ending, drop };
+  } catch (error) {
+    drop();
+    throw error;
+  }
+}
 
 /** A large backup that was opened. It stays while the player looks at it, and there is only one. */
 const openedLarge = () => new File(Paths.cache, 'opened.journalbackup');

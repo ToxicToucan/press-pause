@@ -1,8 +1,11 @@
 /** Backups of a journal with more pictures than fit in one text. The tests call that large much sooner. */
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { pdfAddressOf } from '@/domain/journal/link-address';
 import { createBackupRepository, type SafetyCopies } from '@/storage/backup';
+import type { PdfFiles } from '@/storage/backup-pdfs';
 import { createCopyKeeper } from '@/storage/copies';
 import { Database } from '@/storage/database';
 import { openJournal } from '@/storage/journal';
@@ -210,4 +213,104 @@ it('opens a large copy that the app made by itself', async () => {
   await keeper.clear();
   expect(existsSync(at('reading-large.db'))).toBe(false);
   await close();
+});
+
+/** PDFs as the phone keeps them, in memory. `full` is a phone without room for the next one. */
+function pdfFiles(...texts: string[]) {
+  const hash = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+  const kept = new Map(texts.map((text) => [hash(Buffer.from(text)), Uint8Array.from(Buffer.from(text))]));
+  const phone = { full: false, kept, names: [...kept.keys()] };
+  const files: PdfFiles = {
+    size: (sha256) => kept.get(sha256)?.length ?? null,
+    read: async (sha256, take) => {
+      const bytes = kept.get(sha256)!;
+      for (let at = 0; at < bytes.length; at += 10) await take(bytes.slice(at, at + 10));
+    },
+    add: async (sha256, write) => {
+      const pieces: Uint8Array[] = [];
+      await write(async (piece) => void pieces.push(piece));
+      const bytes = Uint8Array.from(Buffer.concat(pieces));
+      if (phone.full || hash(bytes) !== sha256) throw new Error('disk full');
+      kept.set(sha256, bytes);
+    },
+    drop: async (sha256s) => sha256s.forEach((sha256) => kept.delete(sha256)),
+    digest: async (piece) => hash(piece),
+  };
+  return { ...phone, phone, files };
+}
+const forGame = { personId: null, placeId: null, entryId: null };
+const guide = (sha256: string) => ({
+  kind: 'manual' as const,
+  url: pdfAddressOf(sha256),
+  label: null,
+  language: null,
+  start: null,
+});
+
+it('takes the PDFs of manuals along when asked, and brings back those that are missing', async () => {
+  const old = pdfFiles('%PDF-1 the long manual of Tidewatch', '%PDF-2 a guide', '%PDF-3 in no game');
+  const from = await journalAt(path(), 'Tidewatch', [1]);
+  const [{ id: game }] = await from.journal.games.list();
+  await from.journal.links.add(game, guide(old.names[0]), forGame, false);
+  await from.journal.links.add(game, guide(old.names[1]), forGame, false);
+  const lost = 'a'.repeat(64);
+  await from.journal.links.add(game, guide(lost), forGame, false);
+  const make = (db: Database, files: PdfFiles) =>
+    createBackupRepository(db, { now: () => new Date(Date.UTC(2026, 5, 1)), digest }, undefined, files);
+  const backup = make(from.db, old.files);
+  expect(await backup.pdfRoom()).toEqual({ count: 2, bytes: 35 + 14 });
+  const [full, without] = [fileAt(at('full.db')), fileAt(at('without.db'))];
+  await backup.createLarge(full, { withPdfs: true });
+  await backup.createLarge(without);
+  expect((await backup.preview(full)).pdfs).toEqual({ inFile: 2, now: 2, comes: 0, missing: 1 });
+  // An app from before this says that it has to be updated, and not that the file is damaged.
+  const text = await new Database(openNodeDriver(at('full.db'))).read((sql) =>
+    sql.first<{ body: string }>('SELECT body FROM backup'),
+  );
+  await expect(backup.preview(text!.body)).rejects.toThrow('newer version');
+
+  const fresh = pdfFiles('%PDF-2 a guide');
+  const to = await journalAt(otherPath(), 'Glass Orchard', []);
+  const there = make(to.db, fresh.files);
+  expect((await there.preview(without)).pdfs).toEqual({ inFile: 0, now: 0, comes: 0, missing: 2 });
+  expect(await there.preview(full)).toMatchObject({
+    pdfs: { inFile: 2, now: 0, comes: 1, missing: 1 },
+    now: { games: 1, photos: 0 },
+    games: 1,
+    photos: 1,
+  });
+
+  // A phone without room, and a changed page: nothing is replaced and nothing stays behind.
+  fresh.phone.full = true;
+  await expect(there.restore(full)).rejects.toThrow('disk full');
+  fresh.phone.full = false;
+  const edits = {
+    'a changed page': "UPDATE pictures SET data = x'00' WHERE id LIKE 'pdf:%/1'",
+    'a page too few': "DELETE FROM pictures WHERE id LIKE 'pdf:%/1'",
+    'text for a page': "UPDATE pictures SET data = 'QUJD' WHERE id LIKE 'pdf:%/1'",
+    'no list': `UPDATE backup SET body = replace(body, '"pdfs":', '"pdfz":')`,
+    'a wrong name': `UPDATE backup SET body = replace(body, '"sha256":"', '"sha256":"x')`,
+  };
+  for (const [name, edit] of Object.entries(edits)) {
+    writeFileSync(at('bad.db'), readFileSync(at('full.db')));
+    const driver = openNodeDriver(at('bad.db'));
+    await driver.exec(edit);
+    await driver.close();
+    for (const act of [there.preview, there.restore]) {
+      const said = await act(fileAt(at('bad.db'))).then(
+        () => 'nothing',
+        (error: Error) => error.message,
+      );
+      expect(`${name}: ${said}`).toBe(`${name}: This file is damaged or isn't a journal backup.`);
+    }
+  }
+  expect(await titles(to.journal)).toEqual(['Glass Orchard']);
+  expect([...fresh.kept.keys()]).toEqual([old.names[1]]);
+
+  await there.restore(full);
+  expect(await titles(to.journal)).toEqual(['Tidewatch']);
+  expect(fresh.kept.get(old.names[0])).toEqual(old.kept.get(old.names[0]));
+  expect(fresh.kept.size).toBe(2);
+  await from.close();
+  await to.close();
 });

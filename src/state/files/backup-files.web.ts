@@ -23,6 +23,10 @@ export async function sharePicture(name: string, data: string): Promise<void> {
 export const shareLarge:
   ((name: string, write: (file: LargeFile) => Promise<void>) => Promise<boolean>) | null = null;
 export const dropOpened = (): void => undefined;
+/** Nothing saves itself to a folder here, so nothing asks for this. */
+export const makeBackupFile = async (): Promise<never> => {
+  throw new Error('Only a phone makes these.');
+};
 
 /** What is in the file. */
 export async function readBackup(file: Blob): Promise<BackupSource> {

@@ -95,7 +95,8 @@ export function QuickNote({ gameId, besides, isOver, onDone }: Props) {
           label="Save"
           kind="quiet"
           small
-          disabled={saving || !text.trim()}
+          disabled={saving}
+          why={!text.trim() && 'Write something first.'}
           onPress={() => void save()}
         />
       </View>

@@ -71,7 +71,7 @@ export function FilingPicks({
   filing,
   onChange,
   save,
-}: Props & { save: { disabled: boolean; onPress: () => void } }) {
+}: Props & { save: { disabled: boolean; why?: string | false | null; onPress: () => void } }) {
   const { games, playing, own, picked, noteKind, pick } = useFiling({
     filing,
     onChange,

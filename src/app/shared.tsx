@@ -390,7 +390,8 @@ function Details({ shared, game, start, onDraft, onChangeGame, onSaved }: Detail
         <Problem text={problem} />
         <Button
           label="Save"
-          disabled={saving || (kind === 'text' && !draft.words.trim())}
+          disabled={saving}
+          why={kind === 'text' && !draft.words.trim() && 'Write something first.'}
           onPress={() =>
             run(async () => {
               const { message, undo, open } = await save(journal, shared, game, draft);

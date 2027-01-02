@@ -98,6 +98,7 @@
       "./plugins/with-voice-engine",
       "./plugins/with-glance",
       "./plugins/with-share-in",
+      "./plugins/with-app-shortcuts",
       [
         "expo-audio",
         {
@@ -151,6 +152,7 @@
       "tagline": "Pick up where you left off.",
       "lookupUrl": "https://press-pause-lookup.presspausejournal.workers.dev",
       "syncUrl": "",
+      "ownersCopy": true,
       "reportEmail": "presspausejournal@gmail.com"
     }
   }

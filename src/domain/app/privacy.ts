@@ -17,7 +17,9 @@ export const privacy: { title: string; lines: string[] }[] = [
       'The session timer in the Island and on the Lock Screen, and the Home Screen widget, get only the current game, its cover, its time and what’s next. Hidden parts stay out, and the Lock Screen leaves the name out unless you turn it on.',
       'If you turn on the Photos album, the iPhone’s Photos app gets a copy of each picture you add from then on. That copy is outside the journal: the lock doesn’t cover it, other apps you let into your photos can see it, iCloud Photos uploads it if you use that, and it stays when you delete the picture or the app here.',
       'What you share with the app from other apps stays on this iPhone too. It waits outside the journal until you pick a game, and goes away if you don’t want it.',
-      'A PDF you add as a manual or a guide is copied into the app and stays on this iPhone. It isn’t in a backup file. The backup only knows its name and your place in it.',
+      'A PDF you add as a manual or a guide is copied into the app and stays on this iPhone. A backup file takes it along only while “With PDFs of manuals and guides” is on.',
+      'If you pick a folder for backups, the app puts a new backup file there by itself, once a day when something changed. It has everything in it, hidden and deleted things too. The lock doesn’t cover it, anyone who can open the folder can read it, and a folder in iCloud Drive is uploaded by Apple. The app keeps the newest three and stops when you tap Stop. The files stay.',
+      'Siri, Shortcuts and the Action button can open the app and say which of five things to do. They never get anything from your journal.',
       'A backup file, an Excel file, or notes shared as a PDF, text or Markdown file go only where you send them. A backup file has everything in it, hidden parts too. The others leave hidden parts out, except a script when you turn on Hidden spoilers for that one file. So does the ZIP for Obsidian. A picture of a game or a year has only what you see on it before you share it.',
       'If you turn on Keep notes in Obsidian, your notes, photos, drawings and maps are also files in the vault you pick, without the hidden parts. They are outside the app there: the lock doesn’t cover them, Obsidian or iCloud may copy them to your other devices, and they stay when you turn it off.',
       "A problem report has the app version, your phone's model and settings such as text size, with what you type for it. Nothing from your journal is added, and it goes only where you send it.",
@@ -66,7 +68,9 @@ export const onAndroid: Record<string, string | null> = {
   'What you share with the app':
     'What you share with the app from other apps stays on this phone too. It waits outside the journal until you pick a game, and goes away if you don’t want it.',
   'A PDF you add':
-    'A PDF you add as a manual or a guide is copied into the app and stays on this phone. It isn’t in a backup file. The backup only knows its name and your place in it.',
+    'A PDF you add as a manual or a guide is copied into the app and stays on this phone. A backup file takes it along only while “With PDFs of manuals and guides” is on.',
+  'If you pick a folder for backups': null,
+  'Siri, Shortcuts': null,
   'If you turn on Keep notes': null,
   'A website or a YouTube':
     'A website or a YouTube video you add as a guide opens inside the app when you tap it. The site sees what any website sees, such as your internet address, and can keep its own cookies. Nothing from your journal is sent. The app remembers your place on this phone. When you save a page as a PDF, or make notes of it, this phone does that by itself and sends the page nowhere.',

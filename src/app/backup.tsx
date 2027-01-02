@@ -9,15 +9,22 @@ import { isDesktop, thisDevice } from '@/config/desktop';
 import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { AutoCopiesBox } from '@/components/options/auto-copies-box';
+import { FolderBackupBox } from '@/components/options/folder-backup-box';
+import { SideBySide } from '@/components/options/side-by-side';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/page/panel';
 import { PopUp } from '@/components/ui/pop-up';
 import { Row } from '@/components/ui/row';
 import { Screen } from '@/components/page/screen';
+import { LinkRow } from '@/components/ui/link-row';
 import { ShareAs } from '@/components/sharing/share-as';
+import { SwitchRow } from '@/components/ui/switch-row';
+import { useSwitchSetting } from '@/components/ui/use-switch-setting';
 import { useUndo } from '@/components/ui/undo';
-import { describeDay } from '@/domain/basics/dates';
+import { isOwnersCopy } from '@/config/app-info';
+import { describeDay, today } from '@/domain/basics/dates';
+import { describeSize } from '@/domain/pictures/photo';
 import { textDocument } from '@/domain/writing/document';
 import { NewerJournalError, ValidationError } from '@/domain/basics/errors';
 import {
@@ -31,10 +38,13 @@ import {
   shareFile,
   shareLarge,
 } from '@/state/files/backup-files';
+import { noteChecked } from '@/state/files/checked-backup';
+import { canBackUpByItself } from '@/state/files/folder-backup';
 import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/files/opened-files';
 import { useDraftKeeper } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
-import { useHiddenCount, useLastBackup } from '@/state/records';
+import { useBackupPdfs } from '@/state/preferences';
+import { useHiddenCount, useLastBackup, usePdfRoom } from '@/state/records';
 import { useToday } from '@/state/today';
 import type { BackupPreview, BackupSource } from '@/storage/backup';
 import { readableCopy } from '@/storage/readable-copy';
@@ -43,20 +53,34 @@ import { readableCopy } from '@/storage/readable-copy';
 type Place = 'save' | 'restore';
 type Message = { text: string; problem?: boolean };
 
-/** Today as 2026-12-31, for the name of the file. */
-const today = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-    .map((part) => String(part).padStart(2, '0'))
-    .join('-');
-};
-
 /** Nothing in the journal would go or change, such as in an app that was just installed. */
 const onlyAdds = ({ goes, getsOlder, getsNewer, showsAgain, hidesAgain, hasDrafts }: BackupPreview) =>
   !goes && !getsOlder && !getsNewer && !showsAgain && !hidesAgain && !hasDrafts;
 
 /** The backup of a page that was left before its button was tapped, for "Go back to it". */
 let leftBehind: BackupSource | null = null;
+
+const pdfs = (count: number) => (count === 1 ? '1 PDF' : `${count} PDFs`);
+
+/** Nothing is left to bring back: the journal is the same, and no manual is missing. */
+const hasAll = ({ isSame, pdfs: found }: BackupPreview) => isSame && !found?.comes;
+
+/** What is to say about the PDFs of manuals and guides. */
+function PdfNews({ preview: { pdfs: found } }: { preview: BackupPreview }) {
+  if (!found) return null;
+  return (
+    <>
+      {found.comes > 0 && (
+        <AppText>{`Brings ${pdfs(found.comes)} of manuals and guides that ${found.comes === 1 ? "isn't" : "aren't"} on this ${thisDevice}.`}</AppText>
+      )}
+      {found.missing > 0 && (
+        <AppText tone="danger">
+          {`${pdfs(found.missing)} of manuals and guides ${found.missing === 1 ? "isn't" : "aren't"} in this file or on this ${thisDevice}. Their links come back, and you can add the files again.`}
+        </AppText>
+      )}
+    </>
+  );
+}
 
 /** What restoring would do to the journal as it is now. */
 function Changes({ preview }: { preview: BackupPreview }) {
@@ -104,7 +128,7 @@ const things = (count: number) => (count === 1 ? '1 thing' : `${count} things`);
 /** `isWorking` can take a while with many photos. */
 function waitingWords(preview: BackupPreview, isWorking: boolean) {
   if (isWorking) return 'Restoring. Keep the app open.';
-  if (preview.isSame) return 'You have all of this already.';
+  if (hasAll(preview)) return 'You have all of this already.';
   return 'Nothing is restored yet. Tap the button to do it.';
 }
 
@@ -124,10 +148,15 @@ export default function BackupScreen() {
   const drafts = useDraftKeeper();
   const hidden = useHiddenCount();
   const lastBackup = useLastBackup();
+  const pdfRoom = usePdfRoom();
+  const withPdfs = useBackupPdfs();
+  const setSwitch = useSwitchSetting();
   const offerUndo = useUndo();
   const [message, setMessage] = useState<Message | null>(null);
   const [place, setPlace] = useState<Place>('save');
   const [chosen, setChosen] = useState<{ source: BackupSource; preview: BackupPreview } | null>(null);
+  /** Only looking at it. Restoring is one more tap away. */
+  const [isCheck, setIsCheck] = useState(false);
   const [hasEarlier, setHasEarlier] = useState(hasSafetyCopy);
   const [isSharing, setIsSharing] = useState(false);
   const [working, setWorking] = useState(false);
@@ -157,6 +186,9 @@ export default function BackupScreen() {
     }
   }
 
+  // Only a large backup has room for them, and only a phone makes those.
+  const hasPdfChoice = shareLarge !== null && Boolean(pdfRoom?.count);
+
   const save = () =>
     run(
       'save',
@@ -167,9 +199,10 @@ export default function BackupScreen() {
         try {
           await settings.set('lastBackup', new Date().toISOString());
           const name = `journal-backup-${today()}`;
+          const hasPdfs = withPdfs === true && hasPdfChoice;
           const isMade =
-            shareLarge && (await backup.isLarge())
-              ? await shareLarge(name, backup.createLarge)
+            shareLarge && (hasPdfs || (await backup.isLarge()))
+              ? await shareLarge(name, (file) => backup.createLarge(file, { withPdfs: hasPdfs }))
               : await shareFile(name, 'json', await backup.create());
           if (!isMade) await settings.set('lastBackup', before ?? '');
         } catch (error) {
@@ -181,14 +214,21 @@ export default function BackupScreen() {
       "The backup file wasn't made. Your journal is fine. Try again.",
     );
 
-  const choose = () =>
+  const choose = (onlyLooks: boolean) =>
     run(
-      'restore',
+      onlyLooks ? 'save' : 'restore',
       async () => {
         setChosen(null);
         const source = await pickBackupFile();
         if (source === null) return { text: nothingPicked };
-        setChosen({ source, preview: await backup.preview(source) });
+        const preview = await backup.preview(source);
+        setIsCheck(onlyLooks);
+        setChosen({ source, preview });
+        noteChecked({
+          madeAt: preview.createdAt,
+          isSame: preview.isSame,
+          missingPdfs: pdfRoom ? Math.max(0, pdfRoom.count - (preview.pdfs?.inFile ?? 0)) : 0,
+        });
         return null;
       },
       "That file couldn't be opened. Your journal hasn't changed.",
@@ -227,6 +267,7 @@ export default function BackupScreen() {
       async () => {
         setChosen(null);
         const source = await read();
+        setIsCheck(false);
         setChosen({ source, preview: await backup.preview(source) });
         return null;
       },
@@ -241,6 +282,7 @@ export default function BackupScreen() {
       async () => {
         setChosen(null);
         const source = await readOpened(name, readBackup);
+        setIsCheck(false);
         setChosen({ source, preview: await backup.preview(source) });
         return null;
       },
@@ -257,7 +299,7 @@ export default function BackupScreen() {
   });
   // Home looks as if the backup was empty when its button was missed, so say what happened.
   const leave = useEffectEvent(() => {
-    if (!chosen || chosen.preview.isSame || working) return;
+    if (!chosen || isCheck || hasAll(chosen.preview) || working) return;
     const { source } = chosen;
     offerUndo(
       'The backup isn’t restored yet',
@@ -279,6 +321,7 @@ export default function BackupScreen() {
       async () => {
         await backup.settle(safetyCopies);
         const source = await readSafetyCopy();
+        setIsCheck(false);
         if (source !== null) setChosen({ source, preview: await backup.preview(source) });
         return null;
       },
@@ -309,7 +352,7 @@ export default function BackupScreen() {
     <Panel label="Restore">
       {messageIn('restore')}
       <AppText>Pick a backup file. You see what&apos;s in it before anything changes.</AppText>
-      <Button label="Choose a backup file" kind="quiet" disabled={working} onPress={choose} />
+      <Button label="Choose a backup file" kind="quiet" disabled={working} onPress={() => choose(false)} />
       {!isDesktop && !isAndroid && <AppText variant="small">{otherWay('backup')}</AppText>}
     </Panel>
   );
@@ -317,44 +360,65 @@ export default function BackupScreen() {
   const close = () => {
     if (!working) setChosen(null);
   };
-  const popUp = chosen ? (
-    <PopUp
-      title="Restore this backup?"
-      onCancel={close}
-      buttons={
-        <>
-          {messageIn('restore') || (
-            <AppText accessibilityLiveRegion="polite">{waitingWords(chosen.preview, working)}</AppText>
-          )}
-          <Button
-            label={onlyAdds(chosen.preview) ? 'Restore this backup' : 'Replace my journal'}
-            disabled={working}
-            onPress={() => restore(chosen.source)}
-          />
-          <Button label="Cancel" kind="quiet" disabled={working} onPress={close} />
-        </>
-      }>
-      <AppText>The file is whole. This is what is in it.</AppText>
-      <Row label="Made" value={describeDay(chosen.preview.createdAt, now)} />
-      <Row label="Games" value={String(chosen.preview.games)} />
-      <Row label="Notes and to-dos" value={String(chosen.preview.entries)} />
-      <Row label="Stopping points" value={String(chosen.preview.sessions)} />
-      <Row label="Photos" value={String(chosen.preview.photos)} />
-      <Changes preview={chosen.preview} />
-    </PopUp>
-  ) : isDone ? (
-    <PopUp
-      title="Backup restored"
-      onCancel={() => setIsDone(false)}
-      buttons={
-        <>
-          <Button label="Go to Home" onPress={() => router.dismissTo('/')} />
-          <Button label="Stay here" kind="quiet" onPress={() => setIsDone(false)} />
-        </>
-      }>
-      <AppText>Done. Your journal is now the one from the backup.</AppText>
-    </PopUp>
-  ) : null;
+  const popUp =
+    chosen && isCheck ? (
+      <PopUp
+        title="This backup is whole"
+        onCancel={close}
+        buttons={
+          <>
+            <Button label="Done" onPress={close} />
+            {!hasAll(chosen.preview) && (
+              <Button label="See what restoring would do" kind="quiet" onPress={() => setIsCheck(false)} />
+            )}
+          </>
+        }>
+        <AppText>{`Every part of the file was read, and nothing in it is damaged. It was made ${describeDay(chosen.preview.createdAt, now).toLowerCase()}.`}</AppText>
+        <SideBySide preview={chosen.preview} />
+        <AppText>
+          {chosen.preview.isSame
+            ? 'It matches your journal, down to the last letter.'
+            : 'Your journal isn’t the same any more. That is normal when you wrote something since.'}
+        </AppText>
+        <PdfNews preview={chosen.preview} />
+        <AppText variant="small">Nothing was changed.</AppText>
+      </PopUp>
+    ) : chosen ? (
+      <PopUp
+        title="Restore this backup?"
+        onCancel={close}
+        buttons={
+          <>
+            {messageIn('restore') || (
+              <AppText accessibilityLiveRegion="polite">{waitingWords(chosen.preview, working)}</AppText>
+            )}
+            <Button
+              label={onlyAdds(chosen.preview) ? 'Restore this backup' : 'Replace my journal'}
+              disabled={working}
+              onPress={() => restore(chosen.source)}
+            />
+            <Button label="Cancel" kind="quiet" disabled={working} onPress={close} />
+          </>
+        }>
+        <AppText>The file is whole. This is what is in it.</AppText>
+        <Row label="Made" value={describeDay(chosen.preview.createdAt, now)} />
+        <SideBySide preview={chosen.preview} />
+        <Changes preview={chosen.preview} />
+        <PdfNews preview={chosen.preview} />
+      </PopUp>
+    ) : isDone ? (
+      <PopUp
+        title="Backup restored"
+        onCancel={() => setIsDone(false)}
+        buttons={
+          <>
+            <Button label="Go to Home" onPress={() => router.dismissTo('/')} />
+            <Button label="Stay here" kind="quiet" onPress={() => setIsDone(false)} />
+          </>
+        }>
+        <AppText>Done. Your journal is now the one from the backup.</AppText>
+      </PopUp>
+    ) : null;
 
   return (
     <View style={styles.page}>
@@ -376,18 +440,41 @@ export default function BackupScreen() {
             Puts your games, notes and stopping points in one file. Keep it somewhere off this {thisDevice},
             such as {elsewhere}.
           </AppText>
+          {hasPdfChoice && pdfRoom && (
+            <>
+              <SwitchRow
+                label="With PDFs of manuals and guides"
+                on={withPdfs}
+                onChange={(on) => setSwitch('backupPdfs', on)}
+              />
+              <AppText variant="small">{`${pdfs(pdfRoom.count)}, ${describeSize(pdfRoom.bytes)}. Without them only their names and your place are saved.`}</AppText>
+            </>
+          )}
           <Button label="Save backup file" disabled={working} onPress={save} />
           {/* iOS doesn't say whether it was kept somewhere, so neither does this. */}
           {lastBackup !== undefined && (
             <Row label="Last file made" value={lastBackup ? describeDay(lastBackup, now) : 'None yet'} />
           )}
-          <AppText variant="small">
-            PDFs of manuals and guides are not in it. Keep those files somewhere too.
-          </AppText>
+          <Button
+            label="Check a backup file"
+            accessibilityHint="Shows what is in it beside what is on this device. Nothing changes."
+            kind="quiet"
+            disabled={working}
+            onPress={() => choose(true)}
+          />
+          {!hasPdfChoice && Boolean(pdfRoom?.count) && (
+            <AppText variant="small">
+              PDFs of manuals and guides are not in it. Keep those files somewhere too.
+            </AppText>
+          )}
           <AppText variant="small">
             {`It has everything in it, ${hidden ? 'hidden spoilers' : 'anything hidden'} and deleted things too. Anyone with the file can read it, and it only goes where you send it.`}
           </AppText>
         </Panel>
+
+        {canBackUpByItself && <FolderBackupBox disabled={working} />}
+
+        {!cameIn && restoring}
 
         <Panel label="Share your notes">
           <AppText>
@@ -406,8 +493,6 @@ export default function BackupScreen() {
           </AppText>
         </Panel>
 
-        {!cameIn && restoring}
-
         <AutoCopiesBox disabled={working} onPick={chooseCopy} />
 
         {hasEarlier && (
@@ -415,6 +500,16 @@ export default function BackupScreen() {
             <AppText>{`The journal you replaced is still on this ${thisDevice}, in case you want it back.`}</AppText>
             <Button label="Look at it" kind="quiet" disabled={working} onPress={chooseEarlier} />
             <Button label="Delete that copy" kind="quiet" disabled={working} onPress={dropEarlier} />
+          </Panel>
+        )}
+
+        {isOwnersCopy && !isDesktop && !isAndroid && (
+          <Panel label="Another copy of the app">
+            <LinkRow
+              label="Move to the TestFlight app"
+              about="Step by step, without losing anything"
+              onPress={() => router.push('/move')}
+            />
           </Panel>
         )}
       </Screen>

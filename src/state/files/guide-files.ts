@@ -21,8 +21,9 @@ declare class PdfPages extends NativeModule {
 /** From modules/pdf-pages. Null where the app was built without it, such as Expo Go. */
 const pages = requireOptionalNativeModule<PdfPages>('PdfPages');
 
-const folder = () => new Directory(Paths.document, 'guides');
-const fileOf = (sha256: string) => new File(folder(), `${sha256}.pdf`);
+/** Also read and written by pdfs-in-backup.ts. */
+export const folder = () => new Directory(Paths.document, 'guides');
+export const fileOf = (sha256: string) => new File(folder(), `${sha256}.pdf`);
 
 /** Copies a PDF into the app and gives its address for a link. The same file twice is kept once. */
 export async function addPdf(from: string): Promise<string> {

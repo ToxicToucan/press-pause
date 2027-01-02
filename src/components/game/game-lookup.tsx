@@ -46,7 +46,8 @@ export function GameLookup({ words, onPick }: Props) {
         label={looking ? 'Looking' : 'Look it up'}
         kind="quiet"
         accessibilityHint="Sends the title to find the cover and details"
-        disabled={looking || !words}
+        disabled={looking}
+        why={!words && 'Type the title first.'}
         onPress={look}
       />
       {failed && (

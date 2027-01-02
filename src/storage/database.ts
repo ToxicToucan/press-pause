@@ -4,18 +4,20 @@
  */
 
 export type SqlValue = string | number | null;
+/** What can be put in. Only a large backup has bytes, for the pages of a PDF. */
+export type SqlParam = SqlValue | Uint8Array;
 
 /** The few SQLite calls we need. The phone and the tests each provide one. */
 export interface SqlDriver {
   exec(sql: string): Promise<void>;
-  run(sql: string, params: SqlValue[]): Promise<void>;
+  run(sql: string, params: SqlParam[]): Promise<void>;
   all<Row>(sql: string, params: SqlValue[]): Promise<Row[]>;
   close(): Promise<void>;
 }
 
 export interface Sql {
   exec(sql: string): Promise<void>;
-  run(sql: string, ...params: SqlValue[]): Promise<void>;
+  run(sql: string, ...params: SqlParam[]): Promise<void>;
   all<Row>(sql: string, ...params: SqlValue[]): Promise<Row[]>;
   first<Row>(sql: string, ...params: SqlValue[]): Promise<Row | null>;
 }
