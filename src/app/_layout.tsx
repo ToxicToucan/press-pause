@@ -144,8 +144,8 @@ function Navigation() {
                   <SheetContext value={options.presentation === 'modal'}>{page}</SheetContext>
                 ) : (
                   <AboveSessionBar
-                    // This page shows the clock itself.
-                    hiddenFor={isGame ? id : undefined}>
+                    // These pages show the clock themselves.
+                    hiddenFor={isGame || route.name === 'game/[id]/focus' ? id : undefined}>
                     {page}
                   </AboveSessionBar>
                 );
@@ -181,6 +181,8 @@ function Navigation() {
               <Stack.Screen name="game/[id]/stop" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/going" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/recap" />
+              {/* Only from the edge, because a finger moves the map there. */}
+              <Stack.Screen name="game/[id]/focus" options={{ fullScreenGestureEnabled: false }} />
               {/* Only from the edge, because a finger slides along the strip there. */}
               <Stack.Screen name="game/[id]/timeline" options={{ fullScreenGestureEnabled: false }} />
               <Stack.Screen name="game/[id]/listen" />

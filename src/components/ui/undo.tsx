@@ -18,7 +18,7 @@ import { buzz } from '@/state/haptics';
 import { useShortcut } from '@/state/shortcuts';
 import { useRunningGame } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
-import { maxReadingWidth, useLayout, useScreenInsets } from '@/theme/layout';
+import { maxReadingWidth, minTop, useLayout, useScreenInsets } from '@/theme/layout';
 import { SpringIn, SwipeAway } from '@/components/touch/motion';
 import { useSessionOnTabs } from '@/components/session/shown-session';
 import { CloseMark } from '@/components/page/window-buttons';
@@ -122,6 +122,8 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
   const path = usePathname();
   const onTabs = useSessionOnTabs();
   const isTab = mainPages.includes(path);
+  // Focus Mode has what gets tapped at the bottom.
+  const isOnTop = path.endsWith('/focus');
   // Notepad mode has its own buttons where the tabs are, also on wide screens.
   const hasTabs = path === '/notepad' ? !inClockStrip : isTab && !rail;
   // The page of the game being played has no bar, and neither has Home while it shows that game.
@@ -184,12 +186,16 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
         style={[
           styles.place,
           {
-            bottom:
-              insets.bottom +
-              space.sm +
-              raised +
-              (hasTabs ? tabBarHeight : 0) +
-              (hasBar ? sessionBarHeight : 0),
+            ...(isOnTop
+              ? { top: Math.max(insets.top, minTop) }
+              : {
+                  bottom:
+                    insets.bottom +
+                    space.sm +
+                    raised +
+                    (hasTabs ? tabBarHeight : 0) +
+                    (hasBar ? sessionBarHeight : 0),
+                }),
             paddingLeft: insets.left + space.md,
             paddingRight: insets.right + space.md,
           },

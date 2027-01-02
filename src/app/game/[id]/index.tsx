@@ -70,7 +70,14 @@ import { useTourTab } from '@/components/tour/tour-spot';
 import { BackKey } from '@/components/tabs/strip-back';
 import { TrashBin, useBin } from '@/components/touch/trash-bin';
 import { useUndo } from '@/components/ui/undo';
-import { openLayout, openMonths, openRuns, sendToFriend, writeRun } from '@/components/journal/game-routes';
+import {
+  openFocus,
+  openLayout,
+  openMonths,
+  openRuns,
+  sendToFriend,
+  writeRun,
+} from '@/components/journal/game-routes';
 import { isFindGroup } from '@/domain/journal/note-categories';
 import { textDocument } from '@/domain/writing/document';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/games/game';
@@ -768,6 +775,18 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
                   <>
                     <View style={buttonRow}>
                       <SessionButtons small memo game={game} />
+                      {/* Only while playing, which is when it helps. */}
+                      {session && session.state !== 'none' && (
+                        <View style={styles.focus}>
+                          <Button
+                            label="Focus Mode"
+                            kind="quiet"
+                            small
+                            accessibilityHint="Goals, map and guide, large, for beside the TV"
+                            onPress={() => openFocus(id)}
+                          />
+                        </View>
+                      )}
                     </View>
                     <SampleRow gameId={id} />
                     <RunRow gameId={id} />
@@ -863,6 +882,8 @@ const styles = StyleSheet.create({
   besideRight: { flexDirection: 'row-reverse' },
   journal: { flexGrow: 1 },
   keep: { paddingTop: space.md },
+  // A row of its own where the page is narrow.
+  focus: { flexGrow: 1, flexBasis: 180 },
   behind: { display: 'none' },
   notes: { flexGrow: 1, gap: 18 },
   top: {

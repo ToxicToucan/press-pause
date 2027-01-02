@@ -8,6 +8,8 @@ import type { ViewProps } from 'react-native';
 export type PagesAsk = {
   go: (page: number) => Promise<void>;
   zoom: (isIn: boolean) => Promise<void>;
+  /** Almost a screen further, or back. */
+  turn: (isDown: boolean) => Promise<void>;
   find: (words: string) => Promise<void>;
   step: (isOn: boolean) => Promise<void>;
 };

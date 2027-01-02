@@ -5,6 +5,7 @@
 - Mitch laid out the box: a drop-down for the kind, a window that shows what is being read, and More for the others. The guide read last comes first, then manuals. Nothing loads before a tap, or every visit to a game would call a website.
 - Mitch thought about splitting manuals and guides. `guidesOf`, `typeOfGuide` and `manualOf` in `src/domain/journal/link.ts` are the only places that know how they belong together.
 - `place` is where the player stopped, as in `src/domain/journal/reading-place.ts`. While a guide is open it is saved quietly every few seconds, and out loud when it closes. `newestPlace` has it until then, because the window and the whole page can follow each other faster than a save.
+- Focus Mode shows a guide with `keys`, large arrows under it that go on by most of a screen. `turn` does that in each PDF reader, and `turnScript` in a website. The size of a website's words can't be changed in the Windows app.
 
 ## Websites
 

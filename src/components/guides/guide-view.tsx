@@ -22,17 +22,19 @@ export type GuideViewProps = {
   header?: ReactNode;
   /** Only a website has them. */
   tools?: Ref<SiteTools>;
+  /** Large arrows under it, for Focus Mode. `arrows` leaves out the smaller buttons between them. */
+  keys?: 'all' | 'arrows';
 };
 
-type Props = { link: Link; startsOver?: boolean } & Pick<GuideViewProps, 'header' | 'tools'>;
+type Props = { link: Link; startsOver?: boolean } & Pick<GuideViewProps, 'header' | 'tools' | 'keys'>;
 
 /** Give it the id and the address of the link as its `key`, or it goes on with the page it had. */
-export function GuideView({ link: saved, startsOver, header, tools }: Props) {
+export function GuideView({ link: saved, startsOver, header, tools, keys }: Props) {
   const keep = usePlaceKeeper(saved);
   const [start] = useState(() => (startsOver ? null : newestPlace(saved)));
   const link = { ...saved, place: start };
   const { open } = useOpenOutside();
-  const props = { link, header, onPlace: keep, onOutside: () => open(link) };
+  const props = { link, header, keys, onPlace: keep, onOutside: () => open(link) };
   const medium = mediumOf(link.url);
   if (medium === 'pdf') return <PdfView {...props} />;
   return (

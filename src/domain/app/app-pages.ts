@@ -30,7 +30,7 @@ const appPages = [
   {
     path: '/timer',
     label: 'Timer',
-    words: 'settings clock session island widget lock screen stay keep on awake sleep',
+    words: 'settings clock session island widget lock screen stay keep on awake sleep focus mode buttons',
   },
   {
     path: '/lock',

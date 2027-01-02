@@ -3689,6 +3689,49 @@ def manual_as_pdf():
         launch()
 
 
+def focus_mode():
+    """The page for beside the TV: its buttons leave by themselves, and the arrow of a PDF works without them."""
+    made = a_made_up_pdf(9)
+    name = hashlib.sha256(made).hexdigest()
+    simctl("terminate", bundle)
+    folder = app_folder() / "Documents/guides"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.pdf").write_bytes(made)
+    with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+        at = "2099-01-01T10:00:00.000Z"
+        db.execute("INSERT INTO links (id, game_id, kind, is_manual, url, label, created_at, updated_at) VALUES ('tour-focus', 'id-1', 'guide', 1, ?, 'Tour manual', ?, ?)", (f"pdf:{name}", at, at))
+    try:
+        launch()
+        link("game/id-1/focus", "Add or remove tabs")
+        shot("39-focus")
+        tap("Map")
+        time.sleep(1)
+        shot("39-focus-map")
+        tap("Guide")
+        expect("Further in the guide")
+        time.sleep(2)
+        shot("39-focus-guide")
+        time.sleep(16)
+        shot("39-focus-rest")
+        assert not find("Add or remove tabs"), "the buttons did not leave"
+        tap("Further in the guide")
+        shot("39-focus-turned")
+        assert not find("Add or remove tabs"), "turning a page brought the buttons back"
+        # A tap on the pages brings everything back.
+        ui("tap", 200, 300)
+        expect("Add or remove tabs")
+        page = next(name for name, _ in elements() if re.search(r"\d of 9", name))
+        print("after one turn:", page)
+        shot("39-focus-back")
+        tap("Back")
+        expect("Journal")
+    finally:
+        simctl("terminate", bundle)
+        with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+            db.execute("DELETE FROM links WHERE id = 'tour-focus'")
+        launch()
+
+
 def website_as_a_guide():
     """A made-up guide from this Mac keeps its place, becomes a PDF, and becomes a note and a to-do."""
     steps = "".join(f"<h2>Room {at}</h2><p>The lamp of room {at} is behind the {at}th barrel. {'It takes a while to get there. ' * 12}</p><ul><li>Take lamp {at}</li><li>Light lamp {at}</li></ul>" for at in range(1, 31))
@@ -4242,6 +4285,7 @@ check("Bookcases", bookcases)
 check("Bookcase stays", bookcase_stays)
 check("Console boxes", console_boxes)
 check("Manual as a PDF", manual_as_pdf)
+check("Focus Mode", focus_mode)
 check("Website as a guide", website_as_a_guide)
 # On a slow Mac a game can stay in the bin, so what needs all of them comes first.
 check("A game in the bin", a_game_in_the_bin)
