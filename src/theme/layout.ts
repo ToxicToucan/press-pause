@@ -84,6 +84,15 @@ export function readingRoomFor({ width, height }: { width: number; height: numbe
   return width >= 700 ? 'beside' : 'phone';
 }
 
+/**
+ * How Focus Mode uses the page: `one` tab at a time, two `beside` each other, or two `stacked` on a large
+ * screen held upright. Two always meet in the middle, which is where an iPhone Duo folds.
+ */
+export function focusRoomFor({ width, height }: { width: number; height: number }) {
+  if (width < 600) return 'one';
+  return height > width ? 'stacked' : 'beside';
+}
+
 /** Set around a page that has a list beside it. */
 export const BesideList = createContext<Beside | null>(null);
 

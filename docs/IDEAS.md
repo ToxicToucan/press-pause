@@ -8,8 +8,8 @@ Size: S is a small part of a build, M a feature of its own, L a large project. "
 
 | # | Idea | Size | Status | Advice |
 |---|---|---|---|---|
-| P1 | A backup that saves itself to a folder the player picks once, in iCloud Drive or on the iPhone | M | Built 2 January 2027, M3-144 | Try it on the iPhone |
-| P2 | PDFs of manuals and guides in the backup, as a choice | M | Built 2 January 2027, M3-144 | Try it on the iPhone |
+| P1 | A backup that saves itself to a folder the player picks once, in iCloud Drive or on the iPhone | M | Built 2 January 2027, M3-152 | Try it on the iPhone |
+| P2 | PDFs of manuals and guides in the backup, as a choice | M | Built 2 January 2027, M3-152 | Try it on the iPhone |
 | P3 | Check a backup without restoring it, with its counts beside those on the phone | S | Built 2 January 2027, M3-145 | Try it on the iPhone |
 | P4 | One page that guides the move from the sideloaded app to the TestFlight one | S | Built 2 January 2027, M3-145 | Try it on the iPhone |
 | P5 | Turn on sync, M5-127 | S | Approved, waits for the owner's Cloudflare step | Soon |

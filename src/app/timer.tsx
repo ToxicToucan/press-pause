@@ -1,7 +1,7 @@
 /** The settings for the timer and the widget. */
 
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { leavePage } from '@/components/page/leave-page';
 import { isAndroid } from '@/config/phone';
@@ -10,22 +10,32 @@ import { BackLink } from '@/components/tabs/back-link';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { LinkRow } from '@/components/ui/link-row';
+import { Dropdown } from '@/components/ui/dropdown';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { openTime } from '@/components/session/timer';
 import { useUndo } from '@/components/ui/undo';
 import { useSwitchSetting } from '@/components/ui/use-switch-setting';
 import { PcTimerPanels } from '@/components/session/pc-timer';
+import { restTimes, type RestTime } from '@/domain/games/focus';
 import { glance } from '@/state/glance';
 import { hasAppShortcuts } from '@/state/asked-outside';
+import { space } from '@/theme';
 import { useJournal } from '@/state/journal-context';
-import { useOutside, useScreenStaysOn, useTimed } from '@/state/preferences';
+import { useFocusRest, useOutside, useScreenStaysOn, useTimed } from '@/state/preferences';
+
+/** In order of their length, which an object with numbers for names would change. */
+const restOptions = (['10', '15', '30', '0'] satisfies RestTime[]).map((id) => ({
+  id,
+  label: restTimes[id],
+}));
 
 /** The clock of a session, and what shows of it outside the app. */
 export default function TimerScreen() {
   const timed = useTimed();
   const outside = useOutside();
   const staysOn = useScreenStaysOn();
-  const { playTime } = useJournal();
+  const rest = useFocusRest();
+  const { playTime, settings } = useJournal();
   const offer = useUndo();
   const turn = useSwitchSetting();
   // Turning the timer off stops a clock that still runs. If that one was left on for hours, nothing changes
@@ -63,6 +73,26 @@ export default function TimerScreen() {
               ? 'The screen stays on while the timer runs and the app is open. Pausing lets it go dark again. It uses more battery.'
               : 'For notes and maps beside you while you play. It would use more battery.'}
           </AppText>
+        )}
+      </Panel>
+      <Panel label="Focus Mode">
+        <AppText variant="small">
+          Goals, maps and guides, to read beside the TV. Its button is on the page of a game while you play.
+        </AppText>
+        {rest && (
+          <View style={styles.line}>
+            <AppText>Buttons leave after</AppText>
+            <Dropdown
+              label="Buttons leave after"
+              options={restOptions}
+              value={rest}
+              onChange={(next) =>
+                void settings
+                  .set('focusRest', next)
+                  .catch(() => offer("That didn't save", () => settings.set('focusRest', next), 'Try again'))
+              }
+            />
+          </View>
         )}
       </Panel>
       {timed && <PcTimerPanels />}
@@ -113,3 +143,7 @@ export default function TimerScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
+});

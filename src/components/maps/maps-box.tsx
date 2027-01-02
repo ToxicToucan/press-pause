@@ -26,7 +26,7 @@ const countPins = (count: number) => (count > 0 ? `${count} ${count === 1 ? 'pin
 type BoxProps = { gameId: string };
 
 /** The map in view: the one picked last, the one the player is on, or the first. */
-function useShownMap(gameId: string) {
+export function useShownMap(gameId: string) {
   const maps = useMaps(gameId);
   const last = useLastMap(gameId);
   const wanted = last ?? maps?.find(({ here }) => here)?.id;

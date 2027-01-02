@@ -5,10 +5,11 @@
 
 import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { thisDevice } from '@/config/desktop';
 import { findPdf } from '@/state/files/guide-files';
+import { useScreenReader } from '@/state/screen-reader';
 import { space, useTheme } from '@/theme';
 import { readingRoomFor, usePageSize, useScreenInsets } from '@/theme/layout';
 
@@ -16,6 +17,7 @@ import type { GuideViewProps } from './guide-view';
 import { NoGuide } from './no-guide';
 import { canFind, Pages, type PagesAsk } from './pdf-pages';
 import { PdfFinder, PdfTools } from './pdf-tools';
+import { TurnKeys } from './turn-keys';
 import { ReadingFrame } from './reading-frame';
 
 const gone = `This PDF isn’t on this ${thisDevice}. Edit it and pick the file again. Your place is kept.`;
@@ -29,12 +31,7 @@ const panelWidth = 264;
 /** Whether the controls show. Where they can go, a tap anywhere brings them back, and VoiceOver keeps them. */
 function useControls(canGo: boolean) {
   const [shows, setShows] = useState(true);
-  const [stays, setStays] = useState(false);
-  useEffect(() => {
-    AccessibilityInfo.isScreenReaderEnabled().then(setStays, () => undefined);
-    const listener = AccessibilityInfo.addEventListener('screenReaderChanged', setStays);
-    return () => listener.remove();
-  }, []);
+  const stays = useScreenReader();
   useEffect(() => {
     if (!canGo) return;
     const timer = setTimeout(() => setShows(false), showsMs);
@@ -47,7 +44,7 @@ function useControls(canGo: boolean) {
  * A PDF that is kept with the app. It first looks whether the file is here, because a journal can come from
  * another device without its files.
  */
-export function PdfView({ link, onPlace, onOutside, header }: GuideViewProps) {
+export function PdfView({ link, onPlace, onOutside, header, keys }: GuideViewProps) {
   const [file, setFile] = useState<string | null>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -62,7 +59,14 @@ export function PdfView({ link, onPlace, onOutside, header }: GuideViewProps) {
   }, [link.url]);
   if (Pages && file && !failed) {
     return (
-      <PdfPages file={file} link={link} onPlace={onPlace} header={header} onFail={() => setFailed(true)} />
+      <PdfPages
+        file={file}
+        link={link}
+        onPlace={onPlace}
+        header={header}
+        keys={keys}
+        onFail={() => setFailed(true)}
+      />
     );
   }
   return (
@@ -79,13 +83,16 @@ export function PdfView({ link, onPlace, onOutside, header }: GuideViewProps) {
   );
 }
 
-type PagesProps = Pick<GuideViewProps, 'link' | 'onPlace' | 'header'> & { file: string; onFail: () => void };
+type PagesProps = Pick<GuideViewProps, 'link' | 'onPlace' | 'header' | 'keys'> & {
+  file: string;
+  onFail: () => void;
+};
 
 /**
  * The pages of the PDF with the tools around them. Where those go depends on the room: beside the pages,
  * above them, or over them while a small screen is all page.
  */
-function PdfPages({ file, link, header, onPlace, onFail }: PagesProps) {
+function PdfPages({ file, link, header, keys, onPlace, onFail }: PagesProps) {
   const { colors } = useTheme();
   const insets = useScreenInsets();
   const room = readingRoomFor(usePageSize());
@@ -110,6 +117,13 @@ function PdfPages({ file, link, header, onPlace, onFail }: PagesProps) {
       onZoom={(isIn) => tell((pdf) => pdf.zoom(isIn))}
       onFind={canFind && isWhole && !finds ? () => setFinds(true) : undefined}
     />
+  );
+  const bottom = keys ? (
+    <TurnKeys alone={keys === 'arrows'} onTurn={(isDown) => tell((pdf) => pdf.turn(isDown))}>
+      {tools}
+    </TurnKeys>
+  ) : (
+    tools
   );
   const finder = finds && (
     <PdfFinder
@@ -185,7 +199,7 @@ function PdfPages({ file, link, header, onPlace, onFail }: PagesProps) {
               over,
               isWhole && [left, right, { paddingBottom: insets.bottom + space.sm }],
             ]}>
-            {tools}
+            {bottom}
           </View>
         )
       )}

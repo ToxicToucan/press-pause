@@ -337,6 +337,7 @@ const small: Partial<Record<Table, string[]>> = {
     'sections',
     'tabs',
     'tab_order',
+    'focus_tabs',
     'starting_tabs',
     'page_colors',
     'queue_position',
@@ -679,8 +680,8 @@ async function replaceAll(sql: Sql, backup: Backup, dataOf: PictureData): Promis
   // Before format 7 a place was only text.
   if (backup.schema < 7) await sql.exec(placesFromText);
   if (backup.schema < 9) await sql.exec(sittingsFromPlays);
-  // Before format 17 these had no playthrough. Later ones already say.
-  await sql.exec(photosAndLinksToRuns);
+  // Before format 17 these had no playthrough. Later ones already say, and a picture of the controls has none.
+  if (backup.schema < 17) await sql.exec(photosAndLinksToRuns);
   if (backup.schema < 25) await sql.exec(changesFromStates);
   if (backup.schema < 29) await sql.exec(finishesFromStates);
   if (backup.schema < 36) await sql.exec(goalsFromSittings);

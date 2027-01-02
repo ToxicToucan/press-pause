@@ -51,8 +51,8 @@ export const tryOuts = [
       },
       {
         id: 'focus',
-        label: 'Focus mode',
-        how: 'Open it from a session. Goals, guide and notes fit beside the TV.',
+        label: 'Focus Mode',
+        how: 'Start a session, tap Focus Mode on the game’s page, and fold the phone while it is on.',
       },
     ],
   },

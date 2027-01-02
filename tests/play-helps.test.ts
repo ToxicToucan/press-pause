@@ -97,6 +97,9 @@ it('keeps photos of the controls for every playthrough, apart from the others', 
   const copy = await openJournal(openNodeDriver(otherPath()), fakeTools('b'));
   await copy.backup.restore(await journal.backup.create());
   expect(photosAbout(await copy.photos.list(gameId), aboutControls)).toHaveLength(1);
+  // And they still belong to none of them, so the next one has them too.
+  await copy.playthroughs.start(gameId, { kind: 'replay', name: null, keepLinks: true });
+  expect(photosAbout(await copy.photos.list(gameId), aboutControls)).toHaveLength(1);
   await copy.close();
   await journal.close();
 });

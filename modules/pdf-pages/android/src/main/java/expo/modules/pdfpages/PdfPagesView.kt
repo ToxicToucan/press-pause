@@ -67,6 +67,7 @@ class PdfPagesView(context: Context, appContext: AppContext) : ExpoView(context,
 
   fun go(page: Int) = pages.go(page, 0.0)
   fun zoom(isIn: Boolean) = pages.zoomBy(if (isIn) 1.35f else 1 / 1.35f, pages.width / 2f, pages.height / 2f)
+  fun turn(isDown: Boolean) = pages.turn(isDown)
   fun find(words: String) = pages.find(words)
   fun step(isOn: Boolean) = pages.step(isOn)
   fun close() = pages.close()
@@ -229,6 +230,13 @@ class PdfPagesView(context: Context, appContext: AppContext) : ExpoView(context,
       scroller.abortAnimation()
       val sheet = sheets[number.coerceIn(1, sheets.size) - 1]
       moveTo(shiftX, (sheet.top + within.toFloat() * sheet.height * fit) * zoom)
+    }
+
+    /** Almost a screen further, or back. The last lines stay in view at the other end. */
+    fun turn(isDown: Boolean) {
+      if (sheets.isEmpty()) return
+      scroller.abortAnimation()
+      moveTo(shiftX, shiftY + height * (if (isDown) 0.85f else -0.85f))
     }
 
     /** The spot under the fingers stays there. */

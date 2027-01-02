@@ -149,3 +149,20 @@ export const inReach = ({ drawing, fog }: Shown, spot: Spot, floor: number | nul
       .filter((shape) => isExplored(fog, { ...spot, floor: floorOf(shape) }))
       .sort((a, b) => floorOf(a) - floorOf(b)),
   };
+
+/** How near a pin has to be to say where the player is, as a share of the map. */
+const nearby = 0.12;
+
+/** The place whose pin is nearest to the player, on the same floor, or null when none is near. */
+export function placeNearHere(maps: readonly Pick<GameMap, 'pins' | 'here'>[]): string | null {
+  const map = maps.find(({ here }) => here);
+  if (!map?.here) return null;
+  const { here, pins } = map;
+  let nearest: { id: string; far: number } | null = null;
+  for (const pin of pins) {
+    if (pin.target.kind !== 'place' || floorOf(pin) !== floorOf(here)) continue;
+    const far = Math.hypot(pin.x - here.x, pin.y - here.y);
+    if (far <= nearby && far < (nearest?.far ?? Infinity)) nearest = { id: pin.target.id, far };
+  }
+  return nearest?.id ?? null;
+}

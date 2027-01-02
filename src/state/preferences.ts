@@ -17,6 +17,7 @@ import { toFavoriteVoices } from '@/domain/listen/voice-packs';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/listen/voice';
 import { isScale, type Scale } from '@/domain/games/score';
 import { toSections } from '@/domain/games/sections';
+import { toRestTime } from '@/domain/games/focus';
 import { toCaseSound } from '@/domain/app/sounds';
 import { toLeftOut as toLeftOutOfScript, toScriptLength, toTalkSpeed } from '@/domain/writing/script';
 import type { Journal } from '@/storage/journal';
@@ -287,6 +288,11 @@ const savedStaysOn = async (journal: Journal) => (await journal.settings.get('sc
 
 /** Whether the screen stays on while the timer runs. */
 export const useScreenStaysOn = () => useKept(savedStaysOn);
+
+const savedRest = async (journal: Journal) => toRestTime(await journal.settings.get('focusRest'));
+
+/** How long the buttons of Focus Mode stay without a touch. */
+export const useFocusRest = () => useKept(savedRest);
 
 const savedOutside = async ({ settings }: Journal) => ({
   island: (await settings.get('islandTimer')) !== 'off',

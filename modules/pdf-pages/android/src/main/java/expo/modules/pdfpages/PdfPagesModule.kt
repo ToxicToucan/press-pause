@@ -70,6 +70,7 @@ class PdfPagesModule : Module() {
       /** The first page is 1. */
       AsyncFunction("go") { view: PdfPagesView, page: Int -> view.go(page) }
       AsyncFunction("zoom") { view: PdfPagesView, isIn: Boolean -> view.zoom(isIn) }
+      AsyncFunction("turn") { view: PdfPagesView, isDown: Boolean -> view.turn(isDown) }
 
       /** Marks every place with these words and goes to the first one from here. Nothing clears them. */
       AsyncFunction("find") { view: PdfPagesView, words: String -> view.find(words) }

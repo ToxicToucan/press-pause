@@ -547,7 +547,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 5. Try Choose a backup file too. If nothing happens after Open, the page says how to do it from Files.
 6. Only with a journal of more than 250 MB of pictures, such as a test journal: the file ends in `.journalbackup`. Share it to Press Pause in the same way and restore it. All pictures show. Note how long saving and restoring took.
 
-### M3-144 and M3-145, backups that save themselves
+### M3-152 and M3-145, backups that save themselves
 
 1. In Options, open Backup and restore. Under By itself, tap Pick a folder and pick one in iCloud Drive. A file named Press Pause auto with today's date is there a moment later. If nothing comes after Open, the page says so: then it needs the TestFlight app.
 2. Write a note and open the app the next day. A second file is there. After four days there are three.

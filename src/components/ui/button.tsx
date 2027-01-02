@@ -21,6 +21,7 @@ import { badgeOverhang } from '@/components/session/timer-badge';
 import { AppText } from './app-text';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
+  /** Empty for a drawing alone. Then it needs an `accessibilityLabel`. */
   label: string;
   /** What has to be done first, when that is why it can't be used. It is off then, and says so under it. */
   why?: string | false | null;
@@ -88,14 +89,16 @@ export function Button({
       ]}>
       {over}
       {icon?.(colors[tone])}
-      <AppText
-        variant="control"
-        tone={tone}
-        // Left out, AppText has its own limit.
-        {...(largest && { maxFontSizeMultiplier: largest })}
-        style={[styles.label, small && styles.smallLabel, tall && styles.tallLabel]}>
-        {label}
-      </AppText>
+      {label !== '' && (
+        <AppText
+          variant="control"
+          tone={tone}
+          // Left out, AppText has its own limit.
+          {...(largest && { maxFontSizeMultiplier: largest })}
+          style={[styles.label, small && styles.smallLabel, tall && styles.tallLabel]}>
+          {label}
+        </AppText>
+      )}
       {badge && (
         <View pointerEvents="none" style={styles.badge}>
           {badge}
