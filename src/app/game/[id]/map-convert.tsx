@@ -270,7 +270,12 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
         Saves a new map to draw on. The picture and its pins stay as they are.
       </AppText>
       <Problem text={problem} />
-      <Button label="Save as a new map" disabled={saving || isBusy || isEmpty} onPress={save} />
+      <Button
+        label="Save as a new map"
+        disabled={saving || isBusy}
+        why={!isBusy && isEmpty && 'Pick a room first.'}
+        onPress={save}
+      />
     </Panel>
   );
 }

@@ -86,7 +86,7 @@ function GuideNotesForm({ id, link, title, start, draft }: FormProps) {
     <FormScreen
       title={title}
       onCancel={cancel}
-      save={{ problem, disabled: saving || !label, onPress: () => void save() }}>
+      save={{ problem, disabled: saving, why: !label && 'Pick a part first.', onPress: () => void save() }}>
       <Panel main label={name} note={`${parts.length}`}>
         <AppText>
           Tap a part and pick what it becomes. Only what you pick is saved, and the page isn’t sent anywhere.
@@ -108,7 +108,8 @@ function GuideNotesForm({ id, link, title, start, draft }: FormProps) {
       <Problem text={problem} />
       <Button
         label={label ? `Add ${label}` : 'Nothing picked yet'}
-        disabled={saving || !label}
+        disabled={saving}
+        why={!label && 'Tap a part above, and pick what it becomes.'}
         onPress={() => void save()}
       />
     </FormScreen>

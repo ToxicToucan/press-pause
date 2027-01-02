@@ -5,6 +5,8 @@ Most of the app is TypeScript and runs the same everywhere. A few things only th
 | Folder | What it does | Who uses it |
 |---|---|---|
 | `app-lock` | Covers the app until Face ID, a finger or the passcode opens it | `src/state/app-lock.ts` |
+| `app-shortcuts` | What Siri, Shortcuts and the Action button can ask for | `src/state/asked-outside.ts` |
+| `backup-folder` | Puts backups in a folder in Files that the player picked | `src/state/files/backup-folder.ts` |
 | `clock-strip` | Says how much room iPhone Duo leaves beside its clock | `src/components/tabs/clock-strip.tsx` |
 | `glance` | The timer in the Island, and the Home Screen widget | `src/state/glance.ts` |
 | `listen-controls` | The buttons of Listen on the lock screen and on headphones | `src/state/listen/lock-screen.ts` |
@@ -25,7 +27,7 @@ Most of the app is TypeScript and runs the same everywhere. A few things only th
 - `ios` is Swift and `android` is Kotlin. Where a folder has both, they do the same and answer with the same words, so the TypeScript doesn't need to know which phone it is on.
 - `…Module` is the door. It lists what TypeScript can call and hands each call on. Start reading there.
 - `expo-module.config.json` tells Expo that the folder exists.
-- `glance/widget` and `share-in/extension` are small programs of their own. iOS runs them apart from the app, even while it is closed. They can't read the journal, only what the app put in a shared folder for them. The files in `plugins` add them to the build.
+- `glance/widget` and `share-in/extension` are small programs of their own. iOS runs them apart from the app, even while it is closed. They can't read the journal, only what the app put in a shared folder for them. The files in `plugins` add them to the build. `app-shortcuts/app` goes into the app itself the same way.
 - `pokka` runs a library written in Rust. The folder `pokka` at the top has its code, and its `build-ios.sh` makes `Pokka.xcframework` on a Mac before the app is built.
 
 ## Rules

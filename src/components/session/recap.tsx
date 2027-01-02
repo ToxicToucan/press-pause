@@ -67,7 +67,8 @@ type Props = {
 export function RecapLines({ gameId, sections, going, when }: Props) {
   const entries = useEntries(gameId) ?? [];
   const { failed, toggle } = useEntryActions(entries);
-  // Two halves come first: what happened, and where to go next. The rest follows under its own headings.
+  // Where to go next comes first, because that is what someone opens the game for. Then what happened, and
+  // the rest under its own headings.
   const did = sections.filter(({ id }) => didSections.includes(id));
   const next = sections.find(({ id }) => id === 'next');
   const rest = sections.filter((section) => !did.includes(section) && section !== next);
@@ -77,23 +78,6 @@ export function RecapLines({ gameId, sections, going, when }: Props) {
   };
   return (
     <>
-      {did.length > 0 && (
-        <Part is="did" note={when}>
-          {did.map((section) =>
-            section.id === 'finished' ? (
-              <Fragment key={section.id}>
-                <Heading text={section.label} />
-                {section.lines.map((line) => (
-                  <CheckRow key={line.id} label={line.text} checked onPress={() => tick(line)} />
-                ))}
-              </Fragment>
-            ) : (
-              // The title of this half says it for what happened.
-              <Section key={section.id} gameId={gameId} section={section} isPlain={section.id === 'notes'} />
-            ),
-          )}
-        </Part>
-      )}
       {next && (
         <Part is="going">
           {next.lines.map((line) =>
@@ -112,6 +96,23 @@ export function RecapLines({ gameId, sections, going, when }: Props) {
         </Part>
       )}
       {!next && going?.todo?.doneAt && <WhereNext gameId={gameId} entries={entries} />}
+      {did.length > 0 && (
+        <Part is="did" note={when}>
+          {did.map((section) =>
+            section.id === 'finished' ? (
+              <Fragment key={section.id}>
+                <Heading text={section.label} />
+                {section.lines.map((line) => (
+                  <CheckRow key={line.id} label={line.text} checked onPress={() => tick(line)} />
+                ))}
+              </Fragment>
+            ) : (
+              // The title of this half says it for what happened.
+              <Section key={section.id} gameId={gameId} section={section} isPlain={section.id === 'notes'} />
+            ),
+          )}
+        </Part>
+      )}
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       {rest.map((section) => (
         <Section key={section.id} gameId={gameId} section={section} />

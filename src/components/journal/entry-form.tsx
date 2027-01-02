@@ -192,7 +192,12 @@ export function EntryForm(props: Props) {
     <FormScreen
       title={gameTitle}
       onCancel={onCancel}
-      save={{ problem, disabled: saving || empty, onPress: () => save('close') }}>
+      save={{
+        problem,
+        disabled: saving,
+        why: empty && 'Write something first.',
+        onPress: () => save('close'),
+      }}>
       <Panel main label={entry ? entryKinds[kind] : `New ${entryKinds[kind].toLowerCase()}`}>
         {source && <AppText variant="small">{`From the note “${titleOf(source.text)}”`}</AppText>}
         {about && <AppText variant="small">{`About “${titleOf(about.text)}”`}</AppText>}
@@ -228,7 +233,8 @@ export function EntryForm(props: Props) {
                   : []
               }
               save={{
-                disabled: saving || empty,
+                disabled: saving,
+                why: empty && 'Write something first.',
                 onPress: () => {
                   // What Save says is on the page.
                   shrink();
@@ -267,7 +273,12 @@ export function EntryForm(props: Props) {
             Saved. Write the next one.
           </AppText>
         )}
-        <Button label="Save" disabled={saving || empty} onPress={() => save('close')} />
+        <Button
+          label="Save"
+          disabled={saving}
+          why={empty && 'Write something first.'}
+          onPress={() => save('close')}
+        />
         {isNew && (
           <Button
             label="Save and add another"
@@ -363,7 +374,12 @@ export function EntryForm(props: Props) {
           {entry && entry.originalText !== entry.text && (
             <AppText variant="small">{`First written as “${entry.originalText}”`}</AppText>
           )}
-          <SaveBelow problem={problem} disabled={saving || empty} onPress={() => save('close')} />
+          <SaveBelow
+            problem={problem}
+            disabled={saving}
+            why={empty && 'Write something first.'}
+            onPress={() => save('close')}
+          />
         </Panel>
       ) : (
         <Button
@@ -387,7 +403,8 @@ export function EntryForm(props: Props) {
         <Button
           label="Add a drawing"
           kind="quiet"
-          disabled={saving || (empty && kind === 'todo')}
+          disabled={saving}
+          why={empty && kind === 'todo' && 'Write the to-do first.'}
           accessibilityHint={empty ? undefined : 'Saves this first'}
           onPress={() => (empty ? onDraw?.() : save('draw'))}
         />

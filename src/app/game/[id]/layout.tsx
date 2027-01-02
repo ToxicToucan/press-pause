@@ -139,7 +139,8 @@ export default function LayoutScreen() {
               <Button
                 label="Save"
                 accessibilityLabel="Save the layout"
-                disabled={saving || isTaken || !name.trim()}
+                disabled={saving || isTaken}
+                why={!isTaken && !name.trim() && 'Give it a name first.'}
                 onPress={() => void keep(name)}
               />
             </>

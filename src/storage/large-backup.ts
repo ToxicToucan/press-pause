@@ -1,6 +1,7 @@
 /**
  * The file for a journal with more pictures than fit in one text. It is an SQLite file with the same
- * backup text in it, and each picture beside it in a row of its own, so they are never all in memory.
+ * backup text in it, and each picture beside it in a row of its own, so they are never all in memory. PDFs
+ * go in the same way, in pieces.
  */
 
 import { Database, type Sql, type SqlDriver, type SqlValue } from './database';
@@ -15,13 +16,15 @@ export const startsLikeLarge = (start: Uint8Array) =>
 
 /** Puts a picture in the file, and gives what stands for it in the text. */
 export type PutPicture = (id: SqlValue, data: SqlValue) => Promise<void>;
+/** Puts a piece of a PDF in the file. */
+export type PutPiece = (name: string, piece: Uint8Array) => Promise<void>;
 /** What a picture row of the backup holds, checked to the last dot. */
 export type PictureData = (row: Row) => Promise<SqlValue>;
 
 /** Fills a new file. `write` puts the pictures in and gives the text. All of it is saved, or nothing. */
 export async function writeLarge(
   file: LargeFile,
-  write: (put: PutPicture) => Promise<string>,
+  write: (put: PutPicture, putPiece: PutPiece) => Promise<string>,
 ): Promise<void> {
   const db = new Database(await file.open());
   try {
@@ -32,9 +35,9 @@ export async function writeLarge(
         CREATE TABLE backup (body TEXT NOT NULL);
         CREATE TABLE pictures (id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL);
       `);
-      const body = await write((id, data) =>
-        sql.run('INSERT INTO pictures (id, data) VALUES (?, ?)', id, data),
-      );
+      const put = (id: SqlValue, data: SqlValue | Uint8Array) =>
+        sql.run('INSERT INTO pictures (id, data) VALUES (?, ?)', id, data);
+      const body = await write(put, put);
       await sql.run('INSERT INTO backup (body) VALUES (?)', body);
     });
   } finally {
@@ -60,7 +63,15 @@ const brokenFile = /malformed|not a database|no such|corrupt|disk I\/O/i;
 export async function readLarge<T>(
   file: LargeFile,
   damaged: () => Error,
-  work: (body: string, pictures: { count: number; find: (id: SqlValue) => Promise<string> }) => Promise<T>,
+  work: (
+    body: string,
+    pictures: {
+      /** Of the pictures and the pieces of PDFs together. */
+      count: number;
+      find: (id: SqlValue) => Promise<string>;
+      findPiece: (name: string) => Promise<Uint8Array>;
+    },
+  ) => Promise<T>,
 ): Promise<T> {
   const db = new Database(await file.open());
   /** Only what is asked of this file can mean that it is broken. Trouble with the journal is something else. */
@@ -74,14 +85,19 @@ export async function readLarge<T>(
     const found = await ask((sql) => sql.all<{ body: SqlValue }>('SELECT body FROM backup LIMIT 2'));
     if (found.length !== 1 || typeof found[0].body !== 'string') throw damaged();
     const counted = await ask((sql) => sql.first<{ rows: number }>('SELECT count(*) AS rows FROM pictures'));
+    const dataOf = async (id: SqlValue) =>
+      (await ask((sql) => sql.first<{ data: unknown }>('SELECT data FROM pictures WHERE id = ?', id)))?.data;
     return await work(found[0].body, {
       count: counted?.rows ?? 0,
       find: async (id) => {
-        const row = await ask((sql) =>
-          sql.first<{ data: SqlValue }>('SELECT data FROM pictures WHERE id = ?', id),
-        );
-        if (typeof row?.data !== 'string') throw damaged();
-        return row.data;
+        const data = await dataOf(id);
+        if (typeof data !== 'string') throw damaged();
+        return data;
+      },
+      findPiece: async (name) => {
+        const data = await dataOf(name);
+        if (!(data instanceof Uint8Array)) throw damaged();
+        return data;
       },
     });
   } finally {

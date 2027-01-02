@@ -185,12 +185,18 @@ export default function ScriptAddScreen() {
       await scripts.addNotes(id, part?.id ?? null, refs);
       close();
     });
-  const disabled = saving || refs.length === 0;
+  const why = refs.length === 0 && choices.length > 0 && 'Pick something below first.';
+  const disabled = saving || choices.length === 0;
   return (
-    <FormScreen title={game.title} onCancel={close} save={{ problem, disabled, onPress: add }}>
+    <FormScreen title={game.title} onCancel={close} save={{ problem, disabled, why, onPress: add }}>
       <AppText variant="screenTitle">{part ? `Add to ${part.title}` : 'Save for the script'}</AppText>
       <Problem text={problem} />
-      <Button label={refs.length > 0 ? `Add ${refs.length}` : 'Add'} disabled={disabled} onPress={add} />
+      <Button
+        label={refs.length > 0 ? `Add ${refs.length}` : 'Add'}
+        disabled={disabled}
+        why={why}
+        onPress={add}
+      />
       <Panel
         main
         fills

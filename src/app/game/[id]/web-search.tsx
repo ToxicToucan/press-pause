@@ -52,7 +52,7 @@ function SearchForm({ words: suggested }: { words: string }) {
         note="Change them as you like. Only what is in this box goes to Google, when you tap the button."
       />
       <Problem text={failed ? 'The browser didn’t open. Try again.' : null} />
-      <Button label="Search Google" disabled={!words.trim()} onPress={search} />
+      <Button label="Search Google" why={!words.trim() && 'Type what to search for.'} onPress={search} />
     </Panel>
   );
 }

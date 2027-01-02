@@ -79,6 +79,8 @@ const settings = {
   playerLook: 'everywhere',
   /** When the last backup file was made. The file has it too, so it still matches the journal. */
   lastBackup: 'here',
+  /** Whether a backup takes the PDFs of manuals and guides along. */
+  backupPdfs: 'here',
   sampleGame: 'everywhere',
   sampleVersion: 'everywhere',
   /** What the player calls themselves. */

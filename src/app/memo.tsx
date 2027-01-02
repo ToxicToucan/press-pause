@@ -372,7 +372,12 @@ function Talk({ about, kind, gameId, question, named, words, latest, file, kinds
           />
         )}
         <Problem text={problem} />
-        <Button label={kinds ? 'Save note' : 'Save'} disabled={saving || empty} onPress={() => save(file)} />
+        <Button
+          label={kinds ? 'Save note' : 'Save'}
+          disabled={saving}
+          why={empty && (named ? 'Say or type the name first.' : 'Say or type something first.')}
+          onPress={() => save(file)}
+        />
         {kinds?.(save) ?? (
           <Button
             label="Save and say another"

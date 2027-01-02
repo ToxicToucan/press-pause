@@ -105,7 +105,12 @@ function ThoughtForm({ title, saved, start, onDraft, onCancel, onSave, onRemove 
     <FormScreen
       title={title}
       onCancel={onCancel}
-      save={{ problem, disabled: saving || !draft.text.trim(), onPress: () => run(() => onSave(draft)) }}>
+      save={{
+        problem,
+        disabled: saving,
+        why: !draft.text.trim() && 'Write something first.',
+        onPress: () => run(() => onSave(draft)),
+      }}>
       <Panel main label={saved ? 'Your thoughts' : 'Thoughts so far'}>
         <View style={{ gap: space.xs }}>
           <AppText variant="small">When</AppText>
@@ -134,7 +139,8 @@ function ThoughtForm({ title, saved, start, onDraft, onCancel, onSave, onRemove 
         <Problem text={problem} />
         <Button
           label="Save"
-          disabled={saving || !draft.text.trim()}
+          disabled={saving}
+          why={!draft.text.trim() && 'Write something first.'}
           onPress={() => run(() => onSave(draft))}
         />
       </Panel>

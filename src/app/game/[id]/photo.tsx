@@ -94,7 +94,8 @@ function PhotoPage({ photo, onClose }: { photo: GamePhoto; onClose: () => void }
         <Problem text={problem} />
         <Button
           label="Save"
-          disabled={saving || text.trim() === (photo.description ?? '')}
+          disabled={saving}
+          why={text.trim() === (photo.description ?? '') && 'Nothing changed yet.'}
           onPress={() =>
             run(async () => {
               await photos.describe(id, text);

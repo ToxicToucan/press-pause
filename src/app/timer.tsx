@@ -1,5 +1,6 @@
 /** The settings for the timer and the widget. */
 
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { leavePage } from '@/components/page/leave-page';
@@ -8,6 +9,7 @@ import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
+import { LinkRow } from '@/components/ui/link-row';
 import { Dropdown } from '@/components/ui/dropdown';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { openTime } from '@/components/session/timer';
@@ -16,6 +18,7 @@ import { useSwitchSetting } from '@/components/ui/use-switch-setting';
 import { PcTimerPanels } from '@/components/session/pc-timer';
 import { restTimes, type RestTime } from '@/domain/games/focus';
 import { glance } from '@/state/glance';
+import { hasAppShortcuts } from '@/state/asked-outside';
 import { space } from '@/theme';
 import { useJournal } from '@/state/journal-context';
 import { useFocusRest, useOutside, useScreenStaysOn, useTimed } from '@/state/preferences';
@@ -116,6 +119,15 @@ export default function TimerScreen() {
               ? 'The timer shows on the Lock Screen too. With the name on, anyone who picks up your phone can see the game’s name and picture.'
               : 'The timer would show on the Lock Screen too.'}
           </AppText>
+        </Panel>
+      )}
+      {hasAppShortcuts && (
+        <Panel label="Without opening the app first">
+          <LinkRow
+            label="Siri and the Action button"
+            about="Start, pause and end, or hear your recap"
+            onPress={() => router.push('/siri')}
+          />
         </Panel>
       )}
       {glance && (

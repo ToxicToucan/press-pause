@@ -113,7 +113,12 @@ function PersonForm({ gameId, heading, isNew, start, groups, onDraft, onCancel, 
     <FormScreen
       title={heading}
       onCancel={onCancel}
-      save={{ problem, disabled: saving || !draft.name.trim(), onPress: () => run(() => onSave(draft)) }}>
+      save={{
+        problem,
+        disabled: saving,
+        why: !draft.name.trim() && 'Give the character a name first.',
+        onPress: () => run(() => onSave(draft)),
+      }}>
       <Panel main label={isNew ? 'New character' : personKinds[draft.kind]}>
         <Chips accessibilityRole="radiogroup">
           {(Object.keys(personKinds) as PersonKind[]).map((kind) => (
@@ -136,7 +141,8 @@ function PersonForm({ gameId, heading, isNew, start, groups, onDraft, onCancel, 
         <Problem text={problem} />
         <Button
           label="Save"
-          disabled={saving || !draft.name.trim()}
+          disabled={saving}
+          why={!draft.name.trim() && 'Give the character a name first.'}
           onPress={() => run(() => onSave(draft))}
         />
       </Panel>
@@ -188,7 +194,8 @@ function PersonForm({ gameId, heading, isNew, start, groups, onDraft, onCancel, 
           {text('notes', 'Notes', '', 4)}
           <SaveBelow
             problem={problem}
-            disabled={saving || !draft.name.trim()}
+            disabled={saving}
+            why={!draft.name.trim() && 'Give the character a name first.'}
             onPress={() => run(() => onSave(draft))}
           />
         </Panel>

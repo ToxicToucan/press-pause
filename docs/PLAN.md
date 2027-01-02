@@ -1,8 +1,8 @@
 # Press Pause plan
 
-2 January 2027. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. Nearly everything through M3 is built, and the PC and Android versions have started. What is missing most is proof on the iPhone: 21 of 143 tasks are checked there.
+2 January 2027. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. Nearly everything through M3 is built, and the PC and Android versions have started. What is missing most is proof on the iPhone: 21 of 147 tasks are checked there.
 
-[IDEAS.md](IDEAS.md) has 66 ideas that are proposed and not approved. Nobody builds one before Mitch picks it.
+[IDEAS.md](IDEAS.md) has 66 ideas. Twelve were picked on 2 January 2027, and the rest are only proposed. Nobody builds one before Mitch picks it.
 
 ## The goal
 

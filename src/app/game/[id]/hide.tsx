@@ -110,7 +110,12 @@ function HideForm({ gameId, kind, record, saved, onClose }: Props) {
           }}
         />
         <Problem text={problem} />
-        <Button label="Hide" disabled={saving || parts.length === 0} onPress={() => save(parts)} />
+        <Button
+          label="Hide"
+          disabled={saving}
+          why={parts.length === 0 && 'Pick what to hide first.'}
+          onPress={() => save(parts)}
+        />
       </Panel>
       {saved && (
         <Button label="Stop hiding anything" kind="quiet" disabled={saving} onPress={() => save([])} />

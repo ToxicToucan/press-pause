@@ -3,7 +3,8 @@
  * saved, so they are stored once for all copies.
  */
 
-import { createBackupRepository, mostPictures, type BackupSource } from './backup';
+import { createBackupRepository, mostPictures, type BackupRepository, type BackupSource } from './backup';
+import type { PdfFiles } from './backup-pdfs';
 import { Database, type Sql, type SqlDriver } from './database';
 import type { RecordTools } from './record-tools';
 import { migrate } from './migrations';
@@ -252,6 +253,42 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools, most = mostPict
     return true;
   }
 
+  /** Opens a copy of the copy, brought up to today's format, for as long as `work` takes. */
+  async function asBackup<T>(
+    { id, madeAt }: Pick<JournalCopy, 'id' | 'madeAt'>,
+    work: (backup: BackupRepository) => Promise<T>,
+    pdfs: PdfFiles | null = null,
+    mostInOneText = most,
+  ): Promise<T> {
+    const working = 'reading.db';
+    await files.remove(working);
+    const source = await files.open(fileOf(id));
+    try {
+      await source.run('VACUUM INTO ?', [files.path(working)]);
+    } finally {
+      await source.close();
+    }
+    const db = new Database(await files.open(working));
+    try {
+      await db.read(async (sql) => {
+        await sql.run('ATTACH DATABASE ? AS kept', files.path(indexFile));
+        if (await sql.first("SELECT 1 FROM main.sqlite_master WHERE name = 'pictures'")) {
+          await sql.exec(
+            `UPDATE main.pictures SET data =
+               coalesce((SELECT data FROM kept.pictures WHERE pictures.id = main.pictures.id), '')`,
+          );
+        }
+        await sql.exec('DETACH DATABASE kept');
+      });
+      await migrate(db);
+      const tool = { digest: tools.digest, now: () => new Date(madeAt) };
+      return await work(createBackupRepository(db, tool, mostInOneText, pdfs));
+    } finally {
+      await db.close();
+      await files.remove(working);
+    }
+  }
+
   return {
     list: () => inTurn(list),
     make: (reason: CopyReason) => inTurn(() => make(reason)),
@@ -266,44 +303,26 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools, most = mostPict
      * The copy as a backup, brought up to today's format. The copy itself stays as it is. A large one is a
      * file that stays until the next one is read.
      */
-    read: ({ id, madeAt }: Pick<JournalCopy, 'id' | 'madeAt'>): Promise<BackupSource> =>
+    read: (copy: Pick<JournalCopy, 'id' | 'madeAt'>): Promise<BackupSource> =>
       inTurn(async () => {
-        const working = 'reading.db';
-        await files.remove(working);
         await files.remove(largeFile);
-        const source = await files.open(fileOf(id));
-        try {
-          await source.run('VACUUM INTO ?', [files.path(working)]);
-        } finally {
-          await source.close();
-        }
-        const db = new Database(await files.open(working));
-        try {
-          await db.read(async (sql) => {
-            await sql.run('ATTACH DATABASE ? AS kept', files.path(indexFile));
-            if (await sql.first("SELECT 1 FROM main.sqlite_master WHERE name = 'pictures'")) {
-              await sql.exec(
-                `UPDATE main.pictures SET data =
-                   coalesce((SELECT data FROM kept.pictures WHERE pictures.id = main.pictures.id), '')`,
-              );
-            }
-            await sql.exec('DETACH DATABASE kept');
-          });
-          await migrate(db);
-          const backup = createBackupRepository(
-            db,
-            { digest: tools.digest, now: () => new Date(madeAt) },
-            most,
-          );
-          if (!(await backup.isLarge())) return await backup.create();
+        return asBackup(copy, async (backup) => {
+          if (!(await backup.isLarge())) return backup.create();
           const large = { open: () => files.open(largeFile) };
           await backup.createLarge(large);
           return large;
-        } finally {
-          await db.close();
-          await files.remove(working);
-        }
+        });
       }),
+    /**
+     * Gives the copy to `write` as a backup to make a file of, such as one in a folder outside the app. The
+     * journal itself isn't held up by it, however long that takes.
+     */
+    send: <T>(
+      copy: Pick<JournalCopy, 'id' | 'madeAt'>,
+      write: (backup: BackupRepository) => Promise<T>,
+      pdfs: PdfFiles | null = null,
+      mostInOneText = most,
+    ): Promise<T> => inTurn(() => asBackup(copy, write, pdfs, mostInOneText)),
     clear: () =>
       inTurn(async () => {
         await files.remove(largeFile);

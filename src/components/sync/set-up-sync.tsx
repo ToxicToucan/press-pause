@@ -44,7 +44,8 @@ export function SetUpSync({ onChoose }: { onChoose: (joining: Joining) => void }
         <ActionMessage message={joins.message} />
         <Button
           label={joins.isWorking ? 'Getting your journal…' : 'Use this code'}
-          disabled={isBusy || !code.trim()}
+          disabled={isBusy}
+          why={!code.trim() && 'Type the code first.'}
           onPress={() =>
             void joins.run(async () => {
               // Says what is wrong with it before anything is asked.
@@ -69,7 +70,8 @@ export function SetUpSync({ onChoose }: { onChoose: (joining: Joining) => void }
         <Button
           label={starts.isWorking ? 'Starting…' : 'Start syncing'}
           kind="quiet"
-          disabled={isBusy || !invite.trim()}
+          disabled={isBusy}
+          why={!invite.trim() && 'Type the invite first.'}
           onPress={() =>
             void starts.run(async () => {
               await startSync(journal, invite);

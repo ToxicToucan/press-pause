@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { describeDay } from '@/domain/basics/dates';
 import type { Entry } from '@/domain/journal/entry';
-import { goingLabel, nextOf } from '@/domain/sessions/going';
+import { goingLabel, nextOf, withWords } from '@/domain/sessions/going';
 import { titleOf, toWords } from '@/domain/writing/markdown';
 import { describePlayTime, type Session } from '@/domain/sessions/session';
 import { useEntries } from '@/state/records';
@@ -16,7 +16,7 @@ import { AppText } from '@/components/ui/app-text';
 import { useHold } from '@/components/page/box-context';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { useShowMore } from '@/components/ui/use-show-more';
-import { openRead } from '@/components/journal/game-routes';
+import { openRead, openTimeline } from '@/components/journal/game-routes';
 
 /** Opens the form for a new stopping point, or for an old one when `session` is set. */
 export const writeStop = (id: string, session?: string) =>
@@ -35,25 +35,43 @@ const shownAtFirst = 3;
 
 type ListProps = { gameId: string; sessions: Session[] };
 
-/** Stopping points in the order given, each a way to read it. */
+/**
+ * Stopping points, newest first, each a way to read it. One where nothing was written and no goal was set
+ * gets no line, because it would only say that. The timeline has all of them.
+ */
 export function SessionRows({ gameId, sessions }: ListProps) {
   const styles = useStyles(makeStyles);
   const entries = useEntries(gameId);
-  const { shown, moreLabel, showMore } = useShowMore(shownAtFirst)(sessions);
+  const entriesNow = entries ?? [];
+  const telling = new Set(withWords(sessions).map(({ id }) => id));
+  const told = sessions.filter(
+    (session) => telling.has(session.id) || describeGoals(session, entriesNow).length > 0,
+  );
+  const silent = sessions.length - told.length;
+  const { shown, moreLabel, showMore } = useShowMore(shownAtFirst)(told);
   return (
     <View>
       {shown.map((session, index) => (
         <SessionRow
           key={session.id}
           session={session}
-          next={nextOf(session, entries ?? [])}
-          goalLines={describeGoals(session, entries ?? [])}
+          next={nextOf(session, entriesNow)}
+          goalLines={describeGoals(session, entriesNow)}
           first={index === 0}
         />
       ))}
       {moreLabel && (
         <Pressable accessibilityRole="button" onPress={() => showMore()} style={styles.fold}>
           <AppText tone="link">{moreLabel}</AppText>
+        </Pressable>
+      )}
+      {silent > 0 && entries && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint="Opens the timeline, which has every session"
+          onPress={() => openTimeline(gameId)}
+          style={styles.fold}>
+          <AppText variant="small" tone="link">{`${silent} without a note, in the timeline`}</AppText>
         </Pressable>
       )}
     </View>

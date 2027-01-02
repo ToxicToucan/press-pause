@@ -30,6 +30,7 @@ import { NeedsGame } from '@/components/ui/missing-game';
 import { InPageColors } from '@/components/game/page-colors';
 import { PlayWatcher } from '@/components/session/pc-timer';
 import { AboveSessionBar } from '@/components/session/session-bar';
+import { SiriOpener } from '@/components/sharing/siri-opener';
 import { ShareOpener } from '@/components/sharing/share-opener';
 import { SyncNews } from '@/components/sync/sync-news';
 import { ShownSessionProvider } from '@/components/session/shown-session';
@@ -262,6 +263,9 @@ function Navigation() {
               <Stack.Screen name="deleted" />
               <Stack.Screen name="photos" />
               <Stack.Screen name="backup" />
+              <Stack.Screen name="move" />
+              <Stack.Screen name="try-out" />
+              <Stack.Screen name="siri" />
               <Stack.Screen name="obsidian" />
               <Stack.Screen name="spreadsheet" />
               <Stack.Screen name="sync" />
@@ -286,6 +290,7 @@ function Navigation() {
               <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
             </Stack>
             <ShareOpener />
+            <SiriOpener />
             {canSync && <SyncNews />}
             <PlayWatcher />
             <MouseAndKeyboard />

@@ -24,3 +24,18 @@ export const keyUp = (theme: Theme, depth: number) => ({
 /** The same button pressed: down on its shadow, in full color. */
 export const keyDown = ({ keys }: Theme, depth: number) =>
   keys ? { boxShadow: 'none', opacity: 1, transform: [{ translateX: depth }, { translateY: depth }] } : {};
+
+/**
+ * A button that can't be used right now: flat on the page with a dashed edge, and its words stay easy to
+ * read. Faint colors looked like a fault, and some themes made them vanish.
+ */
+export const keyOff = ({ colors }: Theme) => ({
+  boxShadow: 'none',
+  borderStyle: 'dashed' as const,
+  // iOS only draws dashes when all four sides are the same.
+  borderTopColor: colors.textMuted,
+  borderLeftColor: colors.textMuted,
+  borderBottomColor: colors.textMuted,
+  borderRightColor: colors.textMuted,
+  backgroundColor: colors.surface,
+});

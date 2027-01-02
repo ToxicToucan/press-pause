@@ -31,7 +31,7 @@ YouTube only through its own player, which its terms ask for. The page it sits o
 
 ## PDFs
 
-- The file is `Documents/guides/<SHA-256>.pdf` and its link has `pdf:<SHA-256>` as address. Adding the same file again brings a lost one back. The files are not in the journal's backup, and a missing one is a normal state with words of its own.
+- The file is `Documents/guides/<SHA-256>.pdf` and its link has `pdf:<SHA-256>` as address. Adding the same file again brings a lost one back. A backup takes the files along only while the switch for that is on ([files.md](files.md)), so a missing one is a normal state with words of its own. `pdfsOf` in `src/storage/backup-pdfs.ts` finds them by `links.url`.
 - Delete forever takes the file along once nothing points at it, in `src/state/files/erase.ts`. A new place that erases links has to go through it.
 - `modules/pdf-pages` shows all pages under each other with PDFKit, in Swift. Scrolling, two fingers and a double tap are iOS's own. It is missing in Expo Go, which offers another app instead.
 - Mitch chose how the page behaves: as in the listening app Mitch is planning. `readingRoomFor` in `src/theme/layout.ts` has the three cases. On a phone the controls are above and below the page. On an open iPhone Duo held wide the page has the left side and every control the right. Held upright the page fills the screen, and the controls go after a moment. A tap anywhere brings them back, and with VoiceOver they stay. If manuals are ever read aloud, a tap on a paragraph should start there instead.

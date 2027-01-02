@@ -18,8 +18,16 @@ import {
   type Rows,
   type Table,
 } from './backup-check';
+import { pdfsOf, pieceName, toPackedPdfs, type PackedPdf, type PdfFiles } from './backup-pdfs';
 import type { Database, Sql, SqlValue } from './database';
-import { readLarge, writeLarge, type LargeFile, type PictureData, type PutPicture } from './large-backup';
+import {
+  readLarge,
+  writeLarge,
+  type LargeFile,
+  type PictureData,
+  type PutPicture,
+  type PutPiece,
+} from './large-backup';
 import type { RecordTools } from './record-tools';
 import {
   changesFromStates,
@@ -37,6 +45,8 @@ const formatName = 'game-journal-backup';
 const formatVersion = 2;
 /** A large one. Its picture rows have a SHA-256 where the picture was. */
 const largeVersion = 3;
+/** A large one with the PDFs of manuals and guides. */
+const withPdfsVersion = 4;
 
 /** A backup to read: its text, or the file when it is a large one. */
 export type BackupSource = string | LargeFile;
@@ -56,10 +66,16 @@ type Backup = {
   flaws?: string[];
   /** Half-written text. Only in the copy that a restore keeps on the phone, never in a file that is shared. */
   drafts?: Row[];
+  /** The PDFs that are in the file too. */
+  pdfs?: PackedPdf[];
   tables: Rows;
 };
 
-export type BackupSummary = { createdAt: string; games: number; entries: number; sessions: number };
+/** How much is in a journal, for a look at two of them side by side. */
+export type JournalCounts = Record<(typeof sideBySide)[number], number>;
+export const sideBySide = ['games', 'entries', 'sessions', 'people', 'places', 'maps', 'photos'] as const;
+
+export type BackupSummary = { createdAt: string } & JournalCounts;
 
 const damaged = () => new ValidationError("This file is damaged or isn't a journal backup.");
 
@@ -89,6 +105,7 @@ export function parseBackup(text: string, newest = formatVersion): Backup {
   }
   if (!isRecord(file) || file.format !== formatName) throw damaged();
   const { formatVersion: version, schema, createdAt, counts, hashes, flaws, drafts, tables: found } = file;
+  const pdfs = file.pdfs === undefined ? undefined : toPackedPdfs(file.pdfs);
   if (typeof version !== 'number' || typeof schema !== 'number') throw damaged();
   if (version > newest || schema > latestSchemaVersion) {
     throw new NewerJournalError('This backup was made by a newer version of the app. Update the app first.');
@@ -96,6 +113,8 @@ export function parseBackup(text: string, newest = formatVersion): Backup {
   if (!Number.isInteger(version) || version < 1) throw damaged();
   if (!Number.isInteger(schema) || schema < firstSchema) throw damaged();
   if (typeof createdAt !== 'string' || Number.isNaN(Date.parse(createdAt))) throw damaged();
+  // Only this version can have PDFs, and it says so even when there are none.
+  if (pdfs === null || (pdfs !== undefined) !== (version === withPdfsVersion)) throw damaged();
   if (!isRecord(counts) || !isRecord(found) || (version >= 2 && !isRecord(hashes))) throw damaged();
   if (flaws !== undefined && !(Array.isArray(flaws) && flaws.every((flaw) => typeof flaw === 'string'))) {
     throw damaged();
@@ -131,6 +150,7 @@ export function parseBackup(text: string, newest = formatVersion): Backup {
     ...(isRecord(hashes) && { hashes: hashes as Backup['hashes'] }),
     ...(flaws && { flaws: flaws as string[] }),
     ...(unfinished && { drafts: unfinished }),
+    ...(pdfs && { pdfs }),
     tables: checked,
   };
 }
@@ -179,6 +199,26 @@ async function openBackup(
   return withRatings(backup);
 }
 
+/** One piece of a PDF in the backup. Only `eachPiece` uses it, which also checks it. */
+type PieceOf = (pdf: PackedPdf, index: number) => Promise<Uint8Array>;
+
+/** Gives every piece of a PDF to `take`, in order, each checked first. */
+async function eachPiece(
+  pdf: PackedPdf,
+  pieceOf: PieceOf,
+  files: PdfFiles,
+  take: (piece: Uint8Array) => Promise<void> = async () => undefined,
+): Promise<void> {
+  let size = 0;
+  for (const [index, hash] of pdf.pieces.entries()) {
+    const piece = await pieceOf(pdf, index);
+    if ((await files.digest(piece)) !== hash) throw damaged();
+    size += piece.length;
+    await take(piece);
+  }
+  if (size !== pdf.size) throw damaged();
+}
+
 /**
  * Opens a backup of either kind for as long as `work` takes. `dataOf` gives the picture of a row. In a
  * large one it is read and checked at that moment, so pictures nobody asked for are not checked yet.
@@ -186,22 +226,30 @@ async function openBackup(
 async function withBackup<T>(
   source: BackupSource,
   digest: RecordTools['digest'],
-  work: (backup: Backup, dataOf: PictureData) => Promise<T>,
+  work: (backup: Backup, dataOf: PictureData, pieceOf: PieceOf) => Promise<T>,
 ): Promise<T> {
   if (typeof source === 'string') {
-    return work(await openBackup(source, digest), async (row) => row.data);
+    return work(
+      await openBackup(source, digest),
+      async (row) => row.data,
+      async () => {
+        throw damaged();
+      },
+    );
   }
   return readLarge(source, damaged, async (body, pictures) => {
-    const backup = await openBackup(body, digest, largeVersion);
+    const backup = await openBackup(body, digest, withPdfsVersion);
+    const pieces = (backup.pdfs ?? []).reduce((total, pdf) => total + pdf.pieces.length, 0);
     // A picture too many would be lost without a word.
-    if (backup.formatVersion !== largeVersion || backup.tables.pictures.length !== pictures.count) {
+    if (backup.formatVersion < largeVersion || backup.tables.pictures.length + pieces !== pictures.count) {
       throw damaged();
     }
-    return work(backup, async (row) => {
+    const dataOf = async (row: Row) => {
       const data = await pictures.find(row.id);
       if ((await digest(data)) !== row.data) throw damaged();
       return data;
-    });
+    };
+    return work(backup, dataOf, (pdf, index) => pictures.findPiece(pieceName(pdf.sha256, index)));
   });
 }
 
@@ -237,9 +285,17 @@ const visible = (rows: Row[]) =>
 /** What is in a backup, in a few numbers, for the page that asks before it is restored. */
 export const summarize = ({ createdAt, tables: rows }: Backup): BackupSummary => ({
   createdAt,
-  games: visible(rows.games).length,
-  entries: visible(rows.entries).length,
-  sessions: visible(rows.sessions).length,
+  ...countsOf((table) => visible(rows[table])),
+});
+
+const countsOf = (rowsOf: (table: (typeof sideBySide)[number]) => Row[]): JournalCounts => ({
+  games: rowsOf('games').length,
+  entries: rowsOf('entries').length,
+  sessions: rowsOf('sessions').length,
+  people: rowsOf('people').length,
+  places: rowsOf('places').length,
+  maps: rowsOf('maps').length,
+  photos: rowsOf('photos').length,
 });
 
 /** What the preview counts, and in which words. */
@@ -292,7 +348,10 @@ const stamps = ['created_at', 'updated_at', 'version'];
 
 /** What restoring would do to the journal as it is now, in words such as "2 games, 1 photo". */
 export type BackupPreview = BackupSummary & {
-  photos: number;
+  /** The same counts for the journal on this device. */
+  now: JournalCounts;
+  /** PDFs of manuals and guides. Null where the app keeps none. */
+  pdfs: PdfPreview | null;
   /** In the journal now and not in the backup, so these would go. */
   goes: string | null;
   /** The games among those. */
@@ -313,6 +372,18 @@ export type BackupPreview = BackupSummary & {
   bringsDrafts: boolean;
   /** False when anything at all is different, down to a setting or the order of a list. */
   isSame: boolean;
+};
+
+/** How the PDFs stand, by how many there are. */
+export type PdfPreview = {
+  /** In the file. */
+  inFile: number;
+  /** Those of the journal that are on this device now. */
+  now: number;
+  /** In the file and not on this device, so a restore brings them. */
+  comes: number;
+  /** The backup has their links, but they are neither in the file nor on this device. */
+  missing: number;
 };
 
 /** Written by the app when it restores an older format, so a difference there isn't the player's. */
@@ -367,7 +438,7 @@ function hiddenIn(hidden: Row[], playthroughs: Row[]): Map<string, { row: Row; p
 }
 
 /** What a restore would do, in words, before anyone agrees to it. */
-async function compare(sql: Sql, backup: Backup): Promise<BackupPreview> {
+async function compare(sql: Sql, backup: Backup, files: PdfFiles | null): Promise<BackupPreview> {
   await checkColumns(sql, backup);
   const sides = {} as Record<Table, Both>;
   for (const table of tables) sides[table] = await bothSides(sql, backup, table);
@@ -450,7 +521,8 @@ async function compare(sql: Sql, backup: Backup): Promise<BackupPreview> {
   const words = (list: string[]) => list.join(', ') || null;
   return {
     ...summarize(backup),
-    photos: visible(backup.tables.photos).length,
+    now: countsOf((table) => visible(sides[table].now)),
+    pdfs: files && comparePdfs(files, backup, sides.links.now),
     goes: words(goes),
     gamesThatGo,
     comesBack: words(comesBack),
@@ -461,6 +533,17 @@ async function compare(sql: Sql, backup: Backup): Promise<BackupPreview> {
     hasDrafts: (await readDrafts(sql)).length > 0,
     bringsDrafts: Boolean(backup.drafts?.length),
     isSame: tables.every((table) => isSameTable(sides[table])),
+  };
+}
+
+function comparePdfs(files: PdfFiles, backup: Backup, linksNow: Row[]): PdfPreview {
+  const isHere = (sha256: string) => files.size(sha256) !== null;
+  const packed = new Set((backup.pdfs ?? []).map(({ sha256 }) => sha256));
+  return {
+    inFile: packed.size,
+    now: pdfsOf(linksNow).filter(isHere).length,
+    comes: [...packed].filter((sha256) => !isHere(sha256)).length,
+    missing: pdfsOf(backup.tables.links).filter((sha256) => !packed.has(sha256) && !isHere(sha256)).length,
   };
 }
 
@@ -513,6 +596,22 @@ async function readPictures(
     row.data = await digest(data);
   }
   return rows;
+}
+
+/** Puts every PDF of the journal that is on this device in the file, and says what went in. */
+async function packPdfs(links: Row[], files: PdfFiles, putPiece: PutPiece): Promise<PackedPdf[]> {
+  const packed: PackedPdf[] = [];
+  for (const sha256 of pdfsOf(links)) {
+    if (files.size(sha256) === null) continue;
+    const pdf: PackedPdf = { sha256, size: 0, pieces: [] };
+    await files.read(sha256, async (piece) => {
+      await putPiece(pieceName(sha256, pdf.pieces.length), piece);
+      pdf.pieces.push(await files.digest(piece));
+      pdf.size += piece.length;
+    });
+    packed.push(pdf);
+  }
+  return packed;
 }
 
 /**
@@ -619,7 +718,12 @@ export type SafetyCopies = {
 };
 
 /** Making a backup, checking one, restoring it and undoing that. */
-export function createBackupRepository(db: Database, tools: BackupTools, most = mostPictures) {
+export function createBackupRepository(
+  db: Database,
+  tools: BackupTools,
+  most = mostPictures,
+  pdfs: PdfFiles | null = null,
+) {
   /**
    * Finishes what a restore began with its copy. Until the restored journal is saved, the earlier copy
    * is the only way back to what it holds, so it is replaced only after that. The app can stop at any
@@ -638,8 +742,25 @@ export function createBackupRepository(db: Database, tools: BackupTools, most = 
   }
 
   /** Fills a large file with the journal as it is in this transaction. */
-  const fill = (sql: Sql, file: LargeFile, withDrafts: boolean) =>
-    writeLarge(file, async (put) => JSON.stringify(await readAll(sql, tools, { withDrafts, put })));
+  const fill = (sql: Sql, file: LargeFile, withDrafts: boolean, files: PdfFiles | null = null) =>
+    writeLarge(file, async (put, putPiece) => {
+      const backup = await readAll(sql, tools, { withDrafts, put });
+      if (!files) return JSON.stringify(backup);
+      const packed = await packPdfs(backup.tables.links, files, putPiece);
+      return JSON.stringify({ ...backup, formatVersion: withPdfsVersion, pdfs: packed });
+    });
+
+  /**
+   * Brings the PDFs in a backup that aren't on this device, and says which. They are only files that nothing
+   * points at yet, so this comes before the journal is replaced. Files that are here already stay.
+   */
+  async function unpack(backup: Backup, pieceOf: PieceOf, files: PdfFiles, added: string[]) {
+    for (const pdf of backup.pdfs ?? []) {
+      if (files.size(pdf.sha256) !== null) continue;
+      await files.add(pdf.sha256, (put) => eachPiece(pdf, pieceOf, files, put));
+      added.push(pdf.sha256);
+    }
+  }
 
   /** SQLite refuses values the journal could never hold, and then it is the file that is wrong. */
   const explain = (error: unknown) =>
@@ -656,14 +777,37 @@ export function createBackupRepository(db: Database, tools: BackupTools, most = 
         return JSON.stringify(await readAll(sql, tools));
       }),
 
-    /** The whole journal in a large file, which has to be new. */
-    createLarge: (file: LargeFile): Promise<void> => db.quietTransaction((sql) => fill(sql, file, false)),
+    /** The whole journal in a large file, which has to be new. The PDFs only go along when asked. */
+    createLarge: (file: LargeFile, { withPdfs = false } = {}): Promise<void> =>
+      db.quietTransaction((sql) => fill(sql, file, false, withPdfs ? pdfs : null)),
+
+    /** How much is in the journal now, counted as in `preview`. */
+    counts: (): Promise<JournalCounts> =>
+      db.read(async (sql) => {
+        const counts = {} as JournalCounts;
+        for (const table of sideBySide) {
+          const row = await sql.first<{ rows: number }>(
+            `SELECT count(*) AS rows FROM ${table} WHERE deleted_at IS NULL`,
+          );
+          counts[table] = row?.rows ?? 0;
+        }
+        return counts;
+      }),
+
+    /** How many PDFs of this journal are on this device, and how many bytes they have. Null where none are kept. */
+    pdfRoom: async (): Promise<{ count: number; bytes: number } | null> => {
+      if (!pdfs) return null;
+      const links = await db.read((sql) => sql.all<Row>('SELECT url FROM links'));
+      const sizes = pdfsOf(links).flatMap((sha256) => pdfs.size(sha256) ?? []);
+      return { count: sizes.length, bytes: sizes.reduce((total, size) => total + size, 0) };
+    },
 
     /** Checks the whole file and says what restoring it would change. Changes nothing. */
     preview: (source: BackupSource): Promise<BackupPreview> =>
-      withBackup(source, tools.digest, async (backup, dataOf) => {
+      withBackup(source, tools.digest, async (backup, dataOf, pieceOf) => {
         for (const row of backup.tables.pictures) await dataOf(row);
-        return db.read((sql) => compare(sql, backup));
+        if (pdfs) for (const pdf of backup.pdfs ?? []) await eachPiece(pdf, pieceOf, pdfs);
+        return db.read((sql) => compare(sql, backup, pdfs));
       }),
 
     settle,
@@ -674,9 +818,11 @@ export function createBackupRepository(db: Database, tools: BackupTools, most = 
      * and nothing is replaced if it can't.
      */
     async restore(source: BackupSource, copies?: SafetyCopies): Promise<BackupSource> {
+      const added: string[] = [];
       try {
-        const before = await withBackup(source, tools.digest, async (backup, dataOf) => {
+        const before = await withBackup(source, tools.digest, async (backup, dataOf, pieceOf) => {
           if (copies) await settle(copies);
+          if (pdfs) await unpack(backup, pieceOf, pdfs, added);
           return db.transaction(async (sql): Promise<BackupSource> => {
             const large = (await pictureSize(sql)) > most ? copies?.large : undefined;
             if (!large) await checkRoom(sql, most);
@@ -706,6 +852,7 @@ export function createBackupRepository(db: Database, tools: BackupTools, most = 
         if (copies) await settle(copies).catch(() => undefined);
         return before;
       } catch (error) {
+        await pdfs?.drop(added).catch(() => undefined);
         if (copies) await settle(copies).catch(() => undefined);
         throw explain(error);
       }

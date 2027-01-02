@@ -1,5 +1,9 @@
 # Testing Press Pause
 
+## Does it work?
+
+The owner's copies have a page with what was never confirmed on a real iPhone: Options, Does it work?. The list is in `src/domain/app/try-out.ts`. Take a line out once Mitch says that it works, and mark the task in the brief.
+
 ## Automatic checks
 
 `npm run check` runs the type check, the linter and the tests. The storage tests use real SQLite files in a temporary folder, so they cover restarts, upgrades and failed saves.
@@ -542,6 +546,23 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 4. Do the same with a file from Export to Excel. The app shows what an import would change.
 5. Try Choose a backup file too. If nothing happens after Open, the page says how to do it from Files.
 6. Only with a journal of more than 250 MB of pictures, such as a test journal: the file ends in `.journalbackup`. Share it to Press Pause in the same way and restore it. All pictures show. Note how long saving and restoring took.
+
+### M3-152 and M3-145, backups that save themselves
+
+1. In Options, open Backup and restore. Under By itself, tap Pick a folder and pick one in iCloud Drive. A file named Press Pause auto with today's date is there a moment later. If nothing comes after Open, the page says so: then it needs the TestFlight app.
+2. Write a note and open the app the next day. A second file is there. After four days there are three.
+3. In Files, delete that folder. The next day, or after Make one now, the page and Options say that it can't be reached. Pick another.
+4. With a PDF manual in a game, the switch With PDFs of manuals and guides shows how large they are. Save a backup with it on.
+5. Tap Check a backup file and pick it. It says that it is whole and matches. Write a note and check again: the two columns differ by one.
+6. Open Move to the TestFlight app at the end of the page. Delete nothing before its step 5.
+
+### M3-43, Siri and the Action button
+
+1. In Options, search for Siri and open the page. Say one of the sentences with the app closed. The app opens and does it.
+2. Say "Start my timer in Press Pause", then "Pause my timer in Press Pause". Siri doesn't pause your music instead. Say so if it does.
+3. In the iPhone's Settings, put Add a Note on the Action button. One press, and the app listens.
+4. With the lock on, each of them asks for Face ID first.
+5. With no game set to Playing, it says to pick one.
 
 ### M3-82, sharing into the app
 

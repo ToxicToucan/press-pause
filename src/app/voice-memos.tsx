@@ -11,9 +11,11 @@ import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
 import { Chip, Chips } from '@/components/ui/chip';
+import { LinkRow } from '@/components/ui/link-row';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { appInfo } from '@/config/app-info';
+import { hasAppShortcuts } from '@/state/asked-outside';
 import { memoKindIds, memoKinds, memoLink, type MemoKind } from '@/domain/writing/memo';
 
 /** Apple's link to a new, empty shortcut. */
@@ -47,6 +49,15 @@ export default function VoiceMemosScreen() {
         </AppText>
         <Button label="Start a voice memo" onPress={() => router.push('/memo')} />
       </Panel>
+      {hasAppShortcuts && (
+        <Panel label="The quick way">
+          <LinkRow
+            label="Siri and the Action button"
+            about="“Add a note”, ready to pick"
+            onPress={() => router.push('/siri')}
+          />
+        </Panel>
+      )}
       {isAndroid ? (
         <Panel label="From the Home Screen">
           <AppText>
@@ -54,7 +65,7 @@ export default function VoiceMemosScreen() {
           </AppText>
         </Panel>
       ) : (
-        <Panel label="Make a shortcut">
+        <Panel label={hasAppShortcuts ? 'One for a kind of memo' : 'Make a shortcut'}>
           <AppText variant="small">What kind of memo?</AppText>
           <Chips accessibilityRole="radiogroup">
             <Chip

@@ -12,11 +12,12 @@ import { openGame } from '@/components/library/game-card';
 import { IconButton } from '@/components/ui/icon-button';
 import { LinkRow } from '@/components/ui/link-row';
 import { useLockName } from '@/components/options/lock-switch';
+import { troubleWith } from '@/components/options/folder-backup-box';
 import { Panel } from '@/components/page/panel';
 import { NewSample } from '@/components/tour/sample-row';
 import { useStartTour } from '@/components/tour/tour';
 import { useUndo } from '@/components/ui/undo';
-import { appInfo } from '@/config/app-info';
+import { appInfo, isOwnersCopy } from '@/config/app-info';
 import { isDesktop } from '@/config/desktop';
 import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/basics/dates';
@@ -27,6 +28,7 @@ import { glance } from '@/state/glance';
 import { canShareIn } from '@/state/files/share-files';
 import { useJournal } from '@/state/journal-context';
 import { hasLookup } from '@/state/lookup';
+import { useFolderBackup } from '@/state/files/folder-backup';
 import { canSync } from '@/state/sync/sync';
 import { useSavedTheme, useTimed } from '@/state/preferences';
 import {
@@ -55,6 +57,9 @@ export default function MoreScreen() {
   const games = useGames();
   const deleted = useTrash();
   const lastBackup = useLastBackup();
+  const folder = useFolderBackup();
+  const lastCopy = 'last' in folder ? folder.last : null;
+  const newest = [lastBackup, lastCopy].reduce((a, b) => (a && b ? (a > b ? a : b) : (a ?? b)), null);
   const now = useToday();
   const syncs = useSyncLink();
   const kept = useKeptCount();
@@ -175,7 +180,11 @@ export default function MoreScreen() {
               <LinkRow
                 label="Backup and restore"
                 about={
-                  lastBackup ? `Last file made ${describeDay(lastBackup, now).toLowerCase()}` : undefined
+                  troubleWith(folder)
+                    ? 'Your backup folder needs a look'
+                    : newest
+                      ? `Last file made ${describeDay(newest, now).toLowerCase()}`
+                      : undefined
                 }
                 onPress={() => router.push('/backup')}
               />
@@ -201,7 +210,9 @@ export default function MoreScreen() {
               )}
             </View>
             <AppText variant="small">
-              Deleting the app deletes your journal too, so save a backup file now and then.
+              {folder.is === 'off'
+                ? 'Deleting the app deletes your journal too, so save a backup file now and then.'
+                : 'Deleting the app deletes your journal too. Your backup folder keeps its copies.'}
             </AppText>
           </Panel>
         ),
@@ -218,6 +229,13 @@ export default function MoreScreen() {
                   label="Mouse and keyboard"
                   about="Shortcuts, and what a right click does"
                   onPress={() => router.push('/keys')}
+                />
+              )}
+              {isOwnersCopy && !isDesktop && !isAndroid && (
+                <LinkRow
+                  label="Does it work?"
+                  about="What still has to be tried on your iPhone"
+                  onPress={() => router.push('/try-out')}
                 />
               )}
               <LinkRow label="Report a problem" onPress={() => router.push('/report')} />

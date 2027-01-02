@@ -29,3 +29,10 @@ export const appInfo = {
       : Constants.expoConfig?.ios?.buildNumber) ?? null,
   isExpoGo: Constants.executionEnvironment === ExecutionEnvironment.StoreClient,
 };
+
+/**
+ * True in the copies for the owner and invited friends, and false in one that is sold. It shows the page with
+ * what still has to be tried on a phone, and the one about moving from the sideloaded app. The workflow
+ * for the App Store turns it off together with the lookup, in `ownersCopy` of app.json.
+ */
+export const isOwnersCopy = Constants.expoConfig?.extra?.ownersCopy === true;

@@ -1,6 +1,8 @@
 /** The pages of Options that Search can find. */
 
+import { isOwnersCopy } from '@/config/app-info';
 import { isDesktop } from '@/config/desktop';
+import { isAndroid } from '@/config/phone';
 import { fold } from '@/domain/world/person';
 
 /** Pages that search finds too, with the words someone might look for them with. */
@@ -73,7 +75,7 @@ const appPages = [
   {
     path: '/backup',
     label: 'Backup and restore',
-    words: 'save copy file export import back up data move transfer new phone',
+    words: 'save copy file export import back up data move transfer new phone automatic folder icloud check',
   },
   { path: '/spreadsheet', label: 'Excel', words: 'spreadsheet export import steam playnite library' },
   { path: '/obsidian', label: 'Obsidian', words: 'export markdown notes files vault sync folder' },
@@ -84,6 +86,26 @@ const appPages = [
   },
   { path: '/deleted', label: 'Deleted', words: 'trash bin restore undo bring back recover undelete' },
   { path: '/keys', label: 'Mouse and keyboard', words: 'shortcuts keys hotkeys controls', isForPc: true },
+  {
+    path: '/siri',
+    label: 'Siri and the Action button',
+    words: 'settings shortcut shortcuts voice start timer recap note hey',
+    isForIPhone: true,
+  },
+  {
+    path: '/move',
+    label: 'Move to TestFlight',
+    words: 'backup switch sideloaded app copy transfer',
+    isForIPhone: true,
+    isForOwner: true,
+  },
+  {
+    path: '/try-out',
+    label: 'Does it work?',
+    words: 'test try check answers works',
+    isForIPhone: true,
+    isForOwner: true,
+  },
   { path: '/report', label: 'Report a problem', words: 'bug help contact feedback support broken crash' },
   { path: '/about', label: 'About', words: 'version credits license' },
   { path: '/privacy', label: 'Privacy', words: 'private data policy internet tracking' },
@@ -114,6 +136,8 @@ export function findPages(typed: string) {
   if (words.join('').length < leastLetters) return [];
   return appPages.filter((page) => {
     if ('isForPc' in page && !isDesktop) return false;
+    if ('isForIPhone' in page && (isDesktop || isAndroid)) return false;
+    if ('isForOwner' in page && !isOwnersCopy) return false;
     const known = fold(`${page.label} ${page.words}`).split(/\s+/);
     return words.every((word) => known.some((one) => begins(one, word)));
   });

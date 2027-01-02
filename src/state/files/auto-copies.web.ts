@@ -39,6 +39,7 @@ export function autoCopies(): CopyKeeper | null {
     make: async (reason) => (await found).make(reason),
     makeIfDue: async () => (await found).makeIfDue(),
     read: async (copy) => (await found).read(copy),
+    send: async (copy, write, pdfs, most) => (await found).send(copy, write, pdfs, most),
     clear: async () => (await found).clear(),
   };
 }

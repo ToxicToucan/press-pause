@@ -72,7 +72,7 @@ function CollectionForm({ collection, games, start }: Props) {
     <FormScreen
       title={collection ? 'Edit collection' : 'New collection'}
       onCancel={close}
-      save={{ problem, disabled: saving || !name.trim(), onPress: save }}>
+      save={{ problem, disabled: saving, why: !name.trim() && 'Give it a name first.', onPress: save }}>
       <Panel main label="Name">
         <Field
           label="Collection name"
@@ -92,7 +92,7 @@ function CollectionForm({ collection, games, start }: Props) {
           onChange={setEmoji}
         />
         <Problem text={problem} />
-        <Button label="Save" disabled={saving || !name.trim()} onPress={save} />
+        <Button label="Save" disabled={saving} why={!name.trim() && 'Give it a name first.'} onPress={save} />
       </Panel>
       <Panel list={games.length} label="Games" note={`${picked.length} of ${games.length}`}>
         {games.length === 0 && <AppText tone="textMuted">Add a game first.</AppText>}
@@ -109,7 +109,14 @@ function CollectionForm({ collection, games, start }: Props) {
             );
           })}
         </View>
-        {games.length > 6 && <SaveBelow problem={problem} disabled={saving || !name.trim()} onPress={save} />}
+        {games.length > 6 && (
+          <SaveBelow
+            problem={problem}
+            disabled={saving}
+            why={!name.trim() && 'Give it a name first.'}
+            onPress={save}
+          />
+        )}
       </Panel>
       {collection && (
         <Button

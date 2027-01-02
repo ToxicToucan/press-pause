@@ -5,6 +5,7 @@ import { useJournal } from '@/state/journal-context';
 import { useUndo } from './undo';
 
 type Setting =
+  | 'backupPdfs'
   | 'coverGlow'
   | 'shelfGlow'
   | 'consoleJokes'

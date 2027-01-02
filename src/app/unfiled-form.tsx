@@ -77,7 +77,12 @@ function WordsForm({ id, start, onDraft, onSave }: Props) {
         }}
       />
       <Problem text={problem} />
-      <Button label="Save" disabled={saving || !text.trim()} onPress={() => void run(() => onSave(text))} />
+      <Button
+        label="Save"
+        disabled={saving}
+        why={!text.trim() && 'Write something first.'}
+        onPress={() => void run(() => onSave(text))}
+      />
     </Panel>
   );
 }

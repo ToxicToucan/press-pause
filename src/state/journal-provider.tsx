@@ -10,6 +10,8 @@ import { useEffect, useState, type PropsWithChildren, type ReactNode } from 'rea
 import { fingerprint } from '@/state/files/fingerprint';
 import { autoCopies } from '@/state/files/auto-copies';
 import { dropOpened, safetyCopies } from '@/state/files/backup-files';
+import { followFolderBackup } from '@/state/files/folder-backup';
+import { pdfsInBackup } from '@/state/files/pdfs-in-backup';
 import { followVault } from '@/state/files/vault';
 import { followSync } from '@/state/sync/sync';
 import { dropOldVoices } from '@/state/listen/voice-files';
@@ -29,6 +31,7 @@ const openOnDevice = async () => {
       digest: fingerprint,
     },
     async () => autoCopies()?.make('update'),
+    pdfsInBackup,
   );
   // The app may have stopped in the middle of a restore. The journal is whole either way.
   await journal.backup.settle(safetyCopies).catch(() => undefined);
@@ -107,6 +110,7 @@ export function JournalProvider({ children, open = openOnDevice, renderError, on
   useDailyCopy(journal !== null);
   useEffect(() => (journal ? followJournal(journal) : undefined), [journal]);
   useEffect(() => (journal ? followVault(journal) : undefined), [journal]);
+  useEffect(() => (journal ? followFolderBackup(journal) : undefined), [journal]);
   useEffect(() => (journal ? followSync(journal) : undefined), [journal]);
 
   if (error) {

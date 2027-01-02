@@ -14,6 +14,22 @@ An app from before this says that a large backup is damaged. The PC and the brow
 
 A backup lists the `flaws` its journal already had, so the player's own backup is never refused. Every table of the file's own format has to be there.
 
+## PDFs in a backup
+
+With `withPdfs`, `createLarge` also takes the PDFs of manuals and guides, in rows of `pictures` named `pdf:<sha256>/<n>`, a piece of 1 MB each. `src/storage/backup-pdfs.ts` knows which ones a journal has, from `links.url`. Such a file has format 4, so an app from before says that it is too new instead of damaged. A PDF never goes through the JavaScript memory as a whole. A restore adds the ones that are missing before it changes the journal, takes those away again when it fails, and never deletes one that was there.
+
+`preview` counts both journals the same way (`sideBySide`), for the page that only checks a file and for restoring. Add a kind of record there when players would count it.
+
+## The backup that saves itself
+
+`src/state/files/folder-backup.ts` puts a file in a folder of the player's once a day. It is made from that day's copy on the phone and not from the journal, so nobody waits for it. `modules/backup-folder` opens the folder from a bookmark and gives a file its name only once all of it is there. An older copy only goes after the new one has its full size, and only when `folder-copies.ts` knows the name as one of ours. What it remembers is in `backup-folder.json` beside the journal, never in it, because a backup would take it to another phone. Alter Vox has the same Swift file and the same rules, so change both.
+
+It is null without the module: Expo Go, Android, the PC and the tests. iOS may keep folders from a sideloaded app, and the page then says to save a file by hand.
+
+## The page for the move
+
+`/move` is only in copies where `isOwnersCopy` is true. It never ticks a step off, because it can't see the other app. It shows what this copy knows. The steps are the ones in [APP-STORE.md](../APP-STORE.md), so change both.
+
 ## Copies on the phone
 
 The app also keeps five copies on the phone, in `src/storage/copies.ts`: one a day when something changed, and one before a new journal format. A copy is an SQLite file with the tables as they were, so it needs no change for a new table. Photos sit once in `copies/index.db` for all of them, because they never change after they are saved. Never write over `pictures.data`.

@@ -2286,6 +2286,76 @@ def copies_on_the_phone():
     shot("34-copy-preview")
 
 
+def backup_folder():
+    """Only iOS can say whether the app may put a backup in a picked folder, and do it again after a start."""
+    saves = a_folder_in_files("Tour Vault")
+    copies = lambda: sorted((file.name, file.stat().st_size) for file in saves.glob("Press Pause auto *"))
+    link("backup", "Save backup file")
+    scroll_to("Pick a folder")
+    shot("34-folder")
+    pick_folder("34-folder", "Pick a folder")
+    for _ in range(20):
+        if copies():
+            break
+        time.sleep(2)
+    shot("34-folder-picked")
+    print("in the folder:", copies())
+    assert copies(), "no backup got into the folder"
+    name, size = copies()[0]
+    begins = (saves / name).read_bytes()[:15]
+    assert size > 1000 and (begins == b"SQLite format 3" or begins[:1] == b"{"), "the backup is not whole"
+    assert not list(saves.glob(".half-*")), "an unfinished file was left"
+
+    # A new start has only the bookmark to open the folder with.
+    simctl("terminate", bundle)
+    (saves / name).unlink()
+    launch()
+    link("backup", "Save backup file")
+    tap("Make one now")
+    for _ in range(20):
+        if copies():
+            break
+        time.sleep(2)
+    print("after a start:", copies())
+    shot("34-folder-again")
+    assert copies(), "the folder could not be opened after a start"
+    tap("Stop")
+    expect("Pick a folder", 20)
+    assert copies(), "stopping took the copies away"
+    link("move", "Move to TestFlight")
+    shot("34-move")
+    link("try-out", "Does it work?")
+    shot("34-try-out")
+
+
+def asked_by_siri():
+    """Siri itself can't be talked to here. This looks whether iOS can find the five things, and whether the app does them."""
+    app = Path(simctl("get_app_container", bundle, "app").strip())
+    found = (app / "Metadata.appintents/extract.actionsdata").read_text()
+    for name in ("ReadRecapIntent", "AddNoteIntent", "StartTimerIntent", "PauseTimerIntent", "EndSessionIntent"):
+        assert name in found, f"iOS doesn't know {name}"
+    wanted = app_folder() / f"Library/Preferences/{bundle}"
+
+    def ask(what):
+        simctl("terminate", bundle)
+        at = time.time() * 1000
+        simctl("spawn", "defaults", "write", str(wanted), "AppShortcuts.wanted", "-dict", "what", what, "at", "-float", str(at))
+        launch()
+
+    ask("start")
+    time.sleep(4)
+    shot("34-asked-to-start")
+    running = journal("SELECT game_id FROM plays WHERE ended_at IS NULL")
+    print("running:", running)
+    assert running, "no timer was started"
+    ask("pause")
+    time.sleep(4)
+    shot("34-asked-to-pause")
+    assert not journal("SELECT game_id FROM plays WHERE ended_at IS NULL"), "the timer still runs"
+    link("siri", "Say to Siri")
+    shot("34-siri")
+
+
 def restoring_from_files():
     """A sideloaded app gets nothing from the file picker, so a backup has to open through the share sheet."""
     link("backup", "Save backup file")
@@ -4304,6 +4374,8 @@ check("Obsidian", obsidian)
 check("Sync", syncing)
 check("Report a problem", report_a_problem)
 check("Copies on the phone", copies_on_the_phone)
+check("Backup folder", backup_folder)
+check("Asked by Siri", asked_by_siri)
 check("Restoring from Files", restoring_from_files)
 check("A very large backup", a_very_large_backup)
 check("A page from Safari", a_page_from_safari)

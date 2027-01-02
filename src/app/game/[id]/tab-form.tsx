@@ -77,7 +77,12 @@ function TabForm({ gameId, gameTitle, tab, ideas, isFolder }: Props) {
     <FormScreen
       title={gameTitle}
       onCancel={close}
-      save={{ problem, disabled: saving || !name.trim(), onPress: () => save({ name, emoji }) }}>
+      save={{
+        problem,
+        disabled: saving,
+        why: !name.trim() && 'Give it a name first.',
+        onPress: () => save({ name, emoji }),
+      }}>
       <Panel main label={`${tab ? 'Change' : 'New'} ${isFolder ? 'folder' : 'tab'}`}>
         <Field
           label={isFolder ? 'Folder name' : 'Tab name'}
@@ -93,7 +98,12 @@ function TabForm({ gameId, gameTitle, tab, ideas, isFolder }: Props) {
         <EmojiField label="Emoji" value={emoji} suggestions={suggestions} onChange={pick} />
         {isFolder && <AppText variant="small">In the app it is a tab of this game.</AppText>}
         <Problem text={problem} />
-        <Button label="Save" disabled={saving || !name.trim()} onPress={() => save({ name, emoji })} />
+        <Button
+          label="Save"
+          disabled={saving}
+          why={!name.trim() && 'Give it a name first.'}
+          onPress={() => save({ name, emoji })}
+        />
       </Panel>
       {!tab && ideas.length > 0 && (
         <Panel label="From your other games">

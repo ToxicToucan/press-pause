@@ -360,7 +360,12 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
     <FormScreen
       title={title}
       onCancel={cancel}
-      save={{ problem, disabled: saving || !label, onPress: () => void save() }}>
+      save={{
+        problem,
+        disabled: saving,
+        why: !label && 'Nothing is ticked yet.',
+        onPress: () => void save(),
+      }}>
       <Panel label="Your picture">
         {address && <ScreenPicture address={address} size={size} parts={areas.map(({ box }) => box)} />}
         {isHardToRead(names) && (

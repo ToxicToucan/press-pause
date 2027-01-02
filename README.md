@@ -126,7 +126,8 @@ Soon after launch: a guided voice interview, and cover lookup for everyone. Cust
 - [ ] Separate journals for replays (built)
 - [ ] Relationship board with strings between characters (built)
 - [ ] Maps you draw yourself (mostly built)
-- [ ] Siri and Shortcuts
+- [ ] Siri, Shortcuts and the Action button (built)
+- [ ] A backup that saves itself to a folder (built)
 - [ ] Statistics and review history (partly built)
 - [ ] Longer recaps
 - [ ] Export to Obsidian as linked notes, or keep your notes there and write in both (built)

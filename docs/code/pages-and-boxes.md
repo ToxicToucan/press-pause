@@ -87,3 +87,7 @@ The three dots on a game are a short list too: Share, Look of this page, and Pla
 A layout sets up a game's page: which boxes show, their order, and the tabs it starts with. `src/domain/games/layouts.ts` has them all, and a new one is an entry there. Mitch wants only Simple and Full in sight, with the others behind More layouts. A game keeps no name of its layout, only what it changed (`sections`, `tabs`, `tab_order`, `starting_tabs`), and `layoutOf` compares. So write those together with `games.setLook`.
 
 Full leaves all of them empty. Every layout only says what is in front, in `fronts`, and the rest is in More. New games get `startingLayout` in `add` in `src/storage/games.ts`, also from Excel and Steam. The player's own are in the setting `ownLayouts`, found by name. A layout never shuts a box, because `closedBoxes` is for every game.
+
+## Buttons that can't be used yet
+
+`disabled` is for while something is being saved. What the player still has to do goes in `why`, one short sentence such as "Give it a name first.". `Button` is then off and says it under itself, and to VoiceOver. `SaveBelow`, `save` of `FormScreen` and `save` of `WritingRow` take it too. Where there is no room for a line, `onWhy` gets it with a tap. With two buttons under each other only the first one says it. What is off looks flat with a dashed edge (`keyOff`), never faint.

@@ -152,7 +152,8 @@ function EventForm({ heading, saved, start, story, onDraft, onCancel, onSave, on
       ? now
       : (placeInStory(draft.storyDate, others) ?? (now >= 0 ? now : others.length));
   const save = {
-    disabled: saving || !draft.title.trim(),
+    disabled: saving,
+    why: !draft.title.trim() && 'Say what happened first.',
     onPress: () => run(() => onSave(draft, draft.isStory ? at : undefined)),
   };
 

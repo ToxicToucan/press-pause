@@ -33,6 +33,7 @@ import {
   borderWidth,
   keyDepth,
   keyDown,
+  keyOff,
   keyUp,
   shadowOffset,
   space,
@@ -485,7 +486,7 @@ export function SmallButton({
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.small, disabled && styles.dimmed, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.small, disabled && styles.off, pressed && styles.pressed]}>
       <AppText variant="control" tone="onSurfaceRaised" maxFontSizeMultiplier={1.2} style={styles.smallLabel}>
         {label}
       </AppText>
@@ -607,7 +608,7 @@ const makeStyles = (theme: Theme) => {
       backgroundColor: colors.surfaceRaised,
     },
     smallLabel: { fontSize: 15 },
-    dimmed: { opacity: 0.55 },
+    off: keyOff(theme),
     pressed: { opacity: 0.6, ...keyDown(theme, keyDepth) },
     peek: { borderWidth, borderColor: colors.line, backgroundColor: colors.background, overflow: 'hidden' },
   });
