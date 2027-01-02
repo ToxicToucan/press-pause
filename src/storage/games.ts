@@ -95,6 +95,7 @@ type GameRow = CopyRow & {
   sections: string | null;
   tabs: string | null;
   tab_order: string | null;
+  focus_tabs: string | null;
   starting_tabs: string | null;
   lookup_id: string | null;
   play_minutes: number;
@@ -157,6 +158,7 @@ const toGame = (row: GameRow): Game => ({
   sections: row.sections,
   tabs: row.tabs,
   tabOrder: row.tab_order,
+  focusTabs: row.focus_tabs,
   startingTabs: row.starting_tabs,
   lookupId: row.lookup_id,
   playMinutes: Math.max(0, Math.floor(row.play_minutes)),
@@ -182,7 +184,7 @@ const selectGames = `
     entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
     entries.story, entries.overall, entries.score, entries.score_as, entries.part_stars, entries.review,
     entries.priority, entries.wants_replay, entries.hides_progress, entries.finished_on, entries.queue_position,
-    entries.sections, entries.tabs, entries.tab_order, entries.starting_tabs, entries.state_changed_at, entries.page_colors,
+    entries.sections, entries.tabs, entries.tab_order, entries.focus_tabs, entries.starting_tabs, entries.state_changed_at, entries.page_colors,
     (
       -- The index has the colors without the photo. SQLite wouldn't pick it by itself, and is a lot slower then.
       SELECT colors FROM pictures INDEXED BY picture_colors WHERE id = substr(games.cover, 7, instr(games.cover, '@') - 7)
@@ -265,8 +267,10 @@ export async function ensurePlaythrough(
     at,
   );
   await sql.exec(photosAndLinksToRuns);
-  // Those of the controls stay with the game, whichever playthrough is on.
-  await sql.run('UPDATE photos SET playthrough_id = NULL WHERE game_id = ? AND is_controls = 1', gameId);
+  // Those of the controls stay with their game, whichever playthrough is on. The line before was about every game.
+  await sql.run(
+    'UPDATE photos SET playthrough_id = NULL WHERE is_controls = 1 AND playthrough_id IS NOT NULL',
+  );
   await giveChangesToRun(sql, gameId, playthrough.id);
   return playthrough;
 }
@@ -807,6 +811,17 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         sql.run(
           'UPDATE library_entries SET tab_order = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
           order,
+          now().toISOString(),
+          id,
+        ),
+      ),
+
+    /** What Focus Mode has for one game. Null is the usual. */
+    setFocusTabs: (id: string, tabs: string | null): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE library_entries SET focus_tabs = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
+          tabs,
           now().toISOString(),
           id,
         ),

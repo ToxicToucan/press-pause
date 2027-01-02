@@ -17,8 +17,9 @@ import type { ShownPin } from './map-pin';
 type CardProps = {
   pin: ShownPin;
   problem: string | null;
-  onMove: () => void;
-  onRemove: () => void;
+  /** Left out where the map is only looked at. Its own page can move and remove a pin. */
+  onMove?: () => void;
+  onRemove?: () => void;
   onClose: () => void;
 };
 
@@ -79,31 +80,40 @@ export function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: 
         <View style={styles.fill}>
           <Button label="+ Note" small accessibilityLabel={`Write a note about ${label}`} onPress={write} />
         </View>
-        <View style={styles.fill}>
-          <Button label="Edit" kind="quiet" small accessibilityLabel={`Edit ${label}`} onPress={edit} />
-        </View>
+        {onMove && (
+          <View style={styles.fill}>
+            <Button label="Edit" kind="quiet" small accessibilityLabel={`Edit ${label}`} onPress={edit} />
+          </View>
+        )}
         <View style={styles.fill}>
           <Button label="Open" kind="quiet" small accessibilityLabel={`Open ${label}`} onPress={open} />
         </View>
+        {!onMove && (
+          <View style={styles.fill}>
+            <Button label="Close" kind="quiet" small onPress={onClose} />
+          </View>
+        )}
       </View>
-      <View style={styles.row}>
-        <View style={styles.fill}>
-          <Button label="Move" kind="quiet" small accessibilityLabel="Move the pin" onPress={onMove} />
+      {onMove && (
+        <View style={styles.row}>
+          <View style={styles.fill}>
+            <Button label="Move" kind="quiet" small accessibilityLabel="Move the pin" onPress={onMove} />
+          </View>
+          <View style={styles.fill}>
+            <Button
+              label="Remove"
+              kind="quiet"
+              small
+              accessibilityLabel="Remove the pin"
+              accessibilityHint="Only takes it off the map. It stays in your journal."
+              onPress={onRemove}
+            />
+          </View>
+          <View style={styles.fill}>
+            <Button label="Close" kind="quiet" small onPress={onClose} />
+          </View>
         </View>
-        <View style={styles.fill}>
-          <Button
-            label="Remove"
-            kind="quiet"
-            small
-            accessibilityLabel="Remove the pin"
-            accessibilityHint="Only takes it off the map. It stays in your journal."
-            onPress={onRemove}
-          />
-        </View>
-        <View style={styles.fill}>
-          <Button label="Close" kind="quiet" small onPress={onClose} />
-        </View>
-      </View>
+      )}
     </Panel>
   );
 }

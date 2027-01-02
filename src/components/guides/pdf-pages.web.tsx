@@ -7,6 +7,7 @@ import { drawPage, openPdf, type PDFDocumentProxy, type PDFPageProxy } from '@/s
 import { space, useTheme } from '@/theme';
 
 import type { PagesProps } from './pdf-pages';
+import { turnShare } from './site-script';
 
 type Sheet = { page: PDFPageProxy; /** How high it is for its width. */ shape: number };
 type Found = { sheet: number; spots: PdfSpot[] };
@@ -133,6 +134,10 @@ export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, o
   }
   useImperativeHandle(ref, () => ({
     go: async (page) => goTo({ page, within: 0 }),
+    turn: async (isDown) => {
+      const room = box.current?.clientHeight ?? 0;
+      box.current?.scrollBy({ top: room * turnShare * (isDown ? 1 : -1), behavior: 'smooth' });
+    },
     zoom: async (isIn) =>
       setZoom((now) =>
         Math.min(zooms.most, Math.max(zooms.least, isIn ? now * zooms.step : now / zooms.step)),

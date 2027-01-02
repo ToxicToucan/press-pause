@@ -60,6 +60,10 @@ public final class PdfPagesModule: Module {
       AsyncFunction("zoom") { (view: PdfPagesView, isIn: Bool) in
         view.zoom(isIn)
       }
+      /// Almost a screen further, or back.
+      AsyncFunction("turn") { (view: PdfPagesView, isDown: Bool) in
+        view.turn(isDown)
+      }
       /// Marks every place with these words and goes to the first one from here. Nothing clears them.
       AsyncFunction("find") { (view: PdfPagesView, words: String) in
         view.find(words)
@@ -106,6 +110,7 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
   private let pages = PDFView()
   private var opened: URL?
   private var laidOut = CGSize.zero
+  private weak var scroller: UIScrollView?
   private var scrolling: NSKeyValueObservation?
   private var waiting: DispatchWorkItem?
   private var found: [PDFSelection] = []
@@ -166,6 +171,17 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
     pages.scaleFactor = min(max(wanted, pages.minScaleFactor), pages.maxScaleFactor)
   }
 
+  /// The last lines stay in view at the other end, so nobody loses the thread.
+  func turn(_ isDown: Bool) {
+    guard let scroller else { return }
+    let room = scroller.bounds.height
+    let inset = scroller.adjustedContentInset
+    let end = max(-inset.top, scroller.contentSize.height + inset.bottom - room)
+    let wanted = scroller.contentOffset.y + room * (isDown ? 0.85 : -0.85)
+    let place = CGPoint(x: scroller.contentOffset.x, y: min(max(wanted, -inset.top), end))
+    scroller.setContentOffset(place, animated: !UIAccessibility.isReduceMotionEnabled)
+  }
+
   override func layoutSubviews() {
     super.layoutSubviews()
     guard bounds.size != laidOut, bounds.width > 0 else {
@@ -194,6 +210,7 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
     while let view = views.popLast() {
       if let scroll = view as? UIScrollView {
         scroll.scrollsToTop = false
+        scroller = scroll
         scrolling = scroll.observe(\.contentOffset) { [weak self] _, _ in self?.tellSoon() }
         break
       }

@@ -341,6 +341,7 @@ it('knows of every column with text whether the player wrote it', async () => {
      "library_entries.tab_order",
      "library_entries.score_as",
      "library_entries.starting_tabs",
+     "library_entries.focus_tabs",
      "collections.emoji",
      "placements.pose",
      "playthroughs.kind",

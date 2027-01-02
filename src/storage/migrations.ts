@@ -1158,6 +1158,11 @@ export const migrations: readonly string[] = [
   CREATE INDEX sketches_by_game ON sketches (game_id, created_at);
   CREATE INDEX sketches_by_entry ON sketches (entry_id);
   `,
+
+  `
+  -- Which tabs Focus Mode has for this game, such as "goals,guide,item". Empty is the usual ones.
+  ALTER TABLE library_entries ADD COLUMN focus_tabs TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

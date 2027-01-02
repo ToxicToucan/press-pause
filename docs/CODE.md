@@ -96,6 +96,7 @@ No page ever tells another one that something changed. A page says what it wants
 | `bookcase`, `library` | Home: the box of a game, and everything around it. `library/drag` moves games |
 | `game` | A game's page: banner, tabs, details, timeline |
 | `journal`, `session` | Notes, to-dos and tabs. The timer, goals and recap |
+| `focus` | Focus Mode, for beside the TV |
 | `maps`, `people-board`, `pictures` | Maps, the board, covers and photos |
 | `sketch` | The page to draw on, and drawings in notes |
 | `notepad`, `read`, `listen`, `scripts` | Notepad mode, reading one thing, hearing it, scripts |

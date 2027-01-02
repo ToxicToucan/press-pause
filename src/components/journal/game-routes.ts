@@ -89,6 +89,9 @@ export const writePlace = (id: string, params: { place?: string; parent?: string
 export const writePerson = (id: string, person?: string) =>
   router.push({ pathname: '/game/[id]/person-form', params: { id, person } });
 
+/** What is needed while playing, on a phone beside the TV. */
+export const openFocus = (id: string) => router.push({ pathname: '/game/[id]/focus', params: { id } });
+
 /** The playthroughs of a game. */
 export const openRuns = (id: string) => router.push({ pathname: '/game/[id]/runs', params: { id } });
 

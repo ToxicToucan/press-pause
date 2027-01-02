@@ -27,6 +27,7 @@ jest.mock('expo', () => {
         useImperativeHandle(ref, () => ({
           go: ask('go'),
           zoom: ask('zoom'),
+          turn: ask('turn'),
           find: ask('find'),
           step: ask('step'),
         }));
