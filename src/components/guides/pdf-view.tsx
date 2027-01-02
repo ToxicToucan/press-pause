@@ -116,7 +116,7 @@ function PdfPages({ file, link, header, onPlace, onNote, onFail }: PagesProps) {
   const isWhole = header !== undefined;
   const measured = readingRoomFor(usePageSize());
   // Two pages are as wide as an open iPhone Duo, so they get all of it, and the controls come with a tap.
-  const canSpread = isWhole && canReadPdfs && measured === 'beside';
+  const canSpread = isWhole && canReadPdfs && (measured === 'beside' || start.isSpread === true);
   const [wantsSpread, setWantsSpread] = useState(start.isSpread ?? false);
   const isSpread = canSpread && wantsSpread;
   const room = isSpread ? 'alone' : measured;

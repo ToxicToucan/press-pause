@@ -3671,6 +3671,20 @@ def notes_from_a_manual():
         shot("38-pdf-listen-later")
         tap("Stop")
         expect("Listen from this page")
+        kept = json.dumps({"in": "pdf", "page": 4, "of": 9, "within": 0, "when": 2, "isSpread": True})
+        simctl("terminate", bundle)
+        with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+            db.execute("UPDATE links SET place = ? WHERE id = 'tour-notes'", (kept,))
+        launch()
+        link("game/id-1/guide?link=tour-notes", "of 9")
+        shot("38-pdf-spread")
+        time.sleep(3)
+        shot("38-pdf-spread-alone")
+        ui("tap", 120, 300)
+        time.sleep(2)
+        shot("38-pdf-spread-tapped")
+        tap("One page")
+        shot("38-pdf-one-page")
     finally:
         simctl("terminate", bundle)
         with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
