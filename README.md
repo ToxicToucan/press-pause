@@ -112,7 +112,7 @@ All built.
 
 All built except the last item, which is under way.
 
-- [ ] Listen to your recap, including with the phone locked
+- [ ] Listen to your recap
 - [x] Choose the voice and fix how names are pronounced
 - [x] Speak a note instead of typing it
 - [ ] Maps from your own screenshots, with pins

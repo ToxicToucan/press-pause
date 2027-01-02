@@ -150,17 +150,15 @@ Save a full backup first.
 1. Open a game and tap Notes. Write a few lines, swipe the app away and open it again. All of it is there, with no Save button.
 2. In Options, open Look and feel, then Game page and pick Notes under Opens on. Games now start on that page.
 3. Start a timer in the Clock app and come back. The clock and battery move down the strip, and the tabs move down with them. Stop the timer: they move back.
-4. Tap Listen, then lock the phone. It keeps reading. The lock screen says Recap and never the name of the game. Pause, go on, and go five seconds back and forward from there.
-5. The same with headphones: pause and skip with their buttons. Take them off while it reads: it pauses and nothing comes out of the speaker.
-6. Call the phone while it reads. It pauses, and stays paused after the call until you tap Go on.
-7. Downloaded voices are off in this build and on in build 69. Do 4 again with one there. Note whether there are gaps between lines, or whether it stops after a while.
-8. In Options, tap What should I play? and then Pick for me. It names a game you haven't started, put on hold, lined up or want to replay, and says why. Pick another gives a different one.
-9. In Options, tap Your year, and pick All time. The hours match the ones on the games' own pages. Pick a year: it shows the months.
-10. On Your year, tap Look back. Leave a game out and turn the time off: the picture changes at once. Tap Share and save it to Photos. It is sharp, in the same pixel letters, and shows nothing else. Your choices are still there when you come back.
-11. On a game's page, tap + Thoughts, write a line and save. Write another one later. Both stay, and the review doesn't change. Tap one to read it, then Edit to change its day or delete it.
-12. Under Change, tap Rate parts of it. Add Music and a name of your own, and give both stars. On another game, that name is offered.
-13. On a game with two or more to-dos, Progress and rating says how far they are together. Finish one and it goes up.
-14. In Options, open Lock and privacy, Privacy, and then About, Credits. Tap a name in Credits: its license opens under it.
+4. Tap Listen and put on headphones: pause and skip with their buttons. Take them off while it reads: it pauses and nothing comes out of the speaker.
+5. Call the phone while it reads. It pauses, and stays paused after the call until you tap Go on.
+6. In Options, tap What should I play? and then Pick for me. It names a game you haven't started, put on hold, lined up or want to replay, and says why. Pick another gives a different one.
+7. In Options, tap Your year, and pick All time. The hours match the ones on the games' own pages. Pick a year: it shows the months.
+8. On Your year, tap Look back. Leave a game out and turn the time off: the picture changes at once. Tap Share and save it to Photos. It is sharp, in the same pixel letters, and shows nothing else. Your choices are still there when you come back.
+9. On a game's page, tap + Thoughts, write a line and save. Write another one later. Both stay, and the review doesn't change. Tap one to read it, then Edit to change its day or delete it.
+10. Under Change, tap Rate parts of it. Add Music and a name of your own, and give both stars. On another game, that name is offered.
+11. On a game with two or more to-dos, Progress and rating says how far they are together. Finish one and it goes up.
+12. In Options, open Lock and privacy, Privacy, and then About, Credits. Tap a name in Credits: its license opens under it.
 
 ### Build 30, changes after build 27
 
@@ -178,12 +176,11 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 10. Tap Tabs, then + New tab. Give it a name and an emoji. It takes the color of the theme. Save a note in it.
 11. Turn silent mode off and Airplane Mode on. On Home, tap Listen. The phone reads where you stopped, what's next and a goal, and marks the sentence it is on.
 12. Tap Pause, then Go on. It starts that sentence again. Try Full recap, To-dos and Discoveries. Tap a sentence to open where you wrote it.
-13. While it reads, lock the phone. It stops. Unlock it and tap Go on.
-14. Hide a to-do's total, then listen to To-dos. The total isn't said.
-15. With music on, tap Listen. Note whether the music gets quieter, stops or keeps going.
-16. On the Listen page, tap Voice and names beside the speed. Tap a few voices to hear them. Type a name it gets wrong and how to say it. The name in your notes stays the same.
-17. Open a discovery, such as a locked door. Under What you know, pick where it stands, write what it needs, link an item and add a theory. The item now says what it's for. Tick the door as resolved, then open it and write how it turned out. The theory is still there.
-18. Unfold the phone sideways and open a game. Your library is on the left. Tap another game, then fold and unfold. The same game, tab and place on the page are still there. Hide puts the list away and Show list brings it back.
+13. Hide a to-do's total, then listen to To-dos. The total isn't said.
+14. With music on, tap Listen. Note whether the music gets quieter, stops or keeps going.
+15. On the Listen page, tap Voice and names beside the speed. Tap a few voices to hear them. Type a name it gets wrong and how to say it. The name in your notes stays the same.
+16. Open a discovery, such as a locked door. Under What you know, pick where it stands, write what it needs, link an item and add a theory. The item now says what it's for. Tick the door as resolved, then open it and write how it turned out. The theory is still there.
+17. Unfold the phone sideways and open a game. Your library is on the left. Tap another game, then fold and unfold. The same game, tab and place on the page are still there. Hide puts the list away and Show list brings it back.
 
 ### Changes after build 21
 
@@ -340,11 +337,11 @@ Our own build only. Expo Go keeps the phone's voice.
 2. Note how long it stays quiet before the first sentence, and if there are gaps between sentences.
 3. Tap Voice and names. Under Phonon, tap Test speed. It makes no sound and takes a few seconds. Take a screenshot of what it says.
 4. Download Kokoro on the same page, 168 MB. It gets itself ready once: note how long that takes. Tap its Test speed and take the same screenshot. Then listen to a recap with it.
-5. Do the same with Pocket, 270 MB. If the download breaks, Download goes on where it stopped. Note if there are gaps, if the app closes, and how warm the phone gets. Then try it with the phone locked.
+5. Do the same with Pocket, 270 MB. If the download breaks, Download goes on where it stopped. Note if there are gaps, if the app closes, and how warm the phone gets.
 6. Try the speakers of each voice. Listen to names from your games, a number such as 17/20, and a sequel such as Final Fantasy VII.
 7. While it reads, tap 1×, then 1.5× and 2×. A downloaded voice speeds up at once. The phone's own voice starts the sentence again. It never goes back to the start. Note which speeds are still clear.
 8. Turn Airplane Mode on and listen again. It still works.
-9. Listen to a long recap, also with the phone locked. Note if it stops, if the phone gets hot or if the app closes.
+9. Listen to a long recap. Note if it stops, if the phone gets hot or if the app closes.
 10. Tap Remove under one voice. The other one, or the phone's voice, reads the next recap.
 11. After listening, use the microphone in a text box. It still types what you say.
 
@@ -355,12 +352,11 @@ Our own build only.
 1. In Options, open the voice for Listen. Tap the speaker beside Reaper to hear a sample, then tap Reaper. It downloads 158 MB. Listen to a recap with it. Note how long it stays quiet first, and if there are gaps.
 2. Watch the word that is lit. It keeps to the voice at 1× and at 2×. Do the same with Kokoro, Phonon and the phone's own voice.
 3. Pause in the middle of a long line and go on. It starts with the word it stopped at.
-4. Lock the phone while Reaper reads. It goes on, and the lock screen shows how far along it is.
-5. Pick 15 under Skips. The buttons in the app and on the lock screen go 15 seconds.
-6. Star another voice and take one off. Favorites on top changes, also after closing the app.
-7. Write a note with "$3.50", "Mar 3", "17/20" and "lvl 12", and listen to it.
-8. Play the full recap, or a long note, and keep your hands off. The page moves by itself, so the line that is said stays in sight, and Pause stays on top. Scroll somewhere else with a finger: the page stays there. Scroll back to the lit line: it goes along again.
-9. Open a menu, such as the three dots of a game, and pull it down a little: it comes back. Pull it further, or tap beside it: it closes. In a large writing box, pull the small arrow on top down: the box goes back to its page with everything you typed.
+4. Pick 15 under Skips. The buttons in the app and on the lock screen go 15 seconds.
+5. Star another voice and take one off. Favorites on top changes, also after closing the app.
+6. Write a note with "$3.50", "Mar 3", "17/20" and "lvl 12", and listen to it.
+7. Play the full recap, or a long note, and keep your hands off. The page moves by itself, so the line that is said stays in sight, and Pause stays on top. Scroll somewhere else with a finger: the page stays there. Scroll back to the lit line: it goes along again.
+8. Open a menu, such as the three dots of a game, and pull it down a little: it comes back. Pull it further, or tap beside it: it closes. In a large writing box, pull the small arrow on top down: the box goes back to its page with everything you typed.
 
 ### M3-34, multiple playthroughs
 
@@ -447,11 +443,10 @@ Use games you own, and don't share the pictures: they belong to their makers.
 4. Open the app switcher from another app. The picture of Press Pause shows the locked page and nothing you wrote.
 5. Swipe the app away and open it again. It asks before anything of the journal shows.
 6. Cover the camera, or use the wrong finger, until it gives up. The iPhone offers the passcode, and that opens the app. Tap Cancel instead, and Unlock asks again.
-7. Start Listen and lock the phone. It goes on reading, and pause on headphones works.
-8. Leave a menu or a form open, go away and come back. The locked page covers that too.
-9. Run the voice memo shortcut. It asks first, and only then listens.
-10. Fold or unfold the phone on the locked page. It fills the screen.
-11. Turn the lock off. It asks once more.
+7. Leave a menu or a form open, go away and come back. The locked page covers that too.
+8. Run the voice memo shortcut. It asks first, and only then listens.
+9. Fold or unfold the phone on the locked page. It fills the screen.
+10. Turn the lock off. It asks once more.
 
 ### M3-76, Excel export and import
 
@@ -653,12 +648,11 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 1. Tap a long note on a game. All of it shows, with Listen and Edit at the top. Scroll down: both stay in sight.
 2. Tap the small speaker beside Edit. It turns into one row: back, pause, forward, Stop and the speed. The line being read is marked. Tap another line and it goes on from there. Change the speed, pause and go on. The arrows beside Pause go five seconds back and forward, also into another line. Tap one three times quickly: it goes 15 seconds. Pause, tap an arrow and go on. Try Phonon, Kokoro and the phone's voice, at 1x and 2x. Do the same on the Listen page and in Notepad mode, where the row is at the bottom above the bar and a tap on a line goes there while it reads.
-3. Lock the phone while it reads. It keeps going, and the lock screen says Journal and never the name of the game. It has arrows with a 5, and they work. Try headphones too.
-4. Tap Edit, change a word and save. You are back at the note, with the new word.
-5. Do the same with a to-do, a mystery, a character, a place, a session, a thought and an achievement. Listen and Edit are in the same place on each.
-6. On a game's Notes tab, tap the speaker under Game notes. In Quick add, tap a note without a game.
-7. Hide the text of a note. Its page shows only the harmless name, and Listen says only that. Show once brings it back until you leave.
-8. Hold a note. The menu has Listen and Edit too.
+3. Tap Edit, change a word and save. You are back at the note, with the new word.
+4. Do the same with a to-do, a mystery, a character, a place, a session, a thought and an achievement. Listen and Edit are in the same place on each.
+5. On a game's Notes tab, tap the speaker under Game notes. In Quick add, tap a note without a game.
+6. Hide the text of a note. Its page shows only the harmless name, and Listen says only that. Show once brings it back until you leave.
+7. Hold a note. The menu has Listen and Edit too.
 
 ### Text boxes and lists that use the whole page
 
