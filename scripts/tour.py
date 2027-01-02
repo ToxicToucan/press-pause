@@ -894,6 +894,8 @@ def better_voices():
         # A page that was still open does not start by itself.
         for again in {name for name, _ in elements()} & {"Play", "Play again"}:
             tap(again)
+        if not find("Speed, one and a half"):
+            tap("Change the speed")  # All of them are behind this one button.
         tap("Speed, one and a half")
         shot("23-kokoro")
 
@@ -1902,7 +1904,7 @@ def small_helps():
                 tap("+ Step")
             tap(f"Step {number}")
             write(words, starts_empty=True)
-        hide_keyboard()
+            hide_keyboard()  # It covers the button for the next one.
     shot("37-pasted-steps")
     tap("Save")
     time.sleep(1.5)
