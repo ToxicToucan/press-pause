@@ -77,11 +77,16 @@ pub fn guide_fetch(journals: State<Journals>, url: Url) -> Said<String> {
     let mut bytes = Vec::new();
     let mut body = answer.body_mut().as_reader();
     // The start tells a PDF from a page, so a page isn't fetched to its end.
-    (&mut body).take(1024).read_to_end(&mut bytes).map_err(say)?;
+    (&mut body)
+        .take(1024)
+        .read_to_end(&mut bytes)
+        .map_err(say)?;
     if !bytes.windows(5).any(|part| part == b"%PDF-") {
         return Ok(String::new());
     }
-    body.take(LARGEST_PDF).read_to_end(&mut bytes).map_err(say)?;
+    body.take(LARGEST_PDF)
+        .read_to_end(&mut bytes)
+        .map_err(say)?;
     if bytes.len() as u64 >= LARGEST_PDF {
         return Err("That PDF is too large.".into());
     }

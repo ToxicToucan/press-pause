@@ -116,8 +116,10 @@ it('gives the PDF of a website a name that its form takes', () => {
   expect(parseLink(link).label).toBe(label);
 });
 
-it('keeps the start of a video that is a manual, and asks for none in a PDF', () => {
+it('keeps the start of a video that is a manual, and the page of a PDF', () => {
   const typed = { kind: 'manual', label: '', language: '', start: '1:30' } as const;
   expect(parseLink({ ...typed, url: 'https://youtu.be/dQw4w9WgXcQ' }).start).toBe(90);
-  expect(parseLink({ ...typed, url: `pdf:${'ab'.repeat(32)}`, start: 'soon' }).start).toBeNull();
+  const url = `pdf:${'ab'.repeat(32)}`;
+  expect(parseLink({ ...typed, url, start: '' }).start).toBeNull();
+  expect(parseLink({ ...typed, url, start: '12' }).start).toBe(12);
 });

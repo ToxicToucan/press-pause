@@ -324,7 +324,7 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
             onChangeText={(startAt) => change({ start: startAt })}
           />
         )}
-        {pdfIn(draft.url) && (!canBeMain || (link && isToPage(link))) && (
+        {pdfIn(draft.url) && (!canBeMain || (link && isToPage(link)) || draft.start) && (
           <Field
             label="Page"
             placeholder="Empty opens it where you stopped"
