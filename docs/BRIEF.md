@@ -7,9 +7,9 @@
 
 **Start here.** Give Claude this file and the kickoff below. This is the full product brief, the development checklist and the handoff between sessions. Use the latest exported copy. The standalone prompt in the package is identical to the kickoff. Review first, then start development when a workspace is available.
 
-**Working identity.** The owner chose the name Press Pause on 22 December 2026, replacing the earlier working title Last Save. A quick web search found no video game journal with this name. No trademark, store or domain check has been done. Keep the display name in configuration, avoid provider-specific permanent identifiers and complete a naming review before public branding. A rename should never require moving journals or breaking existing backups. There are no claims of implemented features or completed app tests.
+**Working identity.** The owner chose the name Press Pause on 22 December 2026, replacing the earlier working title Last Save. A quick web search found no video game journal with this name. No trademark, store or domain check has been done. Keep the display name in configuration, avoid provider-specific permanent identifiers and complete a naming review before public branding. A rename should never require moving journals or breaking existing backups. Section 5 says what is built and what was checked.
 
-**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. Version 2.2 adds a basic backup (M1-69) and moves three tasks to after launch. The owner then asked for iPhone Duo support, which is M2-70, a play timer (M1-71), a game banner (M1-72), Library shelves (M1-73) and a choice of game page picture (M1-74). There are now **74 tasks**, including **40 through the first iPhone release**. That counts maps with pins (M3-36), which the owner moved into it on 23 December 2026. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
+**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. Version 2.2 adds a basic backup (M1-69) and moves three tasks to after launch. The owner then asked for iPhone Duo support, which is M2-70, a play timer (M1-71), a game banner (M1-72), Library shelves (M1-73) and a choice of game page picture (M1-74). On 2 January 2027 there are **143 tasks**, including **40 through the first iPhone release**. That counts maps with pins (M3-36), which the owner moved into it on 23 December 2026. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
 
 > Let me put a game down for six months, open my journal and know what to do next without spoiling the answer. Let me record “Spider Faces” in seconds while the controller is still in my hand.
 
@@ -181,9 +181,13 @@ Reveal once, remember for this run, and hide again should be separate choices. U
 | M0 | 10 | Add, quit, reopen, remember. No network. |
 | M1 | 20 | Complete the Spider Faces workflow and restore a backup. |
 | M2 | 9, plus 3 after launch and M3-36 | Listen with the phone locked, dictate an update, hear the correction. |
-| M3 | 12 | Link portraits, pin discoveries on maps and launch a recap hands-free. |
+| M3 | 76 | Link portraits, pin discoveries on maps and launch a recap hands-free. |
 | M4 | 12 | Connect authorized services one at a time without exposing private notes. |
-| M5 | 9 | Validate demand for more platforms, cloud and paid services. |
+| M5 | 13 | Validate demand for more platforms, cloud and paid services. |
+
+On 2 January 2027, 21 tasks are verified, 47 are ready for review, 51 are in progress and 24 are planned. All verified ones are in M0 to M2.
+
+**Ideas that wait for the owner** are in `docs/IDEAS.md`, with the numbers P1 to P66. They are proposed and not approved. Build none of them before the owner picks it. Then give it a task here, or add it to the task named there, and say so on its line.
 
 ## 5. Ranked implementation checklist
 
@@ -985,17 +989,17 @@ The owner moved these three tasks out of the first public release on 22 December
 
 ### M5 · P4 · Expansion
 
-- [ ] **M5-53 · Android client and release validation**
+- [~] **M5-53 · Android client and release validation**
   - **Needs** — M2-33
   - **Build** — Reuse portable code. Test Android navigation, permissions, voice, file access, signing, device storage and current store testing requirements.
   - **Verify** — Restore an iPhone fixture on Android and back. Record platform-specific exceptions and physical device results before publishing.
   - **Evidence** — Built and checked on an Android 15 emulator on 2026-12-29 with `scripts/android-tour.py`: writing, Back, the keyboard, Markdown, the timer's notification, the lock, the widget, sharing in, dragging games, about 20 pages, a folding screen, and manuals and guides: a website that keeps its place and becomes a PDF, a video, and a PDF with zoom and finding a word. `docs/code/android.md` lists what differs from the iPhone. Open: a real phone, a backup from the iPhone and back, talking instead of typing, and a signing key for Google Play.
 
-- [ ] **M5-54 · Windows, macOS and optional Linux clients**
+- [~] **M5-54 · Windows, macOS and optional Linux clients**
   - **Needs** — M1-24, M2-33
   - **Build** — Evaluate a shared desktop UI, keyboard shortcuts, quick capture, pasted screenshots, optional overlay, offline transfers and Playnite integration. Explore Steam Deck ergonomics separately.
   - **Verify** — Open a portable backup, edit offline, export and restore on mobile. A global shortcut never steals keys when disabled. Avoid process injection.
-  - **Evidence** — Pending
+  - **Evidence** — Windows is built and checked on a real Windows machine at GitHub, see M5-126, M5-128, M5-140 and M5-141. Open: the owner’s PC, signing, macOS and Linux.
 
 - [~] **M5-126 · Timer that watches games on a PC**
   - **Needs** — M1-71
@@ -1485,3 +1489,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2027-01-01 | A form says when something was deleted | Saving a note or a game that was deleted meanwhile, such as on another device, said to try again, which never helped. It now says that it was deleted and where to look. The microphone's messages no longer say "I". The storage format did not change. Only tested in code. | |
 | 2027-01-01 | Search knows everyday words for settings | "Themes", "fonts", "colours", "back up", "recover" and "turn off the sounds" found no page. They do now, and so do Privacy and Credits. The storage format did not change. Only tested in code. | On the iPhone, search for "themes". |
 | 2027-01-01 | The back of a box and its ⋯ no longer say the same | The owner thought the back of the box was the settings menu, and its ⋯ did repeat most of it. That menu now has only what isn't on the back: Recap, + To-do, Voice memo, the session, Select, Collections, Share, Months played, Archive and Delete. The list keeps the full menu, because it has no back. On the Listen page the speeds are behind one button beside Voice and names, so more of the words show. Both were agreed to by the owner after pictures. The storage format did not change. | On the iPhone, tap ⋯ on the back of a box, and change the speed on the Listen page. |
+| 2027-01-02 | A review of the whole app, and 66 ideas | The owner asked for an overview of both apps and a long list of ideas, and to check and add to the roadmap. docs/IDEAS.md has the ideas as proposed, not approved. M5-53 and M5-54 are in progress now, because Android and Windows are built. The counts here, docs/PLAN.md, the README and the store text say what is true today. No code changed. Nothing was checked on an iPhone. | The owner picks ideas by number. |

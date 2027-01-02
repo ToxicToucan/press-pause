@@ -134,21 +134,27 @@ Soon after launch: a guided voice interview, and cover lookup for everyone. Cust
 - [ ] Scripts for video reviews and essays (built)
 - [ ] Excel export and import (built)
 - [ ] A lock with Face ID (built)
+- [ ] A pixel bookcase and consoles for your games (built)
+- [ ] A timeline for each game (built)
+- [ ] Manuals, websites and videos inside the app (built)
+- [ ] Drawings in notes (built)
 
 ### M4: Connections
 
 All optional, and only where the service allows it.
 
 - [ ] Wiki directory and RetroAchievements progress
-- [ ] Import from Playnite
+- [ ] Import from Playnite (from a list: built)
 - [ ] Questions about your own notes, and hints you control
 
 ### M5: More platforms
 
-- [ ] Android, Windows and macOS
-- [ ] Optional sync between devices
+- [ ] Windows (built, being tried)
+- [ ] Android (built, being tried)
+- [ ] macOS
+- [ ] Optional sync between devices (built, not switched on)
 
-This is the short version. [The plan](docs/PLAN.md) explains the order, and [the brief](docs/BRIEF.md) tracks every task.
+This is the short version. [The plan](docs/PLAN.md) explains the order, and [the brief](docs/BRIEF.md) tracks every task. [Ideas](docs/IDEAS.md) has what might come next. None of it is decided.
 
 ## Run it on your iPhone
 
