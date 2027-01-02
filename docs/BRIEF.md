@@ -893,7 +893,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-127, M3-137
   - **Build** — While a session is on, a game's page has a Focus Mode button. It shows Goals, Map, Guide or Pinned with slightly larger text, one at a time on a closed iPhone Duo and an upright iPhone, and two on an open Duo and an iPhone on its side. Each game keeps its own choice of tabs, from everything on its page, and a new tab can be made there. Photo, Voice, the timer and + Note are at hand. After 15 seconds the buttons leave until the next tap, except Done, the steps, the counts and the arrows of a guide. The screen stays on.
   - **Verify** — Play beside the TV for half an hour on a shut and an open iPhone Duo, also upright. Finish a goal and turn a page while the buttons are away. Read a PDF and a website. Make a tab, write a note in it and find it on the game's page. Turn VoiceOver on: nothing leaves.
-  - **Evidence** — 2027-01-02 · Jest · tests/focus.test.ts, tests/focus-screen.test.tsx, tests/pdf-view.test.tsx · Seen in a browser at 393, 466, 669, 852 and 951 points with the sample game and a PDF · Left: the simulator, a website in it, the strip beside the clock, and a real iPhone with VoiceOver
+  - **Evidence** — 2027-01-02 · Jest · tests/focus.test.ts, tests/focus-screen.test.tsx, tests/pdf-view.test.tsx · Seen in a browser at 393, 466, 669, 852 and 951 points with the sample game and a PDF · A shut iPhone Duo on the simulator, run 53338563776: the tabs, the map, the strip beside the clock, the buttons leaving, and a PDF turned while they are away · Left: an open Duo with two at once there, a website in it, and a real iPhone with VoiceOver
 
 - [~] **M3-105 · Small sounds**
   - **Needs** — M1-73
