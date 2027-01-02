@@ -3,7 +3,14 @@
 import { siteOf } from './link-address';
 
 /** `within` is how far into the page the top of the screen was, and less than 0 when it was above that. */
-export type PdfPlace = { in: 'pdf'; page: number; of: number; within?: number };
+export type PdfPlace = {
+  in: 'pdf';
+  page: number;
+  of: number;
+  within?: number;
+  /** Two pages beside each other, where there is room. */
+  isSpread?: boolean;
+};
 export type VideoPlace = { in: 'video'; seconds: number; of: number };
 /**
  * A spot on a website. The words of the page are never kept: `mark` is a number worked out from those at the
@@ -33,7 +40,13 @@ export function toPlace(read: unknown): ReadingPlace | null {
     const { page, of } = place;
     if (!isCount(page, 1) || !isCount(of, page)) return null;
     const isWithin = typeof place.within === 'number' && Math.abs(place.within) <= 1;
-    return { in: 'pdf', page, of, ...(isWithin && { within: place.within as number }) };
+    return {
+      in: 'pdf',
+      page,
+      of,
+      ...(isWithin && { within: place.within as number }),
+      ...(place.isSpread === true && { isSpread: true }),
+    };
   }
   if (place.in === 'video') {
     const { seconds, of } = place;

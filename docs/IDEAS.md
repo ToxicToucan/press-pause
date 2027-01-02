@@ -48,10 +48,10 @@ Size: S is a small part of a build, M a feature of its own, L a large project. "
 
 | # | Idea | Size | Status | Advice |
 |---|---|---|---|---|
-| P26 | Notes from a PDF that lead back to the page | M | Approved 2 January 2027 | Next |
-| P27 | Add a PDF by its link | S | Approved 2 January 2027 | Next |
-| P28 | Manuals read aloud, with the lit word and columns from Alter Vox | M | Approved 2 January 2027 | Soon |
-| P29 | Two pages side by side on the open Duo | S | Approved 2 January 2027 | Soon |
+| P26 | Notes from a PDF that lead back to the page | M | Built, M3-148 | Next |
+| P27 | Add a PDF by its link | S | Built, M3-149 | Next |
+| P28 | Manuals read aloud, with the lit word and columns from Alter Vox | M | Built, M3-150 | Soon |
+| P29 | Two pages side by side on the open Duo | S | Built, M3-151 | Soon |
 | P30 | Good wikis for each game, links only, M4-44 | M | On the roadmap | Later |
 
 ## Library and shelves

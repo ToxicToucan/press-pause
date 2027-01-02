@@ -21,7 +21,7 @@ export type LinkDetails = {
   /** The player's own name for it. Without one, the site's name shows. */
   label: string | null;
   language: string | null;
-  /** Where a video starts, in seconds. */
+  /** Where a video starts, in seconds, or the page of a PDF. */
   start: number | null;
 };
 
@@ -78,9 +78,29 @@ export function parseStart(typed: string): number | null {
   return seconds || null;
 }
 
-/** Whether a link can begin at a time of its own. A PDF and a wiki have none. */
-const startsAt = ({ kind, url }: { kind: LinkKind; url: string }) =>
-  (kind === 'video' || isGuide({ kind })) && !pdfIn(url.trim());
+/** The page a link to a PDF always opens at. Empty means where the player stopped. */
+export function parsePage(typed: string): number | null {
+  const text = typed.trim();
+  if (!text) return null;
+  const page = Number(text);
+  if (!Number.isInteger(page) || page < 1 || page > 99_999) {
+    throw new ValidationError('Write the page as a number, such as 12.');
+  }
+  return page;
+}
+
+/** What is in `start`: a page of a PDF, a time in a video or a guide, and nothing for a wiki. */
+function startOf({ kind, url, start }: { kind: LinkKind; url: string; start: string }): number | null {
+  if (pdfIn(url.trim())) return parsePage(start);
+  return kind === 'video' || isGuide({ kind }) ? parseStart(start) : null;
+}
+
+/**
+ * A link to one page of a PDF, such as from a note that was made there. It always opens at that page, and
+ * reading on from there doesn't move it.
+ */
+export const isToPage = ({ url, start }: Pick<LinkDetails, 'url' | 'start'>): boolean =>
+  start !== null && pdfIn(url) !== null;
 
 /** Checks what was typed on the form of a link. */
 export function parseLink(input: {
@@ -100,7 +120,7 @@ export function parseLink(input: {
     url: parseUrl(input.url),
     label: label || null,
     language: language || null,
-    start: startsAt(input) ? parseStart(input.start) : null,
+    start: startOf(input),
   };
 }
 
@@ -108,7 +128,7 @@ export const nameOfLink = ({ label, url }: Pick<LinkDetails, 'label' | 'url'>) =
 
 /** The address to open. YouTube and Twitch can start partway in. */
 export function addressOf({ url, start }: Pick<LinkDetails, 'url' | 'start'>): string {
-  if (!start) return url;
+  if (!start || pdfIn(url)) return url;
   const address = new URL(url);
   const site = siteOf(url);
   if (site !== 'youtu.be' && !site.endsWith('youtube.com') && !site.endsWith('twitch.tv')) return url;

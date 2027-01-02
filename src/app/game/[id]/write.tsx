@@ -27,9 +27,10 @@ import { wholeGame } from '@/domain/pictures/photo';
 import { isFindGroup } from '@/domain/journal/note-categories';
 import { placePath } from '@/domain/world/place';
 import { useDraft } from '@/state/drafts';
+import { linkToPage, madeFromKey, pageOfGuide } from '@/components/guides/note-from-pdf';
 import { fileCharacter, filePlace } from '@/components/journal/filing';
 import { useJournal } from '@/state/journal-context';
-import { useEntry, useGame, usePeople, usePlaces, useRevealed } from '@/state/records';
+import { useEntry, useGame, useLinks, usePeople, usePlaces, useRevealed } from '@/state/records';
 
 /**
  * The page behind + Note and + To-do, and to change one. The form is `EntryForm`. This decides what it
@@ -48,6 +49,10 @@ export default function WriteScreen() {
     shape,
     find,
     tab,
+    guide,
+    page,
+    of,
+    within,
   } = params;
   const journal = useJournal();
   const { entries } = journal;
@@ -60,6 +65,7 @@ export default function WriteScreen() {
   const source = useEntry(sourceId ?? '');
   // What a note is about stays with it when the note is changed.
   const about = useEntry((entryId ? saved?.kind !== 'todo' && saved?.sourceId : aboutId) || '');
+  const links = useLinks(id);
   const offerUndo = useUndo();
   // A to-do made from a note never shares a draft with changing that note, which can be hidden.
   const from = sourceId && `new/from/${sourceId}`;
@@ -75,6 +81,7 @@ export default function WriteScreen() {
     place,
     find,
     tab,
+    guide && page && madeFromKey(guide, page),
   ]
     .filter(Boolean)
     .join('/');
@@ -97,6 +104,7 @@ export default function WriteScreen() {
     !game ||
     !places ||
     !people ||
+    !links ||
     entry === undefined ||
     source === undefined ||
     about === undefined ||
@@ -111,6 +119,7 @@ export default function WriteScreen() {
   }
 
   const photos = newPhotos.photos;
+  const madeFrom = pageOfGuide(links, { guide, page, of, within });
   const shared = {
     about,
     gameId: id,
@@ -195,6 +204,12 @@ export default function WriteScreen() {
         photo,
       );
     }
+    const from = await linkToPage(journal, guide, madeFrom);
+    if (from) {
+      const owner = { personId: null, placeId: null, entryId: null };
+      const filed = filedAs === 'character' ? { personId: made } : { placeId: made };
+      await journal.links.add(id, from.link, { ...owner, ...filed }, false, from.place);
+    }
     offerUndo(await newPhotos.tell(message), undo, { open });
   }
 
@@ -205,6 +220,7 @@ export default function WriteScreen() {
     <EntryForm
       {...shared}
       source={source}
+      madeFrom={madeFrom?.words}
       newPhotos={newPhotos}
       // An older build may have saved a draft with fewer parts.
       draft={shapeDraft(
@@ -228,10 +244,11 @@ export default function WriteScreen() {
           await draft.clear();
         } else {
           const sourceId = (source ?? about)?.id;
+          const from = await linkToPage(journal, guide, madeFrom);
           // Trip of a note, stop 2 of 7: the page hands it to the journal. `draft.save` also takes out the
           // draft in the same save, so a note can't be there twice.
           const added = await draft.save((key) =>
-            entries.add({ ...details, kind: savedKind, gameId: id, sourceId, photos }, key),
+            entries.add({ ...details, kind: savedKind, gameId: id, sourceId, photos, from }, key),
           );
           if (next === 'draw') {
             // The message about an album would lie over the sheet.

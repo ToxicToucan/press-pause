@@ -8,6 +8,7 @@ import { leavePage } from '@/components/page/leave-page';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
+import { openNoteForm } from '@/components/guides/note-from-pdf';
 import { GuideView } from '@/components/guides/guide-view';
 import { useOpenOutside } from '@/components/guides/open-outside';
 import { canReadSites, type SiteTools } from '@/components/guides/site-view';
@@ -17,14 +18,15 @@ import { Problem, useSave } from '@/components/page/form-screen';
 import { ValidationError } from '@/domain/basics/errors';
 import type { GuideNotesDraft } from '@/components/guides/notes-from-guide';
 import { useDraftKeeper } from '@/state/drafts';
-import { canSaveSites, saveSite } from '@/state/files/guide-files';
+import { canSaveSites, fetchPdf, saveSite } from '@/state/files/guide-files';
 import { useJournal } from '@/state/journal-context';
 import { HiddenNotice } from '@/components/journal/spoilers';
 import { Menu } from '@/components/ui/menu';
 import { Screen } from '@/components/page/screen';
 import { SlidingText } from '@/components/ui/sliding-text';
 import { openTab } from '@/components/journal/game-routes';
-import { mediumOf, nameOfLink, nameOfSaved } from '@/domain/journal/link';
+import { titleOfAddress } from '@/domain/files/pdf';
+import { isToPage, mediumOf, nameOfLink, nameOfSaved } from '@/domain/journal/link';
 import { useLinks, useRevealed } from '@/state/records';
 import { borderWidth, space, useTheme } from '@/theme';
 
@@ -40,10 +42,12 @@ export default function GuideScreen() {
   /** Goes up to open it anew, from the beginning. */
   const [turn, setTurn] = useState(0);
   const tools = useRef<SiteTools>(null);
+  /** The PDF a website led to. */
+  const [pdfThere, setPdfThere] = useState<string | null>(null);
   const { links: allLinks } = useJournal();
   const keeper = useDraftKeeper();
   const offerUndo = useUndo();
-  const { problem, run } = useSave('That didn’t work. Try again.');
+  const { problem, saving, run } = useSave('That didn’t work. Try again.');
   const back = () => leavePage(() => openTab(id, 'journal'));
   // A hidden guide first shows its harmless name, until the player asks to see it.
   const link = saved && saved.hidden.length > 0 ? revealed.record : saved;
@@ -86,6 +90,19 @@ export default function GuideScreen() {
       }
       openGuideNotes(id, link.id);
     });
+  const keepPdf = (address: string) =>
+    run(async () => {
+      const url = await fetchPdf(address, new AbortController().signal, () => undefined);
+      if (!url) return;
+      const { personId, placeId, entryId } = link;
+      const label = saved.hidden.length > 0 ? 'Saved guide' : titleOfAddress(address) || nameOfSaved(name);
+      const details = { ...link, url, label, start: null };
+      const added = await allLinks.add(id, details, { personId, placeId, entryId }, false);
+      offerUndo('The PDF is in your guides. Open it', () => allLinks.remove(added), {
+        open: () => openGuide(id, added),
+      });
+      setPdfThere(null);
+    });
   const isSite = mediumOf(link.url) === 'site';
   const header = (
     <>
@@ -102,6 +119,19 @@ export default function GuideScreen() {
           onPress={() => setShowsMenu(true)}
         />
       </View>
+      {pdfThere && (
+        <View style={styles.bar}>
+          <AppText variant="small" style={styles.name}>
+            This is a PDF. Kept as a guide, it opens without internet and remembers your page.
+          </AppText>
+          <Button
+            label={saving ? 'Getting it...' : 'Keep it'}
+            small
+            disabled={saving}
+            onPress={() => void keepPdf(pdfThere)}
+          />
+        </View>
+      )}
       <Problem text={problem} />
       {failed && (
         <AppText variant="small" tone="danger" accessibilityLiveRegion="polite">
@@ -118,6 +148,8 @@ export default function GuideScreen() {
         startsOver={turn > 0}
         header={header}
         tools={tools}
+        onPdf={setPdfThere}
+        onNote={(made) => void openNoteForm(keeper, saved, made)}
       />
       {showsMenu && (
         <Menu
@@ -128,7 +160,7 @@ export default function GuideScreen() {
               : []),
             ...(isSite && canSaveSites ? [{ label: 'Save as a PDF', onPress: () => void saveAsPdf() }] : []),
             { label: outside[mediumOf(link.url)], onPress: () => open(link) },
-            { label: 'Start over', onPress: () => setTurn(turn + 1) },
+            ...(isToPage(link) ? [] : [{ label: 'Start over', onPress: () => setTurn(turn + 1) }]),
             { label: 'Edit', onPress: () => writeGuide({ id, link: link.id }) },
           ]}
           onClose={() => setShowsMenu(false)}

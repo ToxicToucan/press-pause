@@ -37,6 +37,11 @@ export type WriteParams = {
   find?: FindGroup;
   /** The player's own tab it starts in. */
   tab?: string;
+  /** The PDF a new note was made from, and where on which page: "12", "300" and "0.25". */
+  guide?: string;
+  page?: string;
+  of?: string;
+  within?: string;
 };
 
 /** Opens the form for a new entry, or for an old one when `entry` is set. To read one, use `openRead`. */

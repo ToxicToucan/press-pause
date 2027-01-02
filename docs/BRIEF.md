@@ -787,6 +787,30 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — On the iPhone, add a PDF, scroll through it, find a word and open and turn the Duo, read far down a long guide and come back after closing the app, play a YouTube guide, share a PDF from Files, and take the manual out of the case.
   - **Evidence** — 2026-12-29 · Jest · Places, kinds, backup, hiding, deleting, the box, the page, the form and the case. tests/guides.test.ts, tests/guides-screen.test.tsx, tests/pdf-view.test.tsx · Chromium · The script that finds a place again, on a long page, one that loads in pieces, one that scrolls inside itself, and one single text · iPhone Duo simulator, shut · A PDF scrolls, gets larger, finds a word and opens again on the same page, a website comes back to the same spot, and the manual comes out of the case and goes back in · Left: a real iPhone and an open iPhone Duo
 
+- [~] **M3-148 · Notes from a PDF**
+  - **Needs** — M3-127
+  - **Build** — On the page of a PDF the player taps sentences, draws a box around a part or takes the whole page. They become a new note, with parts and pages as pictures. The note has a link that always opens the PDF at that page.
+  - **Verify** — On the iPhone, make a note of two sentences and a picture, and go back to the page from the note. Try a scanned manual and one that is hidden.
+  - **Evidence** — 2027-01-02 · Jest · tests/guides.test.ts, tests/guides-screen.test.tsx, tests/pdf-view.test.tsx, tests/pdf-lines.test.ts · Chromium · Tried from start to end with a made-up manual · Left: a real iPhone, and Android
+
+- [~] **M3-149 · A PDF by its link**
+  - **Needs** — M3-127
+  - **Build** — Pasting a link to a PDF gets the file and keeps it as a manual or guide. Without a PDF there, the link can be added as a website. A guide's website that leads to a PDF offers to keep it.
+  - **Verify** — On the iPhone, add a manual by its link, stop one halfway, and read it in airplane mode.
+  - **Evidence** — 2027-01-02 · Jest · tests/guides-screen.test.tsx, tests/pdf-lines.test.ts · Chromium · Tried from start to end with a made-up manual · Left: a real iPhone and Windows
+
+- [~] **M3-150 · Manuals read aloud**
+  - **Needs** — M3-127
+  - **Build** — A PDF is read aloud from the page in view, with the line and the word lit on the page itself. The page goes along until the player scrolls away. With several columns the player taps them in order first, or lets the app guess. A tap on a sentence starts there. Scans are read too.
+  - **Verify** — On the iPhone, listen to a manual with one column, one with two and a scan, over several pages, with each kind of voice.
+  - **Evidence** — 2027-01-02 · Jest · tests/pdf-lines.test.ts, tests/narrator-more.test.tsx, tests/pdf-view.test.tsx · Chromium · Tried from start to end with a made-up manual and a pretend voice · Left: a real iPhone, a scan, and Android
+
+- [~] **M3-151 · Two pages side by side**
+  - **Needs** — M3-127
+  - **Build** — On a wide screen such as the open iPhone Duo, two pages of a PDF lie beside each other on the whole screen, with the cover by itself. Each guide remembers it.
+  - **Verify** — On the open Duo, switch to two pages, turn and close it, and open the guide again.
+  - **Evidence** — 2027-01-02 · Jest · tests/pdf-view.test.tsx · Chromium · Tried from start to end with a made-up manual, at the size of an open iPhone Duo · Left: a real iPhone, and Android
+
 - [~] **M3-135 · A website saved as a PDF**
   - **Needs** — M3-127
   - **Build** — A guide's website becomes a PDF in the app, for reading without internet. The whole page loads first, and the PDF is a guide of its own beside the website.
@@ -1497,4 +1521,5 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2027-01-01 | The back of a box and its ⋯ no longer say the same | The owner thought the back of the box was the settings menu, and its ⋯ did repeat most of it. That menu now has only what isn't on the back: Recap, + To-do, Voice memo, the session, Select, Collections, Share, Months played, Archive and Delete. The list keeps the full menu, because it has no back. On the Listen page the speeds are behind one button beside Voice and names, so more of the words show. Both were agreed to by the owner after pictures. The storage format did not change. | On the iPhone, tap ⋯ on the back of a box, and change the speed on the Listen page. |
 | 2027-01-02 | A review of the whole app, and 66 ideas | The owner asked for an overview of both apps and a long list of ideas, and to check and add to the roadmap. docs/IDEAS.md has the ideas as proposed, not approved. M5-53 and M5-54 are in progress now, because Android and Windows are built. The counts here, docs/PLAN.md, the README and the store text say what is true today. No code changed. Nothing was checked on an iPhone. | The owner picks ideas by number. |
 | 2027-01-02 | No more testing of sound on a locked phone | The owner finds it a waste of time. Listen still goes on while the phone is locked, but nobody tests it, plans it or asks for it again. It is out of the steps in docs/TESTING.md and out of what M2-62, M3-88, M3-101 and M3-143 still need. | None. |
+| 2027-01-02 | Better guides | The owner picked P26 to P29 of docs/IDEAS.md. Added M3-148 to M3-151: notes from a PDF that lead back to the page, a PDF by its link, manuals read aloud with the columns of Alter Vox, and two pages side by side. The storage format did not change: the way back is a link of the note. Left out: all but the link on Android, the words of scans on a PC, and remembering the order of columns after the guide closes. | On the iPhone, make a note of a manual, listen to one with two columns, and open the Duo for two pages. |
 | 2027-01-02 | Focus Mode for beside the TV | The owner tried a page to touch and changed it: the name Focus Mode, no Controls at the start, smaller letters, and tabs of their own. Added M3-144. The storage format went to 44, for the tabs of each game. Left out: dimming the screen, one step of a guide at a time, reading aloud, and pinning a note right after writing it. In the Windows app the words of a website keep their size. Also fixed: after restoring a backup, pictures of the controls showed in one playthrough only. | On the iPhone, start a session, tap Focus Mode, and open and fold the Duo while it is on. |

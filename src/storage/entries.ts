@@ -22,6 +22,8 @@ import {
 import { discoveryTypes, type DiscoveryType, type EntryKind } from '@/domain/journal/entry-kinds';
 import type { Filing } from '@/domain/journal/note-categories';
 import { toClues, toStage } from '@/domain/journal/clues';
+import type { LinkDetails } from '@/domain/journal/link';
+import type { ReadingPlace } from '@/domain/journal/reading-place';
 import { wholeGame } from '@/domain/pictures/photo';
 import { GoneError, ValidationError } from '@/domain/basics/errors';
 import { titleOf } from '@/domain/writing/markdown';
@@ -38,6 +40,7 @@ import type { TakeBack } from './many-games';
 import { readHider, saveHidden } from './hidden';
 import { checkOwnTab } from './own-tabs';
 import { checkPeople } from './people';
+import { insertLink } from './links';
 import { insertPhoto } from './photos';
 import { readPlaces, readPlacesOf, resolvePlace } from './places';
 import { followRename } from './text-links';
@@ -157,6 +160,8 @@ type NewEntry = Partial<EntryDetails> & {
   sourceId?: string;
   /** Pictures that were added before it was saved. */
   photos?: Photo[];
+  /** The page of a guide it was made from. */
+  from?: { link: LinkDetails; place: ReadingPlace };
 };
 
 /** Only the current playthrough, so a replay never shows what an earlier one found. */
@@ -656,6 +661,10 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     }
     for (const photo of input.photos ?? []) {
       await insertPhoto(sql, tools, gameId, { ...wholeGame, entryId: id }, photo);
+    }
+    if (input.from) {
+      const owner = { personId: null, placeId: null, entryId: id };
+      await insertLink(sql, tools, gameId, input.from.link, owner, input.from.place);
     }
     const entry = await read(sql, id);
     // It was written a moment ago, so only its game can be gone. The transaction takes the row back out.
