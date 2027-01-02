@@ -2719,9 +2719,14 @@ def holding_a_box():
     _, y = scroll_to("Minimize Details")
     time.sleep(1.5)
     _, y = scroll_to("Minimize Details")
+    if y < 320:  # Dragged from the top of the page it reaches the edge, and the page goes on by itself.
+        ui("swipe", "--duration", 0.4, 372, 260, 372, 500)
+        time.sleep(1.5)
+        _, y = scroll_to("Minimize Details")
+    print("dragging from", y)
     # Up over the box before it, in one go.
     first = order_of()
-    hold_and_drag((60, y), (70, y - 160))
+    hold_and_drag((60, y), (70, y - 160), picture="21-dragging-box")
     shot("21-dragged-box")
     print("order:", first, "to", order_of())
     assert order_of() != first, "the box did not move"
