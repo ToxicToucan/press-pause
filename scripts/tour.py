@@ -1715,7 +1715,11 @@ def notepad_folders():
     # Into a folder that is shut. On a slow Mac one on the way can open first and take it, which is as good.
     filed = lambda: row(upper)["discovery_type"]
     for go in range(3):
-        into = middle(expect("Items, "))
+        if go:  # Held at the edge, the list went on by itself. This puts it back at its top.
+            ui("swipe", "--duration", 0.3, 150, 250, 150, 640)
+            time.sleep(1.5)
+        # Not the one under it, which is so low that the list begins to move.
+        into = middle(expect("Mysteries, "))
         hold_and_drag(middle(expect(upper)), (first[0] + 10, into[1]), rest=0.4, picture=f"24-filing-{go}")
         # Undo shows for six seconds, so nothing slow comes before it.
         if filed():
