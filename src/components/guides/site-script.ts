@@ -76,6 +76,31 @@ const onPage = String.raw`(want, most) => {
     (box ?? whole()).scrollTop += place.within * block.getBoundingClientRect().height;
     return true;
   };
+  /** The part that scrolls, also before the player touched it. */
+  const moving = () => {
+    const all = whole();
+    if (part || all.scrollHeight > all.clientHeight + 4) return scroller();
+    part =
+      Array.from(document.querySelectorAll('body *')).find(
+        (one) =>
+          one.clientHeight > innerHeight * 0.6 &&
+          one.scrollHeight > one.clientHeight + 4 &&
+          /auto|scroll/.test(getComputedStyle(one).overflowY),
+      ) ?? null;
+    return scroller();
+  };
+  // For the arrows and the size of the words in Focus Mode.
+  page.guideTurns = (by) => {
+    stop(false);
+    moving().scrollBy({ top: innerHeight * by, behavior: 'smooth' });
+  };
+  page.guideSizes = (percent) => {
+    const place = here();
+    for (const one of [document.documentElement, document.body])
+      one?.style.setProperty('-webkit-text-size-adjust', percent + '%', 'important');
+    // Larger words push everything down, so it goes back to the same ones.
+    if (place.mark !== null && !isLooking) requestAnimationFrame(() => go(place));
+  };
   let isLooking = Boolean(
     want && want.url.split('#')[0] === location.href.split('#')[0] && want.share > 0,
   );
@@ -130,3 +155,15 @@ const onPage = String.raw`(want, most) => {
 /** The script for a page. With a place it goes there first. `true` is what iOS wants at the end. */
 export const siteScript = (want: SitePlace | null, most = lookForMs): string =>
   `(${onPage})(${JSON.stringify(want).replace(/</g, '\\u003c')},${most});true;`;
+
+/** How much of a screen an arrow moves. The last lines stay in view at the other end. */
+export const turnShare = 0.85;
+
+/** Moves the page almost a screen further, or back. */
+export const turnScript = (isDown: boolean): string =>
+  `window.guideTurns?.(${isDown ? turnShare : -turnShare});true;`;
+
+/** How large the words of a website can be, in percent. */
+export const wordSizes = [100, 115, 130, 160, 200] as const;
+
+export const sizeScript = (percent: number): string => `window.guideSizes?.(${percent});true;`;

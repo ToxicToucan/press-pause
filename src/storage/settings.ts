@@ -59,6 +59,8 @@ const settings = {
   easyText: 'here',
   timer: 'everywhere',
   screenStaysOn: 'here',
+  /** After how many seconds the buttons of Focus Mode leave. */
+  focusRest: 'here',
   islandTimer: 'here',
   namedWhenLocked: 'here',
   yearLeavesOut: 'everywhere',

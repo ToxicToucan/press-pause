@@ -15,7 +15,7 @@ Put a game down for months, open the journal, and know what to do next in your o
 | M0, first usable build | 10 | All built, 7 checked on the iPhone |
 | M1, essential features | 20 | All built, 11 checked. Backup and restore is the important one still open |
 | M2, first public iPhone release | 12, 3 of them after launch | All built but the guided voice interview. 3 checked. The release checks are open |
-| M3, deeper journal | 76 | 71 built or partly built, none checked. Open: Siri, a larger board, saved references and long recaps |
+| M3, deeper journal | 77 | 72 built or partly built, none checked. Open: Siri, a larger board, saved references and long recaps |
 | M4, optional connections | 12 | Not started. Lists from Steam and Playnite already come in through M3-103 |
 | M5, expansion | 13 | Windows, Android and sync are built and being tried. Nothing is released |
 

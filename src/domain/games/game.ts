@@ -139,6 +139,8 @@ export type Game = GameDetails &
     tabs: string | null;
     /** The order of its tabs, read by toTabOrder. Null is the usual one. */
     tabOrder: string | null;
+    /** The tabs picked for Focus Mode. Null is the usual ones. */
+    focusTabs: string | null;
     /** The tabs its layout starts with, read by startsWith. Null leaves it to the genre. */
     startingTabs: string | null;
     /** Which game this is in the lookup, such as igdb:1234. */

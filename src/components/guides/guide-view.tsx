@@ -27,20 +27,22 @@ export type GuideViewProps = {
   onPdf?: (address: string | null) => void;
   /** Makes a note of something in a PDF. Left out where that can't be done. */
   onNote?: (made: MadeOfPdf) => void;
+  /** Large arrows under it, for Focus Mode. `arrows` leaves out the smaller buttons between them. */
+  keys?: 'all' | 'arrows';
 };
 
 type Props = { link: Link; startsOver?: boolean } & Pick<
   GuideViewProps,
-  'header' | 'tools' | 'onPdf' | 'onNote'
+  'header' | 'tools' | 'onPdf' | 'onNote' | 'keys'
 >;
 
 /** Give it the id and the address of the link as its `key`, or it goes on with the page it had. */
-export function GuideView({ link: saved, startsOver, header, tools, onPdf, onNote }: Props) {
+export function GuideView({ link: saved, startsOver, header, tools, onPdf, onNote, keys }: Props) {
   const keep = usePlaceKeeper(saved);
   const [start] = useState(() => (startsOver ? null : newestPlace(saved)));
   const link = { ...saved, place: start };
   const { open } = useOpenOutside();
-  const props = { link, header, onPlace: keep, onOutside: () => open(link) };
+  const props = { link, header, keys, onPlace: keep, onOutside: () => open(link) };
   const medium = mediumOf(link.url);
   if (medium === 'pdf') return <PdfView {...props} onNote={onNote} />;
   return (

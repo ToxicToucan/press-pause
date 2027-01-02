@@ -19,6 +19,8 @@ const besidePages: PageSpot = { page: 0, x: 0, y: 0 };
 export type PagesAsk = {
   go: (page: number) => Promise<void>;
   zoom: (isIn: boolean) => Promise<void>;
+  /** Almost a screen further, or back. */
+  turn: (isDown: boolean) => Promise<void>;
   find: (words: string) => Promise<void>;
   step: (isOn: boolean) => Promise<void>;
   /** Brings a part of a page into view, when it isn't already. */

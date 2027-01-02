@@ -81,6 +81,10 @@ public final class PdfPagesModule: Module {
       AsyncFunction("zoom") { (view: PdfPagesView, isIn: Bool) in
         view.zoom(isIn)
       }
+      /// Almost a screen further, or back.
+      AsyncFunction("turn") { (view: PdfPagesView, isDown: Bool) in
+        view.turn(isDown)
+      }
       /// Marks every place with these words and goes to the first one from here. Nothing clears them.
       AsyncFunction("find") { (view: PdfPagesView, words: String) in
         view.find(words)
@@ -213,11 +217,11 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
   private let onTouch = EventDispatcher()
   private let onDrag = EventDispatcher()
   private let pages = PDFView()
-  private weak var scroll: UIScrollView?
   /// The sheets PDFKit has over its pages now, by the number of the page.
   private var sheets: [Int: LightSheet] = [:]
   private var opened: URL?
   private var laidOut = CGSize.zero
+  private weak var scroller: UIScrollView?
   private var scrolling: NSKeyValueObservation?
   private var waiting: DispatchWorkItem?
   private var found: [PDFSelection] = []
@@ -281,6 +285,17 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
     pages.scaleFactor = min(max(wanted, pages.minScaleFactor), pages.maxScaleFactor)
   }
 
+  /// The last lines stay in view at the other end, so nobody loses the thread.
+  func turn(_ isDown: Bool) {
+    guard let scroller else { return }
+    let room = scroller.bounds.height
+    let inset = scroller.adjustedContentInset
+    let end = max(-inset.top, scroller.contentSize.height + inset.bottom - room)
+    let wanted = scroller.contentOffset.y + room * (isDown ? 0.85 : -0.85)
+    let place = CGPoint(x: scroller.contentOffset.x, y: min(max(wanted, -inset.top), end))
+    scroller.setContentOffset(place, animated: !UIAccessibility.isReduceMotionEnabled)
+  }
+
   override func layoutSubviews() {
     super.layoutSubviews()
     guard bounds.size != laidOut, bounds.width > 0 else {
@@ -327,7 +342,7 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
       if let scroll = view as? UIScrollView {
         scroll.scrollsToTop = false
         scroll.panGestureRecognizer.addTarget(self, action: #selector(dragged))
-        self.scroll = scroll
+        scroller = scroll
         scrolling = scroll.observe(\.contentOffset) { [weak self] _, _ in self?.tellSoon() }
         break
       }
@@ -439,7 +454,7 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
 
   /// Scrolls until this part of a page is in the upper half. It stays put while it is well in view.
   func show(_ number: Int, _ box: CGRect) {
-    guard let document = pages.document, let page = document.page(at: number - 1), let scroll else { return }
+    guard let document = pages.document, let page = document.page(at: number - 1), let scroller else { return }
     let place = pages.convert(PageSpace(page).toPage(box), from: page)
     let room = pages.bounds
     var by = CGPoint.zero
@@ -449,15 +464,15 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
       by.x = place.width > room.width ? place.minX - 12 : place.midX - room.width / 2
     }
     guard by != .zero else { return }
-    let inset = scroll.adjustedContentInset
+    let inset = scroller.adjustedContentInset
     let most = CGPoint(
-      x: max(-inset.left, scroll.contentSize.width + inset.right - scroll.bounds.width),
-      y: max(-inset.top, scroll.contentSize.height + inset.bottom - scroll.bounds.height))
+      x: max(-inset.left, scroller.contentSize.width + inset.right - scroller.bounds.width),
+      y: max(-inset.top, scroller.contentSize.height + inset.bottom - scroller.bounds.height))
     let to = CGPoint(
-      x: min(max(scroll.contentOffset.x + by.x, -inset.left), most.x),
-      y: min(max(scroll.contentOffset.y + by.y, -inset.top), most.y))
+      x: min(max(scroller.contentOffset.x + by.x, -inset.left), most.x),
+      y: min(max(scroller.contentOffset.y + by.y, -inset.top), most.y))
     let isNear = abs(by.y) < room.height * 2 && !UIAccessibility.isReduceMotionEnabled
-    scroll.setContentOffset(to, animated: isNear)
+    scroller.setContentOffset(to, animated: isNear)
   }
 
   /// The page under the middle of a part of the view, and which part of that page it is.

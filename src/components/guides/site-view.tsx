@@ -11,10 +11,15 @@ import { looksLikePdf } from '@/domain/files/pdf';
 import { useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
 import { NoGuide } from './no-guide';
 import type { GuideViewProps } from './guide-view';
 import { loadForMs, readScript, type PageWish } from './read-script';
-import { siteScript } from './site-script';
+import { siteScript, sizeScript, turnScript, wordSizes } from './site-script';
+import { TurnKeys } from './turn-keys';
+
+/** Which of `wordSizes` the player picked last, until the app closes. */
+let lastSize = 0;
 
 /** What a page may open. Links into other apps stay shut, because ads use them to leave the guide. */
 const canOpen = (url: string) => /^(https?:|about:blank|about:srcdoc)/i.test(url);
@@ -34,12 +39,15 @@ const noAnswer = 'The website didn’t answer. Wait until it has loaded, and try
  * A website inside the app. A small script in the page tells where the player is in it. That is all the app
  * hears, unless the player asks to save or read the page.
  */
-export function SiteView({ link, onPlace, onOutside, onPdf, tools }: GuideViewProps) {
+export function SiteView({ link, onPlace, onOutside, onPdf, tools, keys }: GuideViewProps) {
   const { colors } = useTheme();
   const [start, setStart] = useState(() => (link.place?.in === 'site' ? link.place : null));
   const [failed, setFailed] = useState(false);
   const [isLooking, setIsLooking] = useState(false);
   const [turn, setTurn] = useState(0);
+  const [size, setSize] = useState(keys ? lastSize : 0);
+  /** How far down the page, for between the arrows. */
+  const [share, setShare] = useState(start?.share ?? 0);
   const last = useRef<SitePlace | null>(null);
   const page = useRef<WebView<object>>(null);
   const asked = useRef<Asked | null>(null);
@@ -96,6 +104,7 @@ export function SiteView({ link, onPlace, onOutside, onPdf, tools }: GuideViewPr
     last.current = { ...place, url: address };
     // A page that sent the player on never said that it was done looking.
     setIsLooking(false);
+    setShare(place.share);
     onPlace(last.current);
   }
   // A new `turn` makes a new page, which starts where the player was.
@@ -103,6 +112,11 @@ export function SiteView({ link, onPlace, onOutside, onPdf, tools }: GuideViewPr
     asked.current?.stop();
     setStart(last.current ?? start);
     setTurn(turn + 1);
+  };
+  const resize = (by: number) => {
+    lastSize = Math.min(wordSizes.length - 1, Math.max(0, size + by));
+    setSize(lastSize);
+    page.current?.injectJavaScript(sizeScript(wordSizes[lastSize]));
   };
   return (
     <View style={styles.fill}>
@@ -118,7 +132,9 @@ export function SiteView({ link, onPlace, onOutside, onPdf, tools }: GuideViewPr
           if (isTopFrame !== false && /^https?:/i.test(url)) onPdf?.(looksLikePdf(url) ? url : null);
           return canOpen(url);
         }}
-        injectedJavaScript={siteScript(start)}
+        injectedJavaScript={siteScript(start) + (size > 0 ? sizeScript(wordSizes[size]) : '')}
+        // Android has its own way. An iPhone doesn't know this, and does it in the page.
+        textZoom={wordSizes[size]}
         onMessage={hear}
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction
@@ -139,13 +155,44 @@ export function SiteView({ link, onPlace, onOutside, onPdf, tools }: GuideViewPr
           </AppText>
         </View>
       )}
+      {keys && (
+        <View style={styles.keys}>
+          <TurnKeys
+            alone={keys === 'arrows'}
+            onTurn={(isDown) => page.current?.injectJavaScript(turnScript(isDown))}>
+            <Button
+              label="-"
+              kind="quiet"
+              accessibilityLabel="Smaller words"
+              disabled={size === 0}
+              onPress={() => resize(-1)}
+            />
+            <AppText
+              variant="small"
+              tone="onBackground"
+              accessibilityLabel={`${asPercent(share)} down the page`}>
+              {asPercent(share)}
+            </AppText>
+            <Button
+              label="+"
+              kind="quiet"
+              accessibilityLabel="Larger words"
+              disabled={size === wordSizes.length - 1}
+              onPress={() => resize(1)}
+            />
+          </TurnKeys>
+        </View>
+      )}
     </View>
   );
 }
+
+const asPercent = (share: number) => `${Math.round(share * 100)}%`;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   /** A site that names no color of its own counts on white, and its black words would be lost on a dark theme. */
   paper: { backgroundColor: '#ffffff' },
+  keys: { padding: 8 },
   note: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 8, alignItems: 'center' },
 });

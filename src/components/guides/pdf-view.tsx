@@ -5,7 +5,7 @@
 
 import { Stack } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useSave } from '@/components/page/form-screen';
 import { AppText } from '@/components/ui/app-text';
@@ -13,6 +13,7 @@ import { thisDevice } from '@/config/desktop';
 import type { PdfPlace } from '@/domain/journal/reading-place';
 import { findPdf } from '@/state/files/guide-files';
 import { canReadPdfs, openWords } from '@/state/files/pdf-words';
+import { useScreenReader } from '@/state/screen-reader';
 import { space, useTheme } from '@/theme';
 import { readingRoomFor, usePageSize, useScreenInsets } from '@/theme/layout';
 
@@ -21,6 +22,7 @@ import { NoGuide } from './no-guide';
 import { ColumnTools, DrawBox, MarkTools, VoiceTools } from './pdf-modes';
 import { canFind, Pages, type PagesAsk, type PageSpot } from './pdf-pages';
 import { PdfFinder, PdfTools } from './pdf-tools';
+import { TurnKeys } from './turn-keys';
 import { ReadingFrame } from './reading-frame';
 import { useListening } from './use-listening';
 import { useMarks } from './use-marks';
@@ -37,12 +39,7 @@ const firstPage: PdfPlace = { in: 'pdf', page: 1, of: 1, within: 0 };
 /** Whether the controls show. Where they can go, a tap anywhere brings them back, and VoiceOver keeps them. */
 function useControls(canGo: boolean) {
   const [shows, setShows] = useState(true);
-  const [stays, setStays] = useState(false);
-  useEffect(() => {
-    AccessibilityInfo.isScreenReaderEnabled().then(setStays, () => undefined);
-    const listener = AccessibilityInfo.addEventListener('screenReaderChanged', setStays);
-    return () => listener.remove();
-  }, []);
+  const stays = useScreenReader();
   useEffect(() => {
     if (!canGo) return;
     const timer = setTimeout(() => setShows(false), showsMs);
@@ -55,7 +52,7 @@ function useControls(canGo: boolean) {
  * A PDF that is kept with the app. It first looks whether the file is here, because a journal can come from
  * another device without its files.
  */
-export function PdfView({ link, onPlace, onOutside, header, onNote }: GuideViewProps) {
+export function PdfView({ link, onPlace, onOutside, header, onNote, keys }: GuideViewProps) {
   const [file, setFile] = useState<string | null>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -76,6 +73,7 @@ export function PdfView({ link, onPlace, onOutside, header, onNote }: GuideViewP
         onPlace={onPlace}
         header={header}
         onNote={onNote}
+        keys={keys}
         onFail={() => setFailed(true)}
       />
     );
@@ -94,7 +92,7 @@ export function PdfView({ link, onPlace, onOutside, header, onNote }: GuideViewP
   );
 }
 
-type PagesProps = Pick<GuideViewProps, 'link' | 'onPlace' | 'header' | 'onNote'> & {
+type PagesProps = Pick<GuideViewProps, 'link' | 'onPlace' | 'header' | 'onNote' | 'keys'> & {
   file: string;
   onFail: () => void;
 };
@@ -103,7 +101,7 @@ type PagesProps = Pick<GuideViewProps, 'link' | 'onPlace' | 'header' | 'onNote'>
  * The pages of the PDF with the tools around them. Where those go depends on the room: beside the pages,
  * above them, or over them while a small screen is all page.
  */
-function PdfPages({ file, link, header, onPlace, onNote, onFail }: PagesProps) {
+function PdfPages({ file, link, header, keys, onPlace, onNote, onFail }: PagesProps) {
   const { colors } = useTheme();
   const insets = useScreenInsets();
   // Only where it begins. What is saved later must not move the page under the player.
@@ -187,6 +185,13 @@ function PdfPages({ file, link, header, onPlace, onNote, onFail }: PagesProps) {
       {buttons}
     </>
   );
+  const bottom = keys ? (
+    <TurnKeys alone={keys === 'arrows'} onTurn={(isDown) => tell((pdf) => pdf.turn(isDown))}>
+      {tools}
+    </TurnKeys>
+  ) : (
+    tools
+  );
   const finder = finds && (
     <PdfFinder
       found={found}
@@ -268,7 +273,7 @@ function PdfPages({ file, link, header, onPlace, onNote, onFail }: PagesProps) {
               over,
               isWhole && [left, right, { paddingBottom: insets.bottom + space.sm }],
             ]}>
-            {tools}
+            {bottom}
           </View>
         )
       )}
