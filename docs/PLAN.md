@@ -1,6 +1,8 @@
 # Press Pause plan
 
-22 December 2026. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. All of M0 and most of M1 are built and waiting for the iPhone check. Shared goals, photos and iPhone Duo support (M1-13, M1-18, M2-70) are partly built. Game lookup (M2-28) is built in the app and hidden until its server is running.
+2 January 2027. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. Nearly everything through M3 is built, and the PC and Android versions have started. What is missing most is proof on the iPhone: 21 of 143 tasks are checked there.
+
+[IDEAS.md](IDEAS.md) has 66 ideas that are proposed and not approved. Nobody builds one before Mitch picks it.
 
 ## The goal
 
@@ -8,18 +10,18 @@ Put a game down for months, open the journal, and know what to do next in your o
 
 ## Milestones
 
-| Milestone | Tasks | Done when |
+| Milestone | Tasks | Where it stands on 2 January 2027 |
 |---|---:|---|
-| M0, first usable build | 10 | You can add a game, save a discovery and a stopping point, close the app, and get a useful recap, all offline |
-| M1, essential features | 20 | Basic backup comes first, then characters, counters, progress, backlog and full backup work together |
-| M2, first public iPhone release | 9, plus 3 after launch and M3-36, maps with pins | Listen and voice capture work and the release checks pass |
-| M3, deeper journal | 14 | Boards, maps, replays and Siri ship one at a time |
-| M4, optional connections | 12 | Outside services are added one at a time, each with permission |
-| M5, expansion | 10 | Android, desktop, sync and paid features are each justified first |
+| M0, first usable build | 10 | All built, 7 checked on the iPhone |
+| M1, essential features | 20 | All built, 11 checked. Backup and restore is the important one still open |
+| M2, first public iPhone release | 12, 3 of them after launch | All built but the guided voice interview. 3 checked. The release checks are open |
+| M3, deeper journal | 77 | 72 built or partly built, none checked. Open: Siri, a larger board, saved references and long recaps |
+| M4, optional connections | 12 | Not started. Lists from Steam and Playnite already come in through M3-103 |
+| M5, expansion | 13 | Windows, Android and sync are built and being tried. Nothing is released |
 
 ## First build: M0
 
-Four working sessions, each ending in something you can open on your phone.
+Done in December 2026. It was four working sessions, each ending in something you can open on your phone.
 
 | Session | Tasks | What you can do afterwards |
 |---|---|---|
@@ -28,21 +30,13 @@ Four working sessions, each ending in something you can open on your phone.
 | 3 | M0-06, M0-07 | Save a discovery in two taps plus typing, and add objectives and notes |
 | 4 | M0-08, M0-09, M0-10 | Write where you left off and open Recap |
 
-After session 4, use it on whatever you are playing. What annoys you decides what gets fixed before M1.
+## Getting it onto the iPhone
 
-## Getting it onto your iPhone
-
-**M0 is planned to be free.** Expo Go is a free App Store app that runs the project straight from your Windows PC, with no paid Apple membership needed. It does need a free Expo account, signed in on both the PC and the phone.
-
-- Expo Go on the App Store currently supports SDK 58, and Expo says it [moves to SDK 59 in early January](https://expo.dev/changelog/sdk-59-beta). Start on the version Expo Go supports that day, and expect one small upgrade if M0 crosses that date.
-- Expo Go cannot include our own native code. Siri needs a custom build, and lock-screen listening probably does too.
-- Without a Mac, a custom build on a real iPhone [needs Apple's paid developer program](https://expo.dev/blog/apple-developer-program-explained-free-vs-paid), $99 a year. TestFlight and the App Store need it as well.
-- iPhone Duo: the layouts already adapt to the space available. Apple only gives an app the full open screen when it is built with the iOS 27.1 SDK, so what Expo Go shows on a Duo may differ. The full check (M2-70) needs our own build.
-- **To check:** sign in at [developer.apple.com/account](https://developer.apple.com/account) and see whether it shows an active membership. Developer Mode on the phone, or a third-party signing service, is a different thing. This does not hold up M0.
+GitHub builds the app, and TestFlight or a sideloading tool puts it on the phone. The two are different apps with a journal each, so the move between them needs a backup that was restored and compared first. [APP-STORE.md](APP-STORE.md) has the steps. Expo Go still runs the project from the PC for quick tries.
 
 ## The first launch
 
-Mitch chose a smaller first launch on 22 December 2026. It has 39 tasks, counting iPhone Duo support, the play timer, the game banner, Library shelves and the choice of game page picture, which Mitch added the same day.
+Mitch chose a smaller first launch on 22 December 2026. It has 40 tasks, counting maps with pins, iPhone Duo support, the play timer, the game banner, Library shelves and the choice of game page picture, which Mitch added the same day.
 
 | Change | Why |
 |---|---|
@@ -61,7 +55,7 @@ The complete backup with images (M1-24) stays in M1. The three later tasks keep 
 
 ## Price
 
-$4.99 once, for everything, chosen by the owner on 27 December 2026. [APP-STORE.md](APP-STORE.md) has what is left before it can go on sale.
+$4.99 once, for everything, chosen by the owner on 27 December 2026. The owner has since thought about a free version with a limit, and it is not settled (P56 in [IDEAS.md](IDEAS.md)). [APP-STORE.md](APP-STORE.md) has what is left before it can go on sale.
 
 ## Risks to settle along the way
 
@@ -74,4 +68,6 @@ $4.99 once, for everything, chosen by the owner on 27 December 2026. [APP-STORE.
 
 ## Next step
 
-Try the newest build on the iPhone with the checks in [TESTING.md](TESTING.md). Then the private beta gate (M1-25).
+1. Try the newest build on the iPhone with the checks in [TESTING.md](TESTING.md). A full restore comes first.
+2. Mitch picks from [IDEAS.md](IDEAS.md). The advice there is to start with what keeps the journal safe (P1 to P4), then the quick way back into a game (P9 and P10), then the guides (P26 to P29).
+3. The release checks, M1-25 and M2-31 to M2-33.

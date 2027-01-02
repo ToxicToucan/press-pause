@@ -7,9 +7,9 @@
 
 **Start here.** Give Claude this file and the kickoff below. This is the full product brief, the development checklist and the handoff between sessions. Use the latest exported copy. The standalone prompt in the package is identical to the kickoff. Review first, then start development when a workspace is available.
 
-**Working identity.** The owner chose the name Press Pause on 22 December 2026, replacing the earlier working title Last Save. A quick web search found no video game journal with this name. No trademark, store or domain check has been done. Keep the display name in configuration, avoid provider-specific permanent identifiers and complete a naming review before public branding. A rename should never require moving journals or breaking existing backups. There are no claims of implemented features or completed app tests.
+**Working identity.** The owner chose the name Press Pause on 22 December 2026, replacing the earlier working title Last Save. A quick web search found no video game journal with this name. No trademark, store or domain check has been done. Keep the display name in configuration, avoid provider-specific permanent identifiers and complete a naming review before public branding. A rename should never require moving journals or breaking existing backups. Section 5 says what is built and what was checked.
 
-**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. Version 2.2 adds a basic backup (M1-69) and moves three tasks to after launch. The owner then asked for iPhone Duo support, which is M2-70, a play timer (M1-71), a game banner (M1-72), Library shelves (M1-73) and a choice of game page picture (M1-74). There are now **74 tasks**, including **40 through the first iPhone release**. That counts maps with pins (M3-36), which the owner moved into it on 23 December 2026. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
+**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. Version 2.2 adds a basic backup (M1-69) and moves three tasks to after launch. The owner then asked for iPhone Duo support, which is M2-70, a play timer (M1-71), a game banner (M1-72), Library shelves (M1-73) and a choice of game page picture (M1-74). On 2 January 2027 there are **143 tasks**, including **40 through the first iPhone release**. That counts maps with pins (M3-36), which the owner moved into it on 23 December 2026. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
 
 > Let me put a game down for six months, open my journal and know what to do next without spoiling the answer. Let me record “Spider Faces” in seconds while the controller is still in my hand.
 
@@ -180,10 +180,14 @@ Reveal once, remember for this run, and hide again should be separate choices. U
 |---|---:|---|
 | M0 | 10 | Add, quit, reopen, remember. No network. |
 | M1 | 20 | Complete the Spider Faces workflow and restore a backup. |
-| M2 | 9, plus 3 after launch and M3-36 | Listen with the phone locked, dictate an update, hear the correction. |
-| M3 | 12 | Link portraits, pin discoveries on maps and launch a recap hands-free. |
+| M2 | 9, plus 3 after launch and M3-36 | Listen to a recap, dictate an update, hear the correction. |
+| M3 | 76 | Link portraits, pin discoveries on maps and launch a recap hands-free. |
 | M4 | 12 | Connect authorized services one at a time without exposing private notes. |
-| M5 | 9 | Validate demand for more platforms, cloud and paid services. |
+| M5 | 13 | Validate demand for more platforms, cloud and paid services. |
+
+On 2 January 2027, 21 tasks are verified, 47 are ready for review, 52 are in progress and 24 are planned. All verified ones are in M0 to M2.
+
+**Ideas that wait for the owner** are in `docs/IDEAS.md`, with the numbers P1 to P66. They are proposed and not approved. Build none of them before the owner picks it. Then give it a task here, or add it to the task named there, and say so on its line.
 
 ## 5. Ranked implementation checklist
 
@@ -618,7 +622,7 @@ The owner moved these three tasks out of the first public release on 22 December
 - [?] **M3-88 · Read and hear what was written**
   - **Needs** — M2-62, M3-85
   - **Build** — A tap on a note, to-do, mystery, item, session, thought, review, achievement or connection opens it whole, to read. Listen and Edit sit at the top there and on characters and places, and stay in sight while scrolling. The line being read is marked, and a tap on a line reads on from it. Until then Listen is a small speaker. While it reads, five seconds back, pause, five forward, Stop and the speed are together in one low row, and only the Listen page has large buttons. The lock screen has back, pause and forward. The Notepad and notes without a game have Listen too. Hidden parts are neither shown nor said until Show once.
-  - **Verify** — Open one of each from its list, the recap, search, a map and the board. Listen, pause, change the speed, lock the phone, then edit. Hide a part and listen again. Repeat with VoiceOver and large text.
+  - **Verify** — Open one of each from its list, the recap, search, a map and the board. Listen, pause, change the speed, then edit. Hide a part and listen again. Repeat with VoiceOver and large text.
   - **Evidence** — 2026-12-26 · Jest · A long note whole, read aloud, line by line, edited and deleted, hidden parts never shown or said. tests/reading.test.ts, tests/read-screen.test.tsx, tests/every-page.test.tsx · Seen in the browser preview with a pretend voice · iPhone Duo simulator, closed, runs 52068001788 and 52071088507: the small speaker, its row, and Kitten Micro going on after five seconds back and forward · Left: a real iPhone and VoiceOver
 
 - [?] **M3-89 · Markdown in notes**
@@ -870,8 +874,8 @@ The owner moved these three tasks out of the first public release on 22 December
 - [?] **M3-101 · Phonon in place of Kitten Micro**
   - **Needs** — M2-63
   - **Build** — Phonon 31M takes the place of Kitten Micro next to Kokoro. It works with everything Listen does: five seconds back and forward, speed, How to say it and a locked phone. Whoever has Kitten Micro gets the phone’s voice until they pick another, and its room is freed. Phonon hides before iOS 18.
-  - **Verify** — Get it on Wi-Fi, also with little room left, and close the app in the middle. Listen to a long recap with the phone locked. Jump, change the speed, and switch to Kokoro and back. Update from a build with Kitten Micro, and check that its room is freed and Listen offers a voice.
-  - **Evidence** — 2026-12-27 · Jest · The download, getting it ready, no room for it, talking, jumping, speed, the settings, and room freed from older voices. tests/voice-download.test.tsx · Simulator run 52136076024, iPhone · Phonon was offered, downloaded, unpacked and read a recap in Listen, at other speeds and after jumps, and the voices switched to Kokoro. Speech recognition got every word of its recording right. It took 0.23 seconds for each second of speech there, and about 105 MB of room · Left: a real iPhone for speed, heat, a locked phone and how it sounds
+  - **Verify** — Get it on Wi-Fi, also with little room left, and close the app in the middle. Listen to a long recap. Jump, change the speed, and switch to Kokoro and back. Update from a build with Kitten Micro, and check that its room is freed and Listen offers a voice.
+  - **Evidence** — 2026-12-27 · Jest · The download, getting it ready, no room for it, talking, jumping, speed, the settings, and room freed from older voices. tests/voice-download.test.tsx · Simulator run 52136076024, iPhone · Phonon was offered, downloaded, unpacked and read a recap in Listen, at other speeds and after jumps, and the voices switched to Kokoro. Speech recognition got every word of its recording right. It took 0.23 seconds for each second of speech there, and about 105 MB of room · Left: a real iPhone for speed, heat and how it sounds
 
 - [?] **M3-102 · Choose from more voices, British ones too**
   - **Needs** — M3-101
@@ -882,8 +886,8 @@ The owner moved these three tasks out of the first public release on 22 December
 - [~] **M3-143 · What Listen can learn from Alter Vox**
   - **Needs** — M3-102
   - **Build** — The voices of Pokka join the others: Reaper and Narrator, the owner’s own, four more British ones and four American ones, in one download of 158 MB. All better voices are in one list, with favorites on top and then British men, British women, American men and American women. The word being said is lit, also in a note that is read aloud. Money, dates, times, scores and short forms are said the way people say them. Back and forward can go 5, 10, 15 or 30 seconds, 1.75× is a speed, a pause goes on from the same word, and the lock screen shows how far along it is.
-  - **Verify** — Tap Reaper before anything is downloaded and listen to a long recap, also with the phone locked. Watch the lit word with each voice, at 1× and 2×. Pause in a long line and go on. Star a voice and take one off. Change the skip and use it from the lock screen.
-  - **Evidence** — 2026-12-31 · Jest · tests/spoken.test.ts, tests/word-times.test.ts, tests/word-light.test.ts, tests/voice-download.test.tsx, tests/lock-screen.test.tsx, tests/read-aloud.test.ts · The list, the skips and the lit word seen in a browser at 390 points, with a pretend voice · 2027-01-01 · Reaper, Clara, Phonon, Kokoro and Pocket read a recap on the iPhone 17 simulator, with the word Reaper said lit (run 53068774493) · 2027-01-01 · The next line no longer starts with the lit word of the one before, a second pause keeps the place, lengths of time and versions are said right, and the phone’s sound starts away from the main queue · Left: a real iPhone, also locked and with VoiceOver there, and where the word list of Pokka comes from
+  - **Verify** — Tap Reaper before anything is downloaded and listen to a long recap. Watch the lit word with each voice, at 1× and 2×. Pause in a long line and go on. Star a voice and take one off. Change the skip.
+  - **Evidence** — 2026-12-31 · Jest · tests/spoken.test.ts, tests/word-times.test.ts, tests/word-light.test.ts, tests/voice-download.test.tsx, tests/lock-screen.test.tsx, tests/read-aloud.test.ts · The list, the skips and the lit word seen in a browser at 390 points, with a pretend voice · 2027-01-01 · Reaper, Clara, Phonon, Kokoro and Pocket read a recap on the iPhone 17 simulator, with the word Reaper said lit (run 53068774493) · 2027-01-01 · The next line no longer starts with the lit word of the one before, a second pause keeps the place, lengths of time and versions are said right, and the phone’s sound starts away from the main queue · Left: a real iPhone, with VoiceOver there, and where the word list of Pokka comes from
 
 - [~] **M3-144 · Focus Mode beside the TV**
   - **Needs** — M3-127, M3-137
@@ -991,17 +995,17 @@ The owner moved these three tasks out of the first public release on 22 December
 
 ### M5 · P4 · Expansion
 
-- [ ] **M5-53 · Android client and release validation**
+- [~] **M5-53 · Android client and release validation**
   - **Needs** — M2-33
   - **Build** — Reuse portable code. Test Android navigation, permissions, voice, file access, signing, device storage and current store testing requirements.
   - **Verify** — Restore an iPhone fixture on Android and back. Record platform-specific exceptions and physical device results before publishing.
   - **Evidence** — Built and checked on an Android 15 emulator on 2026-12-29 with `scripts/android-tour.py`: writing, Back, the keyboard, Markdown, the timer's notification, the lock, the widget, sharing in, dragging games, about 20 pages, a folding screen, and manuals and guides: a website that keeps its place and becomes a PDF, a video, and a PDF with zoom and finding a word. `docs/code/android.md` lists what differs from the iPhone. Open: a real phone, a backup from the iPhone and back, talking instead of typing, and a signing key for Google Play.
 
-- [ ] **M5-54 · Windows, macOS and optional Linux clients**
+- [~] **M5-54 · Windows, macOS and optional Linux clients**
   - **Needs** — M1-24, M2-33
   - **Build** — Evaluate a shared desktop UI, keyboard shortcuts, quick capture, pasted screenshots, optional overlay, offline transfers and Playnite integration. Explore Steam Deck ergonomics separately.
   - **Verify** — Open a portable backup, edit offline, export and restore on mobile. A global shortcut never steals keys when disabled. Avoid process injection.
-  - **Evidence** — Pending
+  - **Evidence** — Windows is built and checked on a real Windows machine at GitHub, see M5-126, M5-128, M5-140 and M5-141. Open: the owner’s PC, signing, macOS and Linux.
 
 - [~] **M5-126 · Timer that watches games on a PC**
   - **Needs** — M1-71
@@ -1205,7 +1209,7 @@ Examples are synthetic journal fixtures. They are not verified walkthroughs, can
 | K • Providers | Simulate ambiguous title, unavailable service, malicious text, expired credentials, partial response, repeated event and network loss. | Manual workflow stays usable, no unapproved writes, duplicate sessions, sensitive logs or provider calls after revocation. |
 | L • Sync | Edit a counter and note on two disconnected devices. Delete an attachment on one and edit its caption on the other. | Detect concurrent changes, preserve alternatives, offer a resolution preview and prevent silent double-counting or deletion. |
 | M • Narrated return | Use case B at 17 before the threshold, with hidden reward and target. Deny microphone and disconnect the network. | Local playback says three remaining until the reminder, never the hidden target. Transcript and narration agree. Empty journal and missing voice are graceful. |
-| N • Interruption | On device, play while locked, pause from headphones, answer a call, disconnect headphones and change the active run. | No duplicate stream, stale audio, sensitive metadata or automatic output to the speaker. Test pause, resume and stop separately. |
+| N • Interruption | On device, play, pause from headphones, answer a call, disconnect headphones and change the active run. | No duplicate stream, stale audio, sensitive metadata or automatic output to the speaker. Test pause, resume and stop separately. |
 | O • Narrator | Preview voices, change speaking rate, add a Japanese alias with a phonetic override, remove or simulate loss of the chosen voice. | Alias spelling and searches are unchanged. Explain the replacement choice. No silent remote fallback. |
 | P • Siri | Two editions, no active run, private playback disabled on lock. Request a recap and attempt a voice edit. | Ask for the correct edition. No unexpected disclosure. Edits show the target and require confirmation. Log supported invocation and OS version. |
 | Q • External links | Original and remake share a title. Try offline, an invalid URL, cancel, then a confirmed valid public link. | Route only to the selected edition. Never attach player text or secrets to a URL. Local recap stays available. |
@@ -1491,4 +1495,6 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2027-01-01 | A form says when something was deleted | Saving a note or a game that was deleted meanwhile, such as on another device, said to try again, which never helped. It now says that it was deleted and where to look. The microphone's messages no longer say "I". The storage format did not change. Only tested in code. | |
 | 2027-01-01 | Search knows everyday words for settings | "Themes", "fonts", "colours", "back up", "recover" and "turn off the sounds" found no page. They do now, and so do Privacy and Credits. The storage format did not change. Only tested in code. | On the iPhone, search for "themes". |
 | 2027-01-01 | The back of a box and its ⋯ no longer say the same | The owner thought the back of the box was the settings menu, and its ⋯ did repeat most of it. That menu now has only what isn't on the back: Recap, + To-do, Voice memo, the session, Select, Collections, Share, Months played, Archive and Delete. The list keeps the full menu, because it has no back. On the Listen page the speeds are behind one button beside Voice and names, so more of the words show. Both were agreed to by the owner after pictures. The storage format did not change. | On the iPhone, tap ⋯ on the back of a box, and change the speed on the Listen page. |
+| 2027-01-02 | A review of the whole app, and 66 ideas | The owner asked for an overview of both apps and a long list of ideas, and to check and add to the roadmap. docs/IDEAS.md has the ideas as proposed, not approved. M5-53 and M5-54 are in progress now, because Android and Windows are built. The counts here, docs/PLAN.md, the README and the store text say what is true today. No code changed. Nothing was checked on an iPhone. | The owner picks ideas by number. |
+| 2027-01-02 | No more testing of sound on a locked phone | The owner finds it a waste of time. Listen still goes on while the phone is locked, but nobody tests it, plans it or asks for it again. It is out of the steps in docs/TESTING.md and out of what M2-62, M3-88, M3-101 and M3-143 still need. | None. |
 | 2027-01-02 | Focus Mode for beside the TV | The owner tried a page to touch and changed it: the name Focus Mode, no Controls at the start, smaller letters, and tabs of their own. Added M3-144. The storage format went to 44, for the tabs of each game. Left out: dimming the screen, one step of a guide at a time, reading aloud, and pinning a note right after writing it. In the Windows app the words of a website keep their size. Also fixed: after restoring a backup, pictures of the controls showed in one playthrough only. | On the iPhone, start a session, tap Focus Mode, and open and fold the Duo while it is on. |
