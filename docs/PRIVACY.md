@@ -25,6 +25,7 @@ Last changed on December 29, 2026.
 - Search web opens Google in a browser. For a picture, a map or a wiki it looks for the name of the game and of what you are on. For a note it shows you the words first. You can change them, hidden parts are never put in, and only what is in that box goes to Google when you tap Search Google.
 - A wiki or any other link opens in a browser too. Every site there has its own rules.
 - A website or a YouTube video you add as a guide opens inside the app when you tap it. The site sees what any website sees, such as your internet address, and can keep its own cookies. Nothing from your journal is sent. The app remembers your place on this iPhone. When you save a page as a PDF, or make notes of it, this iPhone does that by itself and sends the page nowhere.
+- When you add a PDF by its link, the app gets it from that site once and keeps it. The site sees what any website sees. Making a note of a PDF and hearing it read aloud happen on this iPhone.
 - A better voice for Listen downloads once from Hugging Face or GitHub, sites that host such files, if you ask for it. Nothing from your journal is sent.
 - Without internet, all the rest works.
 
@@ -54,6 +55,7 @@ An Android version is being made. All of the above is true there too, except for
 - What you share with the app from other apps stays on this phone too. It waits outside the journal until you pick a game, and goes away if you don’t want it.
 - A PDF you add as a manual or a guide is copied into the app and stays on this phone. It isn’t in a backup file. The backup only knows its name and your place in it.
 - A website or a YouTube video you add as a guide opens inside the app when you tap it. The site sees what any website sees, such as your internet address, and can keep its own cookies. Nothing from your journal is sent. The app remembers your place on this phone. When you save a page as a PDF, or make notes of it, this phone does that by itself and sends the page nowhere.
+- When you add a PDF by its link, the app gets it from that site once and keeps it. The site sees what any website sees.
 - Microphone: only while you talk instead of typing. Your words are typed up on the phone, and no recording is kept.
 - Camera: only to take a picture for a game, a character or a map.
 - Photos: you pick one at a time, and the app sees only that one. It keeps a smaller copy.

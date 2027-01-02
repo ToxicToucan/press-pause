@@ -5,6 +5,7 @@ import { kindOfLink } from '@/domain/files/shared-in';
 import {
   asMarkdown,
   guidesOf,
+  isToPage,
   manualOf,
   mediumOf,
   nameOfLink,
@@ -118,6 +119,45 @@ it('makes pages that a guide can not break out of', () => {
   expect([startAt(300, 302), startAt(200, 302), startAt(200, 0)]).toEqual([0, 200, 200]);
   // An iPhone can't turn a function of the app back into words.
   expect(readFileSync('src/components/guides/site-script.ts', 'utf8')).not.toContain('.toString()');
+});
+
+it('keeps the page a note was made from, and the guide goes on by itself', async () => {
+  const journal = await open('n');
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  const manual = await journal.links.add(id, link('manual', pdf, 'Manual'), wholeGame, false);
+  const place = { in: 'pdf', page: 12, of: 40, within: 0.25 } as const;
+  const note = await journal.entries.add({
+    gameId: id,
+    kind: 'note',
+    text: 'Hold both to climb',
+    from: { link: { ...link('manual', pdf, 'Manual'), start: 12 }, place },
+  });
+  const ofNote = async () => (await journal.links.list(id)).find(({ entryId }) => entryId === note.id)!;
+  expect(await ofNote()).toMatchObject({ kind: 'manual', url: pdf, start: 12, place });
+  expect(isToPage(await ofNote())).toBe(true);
+  // It isn't a second manual of the game.
+  expect(guidesOf(await journal.links.list(id)).map((one) => one.id)).toEqual([manual]);
+
+  // Another page means another spot, and another name doesn't.
+  const edit = async (start: string, label: string) =>
+    journal.links.edit(
+      id,
+      (await ofNote()).id,
+      parseLink({ kind: 'manual', url: pdf, label, language: '', start }),
+      false,
+    );
+  await edit('12', 'Climbing');
+  expect((await ofNote()).place).toEqual(place);
+  await edit('14', 'Climbing');
+  expect(await ofNote()).toMatchObject({ start: 14, place: null });
+  expect(() => parseLink({ kind: 'manual', url: pdf, label: '', language: '', start: 'x' })).toThrow(
+    'such as 12',
+  );
+
+  // The PDF is still needed by the note when the manual is gone.
+  await journal.links.remove(manual);
+  expect(await journal.links.pdfs()).toEqual(['ab'.repeat(32)]);
+  await journal.close();
 });
 
 it('keeps manuals, places and PDFs through a new playthrough, a backup and hiding', async () => {

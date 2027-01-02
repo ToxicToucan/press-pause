@@ -6,6 +6,8 @@ Read this before changing anything that is read aloud.
 
 Listen reads the recap aloud with expo-speech, in `src/state/listen/narrator.ts`. `src/domain/listen/narration.ts` writes the words from `buildRecap` and the same visible entries, never from the database. What is said is always on the page too. Voice, speed and how to say names are settings, read by `src/domain/listen/voice.ts`. They change the sound only. The speed is also on the Listen page, behind one button (`SpeedButton`), which Mitch chose so that more of the words show. It changes while it reads.
 
+A manual is read page by page, so its lines grow while it talks. `more` in `useNarrator` allows that: lines added at the end don't stop the voice, and it waits at the end while more are coming. Everywhere else a change still stops it. See [guides.md](guides.md).
+
 Back and forward go 5, 10, 15 or 30 seconds, whatever `listenSkip` says, and `skip.ts` works out where that is. After a pause, Listen goes on from the start of the word it stopped at.
 
 A downloaded voice changes in the middle of a word through `setPlaybackRate`, and the phone's voice says the line again. Apple's rate isn't a plain multiple, so `voiceSpeeds` has measured numbers from `scripts/speech-rates.swift`.

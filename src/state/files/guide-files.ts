@@ -8,7 +8,7 @@ import { shareAsync } from 'expo-sharing';
 import { ValidationError } from '@/domain/basics/errors';
 import { fileName } from '@/domain/games/game';
 import { pdfAddressOf, pdfIn } from '@/domain/journal/link-address';
-import { notPdf, startsLikePdf, titleOfFile } from '@/domain/files/pdf';
+import { noAnswer, notPdf, notPdfThere, startsLikePdf, titleOfFile } from '@/domain/files/pdf';
 
 import { dropSoon, placeToShare } from './shared-file';
 
@@ -70,6 +70,28 @@ export async function pickPdf(): Promise<{ url: string; name: string } | null> {
   } finally {
     const copy = new File(uri);
     if (copy.exists) copy.delete();
+  }
+}
+
+/** Gets a PDF by its link and keeps it. `onBytes` hears how much of it is there. Null when it was stopped. */
+export async function fetchPdf(
+  address: string,
+  signal: AbortSignal,
+  onBytes: (bytes: number) => void,
+): Promise<string | null> {
+  const file = new File(Paths.cache, `guide-${Date.now()}.pdf`);
+  try {
+    await File.downloadFileAsync(address, file, {
+      signal,
+      onProgress: ({ bytesWritten }) => onBytes(bytesWritten),
+    });
+    return signal.aborted ? null : await addPdf(file.uri);
+  } catch (error) {
+    if (signal.aborted) return null;
+    if (error instanceof ValidationError) throw new ValidationError(notPdfThere);
+    throw new ValidationError(noAnswer);
+  } finally {
+    if (file.exists) file.delete();
   }
 }
 

@@ -6,6 +6,7 @@
 //! website says is fetched by us from a list on the page.
 
 use std::fs;
+use std::io::Read;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -55,6 +56,36 @@ fn keep(journals: &Journals, bytes: &[u8]) -> Said<String> {
 #[tauri::command(async)]
 pub fn guide_keep(journals: State<Journals>, request: Request) -> Said<String> {
     keep(&journals, bytes_of(&request)?)
+}
+
+/// Scans of thick guides are large, and more than this is no manual.
+const LARGEST_PDF: u64 = 400 * 1024 * 1024;
+
+/// Gets the PDF behind a link and keeps it. A page can't do that, because other sites don't let it read theirs.
+/// Empty when what came isn't a PDF.
+#[tauri::command(async)]
+pub fn guide_fetch(journals: State<Journals>, url: Url) -> Said<String> {
+    if !may_open(&url) || url.scheme() == "about" {
+        return Err("That isn't a website.".into());
+    }
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(20)))
+        .timeout_global(Some(Duration::from_secs(600)))
+        .build()
+        .into();
+    let mut answer = agent.get(url.as_str()).call().map_err(say)?;
+    let mut bytes = Vec::new();
+    let mut body = answer.body_mut().as_reader();
+    // The start tells a PDF from a page, so a page isn't fetched to its end.
+    (&mut body).take(1024).read_to_end(&mut bytes).map_err(say)?;
+    if !bytes.windows(5).any(|part| part == b"%PDF-") {
+        return Ok(String::new());
+    }
+    body.take(LARGEST_PDF).read_to_end(&mut bytes).map_err(say)?;
+    if bytes.len() as u64 >= LARGEST_PDF {
+        return Err("That PDF is too large.".into());
+    }
+    keep(&journals, &bytes)
 }
 
 #[tauri::command(async)]

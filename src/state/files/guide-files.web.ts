@@ -8,7 +8,7 @@ import { getDocumentAsync } from 'expo-document-picker';
 import { desktop } from '@/config/desktop';
 import { ValidationError } from '@/domain/basics/errors';
 import { pdfAddressOf, pdfIn } from '@/domain/journal/link-address';
-import { notPdf, startsLikePdf, titleOfFile } from '@/domain/files/pdf';
+import { noAnswer, notPdf, notPdfThere, startsLikePdf, titleOfFile } from '@/domain/files/pdf';
 
 import { drawPage, openPdf } from './pdf-reader.web';
 
@@ -37,6 +37,37 @@ export async function pickPdf(): Promise<{ url: string; name: string } | null> {
   const picked = await getDocumentAsync({ type: 'application/pdf', base64: false });
   const file = picked.canceled ? undefined : picked.assets[0].file;
   return file ? { url: await keep(file), name: titleOfFile(file.name) } : null;
+}
+
+/**
+ * Gets a PDF by its link and keeps it. The Windows app asks the site itself. A browser only may when the site
+ * allows it, and most don't.
+ */
+export async function fetchPdf(
+  address: string,
+  signal: AbortSignal,
+  _onBytes: (bytes: number) => void,
+): Promise<string | null> {
+  let url: string | null;
+  try {
+    if (desktop) {
+      const sha256 = await desktop.ask<string>('guide_fetch', { url: address });
+      url = sha256 ? pdfAddressOf(sha256) : null;
+    } else {
+      const answer = await fetch(address, { signal });
+      const file = answer.ok && (await answer.blob());
+      url =
+        file && startsLikePdf(new Uint8Array(await file.slice(0, 1024).arrayBuffer()))
+          ? await keep(file)
+          : null;
+    }
+  } catch {
+    if (signal.aborted) return null;
+    throw new ValidationError(noAnswer);
+  }
+  if (signal.aborted) return null;
+  if (!url) throw new ValidationError(notPdfThere);
+  return url;
 }
 
 /** The PDF behind one of the app's own addresses, or null when it isn't on this computer. */

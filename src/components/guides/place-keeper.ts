@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import { AppState } from 'react-native';
 
-import type { Link } from '@/domain/journal/link';
+import { isToPage, type Link } from '@/domain/journal/link';
 import type { ReadingPlace } from '@/domain/journal/reading-place';
 import { useJournal } from '@/state/journal-context';
 import type { Journal } from '@/storage/journal';
@@ -15,7 +15,10 @@ const saveEveryMs = 4000;
 const justNow = new Map<string, ReadingPlace>();
 const nameOf = ({ id, url }: Pick<Link, 'id' | 'url'>) => `${id}/${url}`;
 /** The place to open a guide at. */
-export const newestPlace = (link: Link): ReadingPlace | null => justNow.get(nameOf(link)) ?? link.place;
+export function newestPlace(link: Link): ReadingPlace | null {
+  if (isToPage(link)) return link.place ?? { in: 'pdf', page: link.start!, of: link.start! };
+  return justNow.get(nameOf(link)) ?? link.place;
+}
 
 /**
  * Keeps the place in one guide. It hears about every bit of scrolling, so it only saves now and then, and
@@ -49,6 +52,9 @@ function keeperFor(links: Journal['links'], linkId: string, url: string) {
   };
 }
 
+/** A link to one page of a PDF leads there however far the player reads on. */
+const stay = () => undefined;
+
 /**
  * Gives a function for every place the player comes by. It is saved quietly now and then, so a closed app
  * loses little, and out loud when the guide closes, so that the rest of the app shows it.
@@ -56,6 +62,7 @@ function keeperFor(links: Journal['links'], linkId: string, url: string) {
 export function usePlaceKeeper(link: Link): (place: ReadingPlace) => void {
   const { links } = useJournal();
   const { id, url } = link;
+  const isFixed = isToPage(link);
   const kept = useMemo(() => keeperFor(links, id, url), [links, id, url]);
   useEffect(() => {
     const leaving = AppState.addEventListener('change', (state) => state !== 'active' && kept.pause());
@@ -64,5 +71,5 @@ export function usePlaceKeeper(link: Link): (place: ReadingPlace) => void {
       kept.end();
     };
   }, [kept]);
-  return kept.come;
+  return isFixed ? stay : kept.come;
 }

@@ -269,11 +269,15 @@ const secondsIn = ({ isTalking, seconds }: typeof atStart) => (isTalking ? place
 /**
  * Reads statements aloud one after another. Changing them, such as by an edit or by hiding
  * something, stops the voice, so it never goes on with old words. So does leaving the page.
+ *
+ * A long PDF is read page by page. `more` says that lines can be added at the end, and then the voice goes on.
+ * While more are `coming` it waits at the end of what is there, until it has `all`.
  */
 export function useNarrator(
   statements: Statement[],
   choice: VoiceChoice | undefined,
   title: LockScreenTitle = lockScreenTitles.recap,
+  more?: 'coming' | 'all',
 ) {
   const [state, setState] = useState<NarratorState>('idle');
   const [index, setIndex] = useState(0);
@@ -294,6 +298,11 @@ export function useNarrator(
     return [sum(lengths.slice(0, line)) + secondsIn(now.current), sum(lengths)] as const;
   };
   const words = statements.map(({ id, text }) => `${id} ${text}`).join('\n');
+  /** The newest lines, for a voice that started before the last ones were there. */
+  const lines = useRef(statements);
+  const isMoreComing = useRef(false);
+  /** Goes on once the next line is there, or ends. */
+  const goOn = useRef<(() => void) | null>(null);
 
   const stop = useCallback(() => {
     run.current += 1;
@@ -303,20 +312,33 @@ export function useNarrator(
     void end();
   }, []);
 
-  const [spoken, setSpoken] = useState(words);
-  if (spoken !== words) {
-    setSpoken(words);
-    setIndex(0);
-    if (state !== 'unavailable') setState('idle');
+  // `turn` goes up with other words, and stays when lines were only added.
+  const [spoken, setSpoken] = useState({ words, turn: 0 });
+  if (spoken.words !== words) {
+    const hasGrown = more !== undefined && spoken.words !== '' && words.startsWith(`${spoken.words}\n`);
+    setSpoken({ words, turn: hasGrown ? spoken.turn : spoken.turn + 1 });
+    if (!hasGrown) {
+      setIndex(0);
+      if (state !== 'unavailable') setState('idle');
+    }
   }
   useEffect(
     () => () => {
       run.current += 1;
       now.current = atStart;
+      goOn.current = null;
       void end();
     },
-    [words],
+    [spoken.turn],
   );
+  useEffect(() => {
+    lines.current = statements;
+    isMoreComing.current = more === 'coming';
+    const next = goOn.current;
+    if (!next || (statements.length <= now.current.index && more === 'coming')) return;
+    goOn.current = null;
+    next();
+  }, [statements, more]);
   useEffect(() => putVoiceAway, []);
 
   /** `seconds` is how far into that line it starts. */
@@ -339,7 +361,14 @@ export function useNarrator(
     /** Says one line and then the next, until none is left. */
     const say = (at: number, speech: Speaker, skipped = 0) => {
       if (!isCurrent()) return;
-      if (at >= statements.length) {
+      const { text } = lines.current[at] ?? {};
+      if (text === undefined && isMoreComing.current) {
+        now.current = { ...now.current, index: at, isTalking: false, seconds: 0 };
+        setPreparing(true);
+        goOn.current = () => say(at, speech);
+        return;
+      }
+      if (text === undefined) {
         finish('finished');
         setIndex(0);
         return;
@@ -347,9 +376,9 @@ export function useNarrator(
       setIndex(at);
       now.current = { ...now.current, index: at, isTalking: false, seconds: skipped };
       // Better to say that nothing comes than to get ready forever.
-      const tooLong = setTimeout(fail, patience(statements[at].text));
+      const tooLong = setTimeout(fail, patience(text));
       speech.say(
-        statements[at].text,
+        text,
         {
           onStart: () => {
             clearTimeout(tooLong);
@@ -369,7 +398,7 @@ export function useNarrator(
             fail();
           },
         },
-        statements[at + 1]?.text,
+        lines.current[at + 1]?.text,
         skipped,
       );
     };
@@ -426,8 +455,13 @@ export function useNarrator(
     if (!isOn) return;
     const lengthOf = (at: number) =>
       voice.current?.lengthOf(statements[at].text) ?? statements[at].text.length * usualLetterSeconds;
+    // It waits for the next page, and only back is somewhere else.
+    if (line >= statements.length)
+      return by < 0 ? void speak(statements.length - 1, { isJump: true }) : undefined;
     const to = jump({ index: line, seconds: secondsIn(now.current) }, by, lengthOf, statements.length);
-    if (!to) {
+    if (!to && more === 'coming') {
+      if (isPlaying) void speak(statements.length, { isJump: true, speed: speedNow });
+    } else if (!to) {
       stop();
       setState('finished');
     } else if (isPlaying) {

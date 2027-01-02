@@ -13,6 +13,7 @@ import {
   searchFor,
   siteOf,
   isGuide,
+  isToPage,
   type Link,
   type LinkKind,
   type LinkOwner,
@@ -70,7 +71,9 @@ function LinkLine({ link, onOpen }: { link: Link; onOpen: (address: string) => v
     link.isMain ? 'Main wiki' : linkKinds[link.kind],
     isHidden ? 'hidden' : link.label && siteOf(link.url),
     link.language,
-    describePlace(link.place) ?? (link.start && `from ${describeStart(link.start)}`),
+    isToPage(link)
+      ? `page ${link.start}`
+      : (describePlace(link.place) ?? (link.start && `from ${describeStart(link.start)}`)),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -82,9 +85,11 @@ function LinkLine({ link, onOpen }: { link: Link; onOpen: (address: string) => v
         accessibilityHint={
           isHidden
             ? 'Asks before showing it'
-            : isGuide(link)
-              ? 'Opens it where you stopped'
-              : 'Opens the page in a browser'
+            : isToPage(link)
+              ? 'Opens it at that page'
+              : isGuide(link)
+                ? 'Opens it where you stopped'
+                : 'Opens the page in a browser'
         }
         onPress={
           isHidden ? edit : () => (isGuide(link) ? openGuide(link.gameId, link.id) : onOpen(addressOf(link)))

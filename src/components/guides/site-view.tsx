@@ -7,6 +7,7 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { addressOfSender, isOnSameSite, toPlace, type SitePlace } from '@/domain/journal/reading-place';
 import { ValidationError } from '@/domain/basics/errors';
 import { toPageLines, type PageLine } from '@/domain/journal/guide-parts';
+import { looksLikePdf } from '@/domain/files/pdf';
 import { useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
@@ -33,7 +34,7 @@ const noAnswer = 'The website didn’t answer. Wait until it has loaded, and try
  * A website inside the app. A small script in the page tells where the player is in it. That is all the app
  * hears, unless the player asks to save or read the page.
  */
-export function SiteView({ link, onPlace, onOutside, tools }: GuideViewProps) {
+export function SiteView({ link, onPlace, onOutside, onPdf, tools }: GuideViewProps) {
   const { colors } = useTheme();
   const [start, setStart] = useState(() => (link.place?.in === 'site' ? link.place : null));
   const [failed, setFailed] = useState(false);
@@ -112,7 +113,11 @@ export function SiteView({ link, onPlace, onOutside, tools }: GuideViewProps) {
         style={styles.paper}
         // Anything that isn't in the list would open another app, so everything is, and `canOpen` decides.
         originWhitelist={['*']}
-        onShouldStartLoadWithRequest={({ url }) => canOpen(url)}
+        onShouldStartLoadWithRequest={({ url, isTopFrame }) => {
+          // Android doesn't say which part of the page it is for, and asks for the page itself only.
+          if (isTopFrame !== false && /^https?:/i.test(url)) onPdf?.(looksLikePdf(url) ? url : null);
+          return canOpen(url);
+        }}
         injectedJavaScript={siteScript(start)}
         onMessage={hear}
         allowsInlineMediaPlayback

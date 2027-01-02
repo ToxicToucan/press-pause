@@ -2,11 +2,12 @@
 
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 
+import { clamp } from '@/domain/basics/clamp';
 import { findOnPage, type PdfPiece, type PdfSpot } from '@/domain/files/pdf-words';
 import { drawPage, openPdf, type PDFDocumentProxy, type PDFPageProxy } from '@/state/files/pdf-reader.web';
 import { space, useTheme } from '@/theme';
 
-import type { PagesProps } from './pdf-pages';
+import type { PageLight, PageSpot, PagesProps } from './pdf-pages';
 
 type Sheet = { page: PDFPageProxy; /** How high it is for its width. */ shape: number };
 type Found = { sheet: number; spots: PdfSpot[] };
@@ -44,7 +45,19 @@ export const canFind = true;
  * All pages of a PDF under each other. A manual can have hundreds, so only those near the player are really
  * drawn, and the others are empty sheets of the right size.
  */
-export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, onTouch, ref }: PagesProps) {
+export function Pages({
+  file,
+  startPage,
+  startWithin,
+  lights = [],
+  isSpread = false,
+  onPlace,
+  onFind,
+  onFail,
+  onTouch,
+  onDrag,
+  ref,
+}: PagesProps) {
   const [sheets, setSheets] = useState<Sheet[] | null>(null);
   const [width, setWidth] = useState(0);
   const [zoom, setZoom] = useState(1);
@@ -84,19 +97,30 @@ export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, o
 
   useEffect(() => {
     if (!box.current) return;
-    const watch = new ResizeObserver(([{ contentRect }]) => setWidth(contentRect.width));
+    const watch = new ResizeObserver(([{ contentRect }]) => {
+      // Under another page it has no room at all, and keeps what it had.
+      if (contentRect.width > 0) setWidth(contentRect.width);
+    });
     watch.observe(box.current);
     return () => watch.disconnect();
   }, []);
 
   // Where every sheet begins, counted from the top. The whole of the scrolling below rests on these
   // numbers.
-  const wide = Math.max(0, width - gap * 2) * zoom;
+  const wide = (Math.max(0, width - gap * (isSpread ? 3 : 2)) / (isSpread ? 2 : 1)) * zoom;
   const tops: number[] = [];
-  let whole = gap;
-  for (const { shape } of sheets ?? []) {
-    tops.push(whole);
-    whole += wide * shape + gap;
+  let whole: number = gap;
+  // Like in a book, the cover is by itself on the right, and pages 2 and 3 are the first that lie together.
+  const isRight = (index: number) => isSpread && index % 2 === 0;
+  for (const [index, { shape }] of (sheets ?? []).entries()) {
+    const isSecond = isRight(index) && index > 0;
+    if (isSecond) {
+      tops.push(tops[index - 1]);
+      whole = Math.max(whole, tops[index] + wide * shape + gap);
+    } else {
+      tops.push(whole);
+      whole += wide * shape + gap;
+    }
   }
 
   // Works out which page the player is on, which ones to draw, and tells the app so it can keep the place.
@@ -104,7 +128,9 @@ export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, o
     if (!box.current || !sheets || wide === 0) return;
     const { scrollTop, clientHeight } = box.current;
     const after = tops.findIndex((top) => top > scrollTop + 1);
-    const now = Math.max(0, (after < 0 ? tops.length : after) - 1);
+    const lowest = Math.max(0, (after < 0 ? tops.length : after) - 1);
+    // Of two beside each other it is the left one.
+    const now = isRight(lowest) && lowest > 0 ? lowest - 1 : lowest;
     const past = tops.findIndex((top) => top > scrollTop + clientHeight);
     const last = (past < 0 ? tops.length : past) - 1;
     setNear((before) => (before[0] === now - 1 && before[1] === last + 1 ? before : [now - 1, last + 1]));
@@ -124,14 +150,50 @@ export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, o
     if (box.current) box.current.scrollLeft = (box.current.scrollWidth - box.current.clientWidth) / 2;
     // Only when their size changes. Anything else would move the page under the player.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sheets, wide]);
+  }, [sheets, wide, isSpread]);
 
   function show(spot: Found | undefined) {
     if (!spot || !box.current || !sheets) return;
     const height = wide * sheets[spot.sheet].shape;
     box.current.scrollTop = tops[spot.sheet] + spot.spots[0].y * height - box.current.clientHeight / 3;
   }
+  /** The page under a spot of the screen, and where on it that is. */
+  function spotAt(x: number, y: number): PageSpot {
+    const under = document
+      .elementsFromPoint(x, y)
+      .find((one) => one instanceof HTMLElement && one.dataset.page);
+    if (!under) return { page: 0, x: 0, y: 0 };
+    const place = under.getBoundingClientRect();
+    return {
+      page: Number((under as HTMLElement).dataset.page),
+      x: (x - place.left) / place.width,
+      y: (y - place.top) / place.height,
+    };
+  }
   useImperativeHandle(ref, () => ({
+    show: async (page, part) => {
+      if (!box.current || !sheets) return;
+      const { scrollTop, clientHeight } = box.current;
+      const height = wide * sheets[page - 1].shape;
+      const top = tops[page - 1] + part.y * height;
+      const isWell =
+        top > scrollTop + clientHeight * 0.12 && top + part.h * height < scrollTop + clientHeight * 0.7;
+      if (!isWell) box.current.scrollTo({ top: top - clientHeight * 0.3, behavior: 'smooth' });
+    },
+    under: async ({ x, y, w, h }) => {
+      const room = box.current?.getBoundingClientRect();
+      if (!room) return null;
+      const { page } = spotAt(room.left + (x + w / 2) * room.width, room.top + (y + h / 2) * room.height);
+      const sheet = box.current?.querySelector(`[data-page="${page}"]`)?.getBoundingClientRect();
+      if (!sheet) return null;
+      const [left, right] = [x, x + w].map((at) =>
+        clamp((room.left + at * room.width - sheet.left) / sheet.width, 0, 1),
+      );
+      const [top, bottom] = [y, y + h].map((at) =>
+        clamp((room.top + at * room.height - sheet.top) / sheet.height, 0, 1),
+      );
+      return { page, x: left, y: top, w: right - left, h: bottom - top };
+    },
     go: async (page) => goTo({ page, within: 0 }),
     zoom: async (isIn) =>
       setZoom((now) =>
@@ -175,14 +237,30 @@ export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, o
       tabIndex={0}
       aria-label="Pages of the PDF"
       onScroll={look}
-      onClick={onTouch}
+      onClick={({ clientX, clientY }) => onTouch(spotAt(clientX, clientY))}
+      onWheel={onDrag}
+      onTouchMove={onDrag}
       style={styles.box}>
-      <div style={{ position: 'relative', width: wide + gap * 2, height: whole, margin: '0 auto' }}>
+      <div
+        style={{
+          position: 'relative',
+          width: isSpread ? wide * 2 + gap * 3 : wide + gap * 2,
+          height: whole,
+          margin: '0 auto',
+        }}>
         {sheets?.map(({ page, shape }, index) => (
           <div
             key={index}
-            style={{ ...styles.sheet, top: tops[index], left: gap, width: wide, height: wide * shape }}>
+            data-page={index + 1}
+            style={{
+              ...styles.sheet,
+              top: tops[index],
+              left: isRight(index) ? wide + gap * 2 : gap,
+              width: wide,
+              height: wide * shape,
+            }}>
             {index >= near[0] && index <= near[1] && <Drawn page={page} wide={wide} />}
+            {lights.map((light, one) => light.page === index + 1 && <Lit key={one} light={light} />)}
             {found.map(
               ({ sheet, spots }, one) =>
                 sheet === index &&
@@ -204,6 +282,25 @@ export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, o
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Something lit on a page. */
+function Lit({ light: { x, y, w, h, color, edge, mark } }: { light: PageLight }) {
+  return (
+    <div
+      style={{
+        ...styles.spot,
+        boxSizing: 'border-box',
+        left: `${x * 100}%`,
+        top: `${y * 100}%`,
+        width: `${w * 100}%`,
+        height: `${h * 100}%`,
+        background: color,
+        border: edge && `2px ${color ? 'solid' : 'dashed'} ${edge}`,
+      }}>
+      {mark && <div style={{ ...styles.mark, background: edge }}>{mark}</div>}
     </div>
   );
 }
@@ -238,5 +335,12 @@ function Drawn({ page, wide }: { page: PDFPageProxy; wide: number }) {
 const styles = {
   box: { flex: 1, overflow: 'auto', minHeight: 0, outline: 'none' },
   sheet: { position: 'absolute', background: '#ffffff' },
+  mark: {
+    width: 28,
+    lineHeight: '28px',
+    textAlign: 'center',
+    font: 'bold 18px sans-serif',
+    color: '#ffffff',
+  },
   spot: { position: 'absolute', pointerEvents: 'none', mixBlendMode: 'multiply' },
 } as const;

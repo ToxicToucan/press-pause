@@ -33,8 +33,22 @@ YouTube only through its own player, which its terms ask for. The page it sits o
 - The file is `Documents/guides/<SHA-256>.pdf` and its link has `pdf:<SHA-256>` as address. Adding the same file again brings a lost one back. The files are not in the journal's backup, and a missing one is a normal state with words of its own.
 - Delete forever takes the file along once nothing points at it, in `src/state/files/erase.ts`. A new place that erases links has to go through it.
 - `modules/pdf-pages` shows all pages under each other with PDFKit, in Swift. Scrolling, two fingers and a double tap are iOS's own. It is missing in Expo Go, which offers another app instead.
-- Mitch chose how the page behaves: as in the listening app Mitch is planning. `readingRoomFor` in `src/theme/layout.ts` has the three cases. On a phone the controls are above and below the page. On an open iPhone Duo held wide the page has the left side and every control the right. Held upright the page fills the screen, and the controls go after a moment. A tap anywhere brings them back, and with VoiceOver they stay. If manuals are ever read aloud, a tap on a paragraph should start there instead.
+- Mitch chose how the page behaves: as in the listening app Mitch is planning. `readingRoomFor` in `src/theme/layout.ts` has the three cases. On a phone the controls are above and below the page. On an open iPhone Duo held wide the page has the left side and every control the right. Held upright the page fills the screen, and the controls go after a moment. A tap anywhere brings them back, and with VoiceOver they stay. While a manual is read aloud, a tap on a sentence starts there instead.
 - iOS opens a PDF from another app through `CFBundleDocumentTypes`, not through the share extension, or Press Pause would be in the share sheet twice. `shared-pdfs.ts` keeps it until the player picks a game.
+
+### The words of a PDF
+
+- `PageReader.swift` gives every word of a page with its place, and `pdf-words.web.ts` does it with pdf.js. A scan is read off its picture by Apple's Vision, on the iPhone only. `pdf-columns.ts` finds the columns and `pdf-lines.ts` makes sentences that know where each word stands. Both came from Alter Vox, so a fix in one belongs in the other.
+- Places are shares of the page from its top left, in and out of the native part. Light is drawn on sheets that PDFKit lays over its pages, so it moves and grows with them. Its colors are in `src/theme/paper.ts` and are the same in every theme, because paper is white.
+- **Notes.** `use-marks.ts`: a tap picks a sentence, a drawn box becomes a picture with the words in it, and a whole page becomes a picture. `note-from-pdf.ts` puts them in the draft of the usual note form. What was left in that draft stays.
+- The way back is a link of the note: a row in `links` with its `entry_id`, the address of the PDF, `start` for the page and `place` for the spot. `isToPage` tells it from a guide. It always opens there, and reading on doesn't move it. It counts for `pdfs()`, so the file stays while a note needs it. A hidden guide is called "Hidden guide" on it.
+- **Listen.** `use-listening.ts`: a page with one column starts at once. With more, the player taps the columns in order first, as Mitch decided for Alter Vox, and later pages use the guess. Pages are read two ahead. The order is forgotten when the guide closes.
+- **Two pages** is offered where the page would be beside the controls. Then the pages take the whole screen, and the controls come with a tap. The place remembers it in `isSpread`.
+- None of these three is on Android yet, and `canReadPdfs` hides them there.
+
+### By its link
+
+Save on the form fetches an address that ends in `.pdf` and keeps the file. When no PDF is there, the player can still add it as a website. A guide's website that leads to a PDF offers to keep it. On a PC `guide_fetch` in `guides.rs` does it, because a page may not read other sites.
 
 ## On a PC
 
@@ -43,7 +57,7 @@ YouTube only through its own player, which its terms ask for. The page it sits o
 - A website is a second page of the browser of Windows, which `guides.rs` lays over the spot that `site-view.web.tsx` leaves free. It covers anything of the app, so it goes away while a menu is open, makes room for a message, and only opens on the whole page, never in the box.
 - The website can't call the program: Tauri refuses every page but the app's own, and `may_open` keeps it from going to the app's own address. The app fetches what the scripts say from a list on the page, every half second. `try-app.mjs` checks that it is refused.
 - Save as a PDF prints with the browser of Windows, on its usual paper.
-- Not there: links inside a PDF, marking its words, and keys such as Esc while the website has the mouse.
+- Not there: links inside a PDF, the words of a scan, and keys such as Esc while the website has the mouse.
 
 ## In the case
 

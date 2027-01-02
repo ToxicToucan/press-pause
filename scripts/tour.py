@@ -3616,6 +3616,70 @@ def a_made_up_pdf(pages):
     return (file + f"xref\n0 {len(parts) + 1}\n0000000000 65535 f \n{table}trailer << /Size {len(parts) + 1} /Root 1 0 R >>\nstartxref\n{len(file)}\n%%EOF\n").encode()
 
 
+def notes_from_a_manual():
+    """A sentence and a drawn box become a note that leads back to its page. Then the manual is read aloud."""
+    made = a_made_up_pdf(9)
+    name = hashlib.sha256(made).hexdigest()
+    simctl("terminate", bundle)
+    folder = app_folder() / "Documents/guides"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.pdf").write_bytes(made)
+    with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+        at = "2099-01-01T10:00:00.000Z"
+        kept = json.dumps({"in": "pdf", "page": 5, "of": 9, "within": 0, "when": 1})
+        db.execute("INSERT INTO links (id, game_id, kind, is_manual, url, label, place, created_at, updated_at) VALUES ('tour-notes', 'id-1', 'guide', 1, ?, 'Tour booklet', ?, ?, ?)", (f"pdf:{name}", kept, at, at))
+    try:
+        launch()
+        link("game/id-1/guide?link=tour-notes", "Page 5 of 9")
+        time.sleep(2)
+        bar = expect("More for Tour booklet")
+        wide = max(frame["x"] + frame["width"] for _, frame in elements())
+        share = wide / 420
+        # The words stand 60 to 80 points under the top of a page that is 420 wide.
+        line = (int(120 * share), int(bar["y"] + bar["height"] + 8 + 72 * share))
+        tap("Make a note of something here")
+        ui("tap", *line)
+        time.sleep(2)
+        shot("38-pdf-sentence")
+        tap("Draw a box")
+        ui("swipe", "--duration", 0.6, int(60 * share), line[1] + 60, int(300 * share), line[1] + 180)
+        time.sleep(2)
+        shot("38-pdf-box-drawn")
+        tap("Make a note of 2")
+        expect("From page 5 of “Tour booklet”")
+        time.sleep(1)
+        shot("38-pdf-note")
+        tap("Save")
+        time.sleep(2)
+        [note] = journal("SELECT id, text FROM entries WHERE text LIKE 'Lantern Hollow, page 5%'")
+        print("note", note)
+        [back] = journal(f"SELECT start, place FROM links WHERE entry_id = '{note['id']}'")
+        assert back["start"] == 5, back
+        assert journal(f"SELECT id FROM photos WHERE entry_id = '{note['id']}'"), "the box gave no picture"
+        link(f"game/id-1/read?entry={note['id']}", "Links")
+        scroll_to("Tour booklet, Manual")
+        shot("38-pdf-note-link")
+        tap("Tour booklet, Manual")
+        expect("Page 5 of 9")
+        tap("Listen from this page")
+        if wait_for("Not now", 3):
+            shot("38-pdf-voice-offer")
+            tap("Not now")
+        expect("Pause", 20)
+        shot("38-pdf-listen")
+        time.sleep(5)
+        shot("38-pdf-listen-later")
+        tap("Stop")
+        expect("Listen from this page")
+    finally:
+        simctl("terminate", bundle)
+        with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+            db.execute("DELETE FROM photos WHERE entry_id IN (SELECT id FROM entries WHERE text LIKE 'Lantern Hollow, page 5%')")
+            db.execute("DELETE FROM links WHERE url = ?", (f"pdf:{name}",))
+            db.execute("DELETE FROM entries WHERE text LIKE 'Lantern Hollow, page 5%'")
+        launch()
+
+
 def manual_as_pdf():
     """A PDF of nine pages is read, moved about in, searched, and goes on where it was. Its first page lies in the case."""
     made = a_made_up_pdf(9)
@@ -4242,6 +4306,7 @@ check("Bookcases", bookcases)
 check("Bookcase stays", bookcase_stays)
 check("Console boxes", console_boxes)
 check("Manual as a PDF", manual_as_pdf)
+check("Notes from a manual", notes_from_a_manual)
 check("Website as a guide", website_as_a_guide)
 # On a slow Mac a game can stay in the bin, so what needs all of them comes first.
 check("A game in the bin", a_game_in_the_bin)

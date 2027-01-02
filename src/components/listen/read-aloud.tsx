@@ -25,10 +25,16 @@ import { SpeedPicker } from './speed-picker';
 /**
  * Everything a page needs to read itself aloud. With `startsItself` it does so once, as soon as it can. It
  * goes quiet when another page covers this one.
+ * `more` is for a page that gets longer while it is read.
  */
-export function useReadAloud(statements: Statement[], startsItself: boolean, title?: LockScreenTitle) {
+export function useReadAloud(
+  statements: Statement[],
+  startsItself: boolean,
+  title?: LockScreenTitle,
+  more?: 'coming' | 'all',
+) {
   const voice = useVoiceChoice();
-  const narrator = useNarrator(statements, voice, title);
+  const narrator = useNarrator(statements, voice, title, more);
   // The question about a better voice comes first, the very first time.
   const asksForVoice = canDownloadVoices && voice?.wasOffered === false;
   const waits = useRef(startsItself);

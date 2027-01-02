@@ -3,7 +3,7 @@
 import { getStringAsync } from 'expo-clipboard';
 import { useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { leaveToGame } from '@/components/page/leave-page';
@@ -23,6 +23,7 @@ import { useCancel } from '@/components/page/use-cancel';
 import {
   describeStart,
   isGuide,
+  isToPage,
   linkKinds,
   parseLink,
   parseUrl,
@@ -31,8 +32,9 @@ import {
   type Link,
   type LinkKind,
 } from '@/domain/journal/link';
+import { looksLikePdf, titleOfAddress } from '@/domain/files/pdf';
 import { pdfIn, youtubeVideoIn } from '@/domain/journal/link-address';
-import { pickPdf } from '@/state/files/guide-files';
+import { fetchPdf, pickPdf } from '@/state/files/guide-files';
 import { nothingPicked, otherWay } from '@/state/files/opened-files';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
@@ -41,11 +43,12 @@ import { useGame, useLinks, useRevealed } from '@/state/records';
 const isPhone = Platform.OS === 'ios';
 
 /** Only half of an address can be there while it is typed. */
-function isYoutube(typed: string): boolean {
+function whatIsTyped(typed: string): 'video' | 'pdf' | null {
   try {
-    return youtubeVideoIn(parseUrl(typed)) !== null;
+    const address = parseUrl(typed);
+    return youtubeVideoIn(address) ? 'video' : looksLikePdf(address) ? 'pdf' : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -57,6 +60,28 @@ type Draft = {
   start: string;
   isMain: boolean;
 };
+
+/** Gets the PDF behind a link, and says how much of it is there. Leaving the page stops it. */
+function useFetchPdf() {
+  const [bytes, setBytes] = useState<number | null>(null);
+  const going = useRef<AbortController | null>(null);
+  const stop = () => going.current?.abort();
+  useEffect(() => stop, []);
+  return {
+    /** Megabytes, in words. Null while nothing is on its way. */
+    size: bytes === null ? null : bytes > 0 ? ` ${(bytes / 1e6).toFixed(1)} MB` : '',
+    stop,
+    get: async (address: string): Promise<string | null> => {
+      going.current = new AbortController();
+      setBytes(0);
+      try {
+        return await fetchPdf(address, going.current.signal, setBytes);
+      } finally {
+        setBytes(null);
+      }
+    },
+  };
+}
 
 /**
  * The form for a link: a wiki, a guide, a video or a PDF. It can belong to the game or to one thing in it.
@@ -88,7 +113,7 @@ export default function LinkScreen() {
     url: link?.url ?? '',
     label: link?.label ?? '',
     language: link?.language ?? '',
-    start: link?.start ? describeStart(link.start) : '',
+    start: !link?.start ? '' : isToPage(link) ? String(link.start) : describeStart(link.start),
     isMain: link ? link.isMain : !isAbout && !kind && !links.some(({ isMain }) => isMain),
   };
   return (
@@ -147,17 +172,37 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
   const [hint, setHint] = useState<string | null>(null);
   /** Something to read in the app, which can also be a PDF. */
   const reads = isGuide(draft);
+  const pdf = useFetchPdf();
+  /** An address that gave no PDF. It can still be added as a website. */
+  const [asSite, setAsSite] = useState<string | null>(null);
+  const isNewPdf = reads && whatIsTyped(draft.url) === 'pdf';
   function change(part: Partial<Draft>) {
     const next = { ...draft, ...part };
     setDraft(next);
     clearProblem();
     onDraft(next);
   }
+  /** A time in a video means nothing in a PDF, and a page nothing in a video. */
+  const changeUrl = (url: string, label = draft.label) =>
+    change({ url, label, start: Boolean(pdfIn(url)) === Boolean(pdfIn(draft.url)) ? draft.start : '' });
+  /** A link to a PDF is fetched first, so it is there without internet and keeps its place. */
+  const save = (isSite = false) =>
+    run(async () => {
+      if (!isNewPdf || isSite) return onSave(draft);
+      const address = parseUrl(draft.url);
+      setAsSite(address);
+      const url = await pdf.get(address);
+      if (!url) return setAsSite(null);
+      const next = { ...draft, url, label: draft.label.trim() || titleOfAddress(address), start: '' };
+      // Kept in the form too. When saving fails, it isn't fetched again.
+      change(next);
+      await onSave(next);
+    });
   return (
     <FormScreen
       title={title}
       onCancel={onCancel}
-      save={{ problem, disabled: saving || !draft.url.trim(), onPress: () => run(() => onSave(draft)) }}>
+      save={{ problem, disabled: saving || !draft.url.trim(), onPress: () => void save() }}>
       <Panel
         main
         label={
@@ -194,7 +239,7 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
                   const picked = await pickPdf();
                   if (!picked) return setHint(nothingPicked);
                   setHint(null);
-                  change({ url: picked.url, label: draft.label.trim() || picked.name });
+                  changeUrl(picked.url, draft.label.trim() || picked.name);
                 })
               }
             />
@@ -202,7 +247,8 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
             {isPhone && !draft.url && <AppText variant="small">{otherWay('PDF')}</AppText>}
             {!pdfIn(draft.url) && (
               <AppText variant="small">
-                Or add a website or a YouTube video. It opens in the app, where you stopped.
+                Or paste a link below: to a PDF, a website or a YouTube video. It opens in the app, where you
+                stopped.
               </AppText>
             )}
           </>
@@ -215,7 +261,7 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
           autoCapitalize="none"
           // A PDF has no address to show, and a link typed here takes its place.
           value={pdfIn(draft.url) ? '' : draft.url}
-          onChangeText={(url) => change({ url })}
+          onChangeText={(url) => changeUrl(url)}
         />
         <Button
           label="Paste link"
@@ -223,16 +269,31 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
           disabled={saving}
           onPress={() =>
             run(async () => {
-              change({ url: parseUrl(await getStringAsync()) });
+              changeUrl(parseUrl(await getStringAsync()));
             })
           }
         />
+        {isNewPdf && pdf.size === null && !problem && (
+          <AppText variant="small">
+            This looks like a PDF. Save gets a copy, so you can read it without internet.
+          </AppText>
+        )}
+        {pdf.size !== null && (
+          <>
+            <AppText accessibilityLiveRegion="polite">{`Getting the PDF...${pdf.size}`}</AppText>
+            <Button label="Stop" kind="quiet" onPress={pdf.stop} />
+          </>
+        )}
         <Problem text={problem} />
-        <Button
-          label="Save"
-          disabled={saving || !draft.url.trim()}
-          onPress={() => run(() => onSave(draft))}
-        />
+        {problem && isNewPdf && asSite && (
+          <Button
+            label="Add it as a website"
+            kind="quiet"
+            disabled={saving}
+            onPress={() => void save(true)}
+          />
+        )}
+        <Button label="Save" disabled={saving || !draft.url.trim()} onPress={() => void save()} />
       </Panel>
       <Panel label="Details">
         <Choices
@@ -254,13 +315,22 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
           value={draft.language}
           onChangeText={(language) => change({ language })}
         />
-        {(draft.kind === 'video' || (reads && isYoutube(draft.url))) && (
+        {(draft.kind === 'video' || (reads && whatIsTyped(draft.url) === 'video')) && (
           <Field
             label="Start at"
             placeholder="12:34"
             keyboardType="numbers-and-punctuation"
             value={draft.start}
             onChangeText={(startAt) => change({ start: startAt })}
+          />
+        )}
+        {pdfIn(draft.url) && (!canBeMain || (link && isToPage(link))) && (
+          <Field
+            label="Page"
+            placeholder="Empty opens it where you stopped"
+            keyboardType="number-pad"
+            value={draft.start}
+            onChangeText={(page) => change({ start: page })}
           />
         )}
         {draft.kind === 'wiki' && canBeMain && (
@@ -274,11 +344,7 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
             <AppText variant="small">Characters and places get looked up in the main wiki.</AppText>
           </>
         )}
-        <SaveBelow
-          problem={problem}
-          disabled={saving || !draft.url.trim()}
-          onPress={() => run(() => onSave(draft))}
-        />
+        <SaveBelow problem={problem} disabled={saving || !draft.url.trim()} onPress={() => void save()} />
       </Panel>
       {link && <HideButton kind="link" record={link} />}
       {onDelete && (

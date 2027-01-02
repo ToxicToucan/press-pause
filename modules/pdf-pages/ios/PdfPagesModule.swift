@@ -5,6 +5,9 @@ import WebKit
 
 /// Shows the PDFs of manuals and guides with iOS's own PDFKit.
 public final class PdfPagesModule: Module {
+  private let reading = DispatchQueue(label: "presspause.pdf.words", qos: .userInitiated)
+  private let reader = PageReader()
+
   public func definition() -> ModuleDefinition {
     Name("PdfPages")
 
@@ -16,6 +19,17 @@ public final class PdfPagesModule: Module {
       let picture = page.thumbnail(of: CGSize(width: 480, height: 640), for: .cropBox)
       try picture.jpegData(compressionQuality: 0.8)?.write(to: to, options: .atomic)
     }
+
+    /// Every word of a page with its place, row by row. The first page is 1. It has a queue of its own, because
+    /// a scan is read off its picture, and that takes a second or two.
+    AsyncFunction("words") { (file: URL, number: Int) throws -> [String: Any] in
+      try self.reader.words(file, number)
+    }.runOnQueue(reading)
+
+    /// Draws one part of a page as a picture. The box is given as shares of the page.
+    AsyncFunction("piece") { (file: URL, number: Int, box: PageBox, to: URL) throws in
+      try self.reader.piece(file, number, box.rect, to)
+    }.runOnQueue(reading)
 
     /// Writes the website that is open as a PDF, the way iOS prints one. Its words stay words.
     AsyncFunction("savePage") { (address: String, title: String, to: URL) in
@@ -38,7 +52,7 @@ public final class PdfPagesModule: Module {
     }.runOnQueue(.main)
 
     View(PdfPagesView.self) {
-      Events("onPlace", "onFail", "onFind", "onTouch")
+      Events("onPlace", "onFail", "onFind", "onTouch", "onDrag")
 
       Prop("file") { (view: PdfPagesView, file: URL) in
         view.file = file
@@ -48,6 +62,13 @@ public final class PdfPagesModule: Module {
       }
       Prop("startWithin") { (view: PdfPagesView, within: Double) in
         view.startWithin = within
+      }
+      /// Two pages beside each other, with the cover by itself like in a book.
+      Prop("isSpread") { (view: PdfPagesView, isSpread: Bool) in
+        view.isSpread = isSpread
+      }
+      Prop("lights") { (view: PdfPagesView, lights: [PageLight]) in
+        view.lights = lights
       }
       OnViewDidUpdateProps { (view: PdfPagesView) in
         view.open()
@@ -68,6 +89,14 @@ public final class PdfPagesModule: Module {
       AsyncFunction("step") { (view: PdfPagesView, isOn: Bool) in
         view.step(isOn)
       }
+      /// Brings a part of a page into the view, when it isn't there already.
+      AsyncFunction("show") { (view: PdfPagesView, page: Int, box: PageBox) in
+        view.show(page, box.rect)
+      }
+      /// Which part of which page lies under a part of the view.
+      AsyncFunction("under") { (view: PdfPagesView, box: PageBox) -> [String: Any]? in
+        view.under(box.rect)
+      }
     }
   }
 }
@@ -86,6 +115,76 @@ extension PdfPagesModule {
   }
 }
 
+/// A part of a page or of the view, as shares of its size, from the top left.
+struct PageBox: Record {
+  @Field var x = 0.0
+  @Field var y = 0.0
+  @Field var w = 0.0
+  @Field var h = 0.0
+  var rect: CGRect { CGRect(x: x, y: y, width: w, height: h) }
+}
+
+/// Something that is lit on a page: a line that is being read, the word in it, or what the player picked.
+struct PageLight: Record {
+  @Field var page = 0
+  @Field var x = 0.0
+  @Field var y = 0.0
+  @Field var w = 0.0
+  @Field var h = 0.0
+  @Field var color: UIColor?
+  @Field var edge: UIColor?
+  /// A number in the corner, for the order of the columns.
+  @Field var mark = ""
+}
+
+/// Lies over one page and moves and grows with it. PDFKit puts it there.
+private final class LightSheet: UIView {
+  var lights: [PageLight] = [] {
+    didSet { setNeedsDisplay() }
+  }
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    isUserInteractionEnabled = false
+    isOpaque = false
+    backgroundColor = .clear
+    contentMode = .redraw
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  override func draw(_ rect: CGRect) {
+    for light in lights {
+      let box = CGRect(
+        x: light.x * bounds.width, y: light.y * bounds.height,
+        width: light.w * bounds.width, height: light.h * bounds.height)
+      if let color = light.color {
+        color.setFill()
+        UIRectFillUsingBlendMode(box, .normal)
+      }
+      if let edge = light.edge {
+        edge.setStroke()
+        let line = UIBezierPath(rect: box.insetBy(dx: 1, dy: 1))
+        line.lineWidth = 2
+        // What isn't picked yet has a broken line around it.
+        if light.color == nil { line.setLineDash([7, 5], count: 2, phase: 0) }
+        line.stroke()
+        if !light.mark.isEmpty {
+          let size = max(18, bounds.width * 0.05)
+          let corner = CGRect(x: box.minX, y: box.minY, width: size * 1.4, height: size * 1.4)
+          edge.setFill()
+          UIRectFill(corner)
+          let words = NSAttributedString(
+            string: light.mark,
+            attributes: [.font: UIFont.boldSystemFont(ofSize: size), .foregroundColor: UIColor.white])
+          let wide = words.size()
+          words.draw(at: CGPoint(x: corner.midX - wide.width / 2, y: corner.midY - wide.height / 2))
+        }
+      }
+    }
+  }
+}
+
 /// Paper of about the width of a phone, so the words are large enough to read on one.
 private final class GuidePaper: UIPrintPageRenderer {
   override var paperRect: CGRect { CGRect(x: 0, y: 0, width: 420, height: 595) }
@@ -93,17 +192,30 @@ private final class GuidePaper: UIPrintPageRenderer {
 }
 
 /// All pages under each other. iOS does the scrolling, pinching and double taps itself.
-final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDelegate {
+final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDelegate,
+  PDFPageOverlayViewProvider
+{
   var file: URL?
   var startPage = 1
   /// How far into that page the top of the screen was, as a part of its height. Less than 0 is above it.
   var startWithin = 0.0
 
+  var isSpread = false {
+    didSet { if isSpread != oldValue { spread() } }
+  }
+  var lights: [PageLight] = [] {
+    didSet { light() }
+  }
+
   private let onPlace = EventDispatcher()
   private let onFail = EventDispatcher()
   private let onFind = EventDispatcher()
   private let onTouch = EventDispatcher()
+  private let onDrag = EventDispatcher()
   private let pages = PDFView()
+  private weak var scroll: UIScrollView?
+  /// The sheets PDFKit has over its pages now, by the number of the page.
+  private var sheets: [Int: LightSheet] = [:]
   private var opened: URL?
   private var laidOut = CGSize.zero
   private var scrolling: NSKeyValueObservation?
@@ -118,6 +230,8 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
     pages.displayMode = .singlePageContinuous
     pages.displayDirection = .vertical
     pages.autoScales = true
+    // PDFKit only asks for these when it knows of them before it gets the PDF.
+    pages.pageOverlayViewProvider = self
     addSubview(pages)
     let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
     tap.delegate = self
@@ -143,6 +257,7 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
           return
         }
         document.delegate = self
+        self.sheets = [:]
         self.pages.document = document
         self.laidOut = .zero
         self.setNeedsLayout()
@@ -178,14 +293,31 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
     pages.frame = bounds
     guard pages.document != nil else { return }
     laidOut = bounds.size
+    fit()
+    go(to: place?.page ?? startPage, within: place?.within ?? startWithin)
+    if isFirst { listen() }
+  }
+
+  /// Lays the pages out again, one or two beside each other, and stays on the same one.
+  private func spread() {
+    let before = place()
+    pages.displaysAsBook = isSpread
+    pages.displayMode = isSpread ? .twoUpContinuous : .singlePageContinuous
+    guard pages.document != nil, laidOut != .zero, let before else { return }
+    startPage = before.page
+    startWithin = before.within
+    fit()
+    go(to: before.page, within: before.within)
+  }
+
+  /// As wide as the room, and that is also as small as it gets.
+  private func fit() {
     pages.autoScales = true
     pages.layoutDocumentView()
     let fits = pages.scaleFactorForSizeToFit
     pages.minScaleFactor = fits
     pages.maxScaleFactor = max(4, fits * 6)
     pages.scaleFactor = fits
-    go(to: place?.page ?? startPage, within: place?.within ?? startWithin)
-    if isFirst { listen() }
   }
 
   /// The scroll view is inside of PDFKit's own, so it is looked for once the pages are there.
@@ -194,6 +326,8 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
     while let view = views.popLast() {
       if let scroll = view as? UIScrollView {
         scroll.scrollsToTop = false
+        scroll.panGestureRecognizer.addTarget(self, action: #selector(dragged))
+        self.scroll = scroll
         scrolling = scroll.observe(\.contentOffset) { [weak self] _, _ in self?.tellSoon() }
         break
       }
@@ -278,12 +412,88 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
     onFind(["at": found.isEmpty ? 0 : foundAt + 1, "of": found.count])
   }
 
+  // MARK: - Light
+
+  func pdfView(_ view: PDFView, overlayViewFor page: PDFPage) -> UIView? {
+    guard let document = view.document else { return nil }
+    let number = document.index(for: page) + 1
+    let sheet = sheets[number] ?? LightSheet()
+    sheets[number] = sheet
+    sheet.lights = lights.filter { $0.page == number }
+    return sheet
+  }
+
+  func pdfView(_ pdfView: PDFView, willEndDisplayingOverlayView overlayView: UIView, for page: PDFPage) {
+    sheets = sheets.filter { $0.value !== overlayView }
+  }
+
+  private func light() {
+    let byPage = Dictionary(grouping: lights, by: \.page)
+    for (number, sheet) in sheets {
+      let now = byPage[number] ?? []
+      if !now.isEmpty || !sheet.lights.isEmpty { sheet.lights = now }
+    }
+  }
+
+  // MARK: - Places on a page
+
+  /// Scrolls until this part of a page is in the upper half. It stays put while it is well in view.
+  func show(_ number: Int, _ box: CGRect) {
+    guard let document = pages.document, let page = document.page(at: number - 1), let scroll else { return }
+    let place = pages.convert(PageSpace(page).toPage(box), from: page)
+    let room = pages.bounds
+    var by = CGPoint.zero
+    if place.minY < room.height * 0.12 || place.maxY > room.height * 0.7 { by.y = place.minY - room.height * 0.3 }
+    // Sideways only when the page is larger than the view.
+    if place.minX < 0 || place.maxX > room.width {
+      by.x = place.width > room.width ? place.minX - 12 : place.midX - room.width / 2
+    }
+    guard by != .zero else { return }
+    let inset = scroll.adjustedContentInset
+    let most = CGPoint(
+      x: max(-inset.left, scroll.contentSize.width + inset.right - scroll.bounds.width),
+      y: max(-inset.top, scroll.contentSize.height + inset.bottom - scroll.bounds.height))
+    let to = CGPoint(
+      x: min(max(scroll.contentOffset.x + by.x, -inset.left), most.x),
+      y: min(max(scroll.contentOffset.y + by.y, -inset.top), most.y))
+    let isNear = abs(by.y) < room.height * 2 && !UIAccessibility.isReduceMotionEnabled
+    scroll.setContentOffset(to, animated: isNear)
+  }
+
+  /// The page under the middle of a part of the view, and which part of that page it is.
+  func under(_ part: CGRect) -> [String: Any]? {
+    let box = CGRect(
+      x: part.minX * pages.bounds.width, y: part.minY * pages.bounds.height,
+      width: part.width * pages.bounds.width, height: part.height * pages.bounds.height)
+    guard let document = pages.document,
+      let page = pages.page(for: CGPoint(x: box.midX, y: box.midY), nearest: true)
+    else { return nil }
+    let found = PageSpace(page).fromPage(pages.convert(box, to: page))
+      .intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+    guard !found.isNull, !found.isEmpty else { return nil }
+    return [
+      "page": document.index(for: page) + 1,
+      "x": found.minX, "y": found.minY, "w": found.width, "h": found.height,
+    ]
+  }
+
   // MARK: - Touches
+
+  @objc private func dragged(_ pan: UIPanGestureRecognizer) {
+    if pan.state == .began { onDrag() }
+  }
 
   /// A link in the PDF does what it says instead.
   @objc private func tapped(_ tap: UITapGestureRecognizer) {
-    guard !pages.areaOfInterest(for: tap.location(in: pages)).contains(.linkArea) else { return }
-    onTouch()
+    let spot = tap.location(in: pages)
+    guard !pages.areaOfInterest(for: spot).contains(.linkArea) else { return }
+    // Beside the pages there is no place to tell.
+    guard let document = pages.document, let page = pages.page(for: spot, nearest: false) else {
+      onTouch(["page": 0, "x": 0, "y": 0])
+      return
+    }
+    let place = PageSpace(page).fromPage(CGRect(origin: pages.convert(spot, to: page), size: .zero))
+    onTouch(["page": document.index(for: page) + 1, "x": place.minX, "y": place.minY])
   }
 
   func gestureRecognizer(

@@ -49,6 +49,8 @@ type Props = {
   draft: EntryDraft;
   /** The note a to-do was made from. */
   source?: Entry | null;
+  /** The page of a guide a new one was made from, in words. */
+  madeFrom?: string;
   /** What a note is about, when that is another entry. */
   about?: Entry | null;
   onDraft: (draft: EntryDraft) => void;
@@ -70,8 +72,20 @@ const prompts: Record<EntryKind, string> = {
 
 /** Writing takes the text and Save. Place, people and the rest are optional. */
 export function EntryForm(props: Props) {
-  const { gameId, gameTitle, entry, source, about, onDraft, onCancel, onSave, onDraw, onDelete, onMakeTodo } =
-    props;
+  const {
+    gameId,
+    gameTitle,
+    entry,
+    source,
+    madeFrom,
+    about,
+    onDraft,
+    onCancel,
+    onSave,
+    onDraw,
+    onDelete,
+    onMakeTodo,
+  } = props;
   const { newPhotos } = props;
   const toAdd = newPhotos?.photos ?? [];
   const input = useRef<TextInputInstance>(null);
@@ -195,13 +209,14 @@ export function EntryForm(props: Props) {
       save={{ problem, disabled: saving || empty, onPress: () => save('close') }}>
       <Panel main label={entry ? entryKinds[kind] : `New ${entryKinds[kind].toLowerCase()}`}>
         {source && <AppText variant="small">{`From the note “${titleOf(source.text)}”`}</AppText>}
+        {madeFrom && <AppText variant="small">{madeFrom}</AppText>}
         {about && <AppText variant="small">{`About “${titleOf(about.text)}”`}</AppText>}
         <Field
           ref={input}
           label={`${entryKinds[kind]} text`}
           hideLabel
-          // The keys would cover the choices that the other kinds start with.
-          autoFocus={!entry && kind === 'note'}
+          // The keys would cover the choices that the other kinds start with, and words from a guide are there already.
+          autoFocus={!entry && kind === 'note' && !madeFrom}
           autoCorrect={!isCode}
           autoCapitalize={isCode ? 'none' : 'sentences'}
           placeholder={name ? `“${name}” if you leave this empty` : prompts[kind]}

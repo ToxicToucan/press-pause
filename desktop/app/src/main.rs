@@ -74,6 +74,7 @@ fn main() {
             files::save_file,
             files::look_up,
             guides::guide_keep,
+            guides::guide_fetch,
             guides::guide_read,
             guides::guide_drop,
             guides::site_open,

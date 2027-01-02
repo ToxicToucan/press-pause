@@ -1,5 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import { ValidationError } from '@/domain/basics/errors';
 import { redirectSystemPath } from '@/app/+native-intent';
 import type { LinkDetails } from '@/domain/journal/link';
 import { pdfAddressOf } from '@/domain/journal/link-address';
@@ -15,10 +16,12 @@ jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }))
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 const mockPdf = `pdf:${'cd'.repeat(32)}`;
 const mockDrop = jest.fn();
+const mockFetch = jest.fn(async (..._asked: unknown[]): Promise<string | null> => mockPdf);
 const mockSave = jest.fn(async (..._asked: unknown[]) => mockPdf);
 jest.mock('@/state/files/guide-files', () => ({
   addPdf: async () => mockPdf,
   pickPdf: async () => ({ url: mockPdf, name: 'Lantern manual' }),
+  fetchPdf: (...asked: unknown[]) => mockFetch(...asked),
   findPdf: async () => null,
   coverOfPdf: async () => null,
   sharePdf: jest.fn(),
@@ -231,6 +234,77 @@ it('adds a manual from a PDF, and lets go of the file when it is deleted for goo
   await press(/^(Yes|Delete)/);
   await waitFor(() => expect(mockDrop).toHaveBeenCalledWith(['cd'.repeat(32)]));
   await act(async () => deleted.unmount());
+});
+
+it('gets a PDF by its link, and can still add the link as a website', async () => {
+  const id = await aGame();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/link?kind=manual` });
+  mockFetch.mockRejectedValueOnce(new ValidationError('There is no PDF behind that link.'));
+  const type = async (url: string) => fireEvent.changeText(await screen.findByLabelText('Link'), url);
+  await type('manuals.example/Lantern_Hollow.pdf');
+  await press('Save');
+  await screen.findAllByText('There is no PDF behind that link.');
+  await press('Add it as a website');
+  await screen.findByRole('button', { name: /^Full page/ });
+  expect((await linksOf(id))[0].url).toBe('https://manuals.example/Lantern_Hollow.pdf');
+  await act(async () => app.unmount());
+});
+
+it('names a PDF that came by its link after its file', async () => {
+  const id = await aGame();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/link?kind=manual` });
+  await fireEvent.changeText(
+    await screen.findByLabelText('Link'),
+    'https://manuals.example/Lantern_Hollow.pdf',
+  );
+  await press('Save');
+  await screen.findByRole('button', { name: /^Full page/ });
+  expect((await linksOf(id))[0]).toMatchObject({
+    kind: 'manual',
+    url: mockPdf,
+    label: 'Lantern Hollow',
+    start: null,
+  });
+  await act(async () => app.unmount());
+});
+
+it('keeps a PDF that a website led to', async () => {
+  const id = await aGame(guide('guide', 'https://guides.example.com/lantern', 'Walkthrough'));
+  const [site] = await linksOf(id);
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/guide?link=${site.id}` });
+  const page = await screen.findByTestId('website');
+  const goes = async (url: string) =>
+    act(async () => page.props.onShouldStartLoadWithRequest({ url, isTopFrame: true }));
+  await goes('https://guides.example.com/map.pdf');
+  await screen.findByText(/This is a PDF/);
+  await goes('https://guides.example.com/lantern');
+  expect(screen.queryByText(/This is a PDF/)).toBeNull();
+  await goes('https://guides.example.com/map.pdf');
+  await press('Keep it');
+  await screen.findByText(/The PDF is in your guides/);
+  expect((await linksOf(id)).find(({ url }) => url === mockPdf)).toMatchObject({
+    kind: 'guide',
+    label: 'map',
+  });
+  await act(async () => app.unmount());
+});
+
+it('saves a note with the page of the manual it was made from', async () => {
+  const id = await aGame(guide('manual', mockPdf, 'Lantern manual'));
+  const [manual] = await linksOf(id);
+  const app = await renderRouter('./src/app', {
+    initialUrl: `/game/${id}/write?guide=${manual.id}&page=12&of=40&within=0.25`,
+  });
+  await screen.findByText('From page 12 of “Lantern manual”');
+  await fireEvent.changeText(screen.getByLabelText('Note text'), 'Hold both to climb');
+  await press('Save');
+  await waitFor(() => expect(screen.queryByLabelText('Note text')).toBeNull());
+  const made = (await linksOf(id)).find(({ entryId }) => entryId)!;
+  expect(made).toMatchObject({ url: mockPdf, start: 12, place: { page: 12, of: 40, within: 0.25 } });
+  await act(async () => app.unmount());
+  const note = await renderRouter('./src/app', { initialUrl: `/game/${id}/read?entry=${made.entryId}` });
+  await screen.findByRole('link', { name: /^Lantern manual, Manual.*page 12$/ });
+  await act(async () => note.unmount());
 });
 
 it('asks which game a PDF from another app is for', async () => {

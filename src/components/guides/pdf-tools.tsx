@@ -19,10 +19,14 @@ type ToolsProps = {
   onZoom: (isIn: boolean) => void;
   /** Left out in the small window. */
   onFind?: () => void;
+  onListen?: () => void;
+  onMark?: () => void;
+  /** Only where two pages fit beside each other. */
+  spread?: { isOn: boolean; turn: () => void };
 };
 
-/** The buttons for a PDF: the page it is on, larger and smaller, and finding a word. */
-export function PdfTools({ at, onGo, onZoom, onFind }: ToolsProps) {
+/** The buttons for a PDF: the page it is on, larger and smaller, hearing it, making a note and finding a word. */
+export function PdfTools({ at, onGo, onZoom, onFind, onListen, onMark, spread }: ToolsProps) {
   const [asks, setAsks] = useState(false);
   return (
     <View style={styles.row}>
@@ -35,7 +39,10 @@ export function PdfTools({ at, onGo, onZoom, onFind }: ToolsProps) {
         onPress={() => setAsks(true)}
       />
       <Button label="+" kind="quiet" accessibilityLabel="Larger" onPress={() => onZoom(true)} />
+      {onListen && <IconButton icon="speaker" label="Listen from this page" onPress={onListen} />}
+      {onMark && <IconButton icon="notes" label="Make a note of something here" onPress={onMark} />}
       {onFind && <IconButton icon="search" label="Find a word" onPress={onFind} />}
+      {spread && <Button label={spread.isOn ? 'One page' : 'Two pages'} kind="quiet" onPress={spread.turn} />}
       {asks && (
         <GoTo
           of={at.of}

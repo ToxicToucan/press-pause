@@ -913,6 +913,10 @@ Only with a made-up journal, and once the server is set up with docs/SYNC.md. On
 8. Open a guide website on the whole page, tap the three dots and Save as a PDF. It goes down the page, comes back, and the message opens the PDF. Turn on airplane mode and open it from the box.
 9. On the same page, tap Make notes and to-dos. Pick Note for one part and To-do with steps for another, leave out a line, and tap Add. Both are in the journal, and Undo takes them back.
 10. With VoiceOver, go through the box, the page of a PDF and the parts of a website.
+11. Open a manual and tap the page with lines. Tap two sentences, draw a box around a picture, and tap Make a note. Save it. Open the note and tap the manual under Links: it opens at that page. Read on, go back and tap it again: it is the same page.
+12. Tap + Manual, paste a link that ends in .pdf, and tap Save. It says how much is there, and the manual opens in airplane mode.
+13. Open a page with one column and tap the speaker. The light goes along with the voice. Scroll away, then tap Go to the voice. Tap another sentence. On a page with two columns, tap the columns in order first. Try a scanned manual too.
+14. Open the Duo, held wide, and tap Two pages. Turn and close the Duo, and open the manual again.
 
 ### Small helps beside the game
 

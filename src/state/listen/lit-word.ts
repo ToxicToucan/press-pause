@@ -40,5 +40,9 @@ function watch(listener: () => void) {
   };
 }
 
+/** For a page where nothing is read right now, so nobody looks for nothing. */
+const rest = () => () => undefined;
+
 /** The number of the word that is being said. Null when the voice doesn't tell, and then the line is enough. */
-export const useLitWord = () => useSyncExternalStore(watch, () => lit);
+export const useLitWord = (isOn = true) =>
+  useSyncExternalStore(isOn ? watch : rest, () => (isOn ? lit : null));

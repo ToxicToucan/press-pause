@@ -17,7 +17,7 @@ Read this before changing anything that is only for Android, or before adding a 
 | Phonon, Kokoro and Pocket for Listen | Only the phone's own voices. Those that need the internet are left out, because the words would go to Google |
 | Names from a picture | Missing |
 | The vault switch for Obsidian | Missing. The ZIP is there |
-| Manuals and guides, also PDFs from other apps | The same. Finding a word in a PDF needs Android 15, and the button is missing before that. Links inside a PDF do nothing |
+| Manuals and guides, also PDFs from other apps | The same. Finding a word in a PDF needs Android 15, and the button is missing before that. Links inside a PDF do nothing. Making a note of a PDF, hearing it and two pages side by side are missing |
 | Photos album | Missing |
 | Listen's buttons on the lock screen | Missing |
 

@@ -49,6 +49,38 @@ const toColumns = (kind: LinkKind) => ({
   isManual: Number(kind === 'manual'),
 });
 
+/** Saves a new link. `place` is the exact spot on the page of a PDF that it leads to. */
+export async function insertLink(
+  sql: Sql,
+  { now, newId }: Pick<RecordTools, 'now' | 'newId'>,
+  gameId: string,
+  details: LinkDetails,
+  owner: LinkOwner,
+  place: ReadingPlace | null = null,
+): Promise<string> {
+  const id = newId();
+  await sql.run(
+    `INSERT INTO links (id, game_id, person_id, place_id, entry_id, kind, url, label, language, start,
+       created_at, updated_at, is_manual, place, playthrough_id)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?12, ?13, ${currentRunOf('?2')})`,
+    id,
+    gameId,
+    owner.personId,
+    owner.placeId,
+    owner.entryId,
+    toColumns(details.kind).kind,
+    details.url,
+    details.label,
+    details.language,
+    details.start,
+    now().toISOString(),
+    toColumns(details.kind).isManual,
+    // Nobody read there yet, so the moment is left at the start of time.
+    place && writePlace({ place, at: 0 }),
+  );
+  return id;
+}
+
 /** Everything the app can do with links. */
 export function createLinkRepository(db: Database, { now, newId }: RecordTools) {
   /**
@@ -91,27 +123,15 @@ export function createLinkRepository(db: Database, { now, newId }: RecordTools) 
         return row && toLink(row);
       }),
 
-    add: (gameId: string, details: LinkDetails, owner: LinkOwner, isMain: boolean): Promise<string> =>
+    add: (
+      gameId: string,
+      details: LinkDetails,
+      owner: LinkOwner,
+      isMain: boolean,
+      place: ReadingPlace | null = null,
+    ): Promise<string> =>
       db.transaction(async (sql) => {
-        const id = newId();
-        const at = now().toISOString();
-        await sql.run(
-          `INSERT INTO links (id, game_id, person_id, place_id, entry_id, kind, url, label, language, start,
-             created_at, updated_at, is_manual, playthrough_id)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?12, ${currentRunOf('?2')})`,
-          id,
-          gameId,
-          owner.personId,
-          owner.placeId,
-          owner.entryId,
-          toColumns(details.kind).kind,
-          details.url,
-          details.label,
-          details.language,
-          details.start,
-          at,
-          toColumns(details.kind).isManual,
-        );
+        const id = await insertLink(sql, { now, newId }, gameId, details, owner, place);
         if (isMain) await setMain(sql, gameId, id, true);
         return id;
       }),
@@ -119,12 +139,15 @@ export function createLinkRepository(db: Database, { now, newId }: RecordTools) 
     edit: (gameId: string, id: string, details: LinkDetails, isMain: boolean): Promise<void> =>
       db.transaction(async (sql) => {
         await sql.run(
-          // Another address is another page, so the place in the old one means nothing there.
-          `UPDATE links SET kind = ?, is_manual = ?, place = CASE WHEN url = ? THEN place END, url = ?,
+          // Another address is another page, so the place in the old one means nothing there. Neither does it
+          // when a link to one page of a PDF gets another page.
+          `UPDATE links SET kind = ?, is_manual = ?,
+             place = CASE WHEN url = ? AND (start IS ? OR url NOT LIKE 'pdf:%') THEN place END, url = ?,
              label = ?, language = ?, start = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
           toColumns(details.kind).kind,
           toColumns(details.kind).isManual,
           details.url,
+          details.start,
           details.url,
           details.label,
           details.language,
